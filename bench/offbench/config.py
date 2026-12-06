@@ -83,8 +83,8 @@ ASR_MODELS = {
         "files": {"encoder": "medium-encoder.int8.onnx", "decoder": "medium-decoder.int8.onnx",
                   "tokens": "medium-tokens.txt"},
         "params": "0.77 B",
-        "license": "MIT",
-        "license_source": "openai/whisper-medium (HF)",
+        "license": "Apache-2.0 (HF-Karte) / MIT (OpenAI-GitHub)",
+        "license_source": "openai/whisper-medium (HF-Metadaten: apache-2.0)",
         "upstream": "openai/whisper-medium",
     },
     "whisper-small-int8": {
@@ -94,8 +94,8 @@ ASR_MODELS = {
         "files": {"encoder": "small-encoder.int8.onnx", "decoder": "small-decoder.int8.onnx",
                   "tokens": "small-tokens.txt"},
         "params": "0.24 B",
-        "license": "MIT",
-        "license_source": "openai/whisper-small (HF)",
+        "license": "Apache-2.0 (HF-Karte) / MIT (OpenAI-GitHub)",
+        "license_source": "openai/whisper-small (HF-Metadaten: apache-2.0)",
         "upstream": "openai/whisper-small",
     },
     "fastconformer-de-large-int8": {
@@ -128,8 +128,8 @@ ASR_MODELS = {
         "files": {"encoder": "encoder.onnx", "decoder": "decoder.onnx",
                   "joiner": "joiner.onnx", "tokens": "tokens.txt"},
         "params": "~0.07 GB fp32 (Größe)",
-        "license": "unklar (Banafo Kroko Community-Modell, nicht verifiziert)",
-        "license_source": "nicht verifizierbar (Mirror ohne Lizenzangabe, GitHub hier gesperrt)",
+        "license": "CC-BY-SA (Kroko Community-Modell; Version nicht genannt)",
+        "license_source": "Banafo/Kroko-ASR README (HF); Mirror-README verweist dorthin",
         "upstream": "Banafo/Kroko-ASR",
     },
 }
@@ -146,7 +146,7 @@ SEGMENTATION_MODEL = {
     "revision": "9403a6902bb58e3d5ae8c7e77c3422de279db2e0",
     "file": "model.int8.onnx",
     "license": "MIT",
-    "license_source": "pyannote/segmentation-3.0 (HF, gated), LICENSE-Datei im Mirror",
+    "license_source": "pyannote/segmentation-3.0 (HF-Metadaten mit, Original gated), LICENSE-Datei im Mirror",
 }
 
 EMBEDDING_REPO = "csukuangfj/speaker-embedding-models"
@@ -173,8 +173,8 @@ EMBEDDING_MODELS = {
     "wespeaker-resnet34-LM-voxceleb": {
         "file": "wespeaker_en_voxceleb_resnet34_LM.onnx",
         "train_data": "VoxCeleb",
-        "license": "CC-BY-4.0 (folgt VoxCeleb)",
-        "license_source": "WeSpeaker pretrained.md (nach Kenntnisstand)",
+        "license": "CC-BY-4.0",
+        "license_source": "Wespeaker/wespeaker-voxceleb-resnet34-LM (HF-Metadaten)",
     },
     "wespeaker-campplus-LM-voxceleb": {
         "file": "wespeaker_en_voxceleb_CAM++_LM.onnx",
@@ -186,6 +186,6 @@ EMBEDDING_MODELS = {
         "file": "nemo_en_titanet_small.onnx",
         "train_data": "VoxCeleb, Fisher, Switchboard, LibriSpeech, SRE",
         "license": "CC-BY-4.0",
-        "license_source": "nvidia/speakerverification_en_titanet_small (NGC, nach Kenntnisstand)",
+        "license_source": "NVIDIA TitaNet (titanet_large auf HF: cc-by-4.0; small analog, nicht einzeln geprüft)",
     },
 }

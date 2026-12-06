@@ -1,0 +1,11 @@
+# Direkte Abhängigkeiten des Benchmarks (Python 3.13 getestet).
+# Vollständig aufgelöste Versionen: requirements.lock.txt
+sherpa-onnx==2.0.3
+numpy==2.5.5
+scipy==1.18.1
+soundfile==0.14.0
+pyarrow==26.0.1
+huggingface_hub==2.6.0
+jiwer==4.0.0
+num2words==0.5.14
+pyannote.metrics==4.3.0
