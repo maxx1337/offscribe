@@ -76,5 +76,6 @@ jobs:
         if: steps.changes.outputs.run == 'true'
         run: |
           xcodebuild -project iosApp/Offscribe.xcodeproj -scheme Offscribe -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -n 50
+            -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
+            CODE_SIGNING_ALLOWED=NO build | tail -n 50
           exit ${PIPESTATUS[0]}
