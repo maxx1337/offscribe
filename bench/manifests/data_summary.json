@@ -1,0 +1,54 @@
+{
+ "seed": 20261206,
+ "datasets": {
+  "fleurs": {
+   "repo": "google/fleurs",
+   "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+   "license": "CC-BY-4.0",
+   "split": "de_de / test"
+  },
+  "mls": {
+   "repo": "facebook/multilingual_librispeech",
+   "revision": "2e83e61823b4c47dcbcb1980bb88601274127609",
+   "license": "CC-BY-4.0",
+   "split": "german / test"
+  }
+ },
+ "asr": {
+  "fleurs": {
+   "n": 120,
+   "hours": 0.408
+  },
+  "mls": {
+   "n": 100,
+   "hours": 0.44066111111111106,
+   "speakers": 30
+  }
+ },
+ "meetings": {
+  "n": 14,
+  "speaker_pool": [
+   "91",
+   "144",
+   "278",
+   "1054",
+   "1262",
+   "1844",
+   "3052",
+   "3363",
+   "4705",
+   "4748",
+   "4911",
+   "6067",
+   "7120",
+   "7261",
+   "7406",
+   "7456",
+   "8125",
+   "8223",
+   "8450",
+   "12379"
+  ],
+  "hours": 0.95568
+ }
+}

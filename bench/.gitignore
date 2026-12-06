@@ -1,0 +1,7 @@
+# Große Artefakte: Datensätze, Modelle, Audio, Caches
+.cache/
+.venv/
+__pycache__/
+*.pyc
+*.wav
+*.onnx
