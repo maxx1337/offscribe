@@ -21,6 +21,7 @@ transkribieren, mit wiederkehrender Sprechererkennung. **Ohne Plaud-Cloud.**
 
 - [Architektur](docs/architektur.md)
 - [Plaud-Protokoll](docs/plaud-protokoll.md): was bekannt ist, mit Quellen
+- [Gerätediagnose](docs/geraetediagnose.md): Testgerät prüfen
 - [Entscheidungen](docs/entscheidungen.md)
 - [Roadmap](docs/roadmap.md)
 - [Regeln für KI-Agenten](CLAUDE.md)

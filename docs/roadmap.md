@@ -10,7 +10,9 @@
 
 ## Phase 1: Gerät anbinden (wartet auf Testgerät)
 
-- [ ] Diagnose-Bildschirm: scannen, Advertisement anzeigen (Projekt, Seriennummer-Präfix, Protokoll)
+- [x] Diagnose-Bildschirm Android: scannen, Advertisement auswerten, GATT-Dienste lesen, Bericht kopieren ([Anleitung](geraetediagnose.md))
+- [ ] Diagnose am Testgerät ausführen
+- [ ] Diagnose-Bildschirm iOS
 - [ ] Android-BLE-`PlaudLink`, iOS-CoreBluetooth-`PlaudLink`
 - [ ] Schlüssel-Einrichtung (E-002), Ablage in Keystore/Keychain, RSA-Decryptor je Plattform
 - [ ] Transfer mit Fortsetzen nach Abbruch, Originaldatei behalten

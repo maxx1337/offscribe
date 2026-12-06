@@ -34,7 +34,9 @@ Lies vor größeren Änderungen: `docs/architektur.md`, `docs/plaud-protokoll.md
 | `shared/src/commonMain/kotlin/de/offscribe/core/audio` | PLAUD.AI-Container entschlüsseln, Ogg-Prüfung |
 | `shared/src/jvmCommonMain` | JCA-Code für JVM und Android (RSA) |
 | `shared/src/commonTest/.../testing` | `FakePlaudDevice` (Geräte-Simulator), Testdaten-Erzeuger |
-| `androidApp/` | Android-App (Jetpack Compose), minSdk 31 |
+| `shared/src/commonMain/kotlin/de/offscribe/core/diagnostics` | Auswertung von Scan- und GATT-Beobachtungen, Diagnosebericht |
+| `androidApp/` | Android-App (Jetpack Compose), minSdk 31. `ble/` Scanner und GATT-Probe, `diagnostics/` Diagnose-Bildschirm |
+| `.claude/skills/` | JetBrains-Skills: AGP-9-Hinweise (u. a. kein NDK/JNI im KMP-Android-Plugin → native Bibliotheken wie sherpa-onnx gehören in ein App- oder klassisches Library-Modul) und Kotlin/Native-Build-Performance |
 | `iosApp/` | iOS-App (SwiftUI), iOS 26+. Xcode-Projekt wird mit XcodeGen aus `project.yml` erzeugt |
 
 Plattformcode (Bluetooth, WLAN, Keychain/Keystore, Hintergrund, Transkription) bleibt nativ.

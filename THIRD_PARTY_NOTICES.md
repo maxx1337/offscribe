@@ -67,3 +67,9 @@ SOFTWARE.
 ## Testvektoren
 
 RFC 8439 (ChaCha20 and Poly1305 for IETF Protocols), Abschnitte 2.3.2, 2.5.2 und 2.8.2.
+
+## Kotlin Agent Skills (JetBrains)
+
+`.claude/skills/kotlin-tooling-agp9-migration` und `.claude/skills/kotlin-tooling-native-build-performance`
+stammen unverändert aus https://github.com/Kotlin/kotlin-agent-skills (Commit `087f568`),
+Apache License 2.0, Copyright JetBrains s.r.o. Nur Anleitungen für KI-Agenten, kein App-Code.

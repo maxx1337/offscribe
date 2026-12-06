@@ -137,7 +137,7 @@ class FakePlaudDevice(
             val length = minOf(options.dataChunk.toLong(), to - offset).toInt()
             if (offset != options.skipPacketAtOffset) {
                 send(byteArrayOf(PlaudPackets.TYPE_DATA.toByte()) + u32le(sessionId) + u32le(offset) +
-                    byteArrayOf(length.toByte()) + file!!.copyOfRange(offset.toInt(), offset.toInt() + length))
+                    byteArrayOf(length.toByte()) + file.copyOfRange(offset.toInt(), offset.toInt() + length))
             }
             offset += length
             if (options.sendsUnsolicitedReports && offset == from + length) send(byteArrayOf(1, 0x8d.toByte(), 0, 0, 0, 0, 0))

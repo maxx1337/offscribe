@@ -37,7 +37,7 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
         }
         // JCA-backed code shared by the JVM and Android targets (RSA PKCS#1 v1.5).
-        val jvmCommonMain by creating { dependsOn(commonMain.get()) }
+        val jvmCommonMain = create("jvmCommonMain") { dependsOn(commonMain.get()) }
         jvmMain.get().dependsOn(jvmCommonMain)
         androidMain.get().dependsOn(jvmCommonMain)
     }
