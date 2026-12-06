@@ -1,0 +1,63 @@
+# Offscribe: Regeln für KI-Agenten
+
+Offscribe ist eine interne iOS- und Android-App. Sie lädt Aufnahmen direkt von einem Plaud-Rekorder
+(Bluetooth, später WLAN) aufs Handy und transkribiert sie dort, mit wiederkehrender Sprechererkennung.
+**Audio, Transkripte und Stimmabdrücke verlassen das Handy nie.**
+
+Lies vor größeren Änderungen: `docs/architektur.md`, `docs/plaud-protokoll.md`, `docs/entscheidungen.md`.
+
+## Harte Regeln
+
+1. **Keine Cloud für Nutzerdaten.** Kein Code darf Audio, Transkripte, Stimmabdrücke oder Metadaten
+   an einen Server senden, auch nicht für Analytics, Crash-Reports oder Backups.
+   Die einzige erlaubte Netzwerkverbindung ist die einmalige Schlüssel-Einrichtung bei Plaud
+   (`sn-sign`, `gen_key`), siehe `docs/entscheidungen.md` (E-002). Die Android-App hat bewusst keine
+   `INTERNET`-Berechtigung; wer sie hinzufügt, braucht eine neue Entscheidung in `docs/entscheidungen.md`.
+2. **Nur lesende Gerätebefehle.** Offscribe löscht, resettet, bindet und aktualisiert den Rekorder nie.
+   `PlaudPackets.command` lässt nur Handshake (1), Liste (26) und Download (28) zu. Erweitere das nicht
+   ohne ausdrückliche Freigabe des Nutzers.
+3. **Keine Geheimnisse ins Repo.** Keine echten Seriennummern, Signaturen, Schlüssel, Tokens oder
+   Aufnahmen committen, auch nicht in Tests. Testdaten werden synthetisch erzeugt (`shared/src/commonTest/.../testing/`).
+4. **Protokollwissen belegen.** Jede Aussage über das Plaud-Protokoll in Code oder Doku braucht eine
+   Quelle (Repo + Datei) oder den Vermerk "unbestätigt". Am Gerät Beobachtetes wird mit Firmware und
+   Protokollversion in `docs/plaud-protokoll.md` festgehalten.
+5. **Krypto nicht "vereinfachen".** `shared/.../core/crypto` ist gegen RFC-8439-Vektoren und die JDK
+   gegengeprüft. Änderungen nur mit grünen Tests in `commonTest` *und* `jvmTest`.
+
+## Aufbau
+
+| Pfad | Inhalt |
+|---|---|
+| `shared/` | Kotlin Multiplatform, gemeinsame Logik: Plaud-Protokoll, Krypto, Audio-Container. Ziele: `jvm` (Tests unter Linux), `android`, `iosArm64`, `iosSimulatorArm64` |
+| `shared/src/commonMain/kotlin/de/offscribe/core/plaud` | Pakete, Antworten, Sitzungsverschlüsselung, `PlaudClient` (Ablauf), `PlaudLink` (Schnittstelle zur Bluetooth-Schicht) |
+| `shared/src/commonMain/kotlin/de/offscribe/core/crypto` | ChaCha20, Poly1305, ChaCha20-Poly1305 (reines Kotlin), PEM, RSA-Schnittstelle |
+| `shared/src/commonMain/kotlin/de/offscribe/core/audio` | PLAUD.AI-Container entschlüsseln, Ogg-Prüfung |
+| `shared/src/jvmCommonMain` | JCA-Code für JVM und Android (RSA) |
+| `shared/src/commonTest/.../testing` | `FakePlaudDevice` (Geräte-Simulator), Testdaten-Erzeuger |
+| `androidApp/` | Android-App (Jetpack Compose), minSdk 31 |
+| `iosApp/` | iOS-App (SwiftUI), iOS 26+. Xcode-Projekt wird mit XcodeGen aus `project.yml` erzeugt |
+
+Plattformcode (Bluetooth, WLAN, Keychain/Keystore, Hintergrund, Transkription) bleibt nativ.
+Die gemeinsame Logik spricht mit ihm über schmale Schnittstellen (`PlaudLink`, `RsaPkcs1Decryptor`, `RecordingSink`).
+
+## Befehle
+
+```bash
+./gradlew :shared:jvmTest              # alle Kern-Tests, läuft unter Linux (schnell)
+./gradlew :shared:testAndroidHostTest  # gemeinsame Tests auf dem Android-Ziel
+./gradlew :androidApp:assembleDebug    # Android-APK
+./gradlew :shared:iosSimulatorArm64Test  # Kern-Tests unter iOS (nur macOS)
+cd iosApp && xcodegen generate         # Xcode-Projekt erzeugen (nur macOS)
+```
+
+Lokal braucht der Android-Build `local.properties` mit `sdk.dir=...` (nicht committen).
+In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
+
+## Arbeitsweise
+
+- Neue Protokoll- oder Ablauflogik zuerst als reiner Zustandsautomat in `commonMain` mit Tests gegen
+  `FakePlaudDevice`. Erweitere den Simulator, wenn du neues Geräteverhalten abbildest.
+- Tests vor dem Commit: mindestens `./gradlew :shared:jvmTest`. Bei Android-Änderungen auch `assembleDebug`.
+- iOS kann nur die CI (macOS-Runner) bauen. Prüfe nach dem Push den Lauf mit `gh run list`.
+- Code und Bezeichner auf Englisch, Doku und UI-Texte auf Deutsch.
+- Features über Pull Requests, außer der Nutzer sagt etwas anderes.

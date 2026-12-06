@@ -1,0 +1,35 @@
+# Roadmap
+
+## Phase 0: Fundament ✅
+
+- [x] KMP-Projekt mit Android- und iOS-App, CI
+- [x] Krypto (ChaCha20, Poly1305, AEAD), gegen RFC 8439 und JDK geprüft
+- [x] Plaud-Protokoll 20: Pakete, Unlock, Handshake, Liste, Download (Zustandsautomaten)
+- [x] PLAUD.AI-Container entschlüsseln, Ogg-Prüfung
+- [x] Geräte-Simulator für End-to-End-Tests
+
+## Phase 1: Gerät anbinden (wartet auf Testgerät)
+
+- [ ] Diagnose-Bildschirm: scannen, Advertisement anzeigen (Projekt, Seriennummer-Präfix, Protokoll)
+- [ ] Android-BLE-`PlaudLink`, iOS-CoreBluetooth-`PlaudLink`
+- [ ] Schlüssel-Einrichtung (E-002), Ablage in Keystore/Keychain, RSA-Decryptor je Plattform
+- [ ] Transfer mit Fortsetzen nach Abbruch, Originaldatei behalten
+- [ ] Am Gerät prüfen: siehe Liste in `plaud-protokoll.md`
+- [ ] Falls Flow Edition Protokoll 30 spricht: ECDH-Variante implementieren
+
+## Phase 2: Transkription
+
+- [ ] Opus → PCM 16 kHz auf beiden Plattformen
+- [ ] sherpa-onnx einbinden, VAD
+- [ ] Vergleich Parakeet-TDT-0.6B-v3 vs. Whisper large-v3-turbo auf deutschem Testaudio (WER, Laufzeit, Speicher)
+- [ ] Modell-Download einmalig bzw. Einbettung, Hintergrundverarbeitung
+
+## Phase 3: Sprechererkennung
+
+- [ ] Segmentierung (pyannote segmentation-3.0) und Stimmabdrücke (3D-Speaker CAM++ / WeSpeaker)
+- [ ] Lokale Sprecher-Datenbank mit Zuordnung über Schwellwert, Bestätigung durch den Nutzer
+- [ ] Einwilligung und Löschfunktion (DSGVO Art. 9)
+
+## Phase 4: WLAN-Schnelltransfer
+
+- [ ] Protokoll aus [PD] am Gerät nachvollziehen, Hotspot-Beitritt, WebSocket-Server

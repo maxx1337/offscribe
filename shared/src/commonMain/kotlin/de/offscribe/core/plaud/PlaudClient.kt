@@ -1,0 +1,142 @@
+package de.offscribe.core.plaud
+
+import de.offscribe.core.bytes.u16le
+import de.offscribe.core.crypto.RsaPkcs1Decryptor
+import kotlinx.coroutines.withTimeout
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+
+/** Receives downloaded bytes. [write] calls arrive in order and are contiguous. */
+fun interface RecordingSink {
+    suspend fun write(offset: Long, bytes: ByteArray)
+}
+
+/**
+ * Talks to one recorder over an established [PlaudLink] (protocol version 20).
+ *
+ * Read-only by construction: it can unlock, list and download, never delete or reset.
+ */
+class PlaudClient(
+    private val link: PlaudLink,
+    private val identity: PlaudIdentity,
+    private val rsa: RsaPkcs1Decryptor,
+    private val protocolVersion: Int,
+    private val timeouts: Timeouts = Timeouts(),
+) {
+    data class Timeouts(
+        val unlock: Duration = 30.seconds,
+        val handshake: Duration = 15.seconds,
+        val listing: Duration = 15.seconds,
+        /** Maximum silence between two packets during a download. */
+        val downloadIdle: Duration = 15.seconds,
+    )
+
+    private var cipher: PlaudSessionCipher? = null
+    private var nextRequestId = 1L
+
+    var handshake: HandshakeInfo? = null
+        private set
+
+    /** Runs the signature/key exchange and the handshake. Must succeed before anything else. */
+    suspend fun unlock(): HandshakeInfo {
+        check(cipher == null) { "Already unlocked" }
+        if (link.maxWriteLength < PlaudLink.MIN_WRITE_LENGTH) {
+            throw PlaudProtocolException("Bluetooth packets too small (${link.maxWriteLength} bytes)")
+        }
+        PlaudPackets.preHandshakeChunks(PlaudCommand.SIGNATURE, identity.serialSignature).forEach { link.write(it) }
+        val assembler = KeyExchangeAssembler()
+        var publicKeySent = false
+        val secret = withTimeout(timeouts.unlock) {
+            var result: ByteArray? = null
+            while (result == null) {
+                val packet = link.receive()
+                if (packet.size < 2) throw PlaudProtocolException("Truncated pre-handshake packet")
+                when (packet.u16le(0)) {
+                    PlaudCommand.PUBLIC_KEY_REQUEST -> if (!publicKeySent) {
+                        PlaudPackets.preHandshakeChunks(PlaudCommand.KEY_EXCHANGE, identity.publicKeyPem.encodeToByteArray())
+                            .forEach { link.write(it) }
+                        publicKeySent = true
+                    }
+                    PlaudCommand.KEY_EXCHANGE -> result = assembler.add(packet)
+                    else -> throw PlaudProtocolException("Unexpected pre-handshake packet 0x${packet.u16le(0).toString(16)}")
+                }
+            }
+            result
+        }
+        val material = rsa.decrypt(secret)
+        cipher = try {
+            PlaudSessionCipher(material)
+        } finally {
+            material.fill(0)
+        }
+        return performHandshake().also { handshake = it }
+    }
+
+    private suspend fun performHandshake(): HandshakeInfo = withTimeout(timeouts.handshake) {
+        send(PlaudPackets.handshake(identity.bindingToken, protocolVersion, confirm = false))
+        var confirmed = false
+        var result: HandshakeInfo? = null
+        while (result == null) {
+            val reply = receive()
+            if (reply.isResponse(PlaudCommand.SERIAL_CHECK) && !confirmed) {
+                confirmed = true
+                send(PlaudPackets.handshake(identity.bindingToken, protocolVersion, confirm = true))
+            } else if (reply.isResponse(PlaudCommand.HANDSHAKE)) {
+                result = HandshakeInfo.parse(reply)
+            }
+            // Anything else is an unsolicited status report (battery etc.) and is skipped.
+        }
+        result
+    }
+
+    suspend fun listRecordings(): List<DeviceRecording> {
+        val requestId = nextRequestId++
+        val assembler = SessionListAssembler(requestId, protocolVersion)
+        send(PlaudPackets.sessionList(requestId))
+        return withTimeout(timeouts.listing) {
+            var result: List<DeviceRecording>? = null
+            while (result == null) {
+                val packet = receive()
+                if (packet.isResponse(PlaudCommand.SESSION_LIST)) result = assembler.add(packet)
+            }
+            result
+        }
+    }
+
+    /**
+     * Downloads [recording] from [fromOffset] to its end into [sink]. Returns the device's
+     * transfer-tail check value (its algorithm is not confirmed yet; record it, do not reject on it).
+     */
+    suspend fun download(
+        recording: DeviceRecording,
+        sink: RecordingSink,
+        fromOffset: Long = 0,
+        onProgress: (received: Long, total: Long) -> Unit = { _, _ -> },
+    ): Int {
+        val tracker = DownloadTracker(recording.sessionId, fromOffset, recording.sizeBytes, protocolVersion)
+        send(PlaudPackets.download(recording.sessionId, fromOffset, recording.sizeBytes))
+        while (true) {
+            val packet = withTimeout(timeouts.downloadIdle) { receive() }
+            when (val event = tracker.accept(packet)) {
+                is DownloadTracker.Event.Data -> {
+                    sink.write(event.offset, event.bytes)
+                    onProgress(tracker.position, recording.sizeBytes)
+                }
+                is DownloadTracker.Event.Completed -> return event.tailCheck
+                DownloadTracker.Event.Ignored -> Unit
+            }
+        }
+    }
+
+    suspend fun close() {
+        cipher?.close()
+        cipher = null
+        link.close()
+    }
+
+    private suspend fun send(packet: ByteArray) = link.write(requireCipher().encrypt(packet))
+
+    private suspend fun receive(): ByteArray = requireCipher().decrypt(link.receive())
+
+    private fun requireCipher(): PlaudSessionCipher = cipher ?: throw IllegalStateException("Not unlocked")
+}

@@ -1,0 +1,121 @@
+package de.offscribe.core.plaud
+
+import de.offscribe.core.bytes.u16le
+import de.offscribe.core.bytes.u32le
+import de.offscribe.core.bytes.u8
+
+open class PlaudProtocolException(message: String) : Exception(message)
+
+class PlaudHandshakeRejected(val status: Int) : PlaudProtocolException(
+    "Device rejected the handshake: " + when (status) {
+        1 -> "bind token mismatch (bound to another account)"
+        2 -> "a recording is in progress"
+        3 -> "rejected on the device"
+        4 -> "serial check failed"
+        255 -> "device is not in pairing mode"
+        else -> "status $status"
+    },
+)
+
+/** True for a `[type 1][cmd u16]...` response packet with the given command. */
+fun ByteArray.isResponse(command: Int): Boolean =
+    size >= 3 && u8(0) == PlaudPackets.TYPE_RESPONSE && u16le(1) == command
+
+/** Handshake response (command 1), field layout from plaude-archiver's protocol notes. */
+data class HandshakeInfo(
+    val status: Int,
+    val protocolVersion: Int,
+    val timezoneHours: Int,
+    val timezoneMinutes: Int,
+    val audioChannels: Int,
+    val wifiSupported: Boolean,
+    val oggAudio: Boolean,
+) {
+    companion object {
+        fun parse(packet: ByteArray): HandshakeInfo {
+            if (!packet.isResponse(PlaudCommand.HANDSHAKE) || packet.size < 4) throw PlaudProtocolException("Malformed handshake response")
+            val status = packet.u8(3)
+            if (status != 0) throw PlaudHandshakeRejected(status)
+            if (packet.size < 12) throw PlaudProtocolException("Truncated handshake response")
+            return HandshakeInfo(
+                status = status,
+                protocolVersion = packet.u16le(4),
+                timezoneHours = packet[6].toInt(),
+                timezoneMinutes = packet.u8(7),
+                audioChannels = packet.u8(8),
+                wifiSupported = packet.u8(9) != 0,
+                oggAudio = packet.u8(11) == 1,
+            )
+        }
+    }
+}
+
+/** One recording as listed by the device. [sessionId] is the start time in Unix seconds. */
+data class DeviceRecording(
+    val sessionId: Long,
+    val sizeBytes: Long,
+    val scene: Int,
+    val attribute: Int,
+)
+
+/** Collects a (possibly multi-packet) session-list response (command 26). */
+class SessionListAssembler(private val requestId: Long, protocolVersion: Int) {
+    private val stride = when {
+        protocolVersion == 1 -> 8
+        protocolVersion < 7 -> 9
+        else -> 10
+    }
+    private var total: Int? = null
+    private val entries = HashMap<Int, DeviceRecording>()
+
+    /** Returns the complete list once every entry has arrived, else null. */
+    fun add(packet: ByteArray): List<DeviceRecording>? {
+        if (!packet.isResponse(PlaudCommand.SESSION_LIST) || packet.size < 11) throw PlaudProtocolException("Invalid recording-list response")
+        if (packet.u32le(3) != requestId) throw PlaudProtocolException("Recording-list response for another request")
+        val count = packet.u16le(7)
+        val offset = packet.u16le(9)
+        val body = packet.size - 11
+        if (body % stride != 0) throw PlaudProtocolException("Truncated recording-list page")
+        if (total != null && total != count) throw PlaudProtocolException("Recording count changed during listing")
+        if (offset + body / stride > count) throw PlaudProtocolException("Recording-list page out of range")
+        total = count
+        for (i in 0 until body / stride) {
+            val at = 11 + i * stride
+            val entry = DeviceRecording(
+                sessionId = packet.u32le(at),
+                sizeBytes = packet.u32le(at + 4),
+                scene = if (stride >= 9) packet.u8(at + stride - 1) else 0,
+                attribute = if (stride == 10) packet.u8(at + 8) else 0,
+            )
+            val existing = entries[offset + i]
+            if (existing != null && existing != entry) throw PlaudProtocolException("Conflicting recording-list pages")
+            entries[offset + i] = entry
+        }
+        if (entries.size != count) return null
+        val result = (0 until count).map { entries.getValue(it) }
+        if (result.map { it.sessionId }.toSet().size != count) throw PlaudProtocolException("Duplicate recording IDs")
+        return result
+    }
+}
+
+/** Reassembles the device's RSA-encrypted session secret from 0xFE12 chunks (256 bytes for RSA-2048). */
+class KeyExchangeAssembler {
+    private var total: Int? = null
+    private val chunks = HashMap<Int, ByteArray>()
+
+    fun add(packet: ByteArray): ByteArray? {
+        if (packet.size !in 5..104 || packet.u16le(0) != PlaudCommand.KEY_EXCHANGE) throw PlaudProtocolException("Invalid key-exchange packet")
+        val count = packet.u8(2)
+        val index = packet.u8(3)
+        if (count !in 1..3 || index >= count || (total != null && total != count)) throw PlaudProtocolException("Inconsistent key-exchange chunks")
+        val part = packet.copyOfRange(4, packet.size)
+        val existing = chunks[index]
+        if (existing != null && !existing.contentEquals(part)) throw PlaudProtocolException("Conflicting key-exchange chunk")
+        total = count
+        chunks[index] = part
+        if (chunks.size != count) return null
+        val joined = (0 until count).fold(ByteArray(0)) { acc, i -> acc + chunks.getValue(i) }
+        if (joined.size != 256) throw PlaudProtocolException("Session secret is ${joined.size} bytes, expected 256 (RSA-2048)")
+        return joined
+    }
+}

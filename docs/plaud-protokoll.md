@@ -1,0 +1,110 @@
+# Plaud-Protokoll (Note Pro, Protokollversion 20)
+
+Dieses Dokument sammelt, was über das Bluetooth-Protokoll bekannt ist, **mit Quelle**.
+Nichts davon ist bisher an unserem eigenen Gerät geprüft.
+
+**Quellen** (Stand 2026-12-06):
+
+| Kürzel | Repo | Commit | Lizenz |
+|---|---|---|---|
+| [PA] | [roopen219/plaude-archiver](https://github.com/roopen219/plaude-archiver), `PLAUD_NOTE_PRO_PROTOCOL.md` | `e87f345` | MIT |
+| [OP] | [RemiPelloux/OpenPlod](https://github.com/RemiPelloux/OpenPlod), `src/sync/plaud-*.ts`, Android `DirectPlaud*.kt` | `d7826e8` | MIT |
+| [SDK] | [Plaud-AI/plaud-sdk-public](https://github.com/Plaud-AI/plaud-sdk-public), README | `HEAD` 2026-12-06 | Apache-2.0, SDK-Binaries proprietär |
+| [PD] | [Shawn-TKD/plaud-direct-pc-research](https://github.com/Shawn-TKD/plaud-direct-pc-research), README | `c093c85` | Apache-2.0 |
+
+[PA] und [OP] berichten jeweils einen erfolgreichen End-to-End-Test an **einer** Note Pro
+(Firmware 1.0.0 bei [PA], Protokoll 20).
+
+## Erkennung (Advertisement)
+
+- Herstellerdaten mit Company-ID `0x005D`. Mit den 2 ID-Bytes vorne (wie iOS sie liefert):
+  `[2]=2`, `[3..4]` Projekt (881/883 = Note Pro), `[5]=4`, `[10]=8`, `[11..18]` Seriennummer (8 Byte),
+  `[20..21]` Protokollversion. [OP] `plaud-protocol.ts`, [PA]
+- Modell aus den ersten 3 Ziffern der Seriennummer: 881 Note Pro, 888 Note, 880 NotePin,
+  882 NotePin S, 860 Plaud One. [PA]; 883 als Note Pro: [OP]
+- **Protokoll 30** (ECDH P-256 statt RSA) existiert bei neueren Geräten (Plaud One belegt). [PA]
+  Ob die *Note Pro Flow Edition* 20 oder 30 spricht, ist **unbekannt**. Code: `PlaudAdvertisement`.
+
+## GATT
+
+Service `0x1910`, Notify `0x2BB0` (Gerät → App), Write `0x2BB1` (App → Gerät). [PA], [OP]
+MTU 247 anfordern; das Protokoll braucht mindestens 104 Byte pro Schreibvorgang. [OP]
+
+## Ablauf
+
+1. **Signatur senden** (unverschlüsselt): Plauds RSA-2048-Signatur über die Seriennummer (256 Byte)
+   in Stücken `[0xFE10 u16][gesamt u8][index u8][≤100 Byte]`. [PA], [OP]
+2. Antwort `0xFE11`: Das Gerät kennt den Nutzerschlüssel noch nicht. Dann den öffentlichen Schlüssel
+   (PEM-Text) als `0xFE12`-Stücke senden. Bei einem bereits gebundenen Gerät wurde das übersprungen. [PA]
+3. **Sitzungsgeheimnis:** Das Gerät schickt `0xFE12`-Stücke (bis 3), zusammen 256 Byte, RSA PKCS#1 v1.5
+   verschlüsselt mit dem Nutzerschlüssel. Entschlüsselt 80 Byte: Schlüssel[32] | Nonce[12] | AAD[12] |
+   ChaCha20-Poly1305-Chiffrat von `PLAUD.AI` (24 Byte). [PA], [OP]
+4. Ab jetzt ist jedes Paket in beide Richtungen `ChaCha20-Poly1305(seq u32 ‖ Paket)` mit fester Nonce.
+   Unser erster `seq` ist 2; eingehende `seq` müssen strikt steigen. [PA], [OP]
+5. **Handshake** (Befehl 1): `01 01 00 | 02 00 P | Token[32]`. Token = Plaud-User-ID, rechts mit `0`
+   auf 32 Zeichen aufgefüllt. Antwortet das Gerät mit Befehl 2 (Serienprüfung), erneut mit `P=1` senden. [PA]
+   Antwort: `[3]` Status (0 ok, 1 Token passt nicht, 2 Aufnahme läuft, 3 am Gerät abgelehnt,
+   4 Serienprüfung fehlgeschlagen, 255 nicht im Pairing-Modus), `[4..5]` Protokoll, `[6..7]` Zeitzone,
+   `[8]` Kanäle, `[9]` WLAN, `[11]` Ogg. [PA]
+   Beobachtet: `010100001400051e0101000156000701`. [PA]
+6. **Liste** (Befehl 26): Anfrage `id u32, start u32, flag u8`. Antwort `[3..6]` id-Echo, `[7..8]` Anzahl,
+   `[9..10]` Index des ersten Eintrags, dann je 10 Byte: `session_id u32` (= Startzeit, Unix-Sekunden),
+   `size u32`, 2 Attributbytes. Mehrere Antwortpakete möglich. [PA], [OP]
+7. **Download** (Befehl 28): `session_id u32, von u32, bis u32`. Antwort: Kopf (Befehl 28, `[7]` Status 0),
+   Datenpakete `[0x02][session_id u32][offset u32][len u8][Daten]`, Endmarke mit Offset `0xFFFFFFFF`
+   und Code 1, dann Befehl 29 mit `session_id` und 16-Bit-Prüfwert. [PA], [OP]
+   **Algorithmus des Prüfwerts unbestätigt** (beobachtet `0xFFFF`); wird nur protokolliert.
+8. Ungefragte Pakete kommen zwischendurch (z. B. Befehl 9 Akku, Befehl 141) und werden ignoriert. [PA]
+
+**Nicht verwendete Befehle:** 30 (Datei löschen) und alles, was bindet, resettet oder Firmware ändert.
+Offscribe sendet sie nicht (`PlaudPackets.command` lässt sie nicht zu).
+
+## Audio-Container "PLAUD.AI" (Version 1)
+
+Aufnahmen liegen auf dem Gerät verschlüsselt. Header 512 Byte, little-endian. [PA], [OP]
+
+| Offset | Feld |
+|---|---|
+| 0 | `PLAUD.AI` |
+| 8 | Version u16 (1 = RSA, 2 = ECDH/Protokoll 30) |
+| 10 | Headergröße u16 (512) |
+| 48 / 50 / 52 | Dateityp, Kanäle, Verschlüsselungstyp (u16) |
+| 54 | Dauer in Sekunden u32 |
+| 128 | ChaCha20-Startzähler u32 |
+| 132 | Nonce (12 Byte) |
+| 144 | Segmentgröße u32 (0 bei allen gesehenen Note-Pro-Dateien) |
+| 256 | RSA-verschlüsselter Inhaltsschlüssel (256 Byte) |
+
+Inhalt = ChaCha20 ohne Authentifizierung → Ogg Opus (16 kHz, 32 kbit/s). Weil kein MAC existiert,
+prüfen wir jede Ogg-Seite (CRC, Sequenz, Stream-Ende). Plaud-Dateien enthalten einen zusätzlichen
+Nicht-Opus-Stream, den Androids Extractor ablehnt. [OP]
+
+## Schlüssel-Einrichtung (einmalig, Cloud)
+
+Mit dem Nutzer-Token von `web.plaud.ai` (Cookie `pld_ut`, JWT; `sub` = User-ID = Bind-Token): [PA]
+
+- `POST /device-app/device/sn-sign` `{"sns": [serial]}` → Signatur (256 Byte, statisch: gleicher Wert
+  bei erneutem Abruf).
+- `POST /device-app/e2ee/gen_key` `{}` → RSA-2048-Schlüsselpaar (PEM, PKCS#8).
+- Header `X-Encrypt-Response: 1`; Antworten sind Fernet-verschlüsselt. Regionale Hosts per `-302`-Umleitung.
+
+Alternative über die Partner-API (braucht Partner-Account): `/developer/api/open/partner/sdk/sn-sign`
+und `.../gen-key`. [OP], [SDK]
+
+**Offen:** Ob `gen_key` bei jedem Aufruf ein neues Paar liefert. Falls ja, darf es nur einmal aufgerufen
+werden, sonst passt der Schlüssel nicht mehr zu den bereits verschlüsselten Aufnahmen.
+
+## WLAN-Schnelltransfer (noch nicht implementiert)
+
+Das Gerät öffnet einen Hotspot und schickt SSID und Passwort per Bluetooth. Das Handy verbindet sich,
+betreibt einen WebSocket-Server auf Port 8081, das Gerät verbindet sich als Client. Frames: 8-Byte-Header
++ JSON, je Frame ChaCha20 oder AES-GCM mit Schlüssel aus der Bluetooth-Sitzung. [PD], [SDK]
+Laut [SDK] etwa 10-mal schneller als Bluetooth. Keine offene Implementierung bekannt.
+
+## Am eigenen Gerät zu prüfen
+
+- [ ] Advertisement: Projekt, Seriennummer-Präfix, Protokollversion der Flow Edition
+- [ ] Bluetooth-Unlock mit Signatur und Schlüssel aus der Einrichtung
+- [ ] Liste und Download, inklusive langer Aufnahmen und Fortsetzen nach Abbruch
+- [ ] Segmentgröße und Kanäle im Header
+- [ ] Prüfwert in Befehl 29

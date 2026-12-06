@@ -1,0 +1,117 @@
+package de.offscribe.core.plaud
+
+import de.offscribe.core.audio.OggValidator
+import de.offscribe.core.audio.PlaudAudioDecryptor
+import de.offscribe.core.audio.PlaudAudioHeader
+import de.offscribe.core.testing.FakePlaudDevice
+import de.offscribe.core.testing.InMemoryLink
+import de.offscribe.core.testing.OggTestData
+import de.offscribe.core.testing.PlaudAudioTestData
+import de.offscribe.core.testing.ToyRsa
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+class PlaudClientTest {
+    private val signature = ByteArray(256) { (it * 3).toByte() }
+    private val token = "user_1234"
+    private val identity = PlaudIdentity("8810ABCDEF012345", token, signature, "-----BEGIN PUBLIC KEY-----\nTEST\n-----END PUBLIC KEY-----\n")
+    private val contentKey = ByteArray(32) { (100 + it).toByte() }
+    private val ogg = OggTestData.opusFile(frames = 120)
+    private val plaudFile = PlaudAudioTestData.encrypt(ogg, contentKey, ToyRsa::wrap)
+    private val recordings = mapOf(1_765_000_000L to plaudFile, 1_765_000_100L to ByteArray(600) { 1 }, 1_765_000_200L to ByteArray(513) { 2 })
+
+    private fun TestScope.connect(
+        options: FakePlaudDevice.Options = FakePlaudDevice.Options(),
+        deviceSignature: ByteArray = signature,
+    ): Triple<PlaudClient, FakePlaudDevice, InMemoryLink> {
+        val link = InMemoryLink()
+        val device = FakePlaudDevice(link, ToyRsa::wrap, deviceSignature, token, recordings, options)
+        backgroundScope.launch { device.run() }
+        return Triple(PlaudClient(link, identity, ToyRsa.decryptor, protocolVersion = 20), device, link)
+    }
+
+    @Test
+    fun unlockListDownloadAndDecrypt() = runTest {
+        val (client, _, link) = connect()
+        val handshake = client.unlock()
+        assertEquals(20, handshake.protocolVersion)
+
+        val list = client.listRecordings()
+        assertEquals(recordings.keys.toList(), list.map { it.sessionId })
+        assertEquals(plaudFile.size.toLong(), list[0].sizeBytes)
+
+        val received = ArrayList<Byte>()
+        var lastProgress = 0L
+        val tail = client.download(list[0], { offset, bytes ->
+            assertEquals(received.size.toLong(), offset)
+            received.addAll(bytes.toList())
+        }) { done, _ -> lastProgress = done }
+        assertEquals(0xffff, tail)
+        assertEquals(plaudFile.size.toLong(), lastProgress)
+        val downloaded = received.toByteArray()
+        assertContentEquals(plaudFile, downloaded)
+
+        val header = PlaudAudioHeader.parse(downloaded)
+        val decryptor = PlaudAudioDecryptor(header, header.contentKey(ToyRsa.decryptor))
+        val audio = decryptor.decrypt(downloaded.copyOfRange(PlaudAudioHeader.SIZE, downloaded.size))
+        assertContentEquals(ogg, audio)
+        val summary = OggValidator(header.channels).apply { feed(audio) }.finish()
+        assertEquals(2.4, summary.durationSeconds, 0.001)
+
+        client.close()
+        assertTrue(link.closed)
+    }
+
+    @Test
+    fun resumedDownloadContinuesFromOffset() = runTest {
+        val (client, _, _) = connect()
+        client.unlock()
+        val recording = client.listRecordings()[0]
+        val tail = ArrayList<Byte>()
+        client.download(recording, { _, bytes -> tail.addAll(bytes.toList()) }, fromOffset = 700)
+        assertContentEquals(plaudFile.copyOfRange(700, plaudFile.size), tail.toByteArray())
+    }
+
+    @Test
+    fun sendsPublicKeyAndConfirmsSerialWhenAsked() = runTest {
+        val (client, device, _) = connect(FakePlaudDevice.Options(asksForPublicKey = true, sendsSerialCheck = true))
+        client.unlock()
+        assertEquals(identity.publicKeyPem, device.receivedPublicKey)
+        assertEquals(listOf(PlaudCommand.HANDSHAKE, PlaudCommand.HANDSHAKE), device.receivedCommands)
+    }
+
+    @Test
+    fun wrongSignatureTimesOut() = runTest {
+        val (client, _, _) = connect(deviceSignature = ByteArray(256))
+        assertFailsWith<TimeoutCancellationException> { client.unlock() }
+    }
+
+    @Test
+    fun rejectedHandshakeIsReported() = runTest {
+        val (client, _, _) = connect(FakePlaudDevice.Options(handshakeStatus = 1))
+        val error = assertFailsWith<PlaudHandshakeRejected> { client.unlock() }
+        assertEquals(1, error.status)
+    }
+
+    @Test
+    fun droppedPacketAbortsTheDownload() = runTest {
+        val (client, _, _) = connect(FakePlaudDevice.Options(skipPacketAtOffset = 400))
+        client.unlock()
+        val recording = client.listRecordings()[0]
+        assertFailsWith<PlaudProtocolException> { client.download(recording, { _, _ -> }) }
+    }
+
+    @Test
+    fun tooSmallBluetoothPacketsAreRefusedEarly() = runTest {
+        val client = PlaudClient(InMemoryLink(maxWriteLength = 20), identity, ToyRsa.decryptor, 20)
+        assertFailsWith<PlaudProtocolException> { client.unlock() }
+    }
+}
