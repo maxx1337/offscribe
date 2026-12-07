@@ -12,7 +12,7 @@
 
 - [x] Diagnose-Bildschirm Android: scannen, Advertisement auswerten, GATT-Dienste lesen, Bericht kopieren ([Anleitung](geraetediagnose.md))
 - [ ] Diagnose am Testgerät ausführen
-- [ ] Diagnose-Bildschirm iOS
+- [x] Diagnose-Bildschirm iOS: CoreBluetooth-Scan, GATT-Dienste lesen, Bericht kopieren (gleiche Auswertung wie Android)
 - [ ] Android-BLE-`PlaudLink`, iOS-CoreBluetooth-`PlaudLink`
 - [ ] Schlüssel-Einrichtung (E-002), Ablage in Keystore/Keychain, RSA-Decryptor je Plattform
 - [ ] Transfer mit Fortsetzen nach Abbruch, Originaldatei behalten
@@ -31,6 +31,11 @@
 - [x] Vergleich deutscher ASR-Modelle auf öffentlichem Testaudio (WER, Laufzeit, Speicher), siehe `benchmark.md`
 - [ ] Favorit FastConformer DE (int8) auf echten Handys messen, Whisper large-v3-turbo als Gegenprobe
 - [ ] Hintergrundverarbeitung
+- [ ] Aufnahme in der App: mit dem Handy-Mikrofon aufnehmen (16 kHz mono, direkt im ASR-Format) und danach transkribieren,
+  gleiche Ablage und Liste wie Plaud-Aufnahmen. Braucht Mikrofon-Berechtigung (Android `RECORD_AUDIO`,
+  iOS `NSMicrophoneUsageDescription`), aber kein Netz. Hängt ab von VAD-Segmentierung (lange Aufnahmen)
+  und Hintergrundverarbeitung (Aufnahme bei gesperrtem Bildschirm: Android Foreground Service, iOS Audio-Hintergrundmodus).
+  Unabhängig vom Plaud-Testgerät, also früh am echten Handy testbar
 
 ## Phase 3: Sprechererkennung
 
