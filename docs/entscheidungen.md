@@ -66,7 +66,7 @@ Die Bibliotheken sind auf 16-KB-Seiten ausgerichtet (geprüft mit `readelf` und 
 Die App enthält nur `arm64-v8a` (Handys) und `x86_64` (Emulator).
 
 **Versionsabstand:** Der Benchmark lief mit sherpa-onnx 2.0.3 (Python), die neueste gespiegelte
-Android-AAR ist 1.12.21. Der Emulator-Test vergleicht die Ausgabe mit der von 2.0.3.
+Android-AAR ist 1.12.21. Der Emulator-Test vergleicht die Ausgabe mit der von 2.0.3. Einziger beobachteter Unterschied: 1.12.21 setzt Leerzeichen vor Satzzeichen ("Ende , nur"); `TranscriptText.normalize` entfernt sie.
 
 **Offen: Wie kommt das Modell aufs Handy?** Die App hat keine `INTERNET`-Berechtigung (E-001).
 Bis zur Entscheidung wird das Modell per `adb push` kopiert (`docs/transkription-test.md`). Optionen:

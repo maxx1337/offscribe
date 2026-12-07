@@ -7,6 +7,7 @@ import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig
 import de.offscribe.core.audio.PcmAudio
+import de.offscribe.core.text.TranscriptText
 import java.io.Closeable
 
 /**
@@ -56,7 +57,7 @@ class SpeechToText(
         try {
             stream.acceptWaveform(audio.samples, audio.sampleRate)
             recognizer.decode(stream)
-            return recognizer.getResult(stream).text.trim()
+            return TranscriptText.normalize(recognizer.getResult(stream).text)
         } finally {
             stream.release()
         }
