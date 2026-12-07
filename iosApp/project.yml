@@ -31,6 +31,9 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSBluetoothAlwaysUsageDescription: "Offscribe verbindet sich per Bluetooth mit deinem Plaud-Rekorder, um Aufnahmen direkt aufs iPhone zu laden."
         UIBackgroundModes: [bluetooth-central]
+        # Long transcriptions continue in the background with the system's progress display (E-010).
+        # The app registers one unique identifier per run under this prefix (ContinuedProcessing.swift).
+        BGTaskSchedulerPermittedIdentifiers: ["$(PRODUCT_BUNDLE_IDENTIFIER).transcription.*"]
         # offscribe://modell-import: the download page's way back into the app. It only opens the import
         # screen and the file picker; it carries no data (docs/entscheidungen.md, E-007).
         CFBundleURLTypes:

@@ -2,8 +2,8 @@
 
 Der Bildschirm **Transkription testen** transkribiert eine Audiodatei (WAV, MP3, M4A, …) beliebiger Länge auf
 dem Handy, ohne Netz. Lange Aufnahmen werden an Sprechpausen in Stücke von höchstens 20 s geteilt (E-009);
-der Text erscheint Stück für Stück mit Zeitstempel. Während der Transkription bleibt der Bildschirm an,
-die App muss offen bleiben (Hintergrundverarbeitung folgt). Er dient
+der Text erscheint Stück für Stück mit Zeitstempel. Die Transkription läuft weiter, wenn du die App verlässt
+oder das Handy sperrst (E-010); „Abbrechen“ stoppt sie. Er dient
 zum Messen von Geschwindigkeit und Speicher auf echten Geräten (Roadmap, Phase 2).
 
 ## Modell aufs Handy bringen
@@ -71,3 +71,13 @@ scripts/fetch-asr-model.sh --test
 ```bash
 ./gradlew :androidApp:connectedDebugAndroidTest
 ```
+
+## Im Hintergrund prüfen (E-010)
+
+- **Android:** Beim ersten Mal nach Mitteilungen fragen lassen und erlauben. Lange Datei starten, App verlassen,
+  Handy sperren. Die Mitteilung „Transkribiere …“ zeigt den Fortschritt, „Abbrechen“ dort stoppt. Am Ende kommt
+  „Transkription fertig“; antippen öffnet die App mit dem Ergebnis.
+- **iOS:** Lange Datei starten, App verlassen oder sperren. iOS zeigt oben bzw. auf dem Sperrbildschirm den Fortschritt.
+  Steht unter dem Fortschritt in der App ein orangefarbener Hinweis „Läuft nur, solange die App offen ist (…)“, hat
+  iOS die Hintergrundaufgabe nicht angenommen; bitte den Text in Klammern melden. App nicht im App-Umschalter
+  wegwischen: das beendet die Transkription.

@@ -18,7 +18,7 @@ struct TranscriptionTestView: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Transkribiert eine Audiodatei (WAV, M4A, MP3, …, beliebig lang) auf diesem iPhone, ohne Netz. " +
                      "Dient zum Messen von Geschwindigkeit und Speicher. Aufnahmen vom Rekorder kommen später direkt hierher. " +
-                     "Während der Transkription bleibt der Bildschirm an; die App bitte offen lassen.")
+                     "Die Transkription läuft weiter, wenn du die App verlässt oder das iPhone sperrst; den Fortschritt zeigt iOS oben an.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
 
@@ -41,6 +41,15 @@ struct TranscriptionTestView: View {
                     HStack(spacing: 8) {
                         ProgressView()
                         Text(busy)
+                        Spacer()
+                        if model.isTranscribing {
+                            Button("Abbrechen", role: .cancel) { model.cancelTranscription() }
+                        }
+                    }
+                    if let note = model.backgroundNote {
+                        Text(note)
+                            .font(.footnote)
+                            .foregroundStyle(.orange)
                     }
                 }
 
@@ -69,9 +78,9 @@ struct TranscriptionTestView: View {
             }
         }
         .task { model.checkModelOnce() }
-        // Long recordings take minutes: keep the screen on, iOS would otherwise suspend the app when it locks.
-        .onChange(of: model.busy != nil, initial: true) { _, working in
-            UIApplication.shared.isIdleTimerDisabled = working
+        // Without the background task (backgroundNote set), iOS suspends the app when the screen locks: keep it on.
+        .onChange(of: model.busy != nil && model.backgroundNote != nil, initial: true) { _, screenOn in
+            UIApplication.shared.isIdleTimerDisabled = screenOn
         }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .task(id: modelImportRequested) {

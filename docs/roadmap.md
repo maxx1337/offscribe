@@ -30,7 +30,8 @@
 - [ ] `.ipa` per AltStore aufs iPhone, Transkription und Modell-Import am Gerät prüfen
 - [x] Vergleich deutscher ASR-Modelle auf öffentlichem Testaudio (WER, Laufzeit, Speicher), siehe `benchmark.md`
 - [ ] Favorit FastConformer DE (int8) auf echten Handys messen, Whisper large-v3-turbo als Gegenprobe
-- [ ] Hintergrundverarbeitung
+- [x] Hintergrundverarbeitung: Android Foreground-Service, iOS `BGContinuedProcessingTask`, Abbrechen (E-010)
+- [ ] Hintergrundverarbeitung am Gerät prüfen (Android gesperrt, iOS mit AltStore-Bundle-ID)
 - [ ] Aufnahme in der App: mit dem Handy-Mikrofon aufnehmen (16 kHz mono, direkt im ASR-Format) und danach transkribieren,
   gleiche Ablage und Liste wie Plaud-Aufnahmen. Braucht Mikrofon-Berechtigung (Android `RECORD_AUDIO`,
   iOS `NSMicrophoneUsageDescription`), aber kein Netz. Hängt ab von VAD-Segmentierung (lange Aufnahmen)
@@ -40,9 +41,9 @@
 ## Phase 3: Sprechererkennung
 
 - [ ] Segmentierung (pyannote segmentation-3.0) und Stimmabdrücke (Favorit laut `benchmark.md`: 3D-Speaker CAM++ zh_en advanced)
-- [x] Erkennungs-Schwellwert abhängig von der Sprechdauer, vorläufig aus dem Benchmark (`RecognitionPolicy`, E-010)
+- [x] Erkennungs-Schwellwert abhängig von der Sprechdauer, vorläufig aus dem Benchmark (`RecognitionPolicy`, E-011)
 - [ ] Schwellwert mit echten Aufnahmen kalibrieren
-- [x] Lokale Sprecher-Datenbank mit Zuordnung über Schwellwert, Bestätigung durch den Nutzer: Kern (`SpeakerDatabase`, E-010)
+- [x] Lokale Sprecher-Datenbank mit Zuordnung über Schwellwert, Bestätigung durch den Nutzer: Kern (`SpeakerDatabase`, E-011)
 - [ ] Sprecher-Oberfläche in beiden Apps: Vorschläge bestätigen, Namen vergeben, Datei speichern
 - [x] Einwilligung und Löschfunktion (DSGVO Art. 9): Kern (Stimmabdruck nur mit Einwilligung, Widerruf löscht ihn)
 - [ ] Einwilligung und Löschen in der Oberfläche

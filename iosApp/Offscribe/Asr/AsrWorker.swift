@@ -45,9 +45,11 @@ actor AsrWorker {
     }
 
     /// Transcribes a recording of any length piece by piece (`LongFormTranscriber`).
+    /// Stops with `CancellationError` at the next piece of audio when the calling task is cancelled.
     func transcribe(
         _ url: URL,
         stage: @escaping @Sendable (String) -> Void,
+        progress: @escaping @Sendable (Double) -> Void = { _ in },
         piece: @escaping @Sendable (TranscriptPiece) -> Void
     ) throws -> TranscriptionResult {
         let scoped = url.startAccessingSecurityScopedResource()
@@ -74,9 +76,11 @@ actor AsrWorker {
             let percent = Int(fraction * 100)
             if percent != lastPercent {
                 lastPercent = percent
+                progress(fraction)
                 stage("Transkribiere … \(percent) % (\(Int(transcriber.seconds)) s Audio)")
             }
         }, onChunk: { chunk in
+            try Task.checkCancellation()
             try transcriber.accept(chunk)
         })
         stage("Transkribiere letzten Abschnitt …")
