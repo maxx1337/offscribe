@@ -6,6 +6,9 @@ import de.offscribe.core.bytes.u8
 
 open class PlaudProtocolException(message: String) : Exception(message)
 
+/** The recorder went silent (connection lost, out of range). A download can be resumed later. */
+class PlaudTimeoutException(message: String) : PlaudProtocolException(message)
+
 class PlaudHandshakeRejected(val status: Int) : PlaudProtocolException(
     "Device rejected the handshake: " + when (status) {
         1 -> "bind token mismatch (bound to another account)"

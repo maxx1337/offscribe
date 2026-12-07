@@ -38,8 +38,20 @@ class RecordingsTest {
     }
 
     @Test
+    fun plaudInfoRoundTrip() {
+        val info = RecordingInfo("20261207-211530-3fa2", RecordingSource.PLAUD, RecordingTitles.plaud(2026, 12, 7, 21, 15), 1_765_000_000_000, "8810ABCDEF012345", 1_765_000_000)
+        val text = RecordingInfoCodec.encode(info)
+        assertEquals(info, RecordingInfoCodec.decode(text))
+        assertEquals("Plaud 07.12.2026, 21:15", info.title)
+        assertFailsWith<IllegalArgumentException> { RecordingInfoCodec.decode(text.replace("plaud-sitzung=1765000000\n", "")) }
+        assertFailsWith<IllegalArgumentException> { RecordingInfoCodec.decode(text.replace("8810ABCDEF012345", "../x")) }
+        assertFailsWith<IllegalArgumentException> { RecordingInfoCodec.decode(text.replace("plaud-sitzung=1765000000", "plaud-sitzung=x")) }
+        assertFailsWith<IllegalArgumentException> { RecordingInfo("20261207-211530-3fa2", RecordingSource.PLAUD, "x", 5) }
+    }
+
+    @Test
     fun infoIgnoresUnknownKeysAndRejectsBrokenFiles() {
-        val text = RecordingInfoCodec.encode(RecordingInfo("20261207-211530-3fa2", RecordingSource.PLAUD, "x", 5)) + "spaeter=1\n"
+        val text = RecordingInfoCodec.encode(RecordingInfo("20261207-211530-3fa2", RecordingSource.PLAUD, "x", 5, "8810ABCDEF012345", 7)) + "spaeter=1\n"
         assertEquals(RecordingSource.PLAUD, RecordingInfoCodec.decode(text).source)
         assertFailsWith<IllegalArgumentException> { RecordingInfoCodec.decode("") }
         assertFailsWith<IllegalArgumentException> { RecordingInfoCodec.decode(text.replace("quelle=plaud", "quelle=cloud")) }

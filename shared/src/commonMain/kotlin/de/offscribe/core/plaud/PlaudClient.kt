@@ -3,6 +3,7 @@ package de.offscribe.core.plaud
 import de.offscribe.core.bytes.u16le
 import de.offscribe.core.crypto.RsaPkcs1Decryptor
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -116,7 +117,9 @@ class PlaudClient(
         val tracker = DownloadTracker(recording.sessionId, fromOffset, recording.sizeBytes, protocolVersion)
         send(PlaudPackets.download(recording.sessionId, fromOffset, recording.sizeBytes))
         while (true) {
-            val packet = withTimeout(timeouts.downloadIdle) { receive() }
+            // Not withTimeout: its TimeoutCancellationException would look like a cancelled caller.
+            val packet = withTimeoutOrNull(timeouts.downloadIdle) { receive() }
+                ?: throw PlaudTimeoutException("No data for ${timeouts.downloadIdle} at byte ${tracker.position}")
             when (val event = tracker.accept(packet)) {
                 is DownloadTracker.Event.Data -> {
                     sink.write(event.offset, event.bytes)

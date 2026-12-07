@@ -20,11 +20,30 @@ class RecordingInfo(
     val source: RecordingSource,
     val title: String,
     val startedAtMillis: Long,
+    /** Plaud recordings: the recorder's serial (16 hex digits) and session ID, to find them again. */
+    val plaudSerial: String?,
+    val plaudSessionId: Long?,
 ) {
+    /** A phone recording (Swift does not see Kotlin default arguments). */
+    constructor(id: String, source: RecordingSource, title: String, startedAtMillis: Long) :
+        this(id, source, title, startedAtMillis, null, null)
+
+    init {
+        require((plaudSerial == null) == (plaudSessionId == null)) { "Plaud serial and session go together" }
+        require((source == RecordingSource.PLAUD) == (plaudSerial != null)) { "Plaud recordings need serial and session" }
+        require(plaudSerial == null || PLAUD_SERIAL.matches(plaudSerial)) { "Invalid Plaud serial" }
+        require(plaudSessionId == null || plaudSessionId in 0..0xffffffffL) { "Invalid Plaud session" }
+    }
+
     override fun equals(other: Any?) = other is RecordingInfo && other.id == id && other.source == source &&
-        other.title == title && other.startedAtMillis == startedAtMillis
+        other.title == title && other.startedAtMillis == startedAtMillis &&
+        other.plaudSerial == plaudSerial && other.plaudSessionId == plaudSessionId
     override fun hashCode() = id.hashCode()
-    override fun toString() = "RecordingInfo($id, $source, $title, $startedAtMillis)"
+    override fun toString() = "RecordingInfo($id, $source, $title, $startedAtMillis, $plaudSerial, $plaudSessionId)"
+
+    private companion object {
+        val PLAUD_SERIAL = Regex("^[0-9A-F]{16}$")
+    }
 }
 
 /**
@@ -32,7 +51,10 @@ class RecordingInfo(
  *
  * ```
  * recordings/<id>/info.txt        RecordingInfoCodec
- *                /audio.wav       PCM 16 bit mono 16 kHz (phone) – Plaud recordings will add their own audio file
+ *                /audio.wav       PCM 16 bit mono 16 kHz (phone recordings)
+ *                /plaud.bin.part  Plaud: download in progress, resumed at its length (PlaudSync)
+ *                /plaud.bin       Plaud: the original "PLAUD.AI" file, kept as downloaded
+ *                /audio.ogg       Plaud: decrypted and checked Ogg Opus (PlaudAudioConverter)
  *                /transkript.tsv  TranscriptCodec, once transcribed
  *                /sprecher.tsv    RecordingSpeakersCodec, when speakers were recognized (E-015)
  * ```
@@ -45,6 +67,9 @@ object RecordingFiles {
     const val AUDIO = "audio.wav"
     const val TRANSCRIPT = "transkript.tsv"
     const val SPEAKERS = "sprecher.tsv"
+    const val PLAUD_PARTIAL = "plaud.bin.part"
+    const val PLAUD_ORIGINAL = "plaud.bin"
+    const val PLAUD_AUDIO = "audio.ogg"
 
     /** Recorder sample rate: the ASR input format, so no resampling is needed later. */
     const val PHONE_SAMPLE_RATE = 16_000
@@ -75,6 +100,12 @@ object RecordingTitles {
         fun two(v: Int) = v.toString().padStart(2, '0')
         return "Aufnahme ${two(day)}.${two(month)}.$year, ${two(hour)}:${two(minute)}"
     }
+
+    /** Default title of a Plaud recording, e.g. "Plaud 07.12.2026, 21:15" (start time on the recorder). */
+    fun plaud(year: Int, month: Int, day: Int, hour: Int, minute: Int): String {
+        fun two(v: Int) = v.toString().padStart(2, '0')
+        return "Plaud ${two(day)}.${two(month)}.$year, ${two(hour)}:${two(minute)}"
+    }
 }
 
 /**
@@ -90,6 +121,8 @@ object RecordingInfoCodec {
         appendLine("quelle=${info.source.code}")
         appendLine("titel=${Escaping.escape(info.title)}")
         appendLine("beginn=${info.startedAtMillis}")
+        if (info.plaudSerial != null) appendLine("plaud-geraet=${info.plaudSerial}")
+        if (info.plaudSessionId != null) appendLine("plaud-sitzung=${info.plaudSessionId}")
     }
 
     /** @throws IllegalArgumentException if [text] is not a valid info file. */
@@ -110,6 +143,8 @@ object RecordingInfoCodec {
             source = requireNotNull(RecordingSource.fromCode(value("quelle"))) { "Unknown source" },
             title = Escaping.unescape(value("titel")),
             startedAtMillis = requireNotNull(value("beginn").toLongOrNull()) { "Invalid start" },
+            plaudSerial = values["plaud-geraet"],
+            plaudSessionId = values["plaud-sitzung"]?.let { requireNotNull(it.toLongOrNull()) { "Invalid Plaud session" } },
         )
     }
 }

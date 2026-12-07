@@ -29,6 +29,8 @@ class FakePlaudDevice(
         val dataChunk: Int = 200,
         /** Simulates a dropped packet at this file offset (non-contiguous data). */
         val skipPacketAtOffset: Long? = null,
+        /** Simulates a lost connection: no more packets from this file offset on. */
+        val goSilentAtOffset: Long? = null,
     )
 
     var receivedPublicKey: String? = null
@@ -134,6 +136,7 @@ class FakePlaudDevice(
         if (!ok) return
         var offset = from
         while (offset < to) {
+            if (offset == options.goSilentAtOffset) return
             val length = minOf(options.dataChunk.toLong(), to - offset).toInt()
             if (offset != options.skipPacketAtOffset) {
                 send(byteArrayOf(PlaudPackets.TYPE_DATA.toByte()) + u32le(sessionId) + u32le(offset) +
