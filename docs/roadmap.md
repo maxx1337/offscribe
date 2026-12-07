@@ -47,9 +47,11 @@
 - [x] Erkennungs-Schwellwert abhängig von der Sprechdauer, vorläufig aus dem Benchmark (`RecognitionPolicy`, E-011)
 - [ ] Schwellwert mit echten Aufnahmen kalibrieren
 - [x] Lokale Sprecher-Datenbank mit Zuordnung über Schwellwert, Bestätigung durch den Nutzer: Kern (`SpeakerDatabase`, E-011)
-- [ ] Sprecher-Oberfläche in beiden Apps: Vorschläge bestätigen, Namen vergeben, Datei speichern
+- [x] Sprecher-Oberfläche in beiden Apps: Vorschläge bestätigen, Namen vergeben, Datei speichern; Sprecher auch in
+  der Aufnahmeliste (`sprecher.tsv` je Aufnahme, E-015)
 - [x] Einwilligung und Löschfunktion (DSGVO Art. 9): Kern (Stimmabdruck nur mit Einwilligung, Widerruf löscht ihn)
-- [ ] Einwilligung und Löschen in der Oberfläche
+- [x] Einwilligung und Löschen in der Oberfläche (Bildschirm „Sprecher“, E-015)
+- [ ] Sprecher-Oberfläche am Gerät prüfen (Android und iPhone)
 
 ## Phase 4: WLAN-Schnelltransfer
 

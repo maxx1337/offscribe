@@ -35,8 +35,8 @@ object Recordings {
         val audio = store.audioFile(id)
         val started = TranscriptionJob.start(
             context, AsrModels.spec, dir, Uri.fromFile(audio), recording.info.title,
-            // Speakers are not stored with recordings yet (E-013); skip the extra diarization time until they are.
-            recognizeSpeakers = false, recordingId = id, transcriptFile = store.transcriptFile(id),
+            // Speakers are stored next to the transcript (sprecher.tsv) and named in the list (E-015).
+            recognizeSpeakers = true, recordingId = id, transcriptFile = store.transcriptFile(id),
         )
         if (started) {
             // Allowed while the app is visible or still runs the recording service; otherwise it continues

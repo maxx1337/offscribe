@@ -2,9 +2,23 @@
 
 Der Bildschirm **Transkription testen** erkennt beim Transkribieren auch, wer wann spricht (Schalter
 **Sprecher erkennen**, standardmäßig an). Im Ergebnis steht vor jedem Abschnitt ein Kürzel (`S1`, `S2`, …),
-darunter je Sprecher die Sprechdauer und der Vorschlag der Sprecher-Datenbank. Bestätigen, Namen vergeben und
-Einwilligung eintragen kommen mit der Sprecher-Oberfläche (Roadmap Phase 3); bis dahin ist die Datenbank leer und
-jeder Sprecher „unbekannt“. Alles läuft auf dem Handy, ohne Netz (E-013).
+darunter je Sprecher die Sprechdauer und der Vorschlag der Sprecher-Datenbank. Bestätigt und benannt wird in der
+Aufnahmeliste (siehe unten). Alles läuft auf dem Handy, ohne Netz (E-013).
+
+## Sprecher benennen (E-015)
+
+1. **Aufnahmen**: eine Aufnahme transkribieren (die Sprechererkennung läuft dabei mit) und aufklappen.
+2. Im Transkript steht vor jedem Abschnitt `S1`, `S2`, … oder `S1 (Anna?)`, wenn die Datenbank Anna vorschlägt.
+3. Unter dem Transkript je Sprecher: **Bestätigen** übernimmt den Vorschlag, **Benennen**/**Ändern** wählt eine
+   bekannte Person oder legt eine neue an. Für einen Stimmabdruck braucht die neue Person das Häkchen
+   „Person hat eingewilligt …“ mit einem Vermerk, wie sie eingewilligt hat. Ohne Einwilligung wird nur der Name
+   verwendet und die Person nicht wiedererkannt.
+4. **Sprecher** (Startbildschirm): Personen umbenennen, Einwilligung eintragen oder widerrufen (löscht den
+   Stimmabdruck sofort), Stimmabdruck löschen, Person löschen, alle Stimmdaten löschen. Android: Person antippen;
+   iPhone: lange drücken (oder wischen zum Löschen).
+
+Ein bestätigter Sprecher lernt einmal: danach ist sein Embedding aus der Aufnahme gelöscht. Wurde jemand falsch
+bestätigt, unter **Sprecher** dessen Stimmabdruck löschen; er baut sich mit den nächsten Bestätigungen neu auf.
 
 Die Messwerte (zum Kopieren) enthalten die Zahl der Sprecher und die Zeit der Sprechererkennung, keine Namen
 und keinen Text.

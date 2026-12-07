@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import Shared
 
 /// State of the "Aufnahmen" screen: record with the iPhone, transcribe, list. Shares the recognizer with the
 /// test screen ([AsrWorker.shared]), so the model is in memory only once.
@@ -15,6 +16,16 @@ final class RecordingsModel {
     private(set) var partial: [TranscriptPiece] = []
     private(set) var backgroundNote: String?
     var error: String?
+    /// Short note after a speaker decision, e.g. "Stimmabdruck ergänzt".
+    var info: String?
+    /// Speakers per recording id with names and suggestions (E-015). Rebuilt on every reload.
+    private(set) var reviews: [String: SpeakerReview] = [:]
+    /// Snapshot of the speaker database for the "Wer ist S1?" sheet; never changed after it is put here.
+    private(set) var speakerDb: SpeakerDatabase?
+    /// Why the stored speaker database cannot be used.
+    private(set) var speakerDbNote: String?
+    /// Why the last transcription of a recording found no speakers (e.g. model missing).
+    private(set) var speakerErrors: [String: String] = [:]
     /// Transcribe each recording right after it ends, if the model is there.
     var transcribeAfterRecording = true
 
@@ -49,8 +60,71 @@ final class RecordingsModel {
         let store = store
         Task.detached(priority: .userInitiated) {
             let list = store.list(skip: skip)
-            await MainActor.run { self.recordings = list }
+            await MainActor.run {
+                self.recordings = list
+                self.loadSpeakers()
+            }
         }
+    }
+
+    private func loadSpeakers() {
+        let (db, note) = SpeakerStore.load()
+        speakerDb = db
+        speakerDbNote = note
+        var reviews: [String: SpeakerReview] = [:]
+        // With an unusable database, names cannot be shown: no labels rather than wrong ones (the note says why).
+        for recording in recordings where note == nil {
+            guard let text = recording.speakersText,
+                  let data = try? RecordingSpeakersCodec.shared.decode(text: text),
+                  let review = try? SpeakerReview(data: data, db: db)
+            else { continue }
+            reviews[recording.id] = review
+        }
+        self.reviews = reviews
+    }
+
+    /// Speaker `index` of recording `id` is the known person `personId` (accepting or correcting a suggestion).
+    func assignSpeaker(_ id: String, index: Int, personId: Int64) {
+        changeSpeakers(id) { data, db in
+            try SpeakerAssignment.shared.assign(data: data, index: Int32(index), personId: personId, db: db, nowMillis: SpeakerStore.nowMillis())
+        }
+    }
+
+    /// Speaker `index` of recording `id` is a new person; `consentNote` nil means: name only, no voice print.
+    func assignNewSpeaker(_ id: String, index: Int, name: String, consentNote: String?) {
+        changeSpeakers(id) { data, db in
+            let now = SpeakerStore.nowMillis()
+            let consent = try consentNote.map { try Consent(givenAtMillis: now, note: $0) }
+            return try SpeakerAssignment.shared.assignNew(data: data, index: Int32(index), name: name, consent: consent, db: db, nowMillis: now)
+        }
+    }
+
+    func unassignSpeaker(_ id: String, index: Int) {
+        guard transcribingId != id else {
+            error = "Die Aufnahme wird gerade transkribiert"
+            return
+        }
+        do {
+            try SpeakerStore.unassign(try store.dir(id), index: index)
+            info = nil
+        } catch {
+            self.error = error.localizedDescription
+        }
+        reload()
+    }
+
+    private func changeSpeakers(_ id: String, _ change: (RecordingSpeakerData, SpeakerDatabase) throws -> AssignResult) {
+        guard transcribingId != id else {
+            error = "Die Aufnahme wird gerade transkribiert"
+            return
+        }
+        do {
+            info = try SpeakerStore.updateRecording(try store.dir(id), change)
+            error = nil
+        } catch {
+            self.error = error.localizedDescription
+        }
+        reload()
     }
 
     func startRecording() {
@@ -89,8 +163,8 @@ final class RecordingsModel {
         transcription = Task {
             var success = false
             do {
-                // Speakers are not stored with recordings yet (E-013); skip the extra diarization time until they are.
-                let result = try await worker.transcribe(url, recognizeSpeakers: false, stage: { stage in
+                // Speakers are stored next to the transcript (sprecher.tsv) and named in the list (E-015).
+                let result = try await worker.transcribe(url, recognizeSpeakers: true, stage: { stage in
                     Task { @MainActor in self.updateStage(stage) }
                 }, progress: { fraction in
                     Task { @MainActor in self.background.update(fraction: fraction, subtitle: "\(Int(fraction * 100)) %") }
@@ -98,6 +172,13 @@ final class RecordingsModel {
                     Task { @MainActor in self.addPartial(piece) }
                 })
                 try store.saveTranscript(result.pieces, for: id)
+                // Speakers next to it, with earlier decisions carried over. Failing here must not cost the transcript.
+                speakerErrors[id] = result.speakerError
+                do {
+                    try SpeakerStore.saveAfterTranscription(result.speakers?.recordingFile, in: try store.dir(id))
+                } catch {
+                    speakerErrors[id] = "Sprecher nicht gespeichert: \(error.localizedDescription)"
+                }
                 success = true
             } catch is CancellationError {
                 self.error = "Transkription abgebrochen"

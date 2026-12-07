@@ -1,12 +1,14 @@
 package de.offscribe.android.recording
 
 import android.content.Context
+import de.offscribe.android.speakers.SpeakerStore
 import de.offscribe.core.asr.TranscriptSegment
 import de.offscribe.core.audio.Pcm16Wav
 import de.offscribe.core.recording.RecordingFiles
 import de.offscribe.core.recording.RecordingInfo
 import de.offscribe.core.recording.RecordingInfoCodec
 import de.offscribe.core.recording.TranscriptCodec
+import de.offscribe.core.speakers.RecordingSpeakerData
 import java.io.File
 import java.io.RandomAccessFile
 
@@ -16,6 +18,8 @@ data class StoredRecording(
     val durationSeconds: Double,
     /** Null until transcribed. */
     val transcript: List<TranscriptSegment>?,
+    /** Recognized speakers (E-015); null when not recognized (old transcript, model missing) or unreadable. */
+    val speakers: RecordingSpeakerData? = null,
 )
 
 /**
@@ -61,7 +65,8 @@ class RecordingStore(context: Context) {
         val transcript = File(dir, RecordingFiles.TRANSCRIPT).takeIf { it.exists() }
             ?.let { runCatching { TranscriptCodec.decode(it.readText()) }.getOrNull() }
         val seconds = if (audio.exists()) Pcm16Wav.durationSeconds(audio.length(), RecordingFiles.PHONE_SAMPLE_RATE) else 0.0
-        return StoredRecording(info, seconds, transcript)
+        val speakers = if (transcript != null) SpeakerStore.loadRecording(dir) else null
+        return StoredRecording(info, seconds, transcript, speakers)
     }
 
     private fun repairHeader(audio: File) = runCatching {
@@ -75,6 +80,10 @@ class RecordingStore(context: Context) {
             }
         }
     }
+
+    /** Folders of all recordings, readable or not (for deleting all voice data). */
+    fun allDirs(): List<File> =
+        root.listFiles { f -> f.isDirectory && RecordingFiles.isValidId(f.name) }?.toList() ?: emptyList()
 
     fun delete(id: String): Boolean = dir(id).deleteRecursively()
 }

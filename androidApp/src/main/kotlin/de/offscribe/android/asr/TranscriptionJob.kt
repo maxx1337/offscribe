@@ -11,6 +11,8 @@ import de.offscribe.android.speakers.SpeakerStore
 import de.offscribe.core.asr.AsrModelSpec
 import de.offscribe.core.asr.TranscriptSegment
 import de.offscribe.core.recording.TranscriptCodec
+import de.offscribe.core.speakers.DiarizationSettings
+import de.offscribe.core.speakers.RecordingSpeakerData
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -67,7 +69,8 @@ object TranscriptionJob {
 
     /**
      * Starts transcribing [uri]; returns false while another transcription runs.
-     * With [transcriptFile], the result is saved there ([TranscriptCodec]) before the job reports the end.
+     * With [transcriptFile], the result is saved there ([TranscriptCodec]) before the job reports the end, and the
+     * recognized speakers next to it (`sprecher.tsv`, E-015; earlier decisions carried over, kept when none were recognized).
      */
     fun start(
         context: Context,
@@ -88,8 +91,16 @@ object TranscriptionJob {
         scope.launch {
             try {
                 val result = withContext(worker) {
-                    run(app, model, modelDir, uri, fileName, recognizeSpeakers).also { result ->
-                        transcriptFile?.let { saveTranscript(it, result.segments) }
+                    val result = run(app, model, modelDir, uri, fileName, recognizeSpeakers)
+                    if (transcriptFile == null) return@withContext result
+                    saveTranscript(transcriptFile, result.segments)
+                    // Speakers next to it, with earlier decisions carried over. Failing here must not cost the transcript.
+                    val speakers = result.speakers?.diarization?.let { RecordingSpeakerData.of(it, DiarizationSettings.EMBEDDING_MODEL_ID) }
+                    try {
+                        SpeakerStore.saveAfterTranscription(transcriptFile.parentFile!!, speakers)
+                        result
+                    } catch (e: Exception) {
+                        result.copy(speakers = null, speakerError = "Sprecher nicht gespeichert: ${e.message ?: e}")
                     }
                 }
                 _state.update { it?.copy(running = false, stage = "Fertig", fraction = 1f, result = result, partial = emptyList()) }

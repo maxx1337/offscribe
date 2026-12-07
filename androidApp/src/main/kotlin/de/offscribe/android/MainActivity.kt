@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import de.offscribe.android.asr.TranscriptionTestScreen
 import de.offscribe.android.diagnostics.DiagnosticsScreen
 import de.offscribe.android.recording.RecordingsScreen
+import de.offscribe.android.speakers.SpeakersScreen
 import de.offscribe.core.Offscribe
 
 class MainActivity : ComponentActivity() {
@@ -60,7 +61,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { HOME, RECORDINGS, DIAGNOSTICS, TRANSCRIPTION_TEST }
+private enum class Screen { HOME, RECORDINGS, SPEAKERS, DIAGNOSTICS, TRANSCRIPTION_TEST }
 
 @Composable
 private fun App(modelImportRequested: Boolean, onModelImportHandled: () -> Unit) {
@@ -73,6 +74,7 @@ private fun App(modelImportRequested: Boolean, onModelImportHandled: () -> Unit)
             when (screen) {
                 Screen.HOME -> HomeScreen(
                     onRecordings = { screen = Screen.RECORDINGS },
+                    onSpeakers = { screen = Screen.SPEAKERS },
                     onDiagnostics = { screen = Screen.DIAGNOSTICS },
                     onTranscriptionTest = { screen = Screen.TRANSCRIPTION_TEST },
                 )
@@ -82,6 +84,10 @@ private fun App(modelImportRequested: Boolean, onModelImportHandled: () -> Unit)
                         onBack = { screen = Screen.HOME },
                         onOpenModelSetup = { screen = Screen.TRANSCRIPTION_TEST },
                     )
+                }
+                Screen.SPEAKERS -> {
+                    BackHandler { screen = Screen.HOME }
+                    SpeakersScreen(onBack = { screen = Screen.HOME })
                 }
                 Screen.DIAGNOSTICS -> {
                     BackHandler { screen = Screen.HOME }
@@ -101,7 +107,7 @@ private fun App(modelImportRequested: Boolean, onModelImportHandled: () -> Unit)
 }
 
 @Composable
-private fun HomeScreen(onRecordings: () -> Unit, onDiagnostics: () -> Unit, onTranscriptionTest: () -> Unit) {
+private fun HomeScreen(onRecordings: () -> Unit, onSpeakers: () -> Unit, onDiagnostics: () -> Unit, onTranscriptionTest: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -109,6 +115,7 @@ private fun HomeScreen(onRecordings: () -> Unit, onDiagnostics: () -> Unit, onTr
         Text(Offscribe.NAME, style = MaterialTheme.typography.headlineMedium)
         Text("Lokale Transkription. Keine Cloud.", style = MaterialTheme.typography.bodyLarge)
         Button(onClick = onRecordings) { Text("Aufnahmen") }
+        OutlinedButton(onClick = onSpeakers) { Text("Sprecher") }
         OutlinedButton(onClick = onTranscriptionTest) { Text("Transkription testen") }
         OutlinedButton(onClick = onDiagnostics) { Text("Gerätediagnose") }
     }

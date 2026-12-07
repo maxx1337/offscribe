@@ -9,6 +9,7 @@ struct RecordingsView: View {
 
     @State private var expanded: Set<String> = []
     @State private var pendingDelete: StoredRecording?
+    @State private var editing: SpeakerEdit?
 
     var body: some View {
         ScrollView {
@@ -31,6 +32,11 @@ struct RecordingsView: View {
 
                 if let error = model.error ?? model.recorder.error {
                     Text(error).foregroundStyle(.red)
+                } else if let info = model.info {
+                    Text(info).font(.callout)
+                }
+                if let note = model.speakerDbNote {
+                    Text("\(note). Unter „Sprecher“ lässt sie sich löschen.").foregroundStyle(.red)
                 }
 
                 if model.recordings.isEmpty {
@@ -60,7 +66,55 @@ struct RecordingsView: View {
         ) { recording in
             Button("Löschen", role: .destructive) { model.delete(recording.id) }
         } message: { _ in
-            Text("Audio und Transkript werden von diesem iPhone gelöscht. Das lässt sich nicht rückgängig machen.")
+            Text("Audio, Transkript und Sprecher der Aufnahme werden von diesem iPhone gelöscht. Das lässt sich nicht rückgängig machen.")
+        }
+        .sheet(item: $editing) { edit in
+            AssignSpeakerSheet(
+                row: edit.row,
+                people: model.speakerDb?.speakers ?? [],
+                onPick: { personId in
+                    model.assignSpeaker(edit.recordingId, index: Int(edit.row.index), personId: personId)
+                },
+                onNew: { name, consentNote in
+                    model.assignNewSpeaker(edit.recordingId, index: Int(edit.row.index), name: name, consentNote: consentNote)
+                },
+                onUnassign: { model.unassignSpeaker(edit.recordingId, index: Int(edit.row.index)) }
+            )
+        }
+    }
+
+    /// Transcript with a speaker label per piece when speakers were recognized (E-015).
+    private func transcriptText(_ recording: StoredRecording, _ transcript: [TranscriptPiece]) -> String {
+        guard let review = model.reviews[recording.id] else { return TranscriptPieces.withTimestamps(transcript) }
+        return review.format(segments: transcript.map {
+            TranscriptSegment(startSeconds: $0.startSeconds, endSeconds: $0.endSeconds, text: $0.text)
+        })
+    }
+
+    private func speakerSection(_ recordingId: String, _ review: SpeakerReview) -> some View {
+        let rows = review.rows()
+        return VStack(alignment: .leading, spacing: 6) {
+            Divider()
+            Text("Sprecher").font(.subheadline.bold())
+            ForEach(rows, id: \.index) { row in
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(row.key)\(row.confirmedName.map { " · \($0)" } ?? "") · \(Int(row.speechSeconds)) s")
+                            .font(.callout)
+                        Text(row.status).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if let suggested = row.suggestedPersonId {
+                        Button("Bestätigen") {
+                            model.assignSpeaker(recordingId, index: Int(row.index), personId: suggested.int64Value)
+                        }
+                    }
+                    Button(row.confirmedName != nil || row.suggestedPersonId != nil ? "Ändern" : "Benennen") {
+                        editing = SpeakerEdit(recordingId: recordingId, row: row)
+                    }
+                }
+                .buttonStyle(.borderless)
+            }
         }
     }
 
@@ -139,11 +193,19 @@ struct RecordingsView: View {
                 .buttonStyle(.plain)
 
                 if let transcript = recording.transcript {
-                    let text = isExpanded ? TranscriptPieces.withTimestamps(transcript) : TranscriptPieces.plain(transcript)
+                    let text = isExpanded ? transcriptText(recording, transcript) : TranscriptPieces.plain(transcript)
                     Text(text.isEmpty ? "(kein Text erkannt)" : text)
                         .font(.callout)
                         .lineLimit(isExpanded ? nil : 2)
                         .textSelection(.enabled)
+                    if isExpanded, !transcribing {
+                        if let speakerError = model.speakerErrors[recording.id] {
+                            Text("Sprecher: \(speakerError)").font(.caption).foregroundStyle(.secondary)
+                        }
+                        if let review = model.reviews[recording.id] {
+                            speakerSection(recording.id, review)
+                        }
+                    }
                 }
                 HStack {
                     if !transcribing {
@@ -154,7 +216,7 @@ struct RecordingsView: View {
                     }
                     if isExpanded, let transcript = recording.transcript {
                         // The clipboard stays on the phone; the user decides where to paste it.
-                        Button("Text kopieren") { UIPasteboard.general.string = TranscriptPieces.withTimestamps(transcript) }
+                        Button("Text kopieren") { UIPasteboard.general.string = transcriptText(recording, transcript) }
                     }
                     Spacer()
                     if !transcribing {

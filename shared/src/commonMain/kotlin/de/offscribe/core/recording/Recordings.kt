@@ -34,6 +34,7 @@ class RecordingInfo(
  * recordings/<id>/info.txt        RecordingInfoCodec
  *                /audio.wav       PCM 16 bit mono 16 kHz (phone) – Plaud recordings will add their own audio file
  *                /transkript.tsv  TranscriptCodec, once transcribed
+ *                /sprecher.tsv    RecordingSpeakersCodec, when speakers were recognized (E-015)
  * ```
  *
  * Everything stays in the app container, excluded from backups (hard rule 1).
@@ -43,6 +44,7 @@ object RecordingFiles {
     const val INFO = "info.txt"
     const val AUDIO = "audio.wav"
     const val TRANSCRIPT = "transkript.tsv"
+    const val SPEAKERS = "sprecher.tsv"
 
     /** Recorder sample rate: the ASR input format, so no resampling is needed later. */
     const val PHONE_SAMPLE_RATE = 16_000
