@@ -9,6 +9,8 @@ struct TranscriptionTestView: View {
     @Binding var modelImportRequested: Bool
 
     private enum PickerMode { case model, audio }
+    /// Ogg/Opus files often carry no audio type the system knows, so name them explicitly.
+    private static let audioTypes: [UTType] = [.audio] + ["ogg", "opus", "oga"].compactMap { UTType(filenameExtension: $0) }
     @State private var showPicker = false
     @State private var pickerMode = PickerMode.model
     @Environment(\.openURL) private var openURL
@@ -16,7 +18,7 @@ struct TranscriptionTestView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Transkribiert eine Audiodatei (WAV, M4A, MP3, …, beliebig lang) auf diesem iPhone, ohne Netz. " +
+                Text("Transkribiert eine Audiodatei (WAV, M4A, MP3, Ogg Opus, …, beliebig lang) auf diesem iPhone, ohne Netz. " +
                      "Dient zum Messen von Geschwindigkeit und Speicher. Aufnahmen vom Rekorder kommen später direkt hierher. " +
                      "Die Transkription läuft weiter, wenn du die App verlässt oder das iPhone sperrst; den Fortschritt zeigt iOS oben an.")
                     .font(.callout)
@@ -74,7 +76,7 @@ struct TranscriptionTestView: View {
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(
             isPresented: $showPicker,
-            allowedContentTypes: pickerMode == .audio ? [.audio] : [.data, .folder],
+            allowedContentTypes: pickerMode == .audio ? Self.audioTypes : [.data, .folder],
             allowsMultipleSelection: pickerMode == .model
         ) { result in
             guard case .success(let urls) = result else { return }

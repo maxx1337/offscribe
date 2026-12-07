@@ -31,7 +31,8 @@ Lies vor größeren Änderungen: `docs/architektur.md`, `docs/plaud-protokoll.md
 | `shared/` | Kotlin Multiplatform, gemeinsame Logik: Plaud-Protokoll, Krypto, Audio-Container. Ziele: `jvm` (Tests unter Linux), `android`, `iosArm64`, `iosSimulatorArm64` |
 | `shared/src/commonMain/kotlin/de/offscribe/core/plaud` | Pakete, Antworten, Sitzungsverschlüsselung, `PlaudClient` (Ablauf), `PlaudLink` (Schnittstelle zur Bluetooth-Schicht) |
 | `shared/src/commonMain/kotlin/de/offscribe/core/crypto` | ChaCha20, Poly1305, ChaCha20-Poly1305 (reines Kotlin), PEM, RSA-Schnittstelle |
-| `shared/src/commonMain/kotlin/de/offscribe/core/audio` | PLAUD.AI-Container entschlüsseln, Ogg-Prüfung |
+| `shared/src/commonMain/kotlin/de/offscribe/core/audio` | PLAUD.AI-Container entschlüsseln, Ogg-Prüfung, `OggOpusDemuxer` + `OpusTrimmer` (Ogg Opus → Pakete für den Decoder der Plattform, E-014) |
+| `testdata/opus/` | Synthetische Ogg-Testdateien (Töne, `scripts/make-opus-testdata.py`), genutzt von `jvmTest`, Android-Geräte-Tests und iOS-Tests |
 | `shared/src/jvmCommonMain` | JCA-Code für JVM und Android (RSA) |
 | `shared/src/commonTest/.../testing` | `FakePlaudDevice` (Geräte-Simulator), Testdaten-Erzeuger |
 | `shared/src/commonMain/kotlin/de/offscribe/core/diagnostics` | Auswertung von Scan- und GATT-Beobachtungen, Diagnosebericht |
@@ -85,6 +86,7 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
 - iOS: sherpa-onnx, Testbildschirm, Modell-Import mit Deeplink (E-008), Gerätediagnose (wie Android). Der Nutzer hat ein iPhone und keinen
   bezahlten Apple-Account: Testen per AltStore Classic. Die CI baut dafür eine unsignierte `.ipa`
   (Artefakt `offscribe-ios-unsigned-ipa`, Anleitung `docs/ios-altstore.md`).
+- Ogg Opus (Plaud-Format) dekodieren beide Apps (E-014): gemeinsamer Demuxer, Android `MediaCodec`, iOS `AVAudioConverter`.
 - Lange Aufnahmen: Silero VAD (in der App, unter 10 MB → eingebaut, E-009) teilt in Stücke ≤ 20 s, keine Längengrenze.
 - Hintergrund (E-010): Android `TranscriptionJob` + Foreground-Service `TranscriptionService`; iOS `ContinuedProcessing`
   (`BGContinuedProcessingTask`, ein Bezeichner pro Durchgang, nur wenn die Bundle-ID zur Info.plist passt).

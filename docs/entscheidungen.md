@@ -268,3 +268,40 @@ Bestätigungs-Oberfläche. Messwerte zum Kopieren enthalten nur die Zahl der Spr
 
 **Offen:** Sprecher-Oberfläche (bestätigen, Namen, Einwilligung, Datei speichern), Messung auf echten Handys
 (Zeit und Speicher bei 60 min), Schwellen mit echten Plaud-Aufnahmen kalibrieren.
+
+## E-014: Ogg Opus dekodieren: gemeinsamer Demuxer, Decoder der Plattform (2026-12-07)
+
+**Anlass:** Plaud-Aufnahmen sind nach dem Entschlüsseln Ogg Opus (16 kHz, 32 kbit/s, [OP] in `plaud-protokoll.md`).
+Android liest Ogg Opus zwar mit `MediaExtractor`, lehnt aber Plaud-Dateien wegen eines zusätzlichen Nicht-Opus-Streams
+ab ([OP]). iOS kann Ogg mit `AVAudioFile` gar nicht öffnen. Beides muss vor der Spracherkennung gelöst sein.
+
+**Entscheidung:** Den Ogg-Container liest der gemeinsame Kern (`core/audio/OggOpusDemuxer`, reines Kotlin): Seiten
+in beliebigen Stücken, CRC und Seitenfolge des Opus-Streams geprüft, andere Streams übersprungen (auch wenn sie erst
+mitten in der Datei beginnen), Pakete über Seitengrenzen zusammengesetzt, Paketdauer aus dem TOC-Byte (RFC 6716).
+Eine abgeschnittene Datei (ohne Endseite) wird bis zum letzten vollständigen Paket gelesen; die strenge Prüfung von
+Plaud-Downloads bleibt Aufgabe von `OggValidator`. Dekodiert wird mit dem Opus-Decoder der
+Plattform: Android `MediaCodec` (`audio/opus`, seit Android 5 im System), iOS `AVAudioConverter` mit
+`kAudioFormatOpus` (seit iOS 11). Pre-Skip am Anfang und Füllung am Ende schneidet `OpusTrimmer` (RFC 7845,
+Abschnitt 4) für beide gleich; den Decodern wird Pre-Skip 0 gegeben, damit nichts doppelt abgeschnitten wird.
+Danach geht es wie bei jeder anderen Datei weiter: Android liefert 48 kHz mono an `LongFormTranscriber` (der umrechnet),
+iOS rechnet mit einem zweiten `AVAudioConverter` auf 16 kHz mono um.
+
+**Verworfen:** Eine eigene Opus-Bibliothek (libopus als native Bibliothek oder Java-Port) in der App: mehr Code
+und Build-Aufwand für etwas, das beide Systeme schon mitbringen. Den Plaud-Zusatz-Stream vor dem Dekodieren
+herausschneiden und dann `MediaExtractor` nehmen: löst iOS nicht.
+
+**Einbindung:** `AudioDecoder` (Android) und `AudioFileReader` (iOS) erkennen Ogg am Dateianfang `OggS`. Ogg ohne
+Opus (z. B. Vorbis) geht wie bisher an `MediaExtractor` bzw. `AVAudioFile`; Android versucht `MediaExtractor` auch,
+wenn der Demuxer eine Opus-Datei ablehnt, bevor Audio geliefert wurde (z. B. Surround). Der Testbildschirm nimmt damit
+Ogg-Opus-Dateien an (Dateiauswahl um `ogg`/`opus` ergänzt); später laufen Plaud-Aufnahmen denselben Weg.
+
+**Geprüft:** Kern-Tests mit synthetischen Ogg-Seiten (Fortsetzungspakete, Trimmen, Fehlerfälle) und mit echten
+libopus-Dateien aus `testdata/opus/` (Töne, erzeugt mit `scripts/make-opus-testdata.py`, eine Variante mit
+Plaud-artigem Zusatz-Stream). Dieselben Dateien dekodieren die Geräte-Tests auf dem Android-Emulator und im
+iOS-Simulator (Länge, Frequenzen, gleiches Ergebnis mit und ohne Zusatz-Stream).
+
+**Unbestätigt:** Ob echte Plaud-Dateien genau so aufgebaut sind wie unsere Nachbildung (Zusatz-Stream, 20-ms-Pakete);
+das zeigt erst das Testgerät. Mono und Stereo werden unterstützt (Stereo wird gemischt), mehr als 2 Kanäle
+(Mapping-Familie 1) abgelehnt; wie viele Kanäle Plaud-Dateien haben, ist offen (Feld im Header, siehe
+„Am eigenen Gerät zu prüfen“ in `plaud-protokoll.md`). Ob Apples Opus-Decoder ohne „Magic Cookie“ selbst
+Vorlauf-Samples verwirft, ist nicht dokumentiert; der iOS-Test prüft die Länge deshalb auf ±100 Samples.
