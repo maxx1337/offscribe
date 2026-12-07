@@ -67,12 +67,12 @@ tasks.named("preBuild") { dependsOn(verifySherpaOnnxAar) }
 abstract class FetchBundledModel : DefaultTask() {
     @get:Input abstract val url: Property<String>
     @get:Input abstract val sha256: Property<String>
-    @get:Input abstract val path: Property<String>
+    @get:Input abstract val assetPath: Property<String>
     @get:OutputDirectory abstract val outputDir: DirectoryProperty
 
     @TaskAction
     fun fetch() {
-        val target = outputDir.get().file(path.get()).asFile
+        val target = outputDir.get().file(assetPath.get()).asFile
         target.parentFile.mkdirs()
         if (target.isFile && sha256(target) == sha256.get()) return
         val part = File(target.path + ".part")
@@ -90,7 +90,7 @@ val fetchSileroVad = tasks.register<FetchBundledModel>("fetchSileroVad") {
     // Silero VAD (MIT), same file as bench/offbench/config.py (VAD_MODEL).
     url.set("https://huggingface.co/csukuangfj/vad/resolve/fba88cd2e921609e7675c3aaf51e0b9b295da4bc/silero_vad.onnx")
     sha256.set("a35ebf52fd3ce5f1469b2a36158dba761bc47b973ea3382b3186ca15b1f5af28")
-    path.set("vad/silero_vad.onnx")
+    assetPath.set("vad/silero_vad.onnx")
 }
 
 androidComponents {
