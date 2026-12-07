@@ -127,12 +127,20 @@ actor AsrWorker {
         if let longFormDiarizer, let diarizer {
             try Task.checkCancellation()
             stage("Erkenne Sprecher im letzten Abschnitt …")
-            let diarization = longFormDiarizer.finish()
-            speakers = SpeakerStore.recognize(
-                diarization, pieces: pieces, dimension: diarizer.dimension, diarizeMillis: longFormDiarizer.millis
-            )
+            // A failing speaker step must not cost the transcript: note it and go on without speakers.
+            do {
+                speakers = try SpeakerStore.recognize(
+                    try longFormDiarizer.finish(), pieces: pieces, dimension: diarizer.dimension,
+                    diarizeMillis: longFormDiarizer.millis
+                )
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                speakerError = "Sprechererkennung fehlgeschlagen: \(error.localizedDescription)"
+            }
         }
-        let decodeMillis = (clock.now - start).millis
+        // Transcription time without speaker recognition, so the RTF stays comparable with the benchmark.
+        let decodeMillis = (clock.now - start).millis - (longFormDiarizer?.millis ?? 0)
         return TranscriptionResult(
             fileName: url.lastPathComponent,
             pieces: pieces,

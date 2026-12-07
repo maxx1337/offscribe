@@ -81,15 +81,31 @@ class ChunkSpeakers(
     companion object {
         /**
          * Builds a chunk's result from the diarization's turns: [embed] is called for every turn of at least
-         * [DiarizationSettings.MIN_EMBEDDING_SECONDS] (times relative to the chunk) and must return its embedding.
+         * [DiarizationSettings.MIN_EMBEDDING_SECONDS] (times relative to the chunk) and returns its embedding.
+         * An embedding that cannot be used (null, empty, zero, not finite, or of another length) is skipped.
          */
-        fun compute(offsetSeconds: Double, turns: List<SpeakerTurn>, embed: (SpeakerTurn) -> FloatArray): ChunkSpeakers {
+        @Throws(IllegalArgumentException::class)
+        fun compute(offsetSeconds: Double, turns: List<SpeakerTurn>, embed: (SpeakerTurn) -> FloatArray?): ChunkSpeakers {
             val clusters = mutableMapOf<Int, ClusterEmbedding>()
+            var dimension = -1
             for (t in turns) {
                 if (t.seconds < DiarizationSettings.MIN_EMBEDDING_SECONDS) continue
-                clusters.getOrPut(t.speaker) { ClusterEmbedding() }.add(embed(t), t.seconds)
+                val e = embed(t) ?: continue
+                if (!usable(e) || (dimension >= 0 && e.size != dimension)) continue
+                dimension = e.size
+                clusters.getOrPut(t.speaker) { ClusterEmbedding() }.add(e, t.seconds)
             }
             return ChunkSpeakers(offsetSeconds, turns, clusters.mapValues { it.value.result()!! })
+        }
+
+        private fun usable(e: FloatArray): Boolean {
+            if (e.isEmpty()) return false
+            var squares = 0.0
+            for (v in e) {
+                if (!v.isFinite()) return false
+                squares += v.toDouble() * v
+            }
+            return squares > 0.0
         }
     }
 }
@@ -130,6 +146,7 @@ class RecordingSpeakers {
     private val globals = mutableListOf<Global>()
     private val turns = mutableListOf<SpeakerTurn>()
 
+    @Throws(IllegalArgumentException::class)
     fun add(chunk: ChunkSpeakers) {
         val local = chunk.turns.groupBy { it.speaker }
         val speech = local.mapValues { (_, t) -> t.sumOf { it.seconds } }

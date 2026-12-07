@@ -25,6 +25,7 @@ enum SpeakerStore {
     static func load(dimension: Int) -> (SpeakerDatabase, String?) {
         let modelId = DiarizationSettings.shared.EMBEDDING_MODEL_ID
         let empty = SpeakerDatabase(embeddingModelId: modelId, dimension: Int32(dimension))
+        excludeFolderFromBackup()
         guard let data = try? Data(contentsOf: file) else { return (empty, nil) }
         let bytes = KotlinByteArray(size: Int32(data.count))
         for (i, b) in data.enumerated() { bytes.set(index: Int32(i), value: Int8(bitPattern: b)) }
@@ -39,10 +40,20 @@ enum SpeakerStore {
         }
     }
 
+    /// Voice prints must never reach iCloud or device backups (CLAUDE.md rule 1): the folder is excluded
+    /// before anything is read or written there.
+    static func excludeFolderFromBackup() {
+        var folder = file.deletingLastPathComponent()
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? folder.setResourceValues(values)
+    }
+
     /// Suggestions for the recording's speakers, and which speaker says each piece.
-    static func recognize(_ diarization: RecordingDiarization, pieces: [TranscriptPiece], dimension: Int, diarizeMillis: Int) -> SpeakerSummary {
+    static func recognize(_ diarization: RecordingDiarization, pieces: [TranscriptPiece], dimension: Int, diarizeMillis: Int) throws -> SpeakerSummary {
         let (db, note) = load(dimension: dimension)
-        let suggestions = db.suggest(clusters: diarization.voiceClusters)
+        let suggestions = try db.suggest(clusters: diarization.voiceClusters)
         let pieceSpeakers: [Int?] = pieces.map { piece in
             SpeakerAttribution.shared.speakerOf(startSeconds: piece.startSeconds, endSeconds: piece.endSeconds, turns: diarization.turns)
                 .map { Int($0.int32Value) }

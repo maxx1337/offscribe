@@ -105,7 +105,8 @@ final class SpeakerDiarizer {
     }
 
     /// Diarizes 16-kHz audio of one chunk; turn times are relative to the chunk.
-    func diarize(_ samples: [Float], offsetSeconds: Double) -> ChunkSpeakers {
+    /// Throws when the shared code rejects the result. Stops embedding early when the task is cancelled.
+    func diarize(_ samples: [Float], offsetSeconds: Double) throws -> ChunkSpeakers {
         var turns: [SpeakerTurn] = []
         if !samples.isEmpty {
             let result = samples.withUnsafeBufferPointer { buffer in
@@ -123,10 +124,14 @@ final class SpeakerDiarizer {
                 SherpaOnnxOfflineSpeakerDiarizationDestroyResult(result)
             }
         }
-        return ChunkSpeakers.Companion.shared.compute(offsetSeconds: offsetSeconds, turns: turns) { turn in
+        return try ChunkSpeakers.Companion.shared.compute(offsetSeconds: offsetSeconds, turns: turns) { turn in
+            if Task.isCancelled { return nil }
             let from = min(max(Int(turn.startSeconds * Double(self.rate)), 0), samples.count)
             let to = min(max(Int(turn.endSeconds * Double(self.rate)), from), samples.count)
-            return Self.kotlin(self.embed(Array(samples[from..<to])))
+            guard to > from else { return nil }
+            let embedding = self.embed(Array(samples[from..<to]))
+            // Empty when sherpa-onnx could not compute one; the shared code skips nil and unusable vectors.
+            return embedding.isEmpty ? nil : Self.kotlin(embedding)
         }
     }
 
@@ -162,6 +167,8 @@ final class LongFormDiarizer {
     private var offset = 0
     private let speakers = RecordingSpeakers()
     private(set) var millis = 0
+    /// First error of a chunk; later audio is ignored and `finish` rethrows it.
+    private var failure: Error?
 
     init(diarizer: SpeakerDiarizer, chunkSeconds: Int = Int(DiarizationSettings.shared.CHUNK_SECONDS), onChunk: @escaping (Double) -> Void = { _ in }) {
         self.diarizer = diarizer
@@ -170,29 +177,44 @@ final class LongFormDiarizer {
         chunk.reserveCapacity(chunkSamples)
     }
 
+    /// Never throws, so a speaker failure cannot stop the transcription; see `finish`.
     func accept(_ samples: [Float]) {
+        guard failure == nil else { return }
         var pos = 0
         while pos < samples.count {
             let n = min(chunkSamples - chunk.count, samples.count - pos)
             chunk.append(contentsOf: samples[pos..<(pos + n)])
             pos += n
             if chunk.count == chunkSamples { process() }
+            if failure != nil { return }
         }
     }
 
-    func finish() -> RecordingDiarization {
-        if !chunk.isEmpty { process() }
+    /// Diarizes what is left. Throws the first error of any chunk, or `CancellationError`.
+    func finish() throws -> RecordingDiarization {
+        if !chunk.isEmpty && failure == nil { process() }
+        if let failure { throw failure }
         return speakers.result()
     }
 
     private func process() {
         let start = Double(offset) / Double(rate)
+        defer {
+            offset += chunk.count
+            chunk.removeAll(keepingCapacity: true)
+        }
+        if Task.isCancelled {
+            failure = CancellationError()
+            return
+        }
         onChunk(start)
         let clock = ContinuousClock()
         let t0 = clock.now
-        speakers.add(chunk: diarizer.diarize(chunk, offsetSeconds: start))
+        do {
+            try speakers.add(chunk: diarizer.diarize(chunk, offsetSeconds: start))
+        } catch {
+            failure = Task.isCancelled ? CancellationError() : error
+        }
         millis += (clock.now - t0).millis
-        offset += chunk.count
-        chunk.removeAll(keepingCapacity: true)
     }
 }

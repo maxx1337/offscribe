@@ -156,3 +156,25 @@ class SpeakerLabelsTest {
         )
     }
 }
+
+class ChunkSpeakersComputeTest {
+    @Test
+    fun unusableEmbeddingsAreSkipped() {
+        val turns = listOf(
+            SpeakerTurn(0.0, 2.0, 0), SpeakerTurn(2.0, 4.0, 0), SpeakerTurn(4.0, 6.0, 1),
+            SpeakerTurn(6.0, 8.0, 1), SpeakerTurn(8.0, 10.0, 2), SpeakerTurn(10.0, 12.0, 0),
+        )
+        val chunk = ChunkSpeakers.compute(0.0, turns) { t ->
+            when (t.startSeconds) {
+                0.0 -> floatArrayOf(1f, 0f)
+                2.0 -> null
+                4.0 -> floatArrayOf()
+                6.0 -> floatArrayOf(0f, 0f)
+                8.0 -> floatArrayOf(Float.NaN, 1f)
+                else -> floatArrayOf(1f, 0f, 0f) // other length
+            }
+        }
+        assertEquals(setOf(0), chunk.embeddings.keys)
+        assertEquals(1f, chunk.embeddings.getValue(0)[0], 1e-6f)
+    }
+}

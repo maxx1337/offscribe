@@ -52,7 +52,7 @@ final class SpeakerDiarizerTests: XCTestCase {
             long.accept(Array(audio[pos..<(pos + n)]))
             pos += n
         }
-        let result = long.finish()
+        let result = try long.finish()
         let speakers = result.speakers
         print("speakers (iOS, 10-s chunks): \(speakers.map { "\($0.key)=\($0.speechSeconds)" })")
         XCTAssertEqual(chunks, [0, 10, 20])
@@ -61,7 +61,7 @@ final class SpeakerDiarizerTests: XCTestCase {
         let mainChunks = Set(result.turns.filter { Int($0.speaker) == main }.map { Int($0.startSeconds / 10) })
         XCTAssertGreaterThanOrEqual(mainChunks.count, 2, "main speaker in chunks \(mainChunks)")
 
-        let summary = SpeakerStore.recognize(
+        let summary = try SpeakerStore.recognize(
             result, pieces: [TranscriptPiece(startSeconds: 0.5, endSeconds: 3.5, text: "Alles hat ein Ende")],
             dimension: d.dimension, diarizeMillis: long.millis
         )

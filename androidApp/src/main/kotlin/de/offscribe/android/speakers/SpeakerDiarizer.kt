@@ -24,6 +24,8 @@ import java.security.MessageDigest
 
 class SpeakerModelMissingException(message: String) : Exception(message)
 
+class DiarizationCancelledException : Exception("Abgebrochen")
+
 /**
  * Where the two speaker models are. sherpa-onnx reads either all files from the APK's assets or all from files,
  * so [assets] is set only when both are assets.
@@ -50,7 +52,12 @@ object SpeakerModelLocator {
 
     @Synchronized
     fun locate(context: Context): SpeakerModels {
-        located?.let { return it }
+        // The adb copy of a debug build can vanish or change between runs: only reuse a result whose files still look right.
+        located?.let { cached ->
+            val embeddingFile = if (cached.assets == null) File(cached.embedding) else null
+            if (embeddingFile == null || embeddingFile.length() == embedding.size) return cached
+            located = null
+        }
         val assets = context.assets
         verify(segmentation) { assets.open("$ASSET_DIR/${segmentation.name}") }
         val models = if (hasEmbeddingAsset(assets)) {
@@ -122,16 +129,20 @@ class SpeakerDiarizer(models: SpeakerModels, numThreads: Int = DEFAULT_THREADS) 
     val dimension: Int = extractor.dim()
 
     /** Diarizes 16-kHz audio of one chunk; turn times are relative to the chunk. */
-    fun diarize(samples: FloatArray, offsetSeconds: Double): ChunkSpeakers {
+    fun diarize(samples: FloatArray, offsetSeconds: Double, isCancelled: () -> Boolean = { false }): ChunkSpeakers {
         if (samples.isEmpty()) return ChunkSpeakers(offsetSeconds, emptyList(), emptyMap())
         val turns = diarization.process(samples).map { SpeakerTurn(it.start.toDouble(), it.end.toDouble(), it.speaker) }
-        return ChunkSpeakers.compute(offsetSeconds, turns) { turn -> embed(samples, turn) }
+        return ChunkSpeakers.compute(offsetSeconds, turns) { turn ->
+            if (isCancelled()) throw DiarizationCancelledException()
+            embed(samples, turn)
+        }
     }
 
-    /** Embedding of the audio of [turn] within [samples]. */
-    fun embed(samples: FloatArray, turn: SpeakerTurn): FloatArray {
+    /** Embedding of the audio of [turn] within [samples], or null if the turn has no audio there. */
+    fun embed(samples: FloatArray, turn: SpeakerTurn): FloatArray? {
         val from = (turn.startSeconds * rate).toInt().coerceIn(0, samples.size)
         val to = (turn.endSeconds * rate).toInt().coerceIn(from, samples.size)
+        if (to <= from) return null
         return embed(samples.copyOfRange(from, to))
     }
 
@@ -164,6 +175,8 @@ class SpeakerDiarizer(models: SpeakerModels, numThreads: Int = DEFAULT_THREADS) 
 class LongFormDiarizer(
     private val diarizer: SpeakerDiarizer,
     chunkSeconds: Int = DiarizationSettings.CHUNK_SECONDS,
+    /** Checked before each chunk and each embedding; when true, diarization stops with [DiarizationCancelledException]. */
+    private val isCancelled: () -> Boolean = { false },
     /** Called before a chunk is diarized, with the chunk's start in seconds (for progress display). */
     private val onChunk: (Double) -> Unit = {},
 ) {
@@ -196,9 +209,10 @@ class LongFormDiarizer(
     private fun process() {
         val start = offset.toDouble() / rate
         onChunk(start)
+        if (isCancelled()) throw DiarizationCancelledException()
         val audio = if (fill == chunk.size) chunk else chunk.copyOf(fill)
         val t0 = SystemClock.elapsedRealtime()
-        speakers.add(diarizer.diarize(audio, start))
+        speakers.add(diarizer.diarize(audio, start, isCancelled))
         millis += SystemClock.elapsedRealtime() - t0
         offset += fill
         fill = 0

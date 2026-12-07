@@ -223,7 +223,7 @@ private fun ResultCard(result: TranscriptionResult, device: String, context: Con
         result.loadMillis?.let { appendLine("Modell laden: $it ms") }
         appendLine("Abschnitte: ${result.segments.size}")
         appendLine("Transkription (inkl. Dekodieren): ${result.decodeMillis} ms (RTF ${"%.3f".format(result.realTimeFactor)})")
-        result.speakers?.let { appendLine("Sprecher: ${it.diarization.speakers.size}, davon ${it.diarizeMillis} ms Sprechererkennung") }
+        result.speakers?.let { appendLine("Sprecher: ${it.diarization.speakers.size}, Sprechererkennung ${it.diarizeMillis} ms (zusätzlich)") }
         result.peakRssMb?.let { appendLine("Speicher-Spitze (RSS): $it MB") }
         append("Gerät: $device")
     }

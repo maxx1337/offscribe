@@ -93,7 +93,8 @@ class SpeakerDiarizerTest {
         assertTrue("speech $total s", total > 8)
         assertTrue(result.speakers.maxOf { it.speechSeconds } >= 0.8 * total)
         assertTrue(result.turns.all { it.startSeconds >= 0 && it.endSeconds <= audio.size.toDouble() / rate + 0.1 })
-        assertEquals(result.speakers.size, result.voiceClusters.size)
+        // A stray speaker with only very short turns has no embedding (MIN_EMBEDDING_SECONDS); the main one must have one.
+        assertTrue(result.speakers.maxBy { it.speechSeconds }.embedding != null)
     }
 
     @Test

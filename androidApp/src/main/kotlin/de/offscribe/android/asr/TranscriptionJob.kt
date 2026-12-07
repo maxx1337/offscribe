@@ -3,6 +3,7 @@ package de.offscribe.android.asr
 import android.content.Context
 import android.net.Uri
 import android.os.SystemClock
+import de.offscribe.android.speakers.DiarizationCancelledException
 import de.offscribe.android.speakers.LongFormDiarizer
 import de.offscribe.android.speakers.SpeakerDiarizer
 import de.offscribe.android.speakers.SpeakerModelLocator
@@ -161,8 +162,15 @@ object TranscriptionJob {
             speakerError = e.message ?: e.toString()
             null
         }
-        val longFormDiarizer = diarizer?.let { d ->
-            LongFormDiarizer(d) { at -> stage("Erkenne Sprecher ab ${"%.0f".format(at)} s …") }
+        var longFormDiarizer = diarizer?.let { d ->
+            LongFormDiarizer(d, isCancelled = { cancelRequested }) { at -> stage("Erkenne Sprecher ab ${"%.0f".format(at)} s …") }
+        }
+        // A failing speaker step must not cost the transcript: note it and go on without speakers.
+        fun speakersFailed(e: Exception) {
+            if (e is TranscriptionCancelledException) throw e
+            if (e is DiarizationCancelledException) throw TranscriptionCancelledException()
+            speakerError = "Sprechererkennung fehlgeschlagen: ${e.message ?: e}"
+            longFormDiarizer = null
         }
         // Decode, resample and cut at pauses piece by piece (LongFormTranscriber, E-009): no length limit.
         val start = SystemClock.elapsedRealtime()
@@ -171,7 +179,13 @@ object TranscriptionJob {
             context.assets,
             stt,
             onSegment = { segment -> _state.update { it?.copy(partial = it.partial + segment) } },
-            onAudio = { samples -> longFormDiarizer?.accept(samples) },
+            onAudio = { samples ->
+                try {
+                    longFormDiarizer?.accept(samples)
+                } catch (e: Exception) {
+                    speakersFailed(e)
+                }
+            },
         ).use { transcriber ->
             AudioDecoder.decode(
                 context,
@@ -193,15 +207,21 @@ object TranscriptionJob {
             if (transcriber.totalSamples == 0L) throw AudioDecodeException("Die Audiodatei ist leer")
             pieces to transcriber.seconds
         }
-        val speakers = if (longFormDiarizer != null && diarizer != null) {
+        val lfd = longFormDiarizer
+        val speakers = if (lfd != null && diarizer != null) {
             if (cancelRequested) throw TranscriptionCancelledException()
             stage("Erkenne Sprecher im letzten Abschnitt …")
-            val diarization = longFormDiarizer.finish()
-            SpeakerStore.recognize(context, diarization, diarizer.dimension, longFormDiarizer.millis)
+            try {
+                SpeakerStore.recognize(context, lfd.finish(), diarizer.dimension, lfd.millis)
+            } catch (e: Exception) {
+                speakersFailed(e)
+                null
+            }
         } else {
             null
         }
-        val decodeMillis = SystemClock.elapsedRealtime() - start
+        // Transcription time without speaker recognition, so the RTF stays comparable with the benchmark.
+        val decodeMillis = SystemClock.elapsedRealtime() - start - (lfd?.millis ?: 0L)
         return TranscriptionResult(fileName, segments, seconds, loadMillis, decodeMillis, peakRssMb(), speakers, speakerError)
     }
 

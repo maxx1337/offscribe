@@ -158,7 +158,7 @@ final class TranscriptionTestModel {
         lines.append("Abschnitte: \(result.pieces.count)")
         lines.append("Transkription (inkl. Dekodieren): \(result.decodeMillis) ms (RTF \(String(format: "%.3f", result.realTimeFactor)))")
         if let speakers = result.speakers {
-            lines.append("Sprecher: \(speakers.labels.count), davon \(speakers.diarizeMillis) ms Sprechererkennung")
+            lines.append("Sprecher: \(speakers.labels.count), Sprechererkennung \(speakers.diarizeMillis) ms (zusätzlich)")
         }
         if let peak = result.peakMemoryMb { lines.append("Speicher-Spitze (RSS): \(peak) MB") }
         lines.append("Gerät: \(AsrWorker.deviceDescription)")
