@@ -17,13 +17,40 @@ final class BluetoothCentral: NSObject {
     private var stateWaiters: [CheckedContinuation<CBManagerState, Never>] = []
     private var probe: Probe?
 
+    /// Swift copy of the probe result: it crosses the continuation, which Kotlin objects (not `Sendable`) cannot.
+    struct ProbeOutcome: Sendable {
+        struct Service: Sendable {
+            let uuid: String
+            let characteristics: [(uuid: String, properties: Set<String>)]
+        }
+
+        var mtu: Int?
+        var services: [Service] = []
+        var error: String?
+
+        static func failure(_ message: String) -> ProbeOutcome { ProbeOutcome(mtu: nil, error: message) }
+
+        var gattReport: GattReport {
+            GattReport(
+                mtu: mtu.map { KotlinInt(int: Int32($0)) },
+                services: services.map { service in
+                    GattService(
+                        uuid: service.uuid,
+                        characteristics: service.characteristics.map { GattCharacteristic(uuid: $0.uuid, properties: $0.properties) }
+                    )
+                },
+                error: error
+            )
+        }
+    }
+
     private final class Probe {
         let peripheral: CBPeripheral
-        let continuation: CheckedContinuation<GattReport, Never>
+        let continuation: CheckedContinuation<ProbeOutcome, Never>
         var pendingCharacteristicDiscoveries = 0
         var timeout: Task<Void, Never>?
 
-        init(peripheral: CBPeripheral, continuation: CheckedContinuation<GattReport, Never>) {
+        init(peripheral: CBPeripheral, continuation: CheckedContinuation<ProbeOutcome, Never>) {
             self.peripheral = peripheral
             self.continuation = continuation
         }
@@ -53,13 +80,13 @@ final class BluetoothCentral: NSObject {
 
     /// Read-only GATT probe of a device seen in the scan. One probe at a time.
     func probe(deviceId: String, timeout: Duration = .seconds(30)) async -> GattReport {
-        guard probe == nil else { return Self.failure("Es läuft schon eine Prüfung.") }
-        guard let manager, manager.state == .poweredOn else { return Self.failure("Bluetooth ist nicht bereit.") }
+        guard probe == nil else { return ProbeOutcome.failure("Es läuft schon eine Prüfung.").gattReport }
+        guard let manager, manager.state == .poweredOn else { return ProbeOutcome.failure("Bluetooth ist nicht bereit.").gattReport }
         guard let uuid = UUID(uuidString: deviceId),
               let peripheral = peripherals[uuid] ?? manager.retrievePeripherals(withIdentifiers: [uuid]).first
-        else { return Self.failure("Gerät nicht mehr bekannt. Bitte neu suchen.") }
+        else { return ProbeOutcome.failure("Gerät nicht mehr bekannt. Bitte neu suchen.").gattReport }
 
-        return await withCheckedContinuation { continuation in
+        let outcome = await withCheckedContinuation { continuation in
             let probe = Probe(peripheral: peripheral, continuation: continuation)
             self.probe = probe
             peripheral.delegate = self
@@ -70,6 +97,7 @@ final class BluetoothCentral: NSObject {
             }
             manager.connect(peripheral)
         }
+        return outcome.gattReport
     }
 
     private func finishProbe(error: String? = nil) {
@@ -77,28 +105,25 @@ final class BluetoothCentral: NSObject {
         self.probe = nil
         probe.timeout?.cancel()
         let peripheral = probe.peripheral
-        let report: GattReport
+        let outcome: ProbeOutcome
         if let error {
-            report = Self.failure(error)
+            outcome = .failure(error)
         } else {
-            let services = (peripheral.services ?? []).map { service in
-                GattService(
-                    uuid: service.uuid.uuidString,
-                    characteristics: (service.characteristics ?? []).map {
-                        GattCharacteristic(uuid: $0.uuid.uuidString, properties: AdvertisementMapping.propertyNames($0.properties))
-                    }
-                )
-            }
-            let mtu = AdvertisementMapping.attMtu(maximumWriteWithoutResponse: peripheral.maximumWriteValueLength(for: .withoutResponse))
-            report = GattReport(mtu: KotlinInt(int: Int32(mtu)), services: services, error: nil)
+            outcome = ProbeOutcome(
+                mtu: AdvertisementMapping.attMtu(maximumWriteWithoutResponse: peripheral.maximumWriteValueLength(for: .withoutResponse)),
+                services: (peripheral.services ?? []).map { service in
+                    ProbeOutcome.Service(
+                        uuid: service.uuid.uuidString,
+                        characteristics: (service.characteristics ?? []).map {
+                            (uuid: $0.uuid.uuidString, properties: AdvertisementMapping.propertyNames($0.properties))
+                        }
+                    )
+                }
+            )
         }
         peripheral.delegate = nil
         if peripheral.state != .disconnected { manager?.cancelPeripheralConnection(peripheral) }
-        probe.continuation.resume(returning: report)
-    }
-
-    private static func failure(_ message: String) -> GattReport {
-        GattReport(mtu: nil, services: [], error: message)
+        probe.continuation.resume(returning: outcome)
     }
 
     private func isProbing(_ peripheral: CBPeripheral) -> Bool {
