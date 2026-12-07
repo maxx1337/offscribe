@@ -127,7 +127,7 @@ ASR_MODELS = {
         "kind": "online_transducer",
         "files": {"encoder": "encoder.onnx", "decoder": "decoder.onnx",
                   "joiner": "joiner.onnx", "tokens": "tokens.txt"},
-        "params": "~0.07 GB fp32 (Größe)",
+        "params": "≈0.02 B (aus Dateigröße geschätzt)",
         "license": "CC-BY-SA (Kroko Community-Modell; Version nicht genannt)",
         "license_source": "Banafo/Kroko-ASR README (HF); Mirror-README verweist dorthin",
         "upstream": "Banafo/Kroko-ASR",
@@ -164,23 +164,11 @@ EMBEDDING_MODELS = {
         "license": "Apache-2.0",
         "license_source": "3D-Speaker / ModelScope (nach Kenntnisstand)",
     },
-    "3dspeaker-eres2net-en-voxceleb": {
-        "file": "3dspeaker_speech_eres2net_sv_en_voxceleb_16k.onnx",
-        "train_data": "VoxCeleb",
-        "license": "Apache-2.0",
-        "license_source": "3D-Speaker / ModelScope (nach Kenntnisstand)",
-    },
     "wespeaker-resnet34-LM-voxceleb": {
         "file": "wespeaker_en_voxceleb_resnet34_LM.onnx",
         "train_data": "VoxCeleb",
         "license": "CC-BY-4.0",
         "license_source": "Wespeaker/wespeaker-voxceleb-resnet34-LM (HF-Metadaten)",
-    },
-    "wespeaker-campplus-LM-voxceleb": {
-        "file": "wespeaker_en_voxceleb_CAM++_LM.onnx",
-        "train_data": "VoxCeleb",
-        "license": "CC-BY-4.0 (folgt VoxCeleb)",
-        "license_source": "WeSpeaker pretrained.md (nach Kenntnisstand)",
     },
     "nemo-titanet-small": {
         "file": "nemo_en_titanet_small.onnx",

@@ -1,0 +1,438 @@
+{
+ "model": "whisper-medium-int8",
+ "num_threads": 4,
+ "sherpa_onnx_version": "2.0.3",
+ "model_bytes": 946072270,
+ "load_sec": 10.250921662998735,
+ "rss_before_load_mb": 121.51171875,
+ "rss_after_load_mb": 1277.4765625,
+ "overall": {
+  "wer": 0.04924242424242424,
+  "substitutions": 26,
+  "deletions": 3,
+  "insertions": 10,
+  "ref_words": 792,
+  "cer": 0.00947952065820068,
+  "n": 40,
+  "audio_sec": 484.68,
+  "decode_sec": 869.5667623939917,
+  "rtf": 1.7941048988899722
+ },
+ "by_corpus": {
+  "fleurs": {
+   "wer": 0.04924242424242424,
+   "substitutions": 26,
+   "deletions": 3,
+   "insertions": 10,
+   "ref_words": 792,
+   "cer": 0.00947952065820068,
+   "n": 40,
+   "audio_sec": 484.68,
+   "decode_sec": 869.5667623939917,
+   "rtf": 1.7941048988899722
+  }
+ },
+ "peak_rss_mb": 3290.8203125,
+ "per_utterance": [
+  {
+   "id": "fleurs_1660_3702978878419561855",
+   "corpus": "fleurs",
+   "duration": 19.02,
+   "decode_sec": 24.530870620001224,
+   "ref": "Die Romantik hatte ein starkes, kulturell deterministisches Element, das sich aus Schriftstellern wie Goethe, Fichte und Schlegel schöpfte.",
+   "hyp": "Die Romantik hatte ein starkes kulturell-deterministisches Element, das sich aus Schriftstellen wie Goethe, Fichte und Schlägel schöpfte.",
+   "ref_norm": "die romantik hatte ein starkes kulturell deterministisches element das sich aus schriftstellern wie goethe fichte und schlegel schöpfte",
+   "hyp_norm": "die romantik hatte ein starkes kulturell deterministisches element das sich aus schriftstellen wie goethe fichte und schlägel schöpfte"
+  },
+  {
+   "id": "fleurs_1665_10534115037762380445",
+   "corpus": "fleurs",
+   "duration": 10.68,
+   "decode_sec": 30.515549749998172,
+   "ref": "Dem Leak zufolge bezieht sich das Dokument auf den Grenzstreit, in dem die Palästinenser ein Zurücksetzen der Grenzen in den Zustand vor dem Sechstagekrieg von 1967 fordern.",
+   "hyp": "Dem Leak zufolge bezieht sich das Dokument auf den Grenzstreit, in dem die Palästinenser ein Zurücksetzen der Grenzen in den Zustand vor dem Sechs-Tage-Krieg von 1967 fordern.",
+   "ref_norm": "dem leak zufolge bezieht sich das dokument auf den grenzstreit in dem die palästinenser ein zurücksetzen der grenzen in den zustand vor dem sechstagekrieg von neunzehnhundertsiebenundsechzig fordern",
+   "hyp_norm": "dem leak zufolge bezieht sich das dokument auf den grenzstreit in dem die palästinenser ein zurücksetzen der grenzen in den zustand vor dem sechs tage krieg von neunzehnhundertsiebenundsechzig fordern"
+  },
+  {
+   "id": "fleurs_1666_6177379652368982884",
+   "corpus": "fleurs",
+   "duration": 15.36,
+   "decode_sec": 22.316207609997946,
+   "ref": "Sie können auch die Ratschläge anderer Regierungen als der Ihren konsultieren. Deren Hinweise sind jedoch auf ihre eigenen Staatsbürger zugeschnitten.",
+   "hyp": "Sie können auch nie Ratschläge anderer Regierungen als der Ihren konsultieren. Deren Hinweise sind jedoch auf Ihre eigenen Staatsbürger zugeschnitten.",
+   "ref_norm": "sie können auch die ratschläge anderer regierungen als der ihren konsultieren deren hinweise sind jedoch auf ihre eigenen staatsbürger zugeschnitten",
+   "hyp_norm": "sie können auch nie ratschläge anderer regierungen als der ihren konsultieren deren hinweise sind jedoch auf ihre eigenen staatsbürger zugeschnitten"
+  },
+  {
+   "id": "fleurs_1667_14812431812112878039",
+   "corpus": "fleurs",
+   "duration": 27.66,
+   "decode_sec": 34.54411889900075,
+   "ref": "Im Allgemeinen können sich zwei Verhaltensweisen abzeichnen, wenn Manager beginnen, ihre ehemaligen Kollegen zu leiten. Das eine Ende des Spektrums ist der Versuch, „einer der Jungs“ (oder eines der Mädels) zu bleiben.",
+   "hyp": "Im Allgemeinen können sich zwei Verhaltensweisen abzeichnen, wenn Manager beginnen, ihre ehemaligen Kollegen zu leiten. Das eine Ende des Spektrums ist der Versuch, einer der Jungs oder eines der Mädels zu bleiben.",
+   "ref_norm": "im allgemeinen können sich zwei verhaltensweisen abzeichnen wenn manager beginnen ihre ehemaligen kollegen zu leiten das eine ende des spektrums ist der versuch einer der jungs oder eines der mädels zu bleiben",
+   "hyp_norm": "im allgemeinen können sich zwei verhaltensweisen abzeichnen wenn manager beginnen ihre ehemaligen kollegen zu leiten das eine ende des spektrums ist der versuch einer der jungs oder eines der mädels zu bleiben"
+  },
+  {
+   "id": "fleurs_1675_9848908619948861602",
+   "corpus": "fleurs",
+   "duration": 12.0,
+   "decode_sec": 19.424449762998847,
+   "ref": "\"Alle Substantive beginnen neben dem Wort Sie für \"\"you\"\" immer mit einem Großbuchstaben, auch in der Mitte eines Satzes.\"",
+   "hyp": "Alle Substantive beginnen neben dem Wort \"sie\" für \"you\" immer mit einem Großbuchstaben, auch in der Mitte eines Satzes.",
+   "ref_norm": "alle substantive beginnen neben dem wort sie für you immer mit einem grossbuchstaben auch in der mitte eines satzes",
+   "hyp_norm": "alle substantive beginnen neben dem wort sie für you immer mit einem grossbuchstaben auch in der mitte eines satzes"
+  },
+  {
+   "id": "fleurs_1677_18110883102468426424",
+   "corpus": "fleurs",
+   "duration": 5.1,
+   "decode_sec": 15.746876047000114,
+   "ref": "Heute sind Libellen und Eintagsfliegen die einzigen Insekten, die ihre Flügel nicht zurückklappen können.",
+   "hyp": "Heute sind Libellen und eintags fliegen die einzigen Insekten ihre Flügel nicht zurückklappen können.",
+   "ref_norm": "heute sind libellen und eintagsfliegen die einzigen insekten die ihre flügel nicht zurückklappen können",
+   "hyp_norm": "heute sind libellen und eintags fliegen die einzigen insekten ihre flügel nicht zurückklappen können"
+  },
+  {
+   "id": "fleurs_1679_16709463480506731825",
+   "corpus": "fleurs",
+   "duration": 6.66,
+   "decode_sec": 10.429580517000431,
+   "ref": "Aerosmith haben die noch ausstehenden Konzerte ihrer Tour abgesagt.",
+   "hyp": "Aerosmith haben die noch ausstehenden Konzerte ihrer Tour abgesagt.",
+   "ref_norm": "aerosmith haben die noch ausstehenden konzerte ihrer tour abgesagt",
+   "hyp_norm": "aerosmith haben die noch ausstehenden konzerte ihrer tour abgesagt"
+  },
+  {
+   "id": "fleurs_1683_10531322632885167607",
+   "corpus": "fleurs",
+   "duration": 14.04,
+   "decode_sec": 29.31963286899918,
+   "ref": "Es leben noch viele Männer und Frauen, die ihre Zeit hier überlebt haben, und viele weitere mit Angehörigen, die dort ermordet wurden oder sich zu Tode arbeiteten, Juden und Nichtjuden gleichermaßen.",
+   "hyp": "Es leben noch viele Männer und Frauen, die ihre Zeit hier überlebt haben und viele weitere mit Angehörigen, die dort ermordet wurden oder sich zu Tode arbeiteten. Juden und Nicht-Juden gleichermaßen.",
+   "ref_norm": "es leben noch viele männer und frauen die ihre zeit hier überlebt haben und viele weitere mit angehörigen die dort ermordet wurden oder sich zu tode arbeiteten juden und nichtjuden gleichermassen",
+   "hyp_norm": "es leben noch viele männer und frauen die ihre zeit hier überlebt haben und viele weitere mit angehörigen die dort ermordet wurden oder sich zu tode arbeiteten juden und nicht juden gleichermassen"
+  },
+  {
+   "id": "fleurs_1684_1944992693724556567",
+   "corpus": "fleurs",
+   "duration": 12.36,
+   "decode_sec": 19.846454484999413,
+   "ref": "Apia ist die auf der Insel Upolu liegende Hauptstadt von Samoa und weist eine Einwohnerzahl von knapp unter 40.000 auf.",
+   "hyp": "Ab hier ist die auf der Insel Upulu liegende Hauptstadt von Samoa und weist eine Einwohnerzahl von knapp unter 40.000 auf.",
+   "ref_norm": "apia ist die auf der insel upolu liegende hauptstadt von samoa und weist eine einwohnerzahl von knapp unter vierzigtausend auf",
+   "hyp_norm": "ab hier ist die auf der insel upulu liegende hauptstadt von samoa und weist eine einwohnerzahl von knapp unter vierzigtausend auf"
+  },
+  {
+   "id": "fleurs_1685_10712512202808338625",
+   "corpus": "fleurs",
+   "duration": 22.08,
+   "decode_sec": 26.887801169999875,
+   "ref": "Zum Beispiel ist das weltweit am weitesten verbreitete Standbildformat 35 mm, was der vorherrschenden Filmgröße am Ende der Analogfilmära entspricht.",
+   "hyp": "Zum Beispiel ist es weltweit am weitesten verbreitete Standbildformat 35mm, was der vorherrschenden Filmgröße am Ende der Analogfilme-Ära entspricht.",
+   "ref_norm": "zum beispiel ist das weltweit am weitesten verbreitete standbildformat fünfunddreissig mm was der vorherrschenden filmgrösse am ende der analogfilmära entspricht",
+   "hyp_norm": "zum beispiel ist es weltweit am weitesten verbreitete standbildformat fünfunddreissig mm was der vorherrschenden filmgrösse am ende der analogfilme ära entspricht"
+  },
+  {
+   "id": "fleurs_1686_6931098854527189613",
+   "corpus": "fleurs",
+   "duration": 20.46,
+   "decode_sec": 24.514708018999954,
+   "ref": "Im Ergebnis kann die gemeinschaftliche Arbeit einer Organisation an der Überwindung eines Hindernisses zu einem neuen innovativen Verfahren führen, auf das Kundenbedürfnis einzugehen.",
+   "hyp": "Im Ergebnis kann die gemeinschaftliche Arbeit einer Organisation an der Überwindung eines Hindernisses zu einem neuen innovativen Verfahren führen, auf das Kundenbedürfnis einzugehen.",
+   "ref_norm": "im ergebnis kann die gemeinschaftliche arbeit einer organisation an der überwindung eines hindernisses zu einem neuen innovativen verfahren führen auf das kundenbedürfnis einzugehen",
+   "hyp_norm": "im ergebnis kann die gemeinschaftliche arbeit einer organisation an der überwindung eines hindernisses zu einem neuen innovativen verfahren führen auf das kundenbedürfnis einzugehen"
+  },
+  {
+   "id": "fleurs_1687_53923489618979659",
+   "corpus": "fleurs",
+   "duration": 12.12,
+   "decode_sec": 13.9840085049982,
+   "ref": "Segregation und Rekombination mischen die Variation zwischen den beiden Pools mit jeder Generation hin und her.",
+   "hyp": "Segregation und Rekombination mischen die Variation zwischen den beiden Pools mit jeder Generation hin und her.",
+   "ref_norm": "segregation und rekombination mischen die variation zwischen den beiden pools mit jeder generation hin und her",
+   "hyp_norm": "segregation und rekombination mischen die variation zwischen den beiden pools mit jeder generation hin und her"
+  },
+  {
+   "id": "fleurs_1688_3665385397206262993",
+   "corpus": "fleurs",
+   "duration": 16.98,
+   "decode_sec": 28.241778740000882,
+   "ref": "Die Aufgabe der Marine war traditionell sicherzustellen, dass ein Land in der Lage bleibt, Menschen und Güter zu befördern, und gleichzeitig die Fähigkeit des Feindes zur Beförderung von Menschen und Gütern zu behindern.",
+   "hyp": "Die Aufgabe der Marine war traditionell sicherzustellen, dass ein Land in der Lage bleibt, Menschen und Güter zu befördern und gleichzeitig die Fähigkeit des Feindes zur Beförderung von Menschen und Gütern zu behindern.",
+   "ref_norm": "die aufgabe der marine war traditionell sicherzustellen dass ein land in der lage bleibt menschen und güter zu befördern und gleichzeitig die fähigkeit des feindes zur beförderung von menschen und gütern zu behindern",
+   "hyp_norm": "die aufgabe der marine war traditionell sicherzustellen dass ein land in der lage bleibt menschen und güter zu befördern und gleichzeitig die fähigkeit des feindes zur beförderung von menschen und gütern zu behindern"
+  },
+  {
+   "id": "fleurs_1689_13312661772833701108",
+   "corpus": "fleurs",
+   "duration": 18.12,
+   "decode_sec": 32.34736317300121,
+   "ref": "Europa ist ein relativ kleiner Kontinent, hat aber zahlreiche unabhängige Länder. Normalerweise müsste man mehrfach Visa beantragen und mehrere Passkontrollen durchlaufen, wenn man durch mehrere Länder reisen möchte.",
+   "hyp": "Europa ist ein relativ kleiner Kontinent, hat aber zahlreiche unabhängige Länder. Normalerweise müsste man mehrfach Visa beantragen und mehrere Passkontrollen durchlaufen, wenn man durch mehrere Länder reisen möchte.",
+   "ref_norm": "europa ist ein relativ kleiner kontinent hat aber zahlreiche unabhängige länder normalerweise müsste man mehrfach visa beantragen und mehrere passkontrollen durchlaufen wenn man durch mehrere länder reisen möchte",
+   "hyp_norm": "europa ist ein relativ kleiner kontinent hat aber zahlreiche unabhängige länder normalerweise müsste man mehrfach visa beantragen und mehrere passkontrollen durchlaufen wenn man durch mehrere länder reisen möchte"
+  },
+  {
+   "id": "fleurs_1691_7451112490045072794",
+   "corpus": "fleurs",
+   "duration": 8.28,
+   "decode_sec": 22.263486122003087,
+   "ref": "Auf einigen Routen setzen die größeren Firmen ihre eigenen Flugzeuge ein, aber auf anderen Routen und bei kleineren Firmen traten Schwierigkeiten auf.",
+   "hyp": "Auf einigen Routen setzen die größeren Firmen ihre eigenen Flugzeuge ein, aber auf anderen Routen und bei kleineren Firmen traten Schwierigkeiten auf.",
+   "ref_norm": "auf einigen routen setzen die grösseren firmen ihre eigenen flugzeuge ein aber auf anderen routen und bei kleineren firmen traten schwierigkeiten auf",
+   "hyp_norm": "auf einigen routen setzen die grösseren firmen ihre eigenen flugzeuge ein aber auf anderen routen und bei kleineren firmen traten schwierigkeiten auf"
+  },
+  {
+   "id": "fleurs_1696_829120786432280030",
+   "corpus": "fleurs",
+   "duration": 7.32,
+   "decode_sec": 18.094310242002393,
+   "ref": "Die zwei Verbindungen reagieren miteinander und formen Kristalle, die laut Forschern der Hochschule die Nierentätigkeit behindern können.",
+   "hyp": "Die zwei Verbindungen reagieren miteinander und formen Kristalle, die laut Forschern der Hochschule die Nierentätigkeit behindern können.",
+   "ref_norm": "die zwei verbindungen reagieren miteinander und formen kristalle die laut forschern der hochschule die nierentätigkeit behindern können",
+   "hyp_norm": "die zwei verbindungen reagieren miteinander und formen kristalle die laut forschern der hochschule die nierentätigkeit behindern können"
+  },
+  {
+   "id": "fleurs_1700_7750368031118920128",
+   "corpus": "fleurs",
+   "duration": 7.32,
+   "decode_sec": 10.550288712998736,
+   "ref": "Es ist dünner unter den Mare und dicker unter dem Hochland.",
+   "hyp": "Es ist dünner unter den Maare und dicker unter dem Hochland.",
+   "ref_norm": "es ist dünner unter den mare und dicker unter dem hochland",
+   "hyp_norm": "es ist dünner unter den maare und dicker unter dem hochland"
+  },
+  {
+   "id": "fleurs_1701_3653977734852118277",
+   "corpus": "fleurs",
+   "duration": 16.14,
+   "decode_sec": 16.94638261399814,
+   "ref": "Ziegen wurden anscheinend bereits vor ungefähr 10.000 Jahren im Zāgros-Gebirge im Iran domestiziert.",
+   "hyp": "Ziegen wurden anscheinend bereits vor ungefähr 10.000 Jahren im Zagrosgebirge im Iran domestiziert.",
+   "ref_norm": "ziegen wurden anscheinend bereits vor ungefähr zehntausend jahren im zāgros gebirge im iran domestiziert",
+   "hyp_norm": "ziegen wurden anscheinend bereits vor ungefähr zehntausend jahren im zagrosgebirge im iran domestiziert"
+  },
+  {
+   "id": "fleurs_1704_17413417221453353914",
+   "corpus": "fleurs",
+   "duration": 10.92,
+   "decode_sec": 22.329317904001073,
+   "ref": "Im Jahr 1990 wurde es aufgrund der Bedrohung durch Wüstensand zur Liste der gefährdeten Weltkulturerbegebiete hinzugefügt.",
+   "hyp": "Im Jahr 1990 wurde es aufgrund der Bedrohung durch Wüstensand zur Liste der gefährdeten Weltkulturerbegebiete hinzugefügt.",
+   "ref_norm": "im jahr neunzehnhundertneunzig wurde es aufgrund der bedrohung durch wüstensand zur liste der gefährdeten weltkulturerbegebiete hinzugefügt",
+   "hyp_norm": "im jahr neunzehnhundertneunzig wurde es aufgrund der bedrohung durch wüstensand zur liste der gefährdeten weltkulturerbegebiete hinzugefügt"
+  },
+  {
+   "id": "fleurs_1705_10320843719886214788",
+   "corpus": "fleurs",
+   "duration": 8.64,
+   "decode_sec": 17.193979876999947,
+   "ref": "Am 15. August 1940 fielen die Alliierten in Südfrankreich ein; die Invasion wurde „Operation Dragoon“ genannt.",
+   "hyp": "Am 15. August 1940 fielen die Alliierten in Südfrankreich ein. Die Invasion wurde Operation Dragoon genannt.",
+   "ref_norm": "am fünfzehn august neunzehnhundertvierzig fielen die alliierten in südfrankreich ein die invasion wurde operation dragoon genannt",
+   "hyp_norm": "am fünfzehn august neunzehnhundertvierzig fielen die alliierten in südfrankreich ein die invasion wurde operation dragoon genannt"
+  },
+  {
+   "id": "fleurs_1713_10504450071805589678",
+   "corpus": "fleurs",
+   "duration": 23.04,
+   "decode_sec": 32.5437492059973,
+   "ref": "Während Goma einigermaßen sicher ist, sollte jeder Aufenthalt außerhalb Gomas sorgfältig geplant werden, um den Stand der in der Provinz Nord-Kivu andauernden Kämpfe zu erfahren.",
+   "hyp": "Während Goma einigermaßen sicher ist, sollte jeder Aufenthalt außer Gomas sorgfältig geplant werden, um den Stand der in der Provinz Nord-Kiwu andauernden Kämpfe zu erfahren.",
+   "ref_norm": "während goma einigermassen sicher ist sollte jeder aufenthalt ausserhalb gomas sorgfältig geplant werden um den stand der in der provinz nord kivu andauernden kämpfe zu erfahren",
+   "hyp_norm": "während goma einigermassen sicher ist sollte jeder aufenthalt ausser gomas sorgfältig geplant werden um den stand der in der provinz nord kiwu andauernden kämpfe zu erfahren"
+  },
+  {
+   "id": "fleurs_1715_177350811651237373",
+   "corpus": "fleurs",
+   "duration": 13.44,
+   "decode_sec": 39.26892353799849,
+   "ref": "Normale Durchsagen erfolgen in der Metro ausschließlich auf Katalanisch, aber unvorhergesehene Störungen werden von einem automatisierten System in einer Vielzahl von Sprachen gemeldet, darunter Spanisch, Englisch, Französisch, Arabisch und Japanisch.",
+   "hyp": "Normale Durchsagen erfolgen in der Metro ausschließlich auf katalanisch, aber unvorhergesehene Störungen werden von einem automatisierten System in einer Vielzahl von Sprachen gemeldet, darunter Spanisch, Englisch, Französisch, Arabisch und Japanisch.",
+   "ref_norm": "normale durchsagen erfolgen in der metro ausschliesslich auf katalanisch aber unvorhergesehene störungen werden von einem automatisierten system in einer vielzahl von sprachen gemeldet darunter spanisch englisch französisch arabisch und japanisch",
+   "hyp_norm": "normale durchsagen erfolgen in der metro ausschliesslich auf katalanisch aber unvorhergesehene störungen werden von einem automatisierten system in einer vielzahl von sprachen gemeldet darunter spanisch englisch französisch arabisch und japanisch"
+  },
+  {
+   "id": "fleurs_1718_14743079206182242094",
+   "corpus": "fleurs",
+   "duration": 14.52,
+   "decode_sec": 28.365994241998123,
+   "ref": "Es gibt keine allgemeingültige Definition dafür, welche hergestellten Gegenstände als Antiquitäten gelten. Manche Steuerbehörden definieren über 100 Jahre alte Waren als Antiquitäten.",
+   "hyp": "Es gibt keine allgemeingültige Definition dafür, welche hergestellten Gegenstände als Antiquitäten gelten. Manche Steuerbehörden definieren über 100 Jahre alte Waren als Antiquitäten.",
+   "ref_norm": "es gibt keine allgemeingültige definition dafür welche hergestellten gegenstände als antiquitäten gelten manche steuerbehörden definieren über einhundert jahre alte waren als antiquitäten",
+   "hyp_norm": "es gibt keine allgemeingültige definition dafür welche hergestellten gegenstände als antiquitäten gelten manche steuerbehörden definieren über einhundert jahre alte waren als antiquitäten"
+  },
+  {
+   "id": "fleurs_1720_13421564449731385833",
+   "corpus": "fleurs",
+   "duration": 10.98,
+   "decode_sec": 17.51573460000145,
+   "ref": "Die heiße Schokolade entspricht belgischen Standards. Fruchtsäfte sind zwar teuer, aber hervorragend.",
+   "hyp": "Die heiße Schokolade entspricht belgischen Standards. Fruchtsäfte sind zwar teuer, aber hervorragend.",
+   "ref_norm": "die heisse schokolade entspricht belgischen standards fruchtsäfte sind zwar teuer aber hervorragend",
+   "hyp_norm": "die heisse schokolade entspricht belgischen standards fruchtsäfte sind zwar teuer aber hervorragend"
+  },
+  {
+   "id": "fleurs_1731_16685090897367040825",
+   "corpus": "fleurs",
+   "duration": 3.96,
+   "decode_sec": 10.454355858000781,
+   "ref": "Für die Archipele und Seen brauchen Sie nicht unbedingt eine Yacht.",
+   "hyp": "Für die Archäpäle und Seen brauchen sie nicht unbedingt eine Yacht.",
+   "ref_norm": "für die archipele und seen brauchen sie nicht unbedingt eine yacht",
+   "hyp_norm": "für die archäpäle und seen brauchen sie nicht unbedingt eine yacht"
+  },
+  {
+   "id": "fleurs_1734_3363669423401490344",
+   "corpus": "fleurs",
+   "duration": 10.8,
+   "decode_sec": 19.22916966399862,
+   "ref": "Die Wissenschaftler kamen zu dem Schluss, dass die dunkle Materie auf andere dunkle Materie in der gleichen Weise wirkt wie normale Materie.",
+   "hyp": "Die Wissenschaftler kamen zu dem Schluss, dass die dunkle Materie auf andere dunkle Materie in der gleichen Weise wirkt wie normale Materie.",
+   "ref_norm": "die wissenschaftler kamen zu dem schluss dass die dunkle materie auf andere dunkle materie in der gleichen weise wirkt wie normale materie",
+   "hyp_norm": "die wissenschaftler kamen zu dem schluss dass die dunkle materie auf andere dunkle materie in der gleichen weise wirkt wie normale materie"
+  },
+  {
+   "id": "fleurs_1739_18147896924797983877",
+   "corpus": "fleurs",
+   "duration": 9.18,
+   "decode_sec": 18.510763246998977,
+   "ref": "Die Höhle befindet sich auf der Spitze eines der Berge nördlich von Mekka und ist vom Rest der Welt völlig isoliert.",
+   "hyp": "Die Höhle befindet sich auf der Spitze eines der Berge nördlich von Mekka und ist vom Rest der Welt völlig isoliert.",
+   "ref_norm": "die höhle befindet sich auf der spitze eines der berge nördlich von mekka und ist vom rest der welt völlig isoliert",
+   "hyp_norm": "die höhle befindet sich auf der spitze eines der berge nördlich von mekka und ist vom rest der welt völlig isoliert"
+  },
+  {
+   "id": "fleurs_1742_17195258990521172510",
+   "corpus": "fleurs",
+   "duration": 8.7,
+   "decode_sec": 14.985759811999742,
+   "ref": "Hong Kong Island ist Namensgeber für das Territorium Hongkong und steht für viele Touristen im Mittelpunkt.",
+   "hyp": "Hong Kong Island ist Namensgeber für das Territorium Hong Kong und steht für viele Touristen im Mittelpunkt.",
+   "ref_norm": "hong kong island ist namensgeber für das territorium hongkong und steht für viele touristen im mittelpunkt",
+   "hyp_norm": "hong kong island ist namensgeber für das territorium hong kong und steht für viele touristen im mittelpunkt"
+  },
+  {
+   "id": "fleurs_1746_16576061395454362424",
+   "corpus": "fleurs",
+   "duration": 6.3,
+   "decode_sec": 13.936872165002569,
+   "ref": "Pflanzen produzieren ihre Nahrung über die Sonne durch Photosynthese. Außerdem spenden sie Schatten.",
+   "hyp": "Pflanzen produzieren ihre Nahrung über die Sonne durch Photosynthese. Außerdem spenden sie Schatten.",
+   "ref_norm": "pflanzen produzieren ihre nahrung über die sonne durch photosynthese ausserdem spenden sie schatten",
+   "hyp_norm": "pflanzen produzieren ihre nahrung über die sonne durch photosynthese ausserdem spenden sie schatten"
+  },
+  {
+   "id": "fleurs_1748_7359370796980461185",
+   "corpus": "fleurs",
+   "duration": 13.38,
+   "decode_sec": 11.139562581000064,
+   "ref": "Die Feuerwehr konnte das Feuer schließlich um 23:35 Uhr löschen.",
+   "hyp": "Die Feuerwehr konnte das Feuer schließlich um 23.35 Uhr löschen.",
+   "ref_norm": "die feuerwehr konnte das feuer schliesslich um dreiundzwanzig fünfunddreissig uhr löschen",
+   "hyp_norm": "die feuerwehr konnte das feuer schliesslich um dreiundzwanzig fünfunddreissig uhr löschen"
+  },
+  {
+   "id": "fleurs_1751_15590669563815400383",
+   "corpus": "fleurs",
+   "duration": 12.36,
+   "decode_sec": 31.88983193799868,
+   "ref": "\"Auslöser der Debatte war eine Kontroverse über die Ausgaben für die Nothilfe und den Wiederaufbau nach dem Hurrikan Katrina, die einige fiskalisch Konservative humorvoll als \"\"Bushs New Orleans-Deal\"\" bezeichnet haben. \"",
+   "hyp": "Auslöser der Debatte war eine Kontroverse über die Ausgaben für die Nothilfe und den Wiederaufbau nach dem Hurricane Katrina, die einige fiskalisch konservative, humorvoll als Bushes New Orleans Deal bezeichnet haben.",
+   "ref_norm": "auslöser der debatte war eine kontroverse über die ausgaben für die nothilfe und den wiederaufbau nach dem hurrikan katrina die einige fiskalisch konservative humorvoll als bushs new orleans deal bezeichnet haben",
+   "hyp_norm": "auslöser der debatte war eine kontroverse über die ausgaben für die nothilfe und den wiederaufbau nach dem hurricane katrina die einige fiskalisch konservative humorvoll als bushes new orleans deal bezeichnet haben"
+  },
+  {
+   "id": "fleurs_1752_9957275888441805405",
+   "corpus": "fleurs",
+   "duration": 7.5,
+   "decode_sec": 19.33508543700009,
+   "ref": "Infolgedessen sind zwei Fischarten ausgestorben und zwei weitere sind vom Aussterben bedroht, darunter der Gila cypha.",
+   "hyp": "Infolgedessen sind zwei Fischarten ausgestorben und zwei weitere sind vom Aussterben bedroht, darunter der Gila sypha.",
+   "ref_norm": "infolgedessen sind zwei fischarten ausgestorben und zwei weitere sind vom aussterben bedroht darunter der gila cypha",
+   "hyp_norm": "infolgedessen sind zwei fischarten ausgestorben und zwei weitere sind vom aussterben bedroht darunter der gila sypha"
+  },
+  {
+   "id": "fleurs_1754_18283740927083228450",
+   "corpus": "fleurs",
+   "duration": 8.7,
+   "decode_sec": 22.330442070000572,
+   "ref": "Auf der Nahseite könnte es mehr Maria geben, da die Kruste dünner ist. Es war einfacher für die Lava, an die Oberfläche aufzusteigen.",
+   "hyp": "Auf der Nahseite könnte es mehr Maria geben, da die Kruste dünner ist. Es war einfacher für die Lava an die Oberfläche aufzusteigen.",
+   "ref_norm": "auf der nahseite könnte es mehr maria geben da die kruste dünner ist es war einfacher für die lava an die oberfläche aufzusteigen",
+   "hyp_norm": "auf der nahseite könnte es mehr maria geben da die kruste dünner ist es war einfacher für die lava an die oberfläche aufzusteigen"
+  },
+  {
+   "id": "fleurs_1755_2871815018664803360",
+   "corpus": "fleurs",
+   "duration": 8.16,
+   "decode_sec": 12.703662949999853,
+   "ref": "Eine Bombe explodierte vor dem Bürogebäude des Generalgouverneurs.",
+   "hyp": "Eine Bombe explodierte vor dem Bürogebäude des Generalgauvoneurs.",
+   "ref_norm": "eine bombe explodierte vor dem bürogebäude des generalgouverneurs",
+   "hyp_norm": "eine bombe explodierte vor dem bürogebäude des generalgauvoneurs"
+  },
+  {
+   "id": "fleurs_1759_8518821054581609122",
+   "corpus": "fleurs",
+   "duration": 19.74,
+   "decode_sec": 44.63784572899749,
+   "ref": "Dr. Malar Balasubramanian, 29, wurde in Blue Ash, Ohio, einem Vorort etwa 15 Meilen nördlich von Cincinnati, am Boden neben der Straße liegend in T-Shirt und Unterwäsche gefunden, scheinbar unter starkem Medikamenteneinfluss.",
+   "hyp": "Dr. Malar Balusum Bramanyan, 29, wurde in Blue Ash, Ohio, einem Vorort etwa 15 Meilen nördlich von Cincinnati, am Boden neben der Straße, liegend in T-Shirt und Unterwäsche gefunden, scheinbar unter starken Medikamenteneinfluss.",
+   "ref_norm": "dr malar balasubramanian neunundzwanzig wurde in blue ash ohio einem vorort etwa fünfzehn meilen nördlich von cincinnati am boden neben der strasse liegend in t shirt und unterwäsche gefunden scheinbar unter starkem medikamenteneinfluss",
+   "hyp_norm": "dr malar balusum bramanyan neunundzwanzig wurde in blue ash ohio einem vorort etwa fünfzehn meilen nördlich von cincinnati am boden neben der strasse liegend in t shirt und unterwäsche gefunden scheinbar unter starken medikamenteneinfluss"
+  },
+  {
+   "id": "fleurs_1761_10791939710393622013",
+   "corpus": "fleurs",
+   "duration": 10.38,
+   "decode_sec": 18.500022028001695,
+   "ref": "Die Fotografen nahmen den Platz einer älteren Dame ein, als sie zur Toilette musste. Mendoza wurde erschossen.",
+   "hyp": "Die Fotografen nahmen den Platz einer älteren Dame ein, als sie zur Toilette musste. Mendoza wurde erschossen.",
+   "ref_norm": "die fotografen nahmen den platz einer älteren dame ein als sie zur toilette musste mendoza wurde erschossen",
+   "hyp_norm": "die fotografen nahmen den platz einer älteren dame ein als sie zur toilette musste mendoza wurde erschossen"
+  },
+  {
+   "id": "fleurs_1762_2241473909971239654",
+   "corpus": "fleurs",
+   "duration": 7.44,
+   "decode_sec": 12.209772599999269,
+   "ref": "Die Krankheit wird von Schweinen übertragen und wandert dann durch Mücken zum Menschen.",
+   "hyp": "Die Krankheit wird von Schweinen übertragen und wann er dann durchmücken zu Menschen.",
+   "ref_norm": "die krankheit wird von schweinen übertragen und wandert dann durch mücken zum menschen",
+   "hyp_norm": "die krankheit wird von schweinen übertragen und wann er dann durchmücken zu menschen"
+  },
+  {
+   "id": "fleurs_1765_2479748272693363305",
+   "corpus": "fleurs",
+   "duration": 9.96,
+   "decode_sec": 21.084017289998883,
+   "ref": "Seit der Gründung von Asunción 1537 ist es Paraguay gelungen, viel von seinem indigenen Charakter und seiner Identität zu bewahren.",
+   "hyp": "Seit der Gründung von Assunción in 1537 ist es Paraguay gelungen, viel von seinem indigenen Charakter und seiner Identität zu bewahren.",
+   "ref_norm": "seit der gründung von asunción fünfzehnhundertsiebenunddreissig ist es paraguay gelungen viel von seinem indigenen charakter und seiner identität zu bewahren",
+   "hyp_norm": "seit der gründung von assunción in fünfzehnhundertsiebenunddreissig ist es paraguay gelungen viel von seinem indigenen charakter und seiner identität zu bewahren"
+  },
+  {
+   "id": "fleurs_1766_7930670259497923243",
+   "corpus": "fleurs",
+   "duration": 6.48,
+   "decode_sec": 16.66052831900015,
+   "ref": "Manche Atome haben instabile Kerne, was bedeutet, dass sie schon bei geringem oder gar keinem Anstoß zerfallen.",
+   "hyp": "Manche Atome haben instabile Kerne, was bedeutet, dass sie schon bei geringem oder gar keinem Anstoß zerfallen.",
+   "ref_norm": "manche atome haben instabile kerne was bedeutet dass sie schon bei geringem oder gar keinem anstoss zerfallen",
+   "hyp_norm": "manche atome haben instabile kerne was bedeutet dass sie schon bei geringem oder gar keinem anstoss zerfallen"
+  },
+  {
+   "id": "fleurs_1768_12118389603857044218",
+   "corpus": "fleurs",
+   "duration": 8.4,
+   "decode_sec": 24.237503480999294,
+   "ref": "Die meisten Gebäude an den Rändern des Komplexes wurden wieder aufgebaut, um den Touristen einen besseren Eindruck davon zu vermitteln, wie sie ursprünglich aussahen.",
+   "hyp": "Die meisten Gebäude an den Rändern des Komplexes wurden wieder aufgebaut, um den Touristen einen besseren Eindruck davon zu vermitteln, wie sie ursprünglich aussahen.",
+   "ref_norm": "die meisten gebäude an den rändern des komplexes wurden wieder aufgebaut um den touristen einen besseren eindruck davon zu vermitteln wie sie ursprünglich aussahen",
+   "hyp_norm": "die meisten gebäude an den rändern des komplexes wurden wieder aufgebaut um den touristen einen besseren eindruck davon zu vermitteln wie sie ursprünglich aussahen"
+  }
+ ]
+}

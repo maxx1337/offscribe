@@ -150,6 +150,40 @@ def _rms_normalize(x: np.ndarray, target_db: float) -> np.ndarray:
     return x * (10 ** (target_db / 20) / rms)
 
 
+def _speech_regions(x: np.ndarray) -> list[tuple[float, float]]:
+    """Speech regions inside one clean utterance (Silero VAD), used to refine the
+    reference: MLS utterances contain reading pauses that are not speech."""
+    import sherpa_onnx as so
+
+    from .download import vad_path
+
+    cfg = so.VadModelConfig()
+    cfg.silero_vad.model = str(vad_path())
+    cfg.silero_vad.threshold = 0.5
+    cfg.silero_vad.min_silence_duration = 0.3
+    cfg.silero_vad.min_speech_duration = 0.25
+    cfg.silero_vad.max_speech_duration = 60.0
+    cfg.sample_rate = C.SAMPLE_RATE
+    cfg.num_threads = 1
+    vad = so.VoiceActivityDetector(cfg, buffer_size_in_seconds=120)
+    win = cfg.silero_vad.window_size
+    out = []
+    for i in range(0, len(x), win):
+        vad.accept_waveform(x[i:i + win])
+        while not vad.empty():
+            f = vad.front
+            out.append((f.start / C.SAMPLE_RATE, (f.start + len(f.samples)) / C.SAMPLE_RATE))
+            vad.pop()
+    vad.flush()
+    while not vad.empty():
+        f = vad.front
+        out.append((f.start / C.SAMPLE_RATE, (f.start + len(f.samples)) / C.SAMPLE_RATE))
+        vad.pop()
+    if not out:  # never drop a turn completely
+        out = [(0.0, len(x) / C.SAMPLE_RATE)]
+    return out
+
+
 def _build_meetings(rows, meeting_spk, genders, rng, exclude: set[str]) -> list[dict]:
     by_spk = defaultdict(list)
     for r in rows:
@@ -186,7 +220,8 @@ def _build_meetings(rows, meeting_spk, genders, rng, exclude: set[str]) -> list[
             segs.append({"speaker": s, "utt": r["id"], "text": r["transcript"], "start": round(t, 3)})
             t += dur + float(rng.uniform(0.2, 1.2))
             prev = s
-        meetings.append({"id": f"meeting_{m + 1:02d}", "speakers": sorted(spk, key=int), "segments": segs})
+        present = sorted({sg["speaker"] for sg in segs}, key=int)  # planned speakers may get no turn
+        meetings.append({"id": f"meeting_{m + 1:02d}", "speakers": present, "segments": segs})
 
     audio = _mls_audio({sg["utt"] for mt in meetings for sg in mt["segments"]})
     for mt in meetings:
@@ -198,6 +233,8 @@ def _build_meetings(rows, meeting_spk, genders, rng, exclude: set[str]) -> list[
             a = int(round(sg["start"] * C.SAMPLE_RATE))
             y[a:a + len(x)] += x
             sg["end"] = round(sg["start"] + len(x) / C.SAMPLE_RATE, 3)
+            sg["speech"] = [[round(sg["start"] + s, 3), round(sg["start"] + e, 3)]
+                            for s, e in _speech_regions(audio[sg["utt"]])]
         # shared low-level room noise (~-60 dBFS) so silences are not digital zero
         y += rng.normal(0, 10 ** (-60 / 20), size=len(y)).astype(np.float32)
         y = np.clip(y, -1, 1)
@@ -211,6 +248,11 @@ def _build_meetings(rows, meeting_spk, genders, rng, exclude: set[str]) -> list[
             for sg in segs:
                 f.write(f"SPEAKER {mt['id']} 1 {sg['start']:.3f} {sg['end'] - sg['start']:.3f} "
                         f"<NA> <NA> spk{sg['speaker']} <NA> <NA>\n")
+        with open(rttm.with_suffix(".vad.rttm"), "w") as f:
+            for sg in segs:
+                for s, e in sg["speech"]:
+                    f.write(f"SPEAKER {mt['id']} 1 {s:.3f} {e - s:.3f} "
+                            f"<NA> <NA> spk{sg['speaker']} <NA> <NA>\n")
     for mt in meetings:
         mt["speaker_genders"] = {s: genders.get(s, "?") for s in mt["speakers"]}
     return meetings

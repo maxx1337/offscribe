@@ -18,6 +18,7 @@ Protocol (per embedding model):
 from __future__ import annotations
 
 import json
+import multiprocessing as mp
 import time
 from collections import defaultdict
 
@@ -30,8 +31,9 @@ from .download import embedding_path, segmentation_path
 from .metrics import der, eer, l2norm
 
 DIAR_RESULTS = C.RESULTS_DIR / "diarization"
-CLUSTER_THRESHOLDS = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
-ID_THRESHOLDS = [round(x, 2) for x in np.arange(0.0, 1.0001, 0.01)]
+CLUSTER_THRESHOLDS = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95]
+PARALLEL_JOBS = 4
+ID_THRESHOLDS = [round(float(x), 2) for x in np.arange(0.0, 1.0001, 0.01)]
 MIN_CLUSTER_SPEECH_SEC = 3.0  # shorter clusters are not used for identification
 CROP_SEC = 3.0
 
@@ -67,8 +69,25 @@ def _embed(ext, x: np.ndarray) -> np.ndarray:
     return np.array(ext.compute(s), dtype=np.float32)
 
 
-def _ref(mt) -> list[tuple[float, float, str]]:
+def _ref(mt, vad_refined: bool = True) -> list[tuple[float, float, str]]:
+    """Reference turns. Default: VAD-refined (reading pauses inside a turn are not speech)."""
+    if vad_refined:
+        return [(s, e, sg["speaker"]) for sg in mt["segments"] for s, e in sg["speech"]]
     return [(sg["start"], sg["end"], sg["speaker"]) for sg in mt["segments"]]
+
+
+_WORKER_CACHE: dict = {}
+
+
+def _diar_job(job):
+    emb_model, th, k, i = job
+    key = (emb_model, th, k)
+    if key not in _WORKER_CACHE:
+        _WORKER_CACHE.clear()
+        _WORKER_CACHE[key] = _diarizer(emb_model, 1, th if th is not None else 0.5, num_clusters=k)
+    mt = load_meetings()[i]
+    y = sf.read(C.BENCH_DIR / mt["wav"], dtype="float32")[0]
+    return _run_diar(_WORKER_CACHE[key], y)[0]
 
 
 def _run_diar(sd, y) -> tuple[list[tuple[float, float, str]], float]:
@@ -83,6 +102,9 @@ def _aggregate_der(rows: list[dict]) -> dict:
     out = {k: sum(r[k] * r["ref_seconds"] for r in rows) / tot
            for k in ("der", "miss", "false_alarm", "confusion")}
     out["der_nocollar"] = sum(r["der_nocollar"] * r["ref_seconds"] for r in rows) / tot
+    if "der_full_turn_ref" in rows[0]:
+        tf = sum(r["ref_seconds_full"] for r in rows)
+        out["der_full_turn_ref"] = sum(r["der_full_turn_ref"] * r["ref_seconds_full"] for r in rows) / tf
     out["speaker_count_exact"] = sum(r["n_hyp_speakers"] == r["n_ref_speakers"] for r in rows) / len(rows)
     out["n_meetings"] = len(rows)
     return out
@@ -198,45 +220,61 @@ def evaluate(emb_model: str, threads: int) -> dict:
            "num_threads": threads, "dev_meetings": [m["id"] for m in meetings[:half]],
            "test_meetings": [m["id"] for m in meetings[half:]]}
 
-    # 1. DER sweep
-    per_th = {}
-    hyps_by_th = {}
-    for th in CLUSTER_THRESHOLDS:
-        sd = _diarizer(emb_model, threads, th)
-        rows, hyps = [], []
-        for mt, y in zip(meetings, ys):
-            hyp, dt = _run_diar(sd, y)
+    # 1. DER sweep (parallel, 1 thread per process; timing is measured separately below)
+    jobs = [(emb_model, th, -1, i) for th in CLUSTER_THRESHOLDS for i in range(len(meetings))]
+    jobs += [(emb_model, None, len(mt["speakers"]), i) for i, mt in enumerate(meetings)]
+    # per-job cache of hypotheses (deterministic), so extending the sweep only runs new jobs
+    cache = C.CACHE_DIR / "diar_hyps" / f"{emb_model}.jobs.json"
+    stored = json.loads(cache.read_text()) if cache.exists() else {}
+    todo = [j for j in jobs if json.dumps(j) not in stored]
+    if todo:
+        with mp.get_context("fork").Pool(PARALLEL_JOBS) as pool:
+            for j, h in zip(todo, pool.map(_diar_job, todo, chunksize=1)):
+                stored[json.dumps(j)] = h
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps(stored))
+    outs = [[tuple(x) for x in stored[json.dumps(j)]] for j in jobs]
+    hyp_of = {(j[1], j[2], j[3]): h for j, h in zip(jobs, outs)}
+
+    def score(hyps):
+        rows = []
+        for mt, hyp in zip(meetings, hyps):
             ref = _ref(mt)
             d = der(ref, hyp, collar=0.25)
             d["der_nocollar"] = der(ref, hyp, collar=0.0)["der"]
-            d.update({"meeting": mt["id"], "rtf": dt / mt["duration"]})
+            full = der(_ref(mt, vad_refined=False), hyp, collar=0.25)
+            d["der_full_turn_ref"], d["ref_seconds_full"] = full["der"], full["ref_seconds"]
+            d["meeting"] = mt["id"]
             rows.append(d)
-            hyps.append(hyp)
-        per_th[th] = rows
-        hyps_by_th[th] = hyps
-        print(f"[{emb_model}] th={th} DER(all)={_aggregate_der(rows)['der']:.4f}", flush=True)
-    sweep = []
-    for th, rows in per_th.items():
-        sweep.append({"threshold": th, "dev": _aggregate_der(rows[:half]),
-                      "test": _aggregate_der(rows[half:]), "all": _aggregate_der(rows),
-                      "rtf": sum(r["rtf"] * m["duration"] for r, m in zip(rows, meetings))
-                      / sum(m["duration"] for m in meetings)})
+        return rows
+
+    per_th, hyps_by_th = {}, {}
+    for th in CLUSTER_THRESHOLDS:
+        hyps_by_th[th] = [hyp_of[(th, -1, i)] for i in range(len(meetings))]
+        per_th[th] = score(hyps_by_th[th])
+        print(f"[{emb_model}] th={th} DER dev={_aggregate_der(per_th[th][:half])['der']:.4f} "
+              f"test={_aggregate_der(per_th[th][half:])['der']:.4f}", flush=True)
+    sweep = [{"threshold": th, "dev": _aggregate_der(rows[:half]), "test": _aggregate_der(rows[half:]),
+              "all": _aggregate_der(rows)} for th, rows in per_th.items()]
     best_th = min(sweep, key=lambda s: (s["dev"]["der"], s["threshold"]))["threshold"]
     res["der_sweep"] = sweep
     res["selected_cluster_threshold"] = best_th
     res["der_selected"] = next(s for s in sweep if s["threshold"] == best_th)
     res["der_per_meeting"] = [{k: v for k, v in r.items() if k != "mapping"} for r in per_th[best_th]]
-
-    # oracle number of speakers
-    rows = []
-    for mt, y in zip(meetings, ys):
-        sd = _diarizer(emb_model, threads, best_th, num_clusters=len(mt["speakers"]))
-        hyp, dt = _run_diar(sd, y)
-        d = der(_ref(mt), hyp, collar=0.25)
-        d["der_nocollar"] = der(_ref(mt), hyp, collar=0.0)["der"]
-        rows.append(d)
+    rows = score([hyp_of[(None, len(mt["speakers"]), i)] for i, mt in enumerate(meetings)])
     res["der_oracle_num_speakers"] = {"dev": _aggregate_der(rows[:half]),
                                       "test": _aggregate_der(rows[half:]), "all": _aggregate_der(rows)}
+
+    # timing: test meetings, selected threshold, one process with `threads` threads
+    sd = _diarizer(emb_model, threads, best_th)
+    _run_diar(sd, ys[half][: 10 * C.SAMPLE_RATE])  # warm-up
+    t_sum = a_sum = 0.0
+    for mt, y in zip(meetings[half:], ys[half:]):
+        _, dt = _run_diar(sd, y)
+        t_sum += dt
+        a_sum += mt["duration"]
+    res["diarization_rtf"] = t_sum / a_sum
+    print(f"[{emb_model}] selected th={best_th} RTF={res['diarization_rtf']:.3f}", flush=True)
 
     # 2. verification EER
     ext = _extractor(emb_model, threads)
@@ -253,6 +291,16 @@ def evaluate(emb_model: str, threads: int) -> dict:
                   for s in mt["segments"] if s["speaker"] == spk]
             cl.append({"label": spk, "emb": np.mean([l2norm(e) for e in es], 0)})
         oracle_clusters.append(cl)
+    # stress test: only CROP_SEC of speech per speaker and meeting (brief participants)
+    short_clusters = []
+    for mt, y in zip(meetings, ys):
+        cl = []
+        for spk in mt["speakers"]:
+            sg = next(s for s in mt["segments"] if s["speaker"] == spk)
+            x = y[int(sg["start"] * C.SAMPLE_RATE):int(sg["end"] * C.SAMPLE_RATE)]
+            mid, h = len(x) // 2, int(CROP_SEC * C.SAMPLE_RATE / 2)
+            cl.append({"label": spk, "emb": l2norm(_embed(ext, x[max(0, mid - h):mid + h]))})
+        short_clusters.append(cl)
     pipe_clusters, skipped = [], 0
     for mt, y, hyp in zip(meetings, ys, hyps_by_th[best_th]):
         ref = _ref(mt)
@@ -278,14 +326,15 @@ def evaluate(emb_model: str, threads: int) -> dict:
             cl.append({"label": label, "emb": np.average(es, axis=0, weights=ws)})
         pipe_clusters.append(cl)
     res["identification"] = {}
-    for mode, clusters in (("oracle", oracle_clusters), ("pipeline", pipe_clusters)):
+    for mode, clusters in (("oracle", oracle_clusters), ("oracle_3s", short_clusters),
+                           ("pipeline", pipe_clusters)):
         trials = _id_trials(clusters)
         s = _sweep(trials)
         s["trials"] = trials
         res["identification"][mode] = s
         r = s["recommended"]
         print(f"[{emb_model}] ID {mode}: acc={s['best_accuracy']:.3f} at th={r['threshold']} "
-              f"range={s['best_threshold_range']} n={s['n_trials']}", flush=True)
+              f"range={[float(x) for x in s['best_threshold_range']]} n={s['n_trials']}", flush=True)
     res["identification"]["pipeline"]["skipped_short_clusters"] = skipped
     return res
 

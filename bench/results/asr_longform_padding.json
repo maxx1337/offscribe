@@ -1,0 +1,102 @@
+{
+ "canary-180m-flash-int8": {
+  "0.0": {
+   "wer": 0.11060291060291061,
+   "substitutions": 113,
+   "deletions": 135,
+   "insertions": 18,
+   "ref_words": 2405,
+   "cer": 0.06628086938967769,
+   "decode_sec": 159.94773408400215
+  },
+  "0.3": {
+   "wer": 0.07193347193347194,
+   "substitutions": 109,
+   "deletions": 49,
+   "insertions": 15,
+   "ref_words": 2405,
+   "cer": 0.03250117757889778,
+   "decode_sec": 166.9803117589654
+  }
+ },
+ "fastconformer-de-large-int8": {
+  "0.0": {
+   "wer": 0.0681912681912682,
+   "substitutions": 108,
+   "deletions": 40,
+   "insertions": 16,
+   "ref_words": 2405,
+   "cer": 0.026243186864948524,
+   "decode_sec": 38.266502393020346
+  },
+  "0.3": {
+   "wer": 0.05987525987525988,
+   "substitutions": 102,
+   "deletions": 28,
+   "insertions": 14,
+   "ref_words": 2405,
+   "cer": 0.020321647264652448,
+   "decode_sec": 36.97365318300581
+  }
+ },
+ "parakeet-tdt-0.6b-v3-int8": {
+  "0.0": {
+   "wer": 0.14054054054054055,
+   "substitutions": 225,
+   "deletions": 85,
+   "insertions": 28,
+   "ref_words": 2405,
+   "cer": 0.06069578090303479,
+   "decode_sec": 99.95114226799342
+  },
+  "0.3": {
+   "wer": 0.12307692307692308,
+   "substitutions": 209,
+   "deletions": 64,
+   "insertions": 23,
+   "ref_words": 2405,
+   "cer": 0.049862055043402194,
+   "decode_sec": 100.79111977499997
+  }
+ },
+ "whisper-large-v3-turbo-int8": {
+  "0.0": {
+   "wer": 0.09646569646569647,
+   "substitutions": 144,
+   "deletions": 46,
+   "insertions": 42,
+   "ref_words": 2405,
+   "cer": 0.040912455420227443,
+   "decode_sec": 417.41333396403206
+  },
+  "0.3": {
+   "wer": 0.11226611226611227,
+   "substitutions": 199,
+   "deletions": 31,
+   "insertions": 40,
+   "ref_words": 2405,
+   "cer": 0.04333490343853038,
+   "decode_sec": 531.6541868640052
+  }
+ },
+ "zipformer-de-kroko-streaming": {
+  "0.0": {
+   "wer": 0.11185031185031186,
+   "substitutions": 189,
+   "deletions": 60,
+   "insertions": 20,
+   "ref_words": 2405,
+   "cer": 0.04232555009757082,
+   "decode_sec": 78.8022148889977
+  },
+  "0.3": {
+   "wer": 0.1076923076923077,
+   "substitutions": 203,
+   "deletions": 35,
+   "insertions": 21,
+   "ref_words": 2405,
+   "cer": 0.03485633537447009,
+   "decode_sec": 82.23606331501287
+  }
+ }
+}

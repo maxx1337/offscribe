@@ -66,126 +66,526 @@
      "utt": "1262_869_000073",
      "text": "nach langer zeit als heidi einsah dass alle anstrengungen nichts halfen gab es seinen plan auf und überdachte nun wie es wäre wenn es vor das haus hinausginge und hintenherum bis es auf den grasboden käme denn es erinnerte sich dass es gestern abend vorn am haus nur über steine gekommen war",
      "start": 0.772,
-     "end": 20.052
+     "end": 20.052,
+     "speech": [
+      [
+       1.546,
+       5.144
+      ],
+      [
+       5.61,
+       6.776
+      ],
+      [
+       7.178,
+       11.736
+      ],
+      [
+       12.586,
+       14.072
+      ],
+      [
+       15.242,
+       19.512
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_6814_000021",
      "text": "ewig lebt die wahrheit von friedrich kemptner aufgenommen für librivox punkt org von al jipak perth western australia ewig lebt die wahrheit",
      "start": 21.131,
-     "end": 35.171
+     "end": 35.171,
+     "speech": [
+      [
+       21.649,
+       23.743
+      ],
+      [
+       24.177,
+       25.567
+      ],
+      [
+       25.873,
+       28.159
+      ],
+      [
+       28.497,
+       29.471
+      ],
+      [
+       29.809,
+       30.303
+      ],
+      [
+       30.577,
+       31.647
+      ],
+      [
+       32.977,
+       35.171
+      ]
+     ]
     },
     {
      "speaker": "1262",
      "utt": "1262_869_000097",
      "text": "ich heiße gar nicht mamsell sagte nun heidi seinerseits ein wenig geärgert ich heiße heidi ist schon recht die gleiche dame hat aber befohlen dass ich mamsell sage erklärte sebastian hat sie",
      "start": 35.695,
-     "end": 48.395
+     "end": 48.395,
+     "speech": [
+      [
+       36.213,
+       40.035
+      ],
+      [
+       40.341,
+       41.155
+      ],
+      [
+       42.197,
+       47.075
+      ],
+      [
+       47.765,
+       48.395
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_13109_000018",
      "text": "herein rief der professor sich erhebend die türe öffnete sich und es erschien ein ältlicher doch frisch und blühend aussehender mann von stattlicher leibesfülle",
      "start": 48.687,
-     "end": 63.237
+     "end": 63.237,
+     "speech": [
+      [
+       49.365,
+       50.115
+      ],
+      [
+       50.581,
+       53.027
+      ],
+      [
+       53.909,
+       55.459
+      ],
+      [
+       55.765,
+       57.731
+      ],
+      [
+       58.037,
+       62.499
+      ]
+     ]
     },
     {
      "speaker": "1262",
      "utt": "1262_869_000036",
      "text": "nein aber die klara sie hat eine so große freude wenn die kätzchen kommen der türmer wollte nun weitergehen aber heidi konnte sich von dem unterhaltenden schauspiel fast nicht trennen wenn ich nur schon eins oder zwei mitnehmen könnte eins für mich und eins für klara kann ich nicht",
      "start": 63.442,
-     "end": 78.502
+     "end": 78.502,
+     "speech": [
+      [
+       63.768,
+       67.11
+      ],
+      [
+       68.216,
+       72.934
+      ],
+      [
+       73.72,
+       78.118
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_6814_000049",
      "text": "dreimal vierundzwanzig stunden ohne rast geflohen bietet wir uns unsere schwerter euch an voll vertrauen",
      "start": 78.86,
-     "end": 90.32
+     "end": 90.32,
+     "speech": [
+      [
+       79.538,
+       82.432
+      ],
+      [
+       82.706,
+       84.192
+      ],
+      [
+       84.658,
+       87.136
+      ],
+      [
+       87.538,
+       89.728
+      ]
+     ]
     },
     {
      "speaker": "1262",
      "utt": "1262_869_000061",
      "text": "aber wir wollen die niedlichen tierchen behalten und sie immer hervorholen sobald wir allein sind wo kann man sie hintun das will ich schon besorgen fräulein klara entgegnete sebastian bereitwillig ich mache ein schönes bettchen in einem korb und stelle den an einen ort wo mir die furchtsame dame nicht dahinter kommt verlassen sie sich auf mich",
      "start": 90.541,
-     "end": 108.921
+     "end": 108.921,
+     "speech": [
+      [
+       90.931,
+       92.897
+      ],
+      [
+       93.171,
+       95.233
+      ],
+      [
+       95.763,
+       96.769
+      ],
+      [
+       97.779,
+       101.313
+      ],
+      [
+       101.651,
+       103.425
+      ],
+      [
+       103.731,
+       107.137
+      ],
+      [
+       107.635,
+       108.921
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_13109_000017",
      "text": "hing es etwa in afrika und australien und wo wir sonst noch forschten nicht auf den tod und leben ahnten wir im voraus die gefahren denen wir entgegen gingen",
      "start": 109.829,
-     "end": 123.189
+     "end": 123.189,
+     "speech": [
+      [
+       110.283,
+       112.825
+      ],
+      [
+       113.227,
+       115.513
+      ],
+      [
+       116.075,
+       117.945
+      ],
+      [
+       118.603,
+       122.873
+      ]
+     ]
     },
     {
      "speaker": "1262",
      "utt": "1262_869_000094",
      "text": "der herr kandidat entfernte sich denn der weitere unterricht musste nun aufgegeben werden zum gähnen war heute gar keine zeit gewesen am nachmittag musste klara immer eine zeit lang ruhen und heidi hatte alsdann seine beschäftigung selbst zu wählen so hatte fräulein rottenmeier ihm am morgen erklärt",
      "start": 124.088,
-     "end": 142.488
+     "end": 142.488,
+     "speech": [
+      [
+       124.606,
+       128.78
+      ],
+      [
+       129.342,
+       129.996
+      ],
+      [
+       130.27,
+       131.788
+      ],
+      [
+       133.438,
+       136.108
+      ],
+      [
+       136.446,
+       139.244
+      ],
+      [
+       139.71,
+       142.124
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_6814_000051",
      "text": "wie heißt das wort das in der halben welt man gleichbedeutend mit dem gelde hält doch mit dem geld das stets im säckel bleibt und schon von selbst die besten zinsen treibt",
      "start": 143.621,
-     "end": 160.851
+     "end": 160.851,
+     "speech": [
+      [
+       144.651,
+       146.393
+      ],
+      [
+       146.795,
+       148.537
+      ],
+      [
+       148.939,
+       152.185
+      ],
+      [
+       152.747,
+       154.105
+      ],
+      [
+       154.955,
+       156.697
+      ],
+      [
+       157.035,
+       160.537
+      ]
+     ]
     },
     {
      "speaker": "1262",
      "utt": "1262_869_000051",
      "text": "willst du eins haben fragte der türmer der heidis freudensprüngen vergnügt zuschaute selbst für mich für immer fragte heidi gespannt und konnte das große glück fast nicht glauben",
      "start": 161.488,
-     "end": 173.298
+     "end": 173.298,
+     "speech": [
+      [
+       161.974,
+       162.916
+      ],
+      [
+       163.35,
+       166.212
+      ],
+      [
+       166.838,
+       167.876
+      ],
+      [
+       168.502,
+       169.188
+      ],
+      [
+       170.07,
+       172.996
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_13109_000014",
      "text": "kapitän münchhausen rief schultze und eilte überrascht und erfreut auf den mann zu ihm beide hände entgegenstreckend welcher günstige monsun führt sie von australien nach berlin und just in dieser stunde ich bin starr",
      "start": 173.514,
-     "end": 192.474
+     "end": 192.474,
+     "speech": [
+      [
+       173.904,
+       175.486
+      ],
+      [
+       176.08,
+       176.99
+      ],
+      [
+       177.424,
+       180.958
+      ],
+      [
+       181.744,
+       183.422
+      ],
+      [
+       184.176,
+       188.574
+      ],
+      [
+       189.04,
+       190.59
+      ],
+      [
+       191.344,
+       192.474
+      ]
+     ]
     },
     {
      "speaker": "1262",
      "utt": "1262_869_000003",
      "text": "das wäre für herrn sesemann ein triftiger grund die sache rückgängig zu machen und so würde er zugeben dass das kind gleich wieder dahin zurückgeschickt würde woher es gekommen war ohne seine zustimmung aber dürfte sie das nicht unternehmen nun der hausherr wisse dass das kind angekommen sei",
      "start": 192.932,
-     "end": 210.592
+     "end": 210.592,
+     "speech": [
+      [
+       193.482,
+       197.048
+      ],
+      [
+       197.514,
+       201.144
+      ],
+      [
+       201.578,
+       202.68
+      ],
+      [
+       204.33,
+       209.784
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_6814_000031",
      "text": "dumpf gemurmel vom kartelle freundschaft ungeschwächte und man liefert unsere helden an kosakenknechte",
      "start": 210.987,
-     "end": 222.167
+     "end": 222.167,
+     "speech": [
+      [
+       211.729,
+       213.951
+      ],
+      [
+       214.385,
+       215.199
+      ],
+      [
+       215.537,
+       216.831
+      ],
+      [
+       217.329,
+       219.295
+      ],
+      [
+       219.633,
+       221.631
+      ]
+     ]
     },
     {
      "speaker": "1262",
      "utt": "1262_869_000001",
      "text": "klara hielt die kätzchen auf ihrem schoß heidi kniete neben ihr und beide spielten mit großer wonne mit den zwei winzigen graziösen tierchen sebastian sagte klara zu dem eintretenden sie müssen uns helfen sie müssen ein nest finden für die kätzchen wo fräulein rottenmeier sie nicht sieht denn sie fürchtet sich so vor ihnen und will sie forthaben",
      "start": 222.822,
-     "end": 241.312
+     "end": 241.312,
+     "speech": [
+      [
+       223.628,
+       230.394
+      ],
+      [
+       231.5,
+       238.362
+      ],
+      [
+       238.668,
+       241.312
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_6814_000025",
      "text": "wenn sie vieles hätten gäben sie's dem zar kauften sich gatschina schön und wunderbar säulen groß und mächtig lapis lazuli dunkelblau und prächtig sie erkaufen's nie",
      "start": 241.644,
-     "end": 259.844
+     "end": 259.844,
+     "speech": [
+      [
+       242.098,
+       245.728
+      ],
+      [
+       246.162,
+       248.096
+      ],
+      [
+       248.626,
+       250.144
+      ],
+      [
+       250.706,
+       252.96
+      ],
+      [
+       253.938,
+       254.752
+      ],
+      [
+       255.09,
+       257.344
+      ],
+      [
+       257.746,
+       259.844
+      ]
+     ]
     },
     {
      "speaker": "1262",
      "utt": "1262_869_000050",
      "text": "heidi sprang nun von seinem bett herunter und machte sich fertig dann ging es an ein fenster und dann an das andere es musste den himmel sehen und die erde draußen es fühlte sich wie im käfig hinter den großen vorhängen",
      "start": 260.119,
-     "end": 274.599
+     "end": 274.599,
+     "speech": [
+      [
+       260.989,
+       263.595
+      ],
+      [
+       264.477,
+       265.771
+      ],
+      [
+       266.045,
+       267.115
+      ],
+      [
+       267.997,
+       270.091
+      ],
+      [
+       270.845,
+       272.299
+      ],
+      [
+       272.765,
+       273.995
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_6814_000050",
      "text": "wie der kassern freien söhne in der sklaven ferne hörten rühmend eure freiheit dienten freien gerne",
      "start": 275.722,
-     "end": 285.952
+     "end": 285.952,
+     "speech": [
+      [
+       276.304,
+       280.606
+      ],
+      [
+       280.88,
+       283.326
+      ],
+      [
+       283.76,
+       285.534
+      ]
+     ]
     }
    ],
    "wav": ".cache/audio/meetings/meeting_01.wav",
@@ -208,133 +608,503 @@
      "utt": "7261_6264_000031",
      "text": "nicht allein ein satz wie dieser gott ist nicht gut ich bin gut der den guten vincentius so erschreckte dass das moralische nur auf irdischem gebiete geltung habe",
      "start": 0.546,
-     "end": 12.526
+     "end": 12.526,
+     "speech": [
+      [
+       0.968,
+       2.934
+      ],
+      [
+       3.56,
+       5.462
+      ],
+      [
+       6.088,
+       8.502
+      ],
+      [
+       9.0,
+       12.526
+      ]
+     ]
     },
     {
      "speaker": "1054",
      "utt": "1054_1599_000078",
      "text": "er geht seinen eigenen weg hat alle verbindungen mit mir abgebrochen und wird gewiss mit seinem harten schädel seinem kleinen athletischen körper",
      "start": 12.804,
-     "end": 23.664
+     "end": 23.664,
+     "speech": [
+      [
+       13.418,
+       14.968
+      ],
+      [
+       15.402,
+       17.688
+      ],
+      [
+       18.346,
+       20.952
+      ],
+      [
+       21.386,
+       23.664
+      ]
+     ]
     },
     {
      "speaker": "7261",
      "utt": "7261_6264_000084",
      "text": "ob er ein so erfahrener arzt in seiner arzeneitasche nicht einen trank habe der ihm schnell den tod bringen und ihm die langen nutzlosen qualen ersparen könne und er bat und flehte ihm davon zu geben",
      "start": 24.768,
-     "end": 39.438
+     "end": 39.438,
+     "speech": [
+      [
+       25.158,
+       25.716
+      ],
+      [
+       26.182,
+       30.26
+      ],
+      [
+       30.662,
+       35.092
+      ],
+      [
+       35.75,
+       38.644
+      ]
+     ]
     },
     {
      "speaker": "8223",
      "utt": "8223_6660_000118",
      "text": "und fügte sie hinzu ich bin ihnen außerordentlich verbunden für ihre außerordentlichen dienste und ihr diskretes verhalten es ist freilich ein großer unterschied ob man mit ihnen lebt oder mit",
      "start": 39.926,
-     "end": 52.366
+     "end": 52.366,
+     "speech": [
+      [
+       40.38,
+       40.81
+      ],
+      [
+       41.116,
+       47.498
+      ],
+      [
+       48.028,
+       52.366
+      ]
+     ]
     },
     {
      "speaker": "7261",
      "utt": "7261_6264_000035",
      "text": "engländer mit seinen beiden taschen in der einen gedankenloser glauben in der anderen ideenlose wissenschaft sorgfältig getrennt und leicht mitzunehmen in ihm sieht er so recht das gegenbild des deutschen genius der in dem großen mystiker so tief gedacht geschaut und gefühlt hat",
      "start": 52.68,
-     "end": 72.55
+     "end": 72.55,
+     "speech": [
+      [
+       52.782,
+       54.876
+      ],
+      [
+       55.374,
+       59.836
+      ],
+      [
+       60.302,
+       62.588
+      ],
+      [
+       63.406,
+       67.292
+      ],
+      [
+       67.63,
+       72.188
+      ]
+     ]
     },
     {
      "speaker": "8223",
      "utt": "8223_6660_000011",
      "text": "meine hütte ist sauber und wetterfest meine möbeln sind bequem und hinreichend alles was ich sehe hat mich dankbar gemacht nicht traurig ich bin nicht ganz solch eine törin dass ich das fehlen eines teppichs eines sofas eines silbernen bestecks beklagen und beweinen könnte",
      "start": 73.329,
-     "end": 90.499
+     "end": 90.499,
+     "speech": [
+      [
+       73.943,
+       75.877
+      ],
+      [
+       76.375,
+       78.437
+      ],
+      [
+       78.743,
+       81.957
+      ],
+      [
+       82.903,
+       90.499
+      ]
+     ]
     },
     {
      "speaker": "7261",
      "utt": "7261_6264_000078",
      "text": "die nicht sich selber noch ihre befriedigung und lust sucht so wie unser herr jesus christus der von einer jungfrau geboren ward und im gleichnis eines menschen befunden wurde",
      "start": 91.552,
-     "end": 102.642
+     "end": 102.642,
+     "speech": [
+      [
+       91.878,
+       94.932
+      ],
+      [
+       95.526,
+       99.06
+      ],
+      [
+       99.398,
+       102.642
+      ]
+     ]
     },
     {
      "speaker": "8223",
      "utt": "8223_6660_000022",
      "text": "einige gefühlssachen herzensangelegenheiten vernichtet ein letzter kampf mit menschlicher schwäche in dem ich weiß dass ich siegen werde weil ich geschworen habe dass ich siegen will so verlasse ich europa für immer und ziehe gen osten",
      "start": 103.82,
-     "end": 118.21
+     "end": 118.21,
+     "speech": [
+      [
+       104.146,
+       107.776
+      ],
+      [
+       108.21,
+       114.144
+      ],
+      [
+       114.77,
+       117.696
+      ]
+     ]
     },
     {
      "speaker": "7261",
      "utt": "7261_6264_000027",
      "text": "ein schmerz war es ihm schon damals und ist es noch jetzt dass dieser gegner längst gestorben war er hatte jedoch gelehrte anhänger genug hinterlassen die seine sache verteidigen würden dass freilich occam ebenso wohl wie eckehart verketzert war",
      "start": 118.661,
-     "end": 135.501
+     "end": 135.501,
+     "speech": [
+      [
+       119.179,
+       121.593
+      ],
+      [
+       121.899,
+       122.969
+      ],
+      [
+       123.467,
+       125.785
+      ],
+      [
+       126.283,
+       129.017
+      ],
+      [
+       129.483,
+       131.353
+      ],
+      [
+       131.851,
+       135.501
+      ]
+     ]
     },
     {
      "speaker": "1054",
      "utt": "1054_1599_000018",
      "text": "da der weg unter seinem abspringenden fuß weiter raste schwankte er und fiel gerade vor dem grabhügel ins knie zwei männer standen hinter dem grab und hielten zwischen sich einen grabstein in die luft",
      "start": 136.277,
-     "end": 151.597
+     "end": 151.597,
+     "speech": [
+      [
+       137.147,
+       141.193
+      ],
+      [
+       141.659,
+       145.481
+      ],
+      [
+       146.363,
+       149.385
+      ],
+      [
+       149.787,
+       151.597
+      ]
+     ]
     },
     {
      "speaker": "7261",
      "utt": "7261_6264_000120",
      "text": "noch von einem anderen doktor der gottesgelahrtheit und werdet euch so wenig darum kümmern wie einer der auf seinen gesunden beinen läuft sich nach einem stelzbein umsieht",
      "start": 152.174,
-     "end": 163.644
+     "end": 163.644,
+     "speech": [
+      [
+       152.468,
+       155.266
+      ],
+      [
+       155.54,
+       157.634
+      ],
+      [
+       157.908,
+       160.418
+      ],
+      [
+       160.852,
+       162.53
+      ]
+     ]
     },
     {
      "speaker": "8223",
      "utt": "8223_6660_000037",
      "text": "kaum drei fuß von ihm entfernt stand eine weißgekleidete gestalt eine jugendliche anmutige figur voll doch von zarten konturen und als sie nachdem sie sich niedergebeugt um carlo zu liebkosen sich wieder emporrichtete und einen langen schleier zurückwarf",
      "start": 164.083,
-     "end": 181.923
+     "end": 181.923,
+     "speech": [
+      [
+       164.601,
+       168.391
+      ],
+      [
+       169.081,
+       171.431
+      ],
+      [
+       171.929,
+       173.767
+      ],
+      [
+       174.457,
+       178.119
+      ],
+      [
+       178.521,
+       181.923
+      ]
+     ]
     },
     {
      "speaker": "1054",
      "utt": "1054_1599_000027",
      "text": "während er den blick noch in die ferne gerichtet hatte sah er plötzlich den gleichen grabhügel neben sich am weg ja fast schon hinter sich er sprang eilig ins gras",
      "start": 182.253,
-     "end": 194.623
+     "end": 194.623,
+     "speech": [
+      [
+       183.635,
+       189.985
+      ],
+      [
+       190.355,
+       191.745
+      ],
+      [
+       192.691,
+       194.017
+      ]
+     ]
     },
     {
      "speaker": "8223",
      "utt": "8223_6660_000065",
      "text": "aber bald machte ein leises geräusch an der pforte welche meinen kleinen garten von der davorliegenden wiese abschloss mich wieder aufblicken ein hund der alte carlo mister rivers vorstehhund wie ich auf den ersten blick sah",
      "start": 195.112,
-     "end": 209.252
+     "end": 209.252,
+     "speech": [
+      [
+       195.598,
+       203.164
+      ],
+      [
+       203.95,
+       204.508
+      ],
+      [
+       205.262,
+       209.252
+      ]
+     ]
     },
     {
      "speaker": "1054",
      "utt": "1054_1599_000070",
      "text": "dort aber statt zu springen setzt sich plötzlich der nachahmer und hebt entschuldigend die arme und trotz dem allen ich sollte doch eigentlich glückselig sein über ein solches kind ist mein verhältnis zu ihm nicht ungetrübt",
      "start": 209.752,
-     "end": 228.652
+     "end": 228.652,
+     "speech": [
+      [
+       210.206,
+       210.988
+      ],
+      [
+       211.358,
+       212.492
+      ],
+      [
+       212.83,
+       215.276
+      ],
+      [
+       215.55,
+       217.708
+      ],
+      [
+       218.814,
+       220.172
+      ],
+      [
+       220.766,
+       224.268
+      ],
+      [
+       225.054,
+       227.948
+      ]
+     ]
     },
     {
      "speaker": "8223",
      "utt": "8223_6660_000049",
      "text": "nun wenn sie so eigensinnig sind will ich sie verlassen denn ich darf nicht länger ausbleiben der tau beginnt schon zu fallen gute nacht sie streckte ihm ihre hand entgegen er berührte sie leicht",
      "start": 229.479,
-     "end": 242.559
+     "end": 242.559,
+     "speech": [
+      [
+       230.093,
+       232.923
+      ],
+      [
+       233.197,
+       234.747
+      ],
+      [
+       235.085,
+       236.443
+      ],
+      [
+       236.909,
+       237.499
+      ],
+      [
+       238.861,
+       240.475
+      ],
+      [
+       241.101,
+       242.171
+      ]
+     ]
     },
     {
      "speaker": "1054",
      "utt": "1054_1599_000028",
      "text": "alles schien vorbereitet nur zum schein war eine dünne erdkruste aufgerichtet gleich hinter ihr öffnete sich mit abschüssigen wänden ein großes loch in das k von einer sanften strömung auf den rücken gedreht versank",
      "start": 243.257,
-     "end": 262.877
+     "end": 262.877,
+     "speech": [
+      [
+       243.807,
+       245.325
+      ],
+      [
+       245.887,
+       246.925
+      ],
+      [
+       247.391,
+       249.645
+      ],
+      [
+       250.207,
+       253.133
+      ],
+      [
+       253.791,
+       254.957
+      ],
+      [
+       255.679,
+       256.525
+      ],
+      [
+       257.151,
+       260.333
+      ],
+      [
+       261.631,
+       262.189
+      ]
+     ]
     },
     {
      "speaker": "8223",
      "utt": "8223_6660_000117",
      "text": "dort werde ich ruhig und ungestört leben ich werde mich für einige zeit der prüfung des römisch-katholischen dogmas widmen und sorgfältig die werke über das system dieser lehre prüfen",
      "start": 263.43,
-     "end": 274.47
+     "end": 274.47,
+     "speech": [
+      [
+       263.852,
+       266.074
+      ],
+      [
+       266.764,
+       270.65
+      ],
+      [
+       270.924,
+       274.47
+      ]
+     ]
     },
     {
      "speaker": "1054",
      "utt": "1054_869_000017",
      "text": "nun ihm mit einem mal aus den schwarzen buchstaben menschen und dinge entgegentraten und leben gewannen und zu herzbewegenden geschichten wurden",
      "start": 275.636,
-     "end": 287.426
+     "end": 287.426,
+     "speech": [
+      [
+       275.962,
+       276.712
+      ],
+      [
+       277.242,
+       282.696
+      ],
+      [
+       282.97,
+       284.136
+      ],
+      [
+       284.538,
+       286.92
+      ]
+     ]
     }
    ],
    "wav": ".cache/audio/meetings/meeting_02.wav",
@@ -358,112 +1128,460 @@
      "utt": "4705_13109_000000",
      "text": "denken sie soeben weilten meine gedanken bei ihnen in adelaide und ich wünschte mir sie herzaubern zu können nun der zauber ist gelungen lachte münchhausen da bin ich und was mich herführt",
      "start": 1.39,
-     "end": 19.36
+     "end": 19.36,
+     "speech": [
+      [
+       1.812,
+       6.498
+      ],
+      [
+       6.964,
+       10.722
+      ],
+      [
+       11.668,
+       12.066
+      ],
+      [
+       12.66,
+       14.082
+      ],
+      [
+       14.868,
+       15.842
+      ],
+      [
+       16.244,
+       17.026
+      ],
+      [
+       17.556,
+       19.36
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000003",
      "text": "und niemand ohne ausdrückliche erlaubnis des kapitäns das recht haben ihn anzurühren das leben an bord ist in folgender weise geregelt fünf unzen fleisch und fünf unzen schiffszwieback täglich für den mann",
      "start": 19.68,
-     "end": 34.48
+     "end": 34.48,
+     "speech": [
+      [
+       19.942,
+       24.852
+      ],
+      [
+       25.766,
+       28.884
+      ],
+      [
+       29.958,
+       34.48
+      ]
+     ]
     },
     {
      "speaker": "3052",
      "utt": "3052_2124_000033",
      "text": "solange unsere kameraden sich darauf befinden ell rief nun durch das sprachrohr hinab dass sich das luftschiff in einiger entfernung niederlassen werde auf demselben befinde sich einer der höchsten beamten des mars der nicht daran denke sich zuerst dem kapitän vorzustellen der kapitän möge daher entweder zu ihm an bord kommen",
      "start": 34.921,
-     "end": 54.481
+     "end": 54.481,
+     "speech": [
+      [
+       35.183,
+       37.341
+      ],
+      [
+       39.439,
+       41.053
+      ],
+      [
+       41.615,
+       44.093
+      ],
+      [
+       45.007,
+       50.845
+      ],
+      [
+       51.567,
+       54.141
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_6814_000028",
      "text": "als bettler ward ich nicht geboren ein bettler wird man erst alsdann lehrt sanft der greis den tauben ohren wenn man sich nicht mehr helfen kann",
      "start": 55.644,
-     "end": 69.234
+     "end": 69.234,
+     "speech": [
+      [
+       56.418,
+       59.28
+      ],
+      [
+       59.618,
+       62.16
+      ],
+      [
+       62.85,
+       65.968
+      ],
+      [
+       66.37,
+       68.848
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000043",
      "text": "das ist seine pflicht und sein recht man fühlt es mit dass ihm fast das herz bricht da er den chancellor den er liebt und befehligt aufzugeben gezwungen ist der ire ist im mastkorbe des besanmastes geblieben",
      "start": 69.582,
-     "end": 86.642
+     "end": 86.642,
+     "speech": [
+      [
+       69.908,
+       72.226
+      ],
+      [
+       73.268,
+       76.546
+      ],
+      [
+       76.852,
+       81.122
+      ],
+      [
+       82.484,
+       85.986
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_6814_000071",
      "text": "horch aus gebüsch und blütenflor tönet hervor ein lustiger chor meinest du etwa das menschengeschlecht ewig unmenschlich und ungerecht",
      "start": 87.063,
-     "end": 100.643
+     "end": 100.643,
+     "speech": [
+      [
+       87.677,
+       88.235
+      ],
+      [
+       88.701,
+       91.083
+      ],
+      [
+       91.389,
+       93.995
+      ],
+      [
+       94.429,
+       100.171
+      ]
+     ]
     },
     {
      "speaker": "3052",
      "utt": "3052_2124_000040",
      "text": "in welchem das geschoss das luftschiff treffen konnte mussten fast zwei sekunden vergehen das genügte ihm jetzt blitzte drüben der schuss auf das vernichtende geschoss war entsandt ell fühlte wie sich ihm die kehle zusammenschnürte aber vertraute auf die kraft der nume",
      "start": 101.076,
-     "end": 118.246
+     "end": 118.246,
+     "speech": [
+      [
+       101.434,
+       103.752
+      ],
+      [
+       104.282,
+       105.736
+      ],
+      [
+       106.17,
+       106.952
+      ],
+      [
+       108.442,
+       109.96
+      ],
+      [
+       110.97,
+       112.648
+      ],
+      [
+       113.498,
+       114.28
+      ],
+      [
+       114.714,
+       117.768
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_6814_000030",
      "text": "anti die semiten höret meinen rat heilet eure leber gehet nach karlsbad bad und reisekosten zahlet sicher der der euch sonst bezahlet doch ich weiß nicht wer",
      "start": 118.92,
-     "end": 137.9
+     "end": 137.9,
+     "speech": [
+      [
+       119.31,
+       120.892
+      ],
+      [
+       121.23,
+       122.62
+      ],
+      [
+       123.022,
+       124.412
+      ],
+      [
+       125.038,
+       127.1
+      ],
+      [
+       128.462,
+       131.612
+      ],
+      [
+       131.95,
+       133.628
+      ],
+      [
+       134.062,
+       134.492
+      ],
+      [
+       135.342,
+       137.084
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000012",
      "text": "dennoch hat kapitän kurtis die größtmögliche menge segel beibehalten lassen denn er weiß zu gut dass der rumpf des chancellor nicht lange aushalten kann und er große eile hat irgendein land zu erreichen",
      "start": 139.083,
-     "end": 153.883
+     "end": 153.883,
+     "speech": [
+      [
+       139.569,
+       146.079
+      ],
+      [
+       146.545,
+       149.951
+      ],
+      [
+       150.417,
+       153.247
+      ]
+     ]
     },
     {
      "speaker": "3052",
      "utt": "3052_2124_000014",
      "text": "auch das jetzige unglück ist gegen meine absicht geschehen wir hatten bei der plötzlichkeit des überfalls nicht länger zeit unsern schuss abzuwägen die menschen sind wahnsinnig er sann lange nach ich erwäge sagte er dann ob ich es gegen unsere genossen verantworten kann wenn ich jetzt nachgebe und das schiff entlasse",
      "start": 154.682,
-     "end": 173.422
+     "end": 173.422,
+     "speech": [
+      [
+       155.04,
+       157.742
+      ],
+      [
+       158.112,
+       161.326
+      ],
+      [
+       161.824,
+       163.182
+      ],
+      [
+       165.056,
+       166.094
+      ],
+      [
+       167.264,
+       168.622
+      ],
+      [
+       169.152,
+       172.942
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_13109_000031",
      "text": "und nun ladet er mich ein ihn auf seiner ersten fahrt zu begleiten was halten sie davon sollte er nicht doch ein wenig übergeschnappt sein",
      "start": 174.282,
-     "end": 186.172
+     "end": 186.172,
+     "speech": [
+      [
+       174.576,
+       179.23
+      ],
+      [
+       179.856,
+       181.118
+      ],
+      [
+       181.68,
+       185.406
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000094",
      "text": "mir scheint antworte ich aufmerksam lauschend als hörte ich jenes fortwährende rollen von dem sie sprechen ich auch sagt robert kurtis jetzt ist das aber das erste grollen des gewitters das binnen zwei stunden in größter heftigkeit wüten wird",
      "start": 186.581,
-     "end": 204.001
+     "end": 204.001,
+     "speech": [
+      [
+       187.131,
+       189.865
+      ],
+      [
+       190.235,
+       193.577
+      ],
+      [
+       194.747,
+       196.713
+      ],
+      [
+       197.115,
+       204.001
+      ]
+     ]
     },
     {
      "speaker": "3052",
      "utt": "3052_2124_000088",
      "text": "isma sah ihn an dann schlug sie die hände vor das gesicht und ließ sie endlich langsam herabsinken wir können nicht zurück es ist unmöglich in diesem jahr",
      "start": 204.628,
-     "end": 220.408
+     "end": 220.408,
+     "speech": [
+      [
+       205.786,
+       206.632
+      ],
+      [
+       208.058,
+       209.928
+      ],
+      [
+       210.234,
+       212.008
+      ],
+      [
+       214.65,
+       215.432
+      ],
+      [
+       215.962,
+       216.456
+      ],
+      [
+       217.594,
+       219.88
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_6814_000068",
      "text": "frankreich glücklich wollte träumen von des rheines blütenbäumen wollte kampf und krieg nicht ruh und das opfer das warst du",
      "start": 221.301,
-     "end": 234.821
+     "end": 234.821,
+     "speech": [
+      [
+       221.979,
+       223.561
+      ],
+      [
+       223.899,
+       227.465
+      ],
+      [
+       227.835,
+       230.761
+      ],
+      [
+       231.099,
+       232.265
+      ],
+      [
+       232.667,
+       233.641
+      ],
+      [
+       233.915,
+       234.345
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000116",
      "text": "kapitel vierunddreißig von der chancellor gelesen für librivox punkt org von dirk eichhorn am einundzwanzigsten dezember jener zwischenfall hat wenigstens bis heute weitere folgen noch nicht gehabt",
      "start": 235.221,
-     "end": 253.301
+     "end": 253.301,
+     "speech": [
+      [
+       235.739,
+       238.089
+      ],
+      [
+       238.363,
+       239.305
+      ],
+      [
+       240.187,
+       242.441
+      ],
+      [
+       242.971,
+       243.689
+      ],
+      [
+       245.243,
+       247.369
+      ],
+      [
+       247.995,
+       252.649
+      ]
+     ]
     },
     {
      "speaker": "3052",
      "utt": "3052_2124_000049",
      "text": "am horizont zeigte sich eine rauchwolke die sich vergrößerte das dampfschiff nach süden steuernd und das nach norden fliegende luftschiff das seine geschwindigkeit sogleich steigerte und die flügel verkürzte näherten sich rasch",
      "start": 254.488,
-     "end": 267.948
+     "end": 267.948,
+     "speech": [
+      [
+       255.774,
+       259.02
+      ],
+      [
+       259.742,
+       265.004
+      ],
+      [
+       265.278,
+       267.468
+      ]
+     ]
     }
    ],
    "wav": ".cache/audio/meetings/meeting_03.wav",
@@ -478,7 +1596,6 @@
    "id": "meeting_04",
    "speakers": [
     "1262",
-    "3363",
     "4705",
     "12379"
    ],
@@ -488,140 +1605,513 @@
      "utt": "1262_869_000039",
      "text": "oh die netten tierlein die schönen kätzchen rief es ein mal ums andere und sprang hin und her um den korb herum um auch recht alle komischen gebärden und sprünge zu sehen welche die sieben oder acht jungen kätzchen vollführten die in dem korb rastlos übereinander hin krabbelten sprangen fielen",
      "start": 0.812,
-     "end": 17.762
+     "end": 17.762,
+     "speech": [
+      [
+       1.586,
+       15.328
+      ],
+      [
+       15.634,
+       17.44
+      ]
+     ]
     },
     {
      "speaker": "12379",
      "utt": "12379_8674_000052",
      "text": "sie waren allein miteinander der doktor küßte seiner jungen frau zärtlich stirn mund und hand und schloß dann einen schub auf dem er ein schriftstück entnahm",
      "start": 18.023,
-     "end": 30.873
+     "end": 30.873,
+     "speech": [
+      [
+       18.413,
+       19.995
+      ],
+      [
+       20.333,
+       21.051
+      ],
+      [
+       21.389,
+       25.531
+      ],
+      [
+       25.965,
+       27.995
+      ],
+      [
+       28.525,
+       30.427
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_13109_000010",
      "text": "allerdings und er hat sich zum tüchtigen mechaniker ausgebildet wie ihn flitmore als eifriger automobilfahrer braucht endlich will noch mein junger freund heinz friedung sich uns anschließen",
      "start": 31.256,
-     "end": 47.236
+     "end": 47.236,
+     "speech": [
+      [
+       31.71,
+       32.492
+      ],
+      [
+       32.99,
+       36.3
+      ],
+      [
+       36.734,
+       40.588
+      ],
+      [
+       41.47,
+       46.892
+      ]
+     ]
     },
     {
      "speaker": "1262",
      "utt": "1262_869_000018",
      "text": "unterdessen war der herr kandidat angekommen aber fräulein rottenmeier führte ihn nicht wie gewöhnlich ins studierzimmer denn sie musste sich erst aussprechen und geleitete ihn zu diesem zweck ins esszimmer",
      "start": 47.736,
-     "end": 59.976
+     "end": 59.976,
+     "speech": [
+      [
+       48.798,
+       51.02
+      ],
+      [
+       51.486,
+       55.404
+      ],
+      [
+       55.966,
+       59.976
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_13109_000004",
      "text": "was treibt denn unser heinz seither und wo weilt er er hat sich auf die sprachwissenschaften geworfen und lebt hier in berlin als privatdozent er beginnt sich einen namen zu machen und hat wie er mir anvertraute",
      "start": 60.219,
-     "end": 78.839
+     "end": 78.839,
+     "speech": [
+      [
+       60.641,
+       63.023
+      ],
+      [
+       63.329,
+       64.463
+      ],
+      [
+       65.089,
+       68.463
+      ],
+      [
+       68.865,
+       71.919
+      ],
+      [
+       72.577,
+       75.535
+      ],
+      [
+       76.993,
+       78.839
+      ]
+     ]
     },
     {
      "speaker": "1262",
      "utt": "1262_869_000067",
      "text": "aber der herr kandidat war behutsam und niemals einseitig im urteilen er tröstete fräulein rottenmeier mit vielen worten und der ansicht wenn die junge tochter auf der einen seite so zurück sei so möchte sie auf der anderen umso geförderter sein was bei einem geregelten unterricht bald ins gleichgewicht kommen würde",
      "start": 79.115,
-     "end": 97.485
+     "end": 97.485,
+     "speech": [
+      [
+       80.049,
+       83.583
+      ],
+      [
+       84.497,
+       87.327
+      ],
+      [
+       87.633,
+       90.303
+      ],
+      [
+       90.641,
+       93.023
+      ],
+      [
+       93.649,
+       96.607
+      ]
+     ]
     },
     {
      "speaker": "12379",
      "utt": "12379_8674_000020",
      "text": "freundlich schien die sonne durch die bunten kirchenfenster und vergoldete christels grünen brautkranz der doktor stand stattlich neben ihr",
      "start": 98.566,
-     "end": 109.646
+     "end": 109.646,
+     "speech": [
+      [
+       99.308,
+       103.738
+      ],
+      [
+       104.044,
+       106.138
+      ],
+      [
+       106.86,
+       109.646
+      ]
+     ]
     },
     {
      "speaker": "1262",
      "utt": "1262_869_000065",
      "text": "hüte dich wohl sag ich dir ich mache fing heidi an miau miau sebastian warf fast seine schüssel auf den tisch und stürzte hinaus es ist genug wollte fräulein rottenmeier rufen aber vor aufregung tönte ihre stimme gar nicht mehr steh auf und verlass das zimmer",
      "start": 110.149,
-     "end": 127.219
+     "end": 127.219,
+     "speech": [
+      [
+       110.507,
+       111.801
+      ],
+      [
+       112.331,
+       114.361
+      ],
+      [
+       114.763,
+       115.161
+      ],
+      [
+       116.491,
+       119.481
+      ],
+      [
+       120.043,
+       120.793
+      ],
+      [
+       121.099,
+       122.521
+      ],
+      [
+       122.859,
+       126.649
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_6814_000023",
      "text": "brück und wasser diesmal ihnen vorn die grenze ziehen horch da öffnet sich der schlagbaum und am brückenkopfe nicken durch die hohle öffnung russen mit dem kopfe",
      "start": 127.66,
-     "end": 144.2
+     "end": 144.2,
+     "speech": [
+      [
+       127.826,
+       131.904
+      ],
+      [
+       133.106,
+       133.568
+      ],
+      [
+       134.13,
+       136.608
+      ],
+      [
+       136.914,
+       138.816
+      ],
+      [
+       139.218,
+       141.632
+      ],
+      [
+       142.002,
+       143.808
+      ]
+     ]
     },
     {
      "speaker": "1262",
      "utt": "1262_869_000010",
      "text": "als die beiden kinder allein waren sagte heidi sogleich wie kann man hinaussehen hier und ganz hinunter auf den boden man macht ein fenster auf und guckt hinaus antwortete klara belustigt",
      "start": 144.867,
-     "end": 157.247
+     "end": 157.247,
+     "speech": [
+      [
+       145.609,
+       148.247
+      ],
+      [
+       148.745,
+       151.703
+      ],
+      [
+       152.585,
+       156.823
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_6814_000075",
      "text": "drum soll am abend vor der hochzeit ein polterabend sein denn heißt es wo viel licht und freude wagt sich kein geist hinein",
      "start": 157.707,
-     "end": 171.817
+     "end": 171.817,
+     "speech": [
+      [
+       158.289,
+       163.679
+      ],
+      [
+       164.081,
+       164.575
+      ],
+      [
+       164.945,
+       165.663
+      ],
+      [
+       165.969,
+       170.975
+      ]
+     ]
     },
     {
      "speaker": "1262",
      "utt": "1262_869_000042",
      "text": "jetzt lachte sebastian so laut auf dass heidi ihn ganz verwundert ansehen musste es hatte nichts lustiges bemerkt aber sebastian hatte auf einmal begriffen was fräulein rottenmeier befohlen hatte und sagte nun sehr erlustigt schon recht so fahre die mamsell nur zu",
      "start": 172.255,
-     "end": 186.875
+     "end": 186.875,
+     "speech": [
+      [
+       172.805,
+       178.323
+      ],
+      [
+       178.949,
+       183.891
+      ],
+      [
+       184.229,
+       186.515
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_6814_000002",
      "text": "so lehnt er an dem erkerfenster im hochzeitlichen schmuck was stierst du ritter in die tiefe das irrlicht zeigt nur trug ruht laura nicht im stillen grabe kein schatten kehrt zurück",
      "start": 187.214,
-     "end": 204.754
+     "end": 204.754,
+     "speech": [
+      [
+       187.7,
+       190.53
+      ],
+      [
+       190.868,
+       192.738
+      ],
+      [
+       193.428,
+       195.17
+      ],
+      [
+       195.444,
+       196.45
+      ],
+      [
+       196.788,
+       198.978
+      ],
+      [
+       199.86,
+       202.178
+      ],
+      [
+       202.804,
+       204.754
+      ]
+     ]
     },
     {
      "speaker": "1262",
      "utt": "1262_869_000078",
      "text": "adelheid ich werde nachher mit dir sprechen jetzt nur so viel du hast dich sehr ungezogen wirklich strafbar benommen dass du das haus verlässt ohne zu fragen ohne dass jemand ein wort davon wusste und herumstreichst bis zum späten abend",
      "start": 204.981,
-     "end": 219.401
+     "end": 219.401,
+     "speech": [
+      [
+       205.147,
+       205.545
+      ],
+      [
+       206.075,
+       207.497
+      ],
+      [
+       207.931,
+       211.913
+      ],
+      [
+       212.507,
+       214.441
+      ],
+      [
+       214.971,
+       216.681
+      ],
+      [
+       217.083,
+       219.401
+      ]
+     ]
     },
     {
      "speaker": "12379",
      "utt": "12379_8674_000076",
      "text": "wieder richtig ich bitte dich wilhelm es is die mutter natürlich na frau hartmann ich tu ihnen doch auch nichts ich verstehe bloß nicht wie sie sich so ereifern können",
      "start": 219.908,
-     "end": 234.078
+     "end": 234.078,
+     "speech": [
+      [
+       220.362,
+       221.112
+      ],
+      [
+       222.698,
+       224.952
+      ],
+      [
+       225.258,
+       227.32
+      ],
+      [
+       228.586,
+       234.078
+      ]
+     ]
     },
     {
      "speaker": "1262",
      "utt": "1262_869_000017",
      "text": "herr sesemann hatte geantwortet er erfülle gern den wunsch seiner tochter doch mit der bedingung dass eine solche gespielin in allem ganz gehalten werde wie jene er wolle keine kinderquälerei in seinem hause was freilich eine sehr unnütze bemerkung von dem herrn war setzte fräulein rottenmeier hinzu denn wer wollte kinder quälen",
      "start": 234.713,
-     "end": 254.153
+     "end": 254.153,
+     "speech": [
+      [
+       235.295,
+       238.637
+      ],
+      [
+       239.103,
+       243.789
+      ],
+      [
+       244.287,
+       246.381
+      ],
+      [
+       247.391,
+       249.837
+      ],
+      [
+       250.175,
+       251.629
+      ],
+      [
+       252.223,
+       253.549
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_6814_000042",
      "text": "hoch zwei preußische schwadronen die tscherkessen mitten ziehen auf dem dunklen boden hin mit festen tritten wieder sieht man durch die gegend rosseshufe sprühen",
      "start": 254.38,
-     "end": 270.45
+     "end": 270.45,
+     "speech": [
+      [
+       254.962,
+       255.424
+      ],
+      [
+       255.858,
+       259.712
+      ],
+      [
+       260.05,
+       264.352
+      ],
+      [
+       265.33,
+       269.92
+      ]
+     ]
     },
     {
      "speaker": "1262",
      "utt": "1262_869_000093",
      "text": "sie konnte aber nicht lange ungestört überlegen denn auf einmal ertönte drinnen im studierzimmer ein erschreckliches gekrache fallender gegenstände und dann ein hilferuf nach sebastian sie stürzte hinein",
      "start": 271.231,
-     "end": 283.811
+     "end": 283.811,
+     "speech": [
+      [
+       272.389,
+       279.443
+      ],
+      [
+       280.005,
+       281.523
+      ],
+      [
+       282.309,
+       283.411
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_6814_000012",
      "text": "dreimal kam die nacht gezogen dreimal sah mans tagen und noch immer rosses hufe samt den herzen schlagen",
      "start": 284.698,
-     "end": 295.588
+     "end": 295.588,
+     "speech": [
+      [
+       285.312,
+       290.03
+      ],
+      [
+       290.336,
+       292.974
+      ],
+      [
+       293.568,
+       295.118
+      ]
+     ]
     }
    ],
    "wav": ".cache/audio/meetings/meeting_04.wav",
    "duration": 296.588,
    "speaker_genders": {
     "1262": "F",
-    "3363": "M",
     "4705": "M",
     "12379": "F"
    }
@@ -640,84 +2130,300 @@
      "utt": "6067_4772_000061",
      "text": "die beziehung der kinder zu ihren eltern ist wie direkte beobachtung des kindes und spätere analytische erforschung des erwachsenen übereinstimmend dartun keineswegs frei von elementen sexueller miterregung das kind nimmt beide elternteile und einen teil besonders zum objekt seiner erotischen wünsche",
      "start": 1.032,
-     "end": 19.072
+     "end": 19.072,
+     "speech": [
+      [
+       1.678,
+       9.852
+      ],
+      [
+       10.446,
+       13.372
+      ],
+      [
+       13.774,
+       18.588
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_6814_000041",
      "text": "den stolzen ritter fasst ein grausen als er das lied gehört von geisterarmen fortgerissen er in den abgrund fährt",
      "start": 20.13,
-     "end": 31.93
+     "end": 31.93,
+     "speech": [
+      [
+       20.712,
+       25.462
+      ],
+      [
+       26.152,
+       31.446
+      ]
+     ]
     },
     {
      "speaker": "91",
      "utt": "91_82_000001",
      "text": "denn da jetzt friede zwischen den hiesigen stämmen herrscht kann es kein kriegskundschafter gewesen sein der kerl war außerordentlich unvorsichtig also sehr wahrscheinlich jung ja wieso",
      "start": 32.985,
-     "end": 44.045
+     "end": 44.045,
+     "speech": [
+      [
+       33.759,
+       40.717
+      ],
+      [
+       41.119,
+       42.509
+      ],
+      [
+       43.231,
+       43.725
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_6814_000066",
      "text": "horch da ein namenloses poltern im felsigten gestein als wenn auf einmal tausend donner ins burgtor schlügen ein",
      "start": 44.642,
-     "end": 57.242
+     "end": 57.242,
+     "speech": [
+      [
+       45.128,
+       46.166
+      ],
+      [
+       46.568,
+       50.582
+      ],
+      [
+       50.984,
+       53.974
+      ],
+      [
+       54.632,
+       56.726
+      ]
+     ]
     },
     {
      "speaker": "91",
      "utt": "91_82_000024",
      "text": "winnetou eins von karl may kapitel zwei teil eins klekih-petra wir befinden uns beinahe am ende des herrlichen nordamerikanischen herbstes und waren schon über drei monate in tätigkeit",
      "start": 57.54,
-     "end": 74.28
+     "end": 74.28,
+     "speech": [
+      [
+       58.25,
+       60.376
+      ],
+      [
+       61.002,
+       61.656
+      ],
+      [
+       62.154,
+       63.0
+      ],
+      [
+       64.682,
+       65.464
+      ],
+      [
+       67.69,
+       74.28
+      ]
+     ]
     },
     {
      "speaker": "6067",
      "utt": "6067_4772_000043",
      "text": "diese reihe von störungen entspricht den direkten entwicklungshemmungen der sexualfunktion sie umfasst die perversionen und den gar nicht seltenen allgemeinen infantilismus des sexuallebens",
      "start": 74.72,
-     "end": 86.32
+     "end": 86.32,
+     "speech": [
+      [
+       75.43,
+       86.32
+      ]
+     ]
     },
     {
      "speaker": "91",
      "utt": "91_82_000010",
      "text": "ich war als ehrlicher deutscher ihnen dabei ein hemmschuh dem sie die erst gezeigte gunst sehr bald entzogen ich ließ mich dies nicht anfechten und tat meine pflicht es war noch nicht viel zeit vergangen so machte ich die bemerkung daß es mit ihren kenntnissen eigentlich nicht sehr weit her war",
      "start": 86.958,
-     "end": 103.408
+     "end": 103.408,
+     "speech": [
+      [
+       87.508,
+       89.89
+      ],
+      [
+       90.292,
+       93.186
+      ],
+      [
+       94.164,
+       96.77
+      ],
+      [
+       97.62,
+       102.978
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_6814_000076",
      "text": "ach nicht unsre lieder bei tag und nacht ach nicht unsre schönheit und farbenpracht keinerlei bricht seinen übermut lechzend immer nach fleisch und nach blut",
      "start": 104.519,
-     "end": 121.099
+     "end": 121.099,
+     "speech": [
+      [
+       104.909,
+       105.403
+      ],
+      [
+       106.029,
+       108.859
+      ],
+      [
+       109.325,
+       109.691
+      ],
+      [
+       110.125,
+       113.211
+      ],
+      [
+       113.741,
+       116.155
+      ],
+      [
+       116.781,
+       118.011
+      ],
+      [
+       118.317,
+       119.195
+      ],
+      [
+       119.565,
+       120.667
+      ]
+     ]
     },
     {
      "speaker": "91",
      "utt": "91_82_000111",
      "text": "und was ihre hilfeleistung betraf so konnte ich mit vollem rechte behaupten dass hier die zwölf größten faulenzer der vereinigten staaten sich ein stelldichein gegeben hatten wie traurig musste es unter solchen umständen mit der disziplin beschaffen sein",
      "start": 121.422,
-     "end": 136.922
+     "end": 136.922,
+     "speech": [
+      [
+       121.876,
+       123.682
+      ],
+      [
+       123.988,
+       126.466
+      ],
+      [
+       126.9,
+       131.138
+      ],
+      [
+       131.924,
+       136.034
+      ]
+     ]
     },
     {
      "speaker": "1262",
      "utt": "1262_869_000000",
      "text": "sie ging jetzt mit großen schritten im zimmer auf und nieder denn sie hatte zu überlegen wie die dienstboten adelheid zu benennen hätten herr sesemann hatte ja geschrieben sie müsste wie seine tochter gehalten werden und dieses wort musste sich hauptsächlich auf das verhältnis zu den dienstboten beziehen dachte fräulein rottenmeier",
      "start": 137.803,
-     "end": 156.663
+     "end": 156.663,
+     "speech": [
+      [
+       138.929,
+       141.471
+      ],
+      [
+       141.905,
+       143.039
+      ],
+      [
+       143.313,
+       145.215
+      ],
+      [
+       146.385,
+       152.415
+      ],
+      [
+       152.817,
+       154.815
+      ],
+      [
+       155.409,
+       156.159
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_13109_000019",
      "text": "ich sage ihnen sie kommen wie gerufen da setzen sie sich her altes haus unterdessen drückte der professor auf den knopf der elektrischen klingel",
      "start": 157.8,
-     "end": 170.62
+     "end": 170.62,
+     "speech": [
+      [
+       158.35,
+       159.516
+      ],
+      [
+       159.886,
+       161.212
+      ],
+      [
+       162.574,
+       163.804
+      ],
+      [
+       164.11,
+       165.052
+      ],
+      [
+       165.998,
+       170.62
+      ]
+     ]
     },
     {
      "speaker": "6067",
      "utt": "6067_4772_000040",
      "text": "und dessen übergang in andere und höhere formen der sexualbetätigung erschöpfend beschrieben eine andere sexualbefriedigung dieser lebenszeit ist die masturbatorische erregung der genitalien die eine so große bedeutung für das spätere leben behält und von vielen individuen überhaupt nie völlig überwunden wird",
      "start": 171.13,
-     "end": 190.58
+     "end": 190.58,
+     "speech": [
+      [
+       171.424,
+       176.398
+      ],
+      [
+       177.504,
+       183.342
+      ],
+      [
+       183.744,
+       190.58
+      ]
+     ]
     }
    ],
    "wav": ".cache/audio/meetings/meeting_05.wav",
@@ -741,105 +2447,303 @@
      "utt": "3363_2124_000049",
      "text": "grunthe hatte nur kurz an saltner telegraphiert daß die plötzliche abreise ells sehr störend für die stimmung der bevölkerung in bezug auf die martier sei da er selbst die gegen ells schriften erhobenen bedenken nicht genügend widerlegen könne",
      "start": 0.837,
-     "end": 14.727
+     "end": 14.727,
+     "speech": [
+      [
+       1.451,
+       13.689
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000077",
      "text": "auf den befehl robert kurtis an die pumpen zurückzukehren antwortet owen mit einem trotzigen nein der kapitän wiederholt seinen befehl",
      "start": 15.336,
-     "end": 28.146
+     "end": 28.146,
+     "speech": [
+      [
+       16.27,
+       22.876
+      ],
+      [
+       23.278,
+       23.9
+      ],
+      [
+       25.934,
+       27.452
+      ]
+     ]
     },
     {
      "speaker": "3363",
      "utt": "3363_2124_000103",
      "text": "gerade die ersten mahnungen grunthes man möge sich unter keinen umständen in einen konflikt mit den martiern einlassen weil ihre macht alle menschlichen begriffe überstiege fanden am wenigsten gehör dazu waren sie schon viel zu wissenschaftlich in der form",
      "start": 28.568,
-     "end": 42.728
+     "end": 42.728,
+     "speech": [
+      [
+       29.054,
+       30.924
+      ],
+      [
+       31.23,
+       37.964
+      ],
+      [
+       38.238,
+       42.06
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000040",
      "text": "inzwischen hat kapitän robert kurtis die notwendige beobachtung zur bestimmung der geographischen länge unternommen und zu mittag gelingt es ihm die sonnenhöhe mit großer genauigkeit zu messen",
      "start": 43.352,
-     "end": 56.232
+     "end": 56.232,
+     "speech": [
+      [
+       44.19,
+       50.924
+      ],
+      [
+       51.518,
+       55.82
+      ]
+     ]
     },
     {
      "speaker": "3363",
      "utt": "3363_2124_000114",
      "text": "die beziehungen zur regierung der marsstaaten seien äußerst freundliche und man hoffe dass auch ein einvernehmen mit england hergestellt werden würde bald darauf teilte der telegraph aus allen hauptstädten ähnliche nachrichten mit",
      "start": 57.408,
-     "end": 70.148
+     "end": 70.148,
+     "speech": [
+      [
+       57.734,
+       64.532
+      ],
+      [
+       65.158,
+       69.492
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000039",
      "text": "inzwischen hat sich das firmament allmählich hinter schweren wolken versteckt und die sterne im zenith erlöschen einer nach dem anderen kurze zeit nachdem die sternbilder des tierkreises verschwunden sind",
      "start": 70.899,
-     "end": 83.859
+     "end": 83.859,
+     "speech": [
+      [
+       71.289,
+       75.367
+      ],
+      [
+       75.961,
+       78.951
+      ],
+      [
+       79.545,
+       83.859
+      ]
+     ]
     },
     {
      "speaker": "3363",
      "utt": "3363_2124_000039",
      "text": "bei ihrem eintritt in das empfangszimmer hielt ihr saltner zuerst freudestrahlend ein telegramm entgegen das sie gar nicht zu entziffern vermochte es war von seiner mutter aus den abgebrochenen nicht ganz dialektfreien sätzen welche die gute frau in der absicht recht kurz zu sein gebaut hatte",
      "start": 84.345,
-     "end": 100.925
+     "end": 100.925,
+     "speech": [
+      [
+       85.119,
+       92.397
+      ],
+      [
+       92.991,
+       93.965
+      ],
+      [
+       94.527,
+       100.925
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000034",
      "text": "wirklich antwortet andré möchten wir ihn bald zu hören bekommen denn diese stummen blitze sind effektloser meinen sie das mein lieber andré hab ich ihm erwidert ertragen sie das unwetter mutig wenn es da ist doch wünschen sie es nicht herbei",
      "start": 101.641,
-     "end": 119.191
+     "end": 119.191,
+     "speech": [
+      [
+       102.383,
+       103.357
+      ],
+      [
+       104.239,
+       109.437
+      ],
+      [
+       110.191,
+       111.997
+      ],
+      [
+       113.839,
+       119.191
+      ]
+     ]
     },
     {
      "speaker": "3363",
      "utt": "3363_2124_000025",
      "text": "nicht nach friedau zurückgekehrt ist man kann hieraus die befürchtung ziehen dass ihm irgendein unglücksfall zugestoßen ist und dies umso mehr als der kapitän keswick versichert durch seine beschießung das luftschiff beschädigt zu haben",
      "start": 119.494,
-     "end": 134.114
+     "end": 134.114,
+     "speech": [
+      [
+       119.852,
+       121.69
+      ],
+      [
+       122.284,
+       127.034
+      ],
+      [
+       127.372,
+       130.522
+      ],
+      [
+       131.18,
+       134.114
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000064",
      "text": "das kann ich nicht wissen erwidert er mit dem ruhigsten tone denn das hängt ganz von dem zustande des meeres ab gewiss ist für jetzt nur dass das schiff sich im gleichgewicht befindet leider können sich diese verhältnisse aber in jeder minute verschlimmern",
      "start": 134.824,
-     "end": 154.514
+     "end": 154.514,
+     "speech": [
+      [
+       135.726,
+       137.244
+      ],
+      [
+       137.71,
+       143.548
+      ],
+      [
+       144.302,
+       149.436
+      ],
+      [
+       149.87,
+       154.076
+      ]
+     ]
     },
     {
      "speaker": "3363",
      "utt": "3363_2124_000029",
      "text": "auf die nachricht von seiner zu erwartenden rückkehr habe frau torm ihr haus verlassen und sei aus friedau verschwunden man vermute dass sie mit ihrem freund nach dem mars gegangen sei und so weiter dies alles ist erbärmliche lüge",
      "start": 155.056,
-     "end": 168.976
+     "end": 168.976,
+     "speech": [
+      [
+       155.478,
+       161.348
+      ],
+      [
+       161.91,
+       166.18
+      ],
+      [
+       166.678,
+       168.516
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000085",
      "text": "währenddem befestigen der hochbootsmann und die matrosen das kleine topsegel an der stenge welche zu diesem zwecke aufbewahrt worden ist um neuneinhalb uhr wird der mast aufgerichtet dem zwei von den seiten der plattform aufsteigende strickleitern noch mehr stabilität verleihen",
      "start": 169.193,
-     "end": 187.073
+     "end": 187.073,
+     "speech": [
+      [
+       169.743,
+       177.917
+      ],
+      [
+       178.543,
+       181.117
+      ],
+      [
+       181.519,
+       187.073
+      ]
+     ]
     },
     {
      "speaker": "3363",
      "utt": "3363_2124_000038",
      "text": "isma hatte die zeilen nur durchflogen um nun in ruhe torms langes telegramm an ell zu lesen es trug das datum vom achten januar zunächst war es rein geschäftlich gehalten ein bericht des leiters der nordpolexpedition an deren veranstalter",
      "start": 187.358,
-     "end": 202.108
+     "end": 202.108,
+     "speech": [
+      [
+       188.068,
+       189.938
+      ],
+      [
+       190.212,
+       193.49
+      ],
+      [
+       194.18,
+       195.89
+      ],
+      [
+       196.388,
+       202.108
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000036",
      "text": "wenn mich meine erinnerung nicht trügt so befindet sich der halbversunkene chancellor genau in derselben lage wie im jahre siebzehnhundertfünfundneunzig der dreimaster juno",
      "start": 203.276,
-     "end": 216.046
+     "end": 216.046,
+     "speech": [
+      [
+       203.858,
+       215.68
+      ]
+     ]
     },
     {
      "speaker": "3363",
      "utt": "3363_2124_000077",
      "text": "und überall lautete die antwort ausweichend dahin es fänden erwägungen statt über einen allgemeinen staatenkongress worüber man indessen näheres noch nicht mitteilen könne überall sprachen dann die führer der verschiedenen parteien die ansichten über den mars aus die sie vorher in ihren blättern hatten drucken lassen",
      "start": 216.432,
-     "end": 233.942
+     "end": 233.942,
+     "speech": [
+      [
+       216.79,
+       225.86
+      ],
+      [
+       226.678,
+       233.942
+      ]
+     ]
     }
    ],
    "wav": ".cache/audio/meetings/meeting_06.wav",
@@ -862,119 +2766,389 @@
      "utt": "4748_2620_000016",
      "text": "indessen arbeiten wir an den pumpen mit mehr anstrengung als je und setzen unsere letzten kräfte daran unsere arme sind halb gebrochen unsere hände bluten und trotz allen quälens läuft uns das wasser den rang ab",
      "start": 1.392,
-     "end": 18.062
+     "end": 18.062,
+     "speech": [
+      [
+       1.974,
+       6.276
+      ],
+      [
+       6.55,
+       8.708
+      ],
+      [
+       9.654,
+       11.716
+      ],
+      [
+       12.118,
+       17.316
+      ]
+     ]
     },
     {
      "speaker": "1844",
      "utt": "1844_1599_000011",
      "text": "letzthin dachte der fleischer er könne sich wenigstens die mühe des schlachtens sparen und brachte am morgen einen lebendigen ochsen das darf er nicht mehr wiederholen",
      "start": 18.922,
-     "end": 29.882
+     "end": 29.882,
+     "speech": [
+      [
+       19.472,
+       21.342
+      ],
+      [
+       21.616,
+       27.23
+      ],
+      [
+       27.984,
+       29.882
+      ]
+     ]
     },
     {
      "speaker": "8450",
      "utt": "8450_6660_000031",
      "text": "ich sage dir ich konnte es nicht vergessen und ich suchte meine rache ich konnte den gedanken nicht ertragen daß dein onkel dich adoptieren und dich damit zu glück und wohlstand gelangen lassen wollte",
      "start": 30.693,
-     "end": 42.213
+     "end": 42.213,
+     "speech": [
+      [
+       31.275,
+       35.033
+      ],
+      [
+       35.787,
+       42.213
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000000",
      "text": "den jungen leuten wäre wohl noch manches zu erwidern gewesen ich mag aber meine nüchterne prosa nicht in die poesie ihrer stimmung hineinmischen sie betrachten das gewitter von einem ganz eigenen gesichtspunkte und eine volle stunde höre ich sie davon schwärmen und es",
      "start": 42.801,
-     "end": 61.031
+     "end": 61.031,
+     "speech": [
+      [
+       43.415,
+       52.037
+      ],
+      [
+       53.271,
+       56.677
+      ],
+      [
+       57.111,
+       60.645
+      ]
+     ]
     },
     {
      "speaker": "1844",
      "utt": "1844_931_000034",
      "text": "da blühten fuchsia und rose erika und rhododendron hinter den blumen blühten die mädchen und wieder über die köpfe der töchter hinweg guckten die mütter freilich keine blüten mehr und ließen die blau grün gelben",
      "start": 61.656,
-     "end": 80.916
+     "end": 80.916,
+     "speech": [
+      [
+       62.686,
+       65.516
+      ],
+      [
+       66.366,
+       67.66
+      ],
+      [
+       67.966,
+       71.18
+      ],
+      [
+       71.71,
+       73.708
+      ],
+      [
+       74.11,
+       75.884
+      ],
+      [
+       76.286,
+       77.932
+      ],
+      [
+       78.43,
+       80.916
+      ]
+     ]
     },
     {
      "speaker": "8450",
      "utt": "8450_6660_000004",
      "text": "auf meine frage in bezug auf die verwendung dieses gegenstandes sagte sie mir dass es eine altardecke für eine kirche sei welche vor kurzem in der nähe von gateshead erbaut worden war",
      "start": 81.692,
-     "end": 93.022
+     "end": 93.022,
+     "speech": [
+      [
+       82.082,
+       88.656
+      ],
+      [
+       89.09,
+       92.624
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000100",
      "text": "andre letourneur ist nach dem mastkorbe des großmastes geklettert mit hilfe seines vaters der ihm den fuß stufe für stufe heben musste und trotz des rollens ist er ohne unfall hinauf gekommen",
      "start": 94.125,
-     "end": 110.075
+     "end": 110.075,
+     "speech": [
+      [
+       94.707,
+       99.169
+      ],
+      [
+       99.635,
+       104.673
+      ],
+      [
+       105.843,
+       109.185
+      ]
+     ]
     },
     {
      "speaker": "8450",
      "utt": "8450_6660_000013",
      "text": "ist es das porträt eines menschen den sie kennen fragte eliza welche unbemerkt an mich herangetreten war ich entgegnete dass es nur ein phantasiekopf sei und schob die zeichnung eilig unter die andern blätter natürlich sprach ich die unwahrheit denn es war ein sehr getreues porträt mr rochesters",
      "start": 110.977,
-     "end": 129.987
+     "end": 129.987,
+     "speech": [
+      [
+       111.655,
+       114.005
+      ],
+      [
+       114.311,
+       117.653
+      ],
+      [
+       118.759,
+       124.277
+      ],
+      [
+       125.095,
+       129.987
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000101",
      "text": "robert kurtis erste sorge nach dem aufhören des sinkens war es alle segel abnehmen und alle stengen und die obermaste herabsenken zu lassen",
      "start": 130.325,
-     "end": 142.715
+     "end": 142.715,
+     "speech": [
+      [
+       131.355,
+       139.337
+      ],
+      [
+       139.835,
+       142.313
+      ]
+     ]
     },
     {
      "speaker": "8450",
      "utt": "8450_6660_000094",
      "text": "am nächsten morgen kamen die wärterin und bessie um uns mitzuteilen dass alles vorüber sei man hatte sie schon auf das paradebett gelegt eliza und ich gingen um sie noch einmal zu sehen georgina brach in lautes krampfhaftes weinen aus und sagte sie habe nicht den mut zu gehen",
      "start": 143.242,
-     "end": 161.612
+     "end": 161.612,
+     "speech": [
+      [
+       143.824,
+       148.958
+      ],
+      [
+       149.712,
+       152.03
+      ],
+      [
+       152.592,
+       155.518
+      ],
+      [
+       155.792,
+       161.086
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000024",
      "text": "nun stelle man sich die dumpfe verzweiflung der mannschaft vor als daoulas gegen mitternacht die bemerkung macht daß das gestell des flosses verschwunden ist",
      "start": 161.952,
-     "end": 174.002
+     "end": 174.002,
+     "speech": [
+      [
+       162.982,
+       170.388
+      ],
+      [
+       170.886,
+       174.002
+      ]
+     ]
     },
     {
      "speaker": "8450",
      "utt": "8450_6660_000105",
      "text": "sie sagte es beängstige sie wenn ich mich über das bett lehne und verlangte wiederum zu trinken als ich sie wieder niederlegte denn während des trinkens hatte ich sie aufgerichtet und mit meinem arm gestützt",
      "start": 174.439,
-     "end": 187.109
+     "end": 187.109,
+     "speech": [
+      [
+       175.085,
+       180.283
+      ],
+      [
+       181.325,
+       187.109
+      ]
+     ]
     },
     {
      "speaker": "1844",
      "utt": "1844_1599_000013",
      "text": "du magst dir die kiefer verrenken und die hände aus den gelenken winden sie haben dich doch nicht verstanden und werden dich nie verstehen oft machen sie grimassen dann dreht sich das weiß ihrer augen",
      "start": 188.098,
-     "end": 202.328
+     "end": 202.328,
+     "speech": [
+      [
+       189.352,
+       192.982
+      ],
+      [
+       193.256,
+       195.286
+      ],
+      [
+       195.624,
+       197.398
+      ],
+      [
+       198.216,
+       202.328
+      ]
+     ]
     },
     {
      "speaker": "8450",
      "utt": "8450_6660_000069",
      "text": "ich hasste es schon als meine augen es zum ersten male sahen ein kränkliches weinerliches elendes ding die ganze nacht hindurch konnte es in seiner wiege liegen und winseln es schrie nicht herzlich und kräftig wie andere kinder nein es stöhnte und wimmerte",
      "start": 202.842,
-     "end": 219.762
+     "end": 219.762,
+     "speech": [
+      [
+       203.328,
+       206.478
+      ],
+      [
+       206.784,
+       209.55
+      ],
+      [
+       210.272,
+       213.742
+      ],
+      [
+       214.336,
+       217.166
+      ],
+      [
+       217.44,
+       219.406
+      ]
+     ]
     },
     {
      "speaker": "1844",
      "utt": "1844_719_000018",
      "text": "er verdiente mächtige freunde zu finden die ihm hilfreich beistünden und er fand sie sein großes unternehmen gelang und er selbst lebte lange genug um im hohen wohlstande sich dessen zu erfreuen",
      "start": 220.559,
-     "end": 234.529
+     "end": 234.529,
+     "speech": [
+      [
+       220.725,
+       225.987
+      ],
+      [
+       226.261,
+       230.755
+      ],
+      [
+       231.285,
+       234.115
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000062",
      "text": "mrs kear vernunft beizubringen ist freilich unmöglich gewesen sie verbleibt auf dem oberdeck und läuft gefahr von den wellen weggespült zu werden wenn der wind noch mehr auffrischt auch miss herbey hält bei ihr aus da sie jene nicht verlassen will",
      "start": 235.179,
-     "end": 254.449
+     "end": 254.449,
+     "speech": [
+      [
+       235.793,
+       240.223
+      ],
+      [
+       240.657,
+       242.335
+      ],
+      [
+       242.737,
+       245.855
+      ],
+      [
+       246.321,
+       248.191
+      ],
+      [
+       249.233,
+       251.455
+      ],
+      [
+       251.857,
+       253.567
+      ]
+     ]
     },
     {
      "speaker": "8450",
      "utt": "8450_6660_000052",
      "text": "ich weiß daß ich sehr krank bin sagte sie nach einer weile vor ein paar minuten versuchte ich mich im bette umzudrehen und fühlte daß ich kein glied mehr rühren kann es wäre gut wenn ich mein gemüt erleichtern könnte bevor ich sterbe",
      "start": 255.291,
-     "end": 269.861
+     "end": 269.861,
+     "speech": [
+      [
+       255.937,
+       259.151
+      ],
+      [
+       259.841,
+       265.327
+      ],
+      [
+       266.049,
+       269.487
+      ]
+     ]
     }
    ],
    "wav": ".cache/audio/meetings/meeting_07.wav",
@@ -998,70 +3172,250 @@
      "utt": "8125_6660_000000",
      "text": "von ihrer geburt an hatte man sie verwöhnt aber nicht vollständig verzogen sie war vorschnell aber gutmütig eitel und das war nicht ihre schuld da doch jeder blick in den spiegel ihr ein solches übermaß von liebreiz zeigte aber nicht geziert",
      "start": 0.63,
-     "end": 14.81
+     "end": 14.81,
+     "speech": [
+      [
+       1.148,
+       4.906
+      ],
+      [
+       5.404,
+       7.178
+      ],
+      [
+       7.548,
+       13.29
+      ],
+      [
+       13.724,
+       14.81
+      ]
+     ]
     },
     {
      "speaker": "1262",
      "utt": "1262_869_000045",
      "text": "aber wohin kann man denn gehen dass man weit weit hinuntersehen kann über das ganze tal hinab da muss man auf einen hohen turm hinaufsteigen einen kirchturm so einen wie der dort ist mit der goldenen kugel oben drauf da guckt man von oben herunter und sieht weit über alles weg",
      "start": 15.918,
-     "end": 31.938
+     "end": 31.938,
+     "speech": [
+      [
+       16.5,
+       20.738
+      ],
+      [
+       22.196,
+       28.002
+      ],
+      [
+       28.916,
+       31.362
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000052",
      "text": "schiffe dich ein alter ruft ihm der kapitän zu geht das schiff schon unter fragt der starrkopf mit der größten gleichgültigkeit es sinkt geraden wegs hinab",
      "start": 32.161,
-     "end": 46.521
+     "end": 46.521,
+     "speech": [
+      [
+       32.999,
+       34.421
+      ],
+      [
+       34.791,
+       36.309
+      ],
+      [
+       37.703,
+       39.189
+      ],
+      [
+       40.679,
+       42.773
+      ],
+      [
+       44.007,
+       45.877
+      ]
+     ]
     },
     {
      "speaker": "8125",
      "utt": "8125_6660_000012",
      "text": "zurückhaltende menschen bedürfen der offenen besprechung ihrer kümmernisse und empfindungen in der tat oft mehr als die mitteilsamen schließlich ist der starrste stoiker doch auch nur ein mensch und oft ist es die größte wohlthat die man ihm erweisen kann wenn man sich mit mut und kühnheit und wohlwollen in die stille see seiner seele stürzt",
      "start": 47.282,
-     "end": 64.742
+     "end": 64.742,
+     "speech": [
+      [
+       48.12,
+       54.246
+      ],
+      [
+       54.872,
+       57.318
+      ],
+      [
+       57.656,
+       64.198
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000022",
      "text": "man muss sich demnach zur konstruktion eines neuen floßes entschließen und ohne zaudern an die arbeit gehen inzwischen sind die wellen immer stärker geworden",
      "start": 65.136,
-     "end": 77.086
+     "end": 77.086,
+     "speech": [
+      [
+       65.814,
+       70.244
+      ],
+      [
+       70.678,
+       72.708
+      ],
+      [
+       74.422,
+       77.086
+      ]
+     ]
     },
     {
      "speaker": "1262",
      "utt": "1262_869_000034",
      "text": "sebastian riss die augen so weit auf als es nur möglich war und sagte ziemlich barsch was soll das heißen mamsell ich möchte nur gern etwas fragen aber es ist gewiss nichts böses wie heute morgen fügte heidi beschwichtigend hinzu denn es merkte dass sebastian ein wenig erbittert war und dachte es komme noch von der tinte am boden her",
      "start": 78.106,
-     "end": 97.586
+     "end": 97.586,
+     "speech": [
+      [
+       78.912,
+       83.054
+      ],
+      [
+       83.936,
+       85.134
+      ],
+      [
+       86.624,
+       89.998
+      ],
+      [
+       90.592,
+       91.918
+      ],
+      [
+       92.544,
+       96.942
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000028",
      "text": "denken wir nur an das allgemeine wohl seien wir einig und möge der himmel uns gnädig sein alle nahmen diese worte mit befriedigung auf die schwache brise welche jetzt weht und deren richtung der kapitän mittels des kompasses bestimmt nimmt etwas zu und bläst mehr aus norden",
      "start": 98.431,
-     "end": 117.471
+     "end": 117.471,
+     "speech": [
+      [
+       99.109,
+       104.243
+      ],
+      [
+       105.317,
+       107.379
+      ],
+      [
+       108.421,
+       114.099
+      ],
+      [
+       114.437,
+       117.075
+      ]
+     ]
     },
     {
      "speaker": "8125",
      "utt": "8125_6660_000081",
      "text": "cui bono nein dann zog er den bogen feinen papieres auf welchem meine hand während des malens ruhte um den karton nicht zu beschmutzen über das bild was er plötzlich auf diesem leeren papier sah ist mir unmöglich zu sagen aber irgend etwas war seinem blick begegnet",
      "start": 118.589,
-     "end": 133.819
+     "end": 133.819,
+     "speech": [
+      [
+       118.947,
+       119.633
+      ],
+      [
+       119.939,
+       120.337
+      ],
+      [
+       121.123,
+       126.833
+      ],
+      [
+       128.003,
+       131.057
+      ],
+      [
+       131.619,
+       133.819
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000067",
      "text": "und es scheint mir unmöglich dass das gewitter nicht in kürzester zeit mit voller wut ausbrechen sollte robert kurtis und der hochbootsmann sind der nämlichen ansicht letzteren leitet nur sein unfehlbarer seemännischer instinkt",
      "start": 134.571,
-     "end": 150.401
+     "end": 150.401,
+     "speech": [
+      [
+       134.929,
+       140.255
+      ],
+      [
+       141.457,
+       145.215
+      ],
+      [
+       145.777,
+       150.401
+      ]
+     ]
     },
     {
      "speaker": "8125",
      "utt": "8125_6660_000036",
      "text": "die skizze zu rosamonds porträt gefiel ihm außerordentlich er sagte ich müsse ein fertiges bild daraus machen er bestand auch darauf dass ich am nächsten tage nach vale hall kommen müsse um den abend dort zuzubringen ich ging hin und ich fand einen großen schönen wohnsitz welcher hinreichend zeugnis von dem reichtum seines besitzers ablegte",
      "start": 150.932,
-     "end": 170.132
+     "end": 170.132,
+     "speech": [
+      [
+       151.482,
+       154.568
+      ],
+      [
+       155.034,
+       157.192
+      ],
+      [
+       157.498,
+       162.376
+      ],
+      [
+       163.13,
+       163.72
+      ],
+      [
+       164.25,
+       169.736
+      ]
+     ]
     }
    ],
    "wav": ".cache/audio/meetings/meeting_08.wav",
@@ -1085,84 +3439,296 @@
      "utt": "91_82_000019",
      "text": "werde ich nicht euch sondern sam hawkens fragen setzen wir uns hier nieder wir waren zu unserem zelte gegangen er setzte sich vor demselben in das gras und winkte uns dasselbe zu tun",
      "start": 1.237,
-     "end": 14.377
+     "end": 14.377,
+     "speech": [
+      [
+       1.531,
+       4.009
+      ],
+      [
+       4.763,
+       6.185
+      ],
+      [
+       7.643,
+       9.417
+      ],
+      [
+       9.915,
+       13.833
+      ]
+     ]
     },
     {
      "speaker": "3363",
      "utt": "3363_2124_000074",
      "text": "ein zusammengelegtes geschlossenes papier eine telegraphische depesche ein formular des telegraphenamts in sydney die adresse ist in englischer sprache geschrieben an die gesandtschaft der marsstaaten für frau torm",
      "start": 15.063,
-     "end": 28.253
+     "end": 28.253,
+     "speech": [
+      [
+       15.453,
+       17.451
+      ],
+      [
+       17.757,
+       19.307
+      ],
+      [
+       19.709,
+       22.155
+      ],
+      [
+       22.493,
+       24.491
+      ],
+      [
+       24.989,
+       27.659
+      ]
+     ]
     },
     {
      "speaker": "91",
      "utt": "91_82_000041",
      "text": "das war der name des dirigenten der westlich nächsten sektion zu welchem der bote hatte geschickt werden sollen dass er selbst kam musste einen grund haben",
      "start": 28.79,
-     "end": 39.33
+     "end": 39.33,
+     "speech": [
+      [
+       29.532,
+       33.066
+      ],
+      [
+       33.98,
+       36.01
+      ],
+      [
+       36.892,
+       38.986
+      ]
+     ]
     },
     {
      "speaker": "7261",
      "utt": "7261_6264_000075",
      "text": "aber dies ist nur ein zeichen der zeit und ich war nicht weniger besorgt um euch und sagte früh und spät zu mir du mußt ihren geist aufrichten und sie waffnen gegen das böse was gewißlich im anzug ist",
      "start": 40.071,
-     "end": 54.261
+     "end": 54.261,
+     "speech": [
+      [
+       40.525,
+       43.227
+      ],
+      [
+       43.661,
+       45.915
+      ],
+      [
+       46.221,
+       48.091
+      ],
+      [
+       48.429,
+       51.867
+      ],
+      [
+       52.173,
+       54.261
+      ]
+     ]
     },
     {
      "speaker": "91",
      "utt": "91_82_000044",
      "text": "ja mag sein ich fürchte mich nicht vor ihnen und grad diese beiden fausthiebe haben mich in respekt gesetzt es wird sich nicht gleich jemand an mich wagen übrigens stehen mir hawkens stone und parker zur seite",
      "start": 55.261,
-     "end": 68.821
+     "end": 68.821,
+     "speech": [
+      [
+       56.547,
+       57.105
+      ],
+      [
+       57.763,
+       58.993
+      ],
+      [
+       59.459,
+       62.609
+      ],
+      [
+       63.235,
+       65.009
+      ],
+      [
+       65.635,
+       68.113
+      ]
+     ]
     },
     {
      "speaker": "3363",
      "utt": "3363_2124_000037",
      "text": "dein langes liebes telegramm also man war so aufmerksam gewesen ihren ganzen brief an torm zu telegraphieren ein leichter schreck durchzog ihr sparsames hausfrauenherz wenn sie an die ungeheuren kosten dieses riesentelegrammes dachte",
      "start": 69.479,
-     "end": 84.729
+     "end": 84.729,
+     "speech": [
+      [
+       69.837,
+       71.547
+      ],
+      [
+       73.101,
+       77.435
+      ],
+      [
+       77.869,
+       80.859
+      ],
+      [
+       81.261,
+       84.729
+      ]
+     ]
     },
     {
      "speaker": "91",
      "utt": "91_82_000055",
      "text": "die bahn sollte durch die prärieen dem laufe des südlichen kanadian folgen die richtung war also bis zum quellgebiete desselben vorgezeichnet während sie von new mexiko an durch die lage der täler und pässe ebenso vorgeschrieben wurde",
      "start": 85.053,
-     "end": 98.953
+     "end": 98.953,
+     "speech": [
+      [
+       85.571,
+       89.169
+      ],
+      [
+       89.603,
+       93.329
+      ],
+      [
+       93.603,
+       98.289
+      ]
+     ]
     },
     {
      "speaker": "7261",
      "utt": "7261_6264_000108",
      "text": "denn es wäre die nacht in der niemand schaffen kann wie unser herr jesus sagt denn schaffen ist geisteswerk jene mächte aber sind die des fleisches",
      "start": 99.49,
-     "end": 109.68
+     "end": 109.68,
+     "speech": [
+      [
+       100.04,
+       104.342
+      ],
+      [
+       104.744,
+       109.27
+      ]
+     ]
     },
     {
      "speaker": "91",
      "utt": "91_82_000103",
      "text": "ihr habt so wenig geschick für solche sachen dass ich mich in eure seele hinein schämen müsste wenn diese kerls uns dabei sähen so nun wisst ihr es hihihihi nehmt es euch zu herzen",
      "start": 110.44,
-     "end": 122.39
+     "end": 122.39,
+     "speech": [
+      [
+       110.894,
+       115.324
+      ],
+      [
+       115.694,
+       117.148
+      ],
+      [
+       117.55,
+       121.18
+      ]
+     ]
     },
     {
      "speaker": "7261",
      "utt": "7261_6264_000053",
      "text": "unmöglich durch das fenster die luft von draußen hereinzulassen aber die tür zur wendeltreppe sperrangelweit auf damit das gibt doch jedenfalls freieren raum auch laute durch den widerhall seltsam vermummt",
      "start": 123.364,
-     "end": 139.214
+     "end": 139.214,
+     "speech": [
+      [
+       123.914,
+       127.32
+      ],
+      [
+       127.946,
+       129.688
+      ],
+      [
+       130.058,
+       131.288
+      ],
+      [
+       132.714,
+       134.808
+      ],
+      [
+       135.69,
+       138.712
+      ]
+     ]
     },
     {
      "speaker": "3363",
      "utt": "3363_2124_000053",
      "text": "die zeitrechnung machte ihr schwierigkeiten denn der marstag war um siebenunddreißig minuten länger als der erdentag da sie aber stets einen marstag gleich einem erdentag in ihrem buch gerechnet hatte so musste sie alle neununddreißig tage einen erdentag überspringen",
      "start": 139.942,
-     "end": 156.082
+     "end": 156.082,
+     "speech": [
+      [
+       140.748,
+       142.906
+      ],
+      [
+       143.18,
+       147.13
+      ],
+      [
+       147.436,
+       152.09
+      ],
+      [
+       152.396,
+       156.082
+      ]
+     ]
     },
     {
      "speaker": "7261",
      "utt": "7261_6264_000036",
      "text": "diese verleugnung der realität der begriffe der ideen und der urbilder denen sie anstatt solche göttliche wesen in einem himmelspalaste wohnen zu lassen eine dürftige heimstätte unter der menschlichen hirnschale anweist welcher gräuel des ärgernisses",
      "start": 156.339,
-     "end": 172.099
+     "end": 172.099,
+     "speech": [
+      [
+       156.601,
+       160.807
+      ],
+      [
+       161.145,
+       165.863
+      ],
+      [
+       166.329,
+       169.831
+      ],
+      [
+       170.329,
+       172.099
+      ]
+     ]
     }
    ],
    "wav": ".cache/audio/meetings/meeting_09.wav",
@@ -1176,7 +3742,6 @@
   {
    "id": "meeting_10",
    "speakers": [
-    "1262",
     "4748",
     "7261",
     "8223"
@@ -1187,90 +3752,293 @@
      "utt": "8223_6660_000072",
      "text": "kein einziger reiz fehlte kein fehler war sichtbar das junge mädchen hatte zarte und regelmäßige züge die augen waren von solcher form und farbe wie wir sie nur auf lieblichen gemälden sehen groß und dunkel und offenen blicks",
      "start": 1.141,
-     "end": 16.821
+     "end": 16.821,
+     "speech": [
+      [
+       1.819,
+       3.273
+      ],
+      [
+       3.611,
+       4.809
+      ],
+      [
+       5.595,
+       8.457
+      ],
+      [
+       9.019,
+       11.369
+      ],
+      [
+       11.675,
+       13.769
+      ],
+      [
+       14.235,
+       15.241
+      ],
+      [
+       15.515,
+       16.489
+      ]
+     ]
     },
     {
      "speaker": "7261",
      "utt": "7261_6264_000064",
      "text": "und da er allzeit ein mann gewesen ist der wenn sich seiner ein einfall bemächtigt sofort zu dessen ausführung schreitet so vergehen nur auch wenige minuten und er befindet sich außerhalb der burgmauer unterwegs nach der stadt",
      "start": 17.269,
-     "end": 33.149
+     "end": 33.149,
+     "speech": [
+      [
+       17.979,
+       20.201
+      ],
+      [
+       20.507,
+       24.873
+      ],
+      [
+       25.243,
+       25.993
+      ],
+      [
+       26.587,
+       31.913
+      ]
+     ]
     },
     {
      "speaker": "8223",
      "utt": "8223_6660_000018",
      "text": "weit hinaus am äußersten ende erblickte man das dach von vale hall wo der reiche mr oliver mit seiner tochter wohnte ich legte die hand über die augen und lehnte meinen kopf an die steinerne umrahmung meiner tür",
      "start": 34.0,
-     "end": 47.28
+     "end": 47.28,
+     "speech": [
+      [
+       34.678,
+       36.612
+      ],
+      [
+       36.886,
+       41.348
+      ],
+      [
+       42.198,
+       46.948
+      ]
+     ]
     },
     {
      "speaker": "7261",
      "utt": "7261_6264_000094",
      "text": "aus dem wir den trank des lebens mit den großen gegensätzen trinken honig und galle ich sehe die galle mitten im honige schweben also sang vor langer zeit ein edler sangesmeister und frommer ritter herr walther von der vogelweide",
      "start": 48.345,
-     "end": 63.195
+     "end": 63.195,
+     "speech": [
+      [
+       48.767,
+       52.781
+      ],
+      [
+       53.151,
+       54.189
+      ],
+      [
+       54.559,
+       60.845
+      ],
+      [
+       61.183,
+       63.195
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000113",
      "text": "wenn wir nur mittelmäßiges glück haben dürfen wir doch nicht selbst bei constanter hilfe der passatwinde darauf rechnen mehr als zehn bis zwölf meilen täglich zurückzulegen da ein so unvollkommener apparat wie ein floß den wind nicht vortheilhaft auszunutzen vermag",
      "start": 64.055,
-     "end": 82.485
+     "end": 82.485,
+     "speech": [
+      [
+       64.861,
+       67.275
+      ],
+      [
+       67.677,
+       82.123
+      ]
+     ]
     },
     {
      "speaker": "8223",
      "utt": "8223_6660_000109",
      "text": "wenn ich den mut hätte würde ich sie anrühren um zu sehen ob sie schatten oder wirklichkeit sind sie elfe aber gerade so gut könnte es mir einfallen ein blaues ignis fatuus auf dem moor greifen zu wollen tagediebin tagediebin fügte er hinzu und schwieg dann einen augenblick",
      "start": 83.243,
-     "end": 101.183
+     "end": 101.183,
+     "speech": [
+      [
+       83.793,
+       89.055
+      ],
+      [
+       89.553,
+       94.783
+      ],
+      [
+       95.217,
+       96.799
+      ],
+      [
+       97.457,
+       98.399
+      ],
+      [
+       98.833,
+       100.287
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000035",
      "text": "von einer strickleiter zur anderen hat man seile angebracht an die sich die insassen bei dem schwanken des schiffes festhalten können robert kurtis hat auch noch ein dach zum schutze der beiden frauen über dem mastkorbe anbringen lassen",
      "start": 102.081,
-     "end": 120.081
+     "end": 120.081,
+     "speech": [
+      [
+       103.015,
+       106.677
+      ],
+      [
+       107.143,
+       111.093
+      ],
+      [
+       113.095,
+       119.029
+      ]
+     ]
     },
     {
      "speaker": "8223",
      "utt": "8223_6660_000035",
      "text": "sie antwortete mit einem zweiten lachen und lachen kleidete ihre jugend ihre rosen ihr grübchen ihre leuchtenden augen wohl als er so stumm und ernst dastand begann sie von neuem carlo zu liebkosen",
      "start": 121.148,
-     "end": 135.488
+     "end": 135.488,
+     "speech": [
+      [
+       121.762,
+       123.792
+      ],
+      [
+       124.13,
+       129.52
+      ],
+      [
+       130.978,
+       132.944
+      ],
+      [
+       133.218,
+       135.488
+      ]
+     ]
     },
     {
      "speaker": "7261",
      "utt": "7261_6264_000113",
      "text": "dann wären wir nicht fleischliche wesen in den banden des fleisches sondern reine geister wie gott selber die liebe ist ein geist ist wir wären lauter leben statt leben und tod lauter liebe statt liebe und hass lauter gott statt gott und teufel zugleich",
      "start": 136.43,
-     "end": 152.95
+     "end": 152.95,
+     "speech": [
+      [
+       136.756,
+       142.562
+      ],
+      [
+       142.932,
+       149.698
+      ],
+      [
+       150.196,
+       152.95
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000106",
      "text": "länger als zwanzig tage hat dieses schiff halb im wasser sich schwebend erhalten passagiere und mannschaften waren in die takelage geflüchtet und als man endlich ans land trieb wurden alle die nicht den strapazen und dem hunger erlegen waren glücklich gerettet",
      "start": 153.214,
-     "end": 171.754
+     "end": 171.754,
+     "speech": [
+      [
+       153.828,
+       158.706
+      ],
+      [
+       159.62,
+       163.57
+      ],
+      [
+       163.876,
+       171.122
+      ]
+     ]
     },
     {
      "speaker": "8223",
      "utt": "8223_6660_000031",
      "text": "als mein dämmerstundensinnen bei diesem punkt angelangt war ging ich an meine tür und betrachtete den sonnenuntergang des herbsttages die stillen felder vor meiner hütte welche samt der schule eine halbe meile vom dorfe entfernt lag die vögel sangen ihr letztes lied",
      "start": 172.142,
-     "end": 189.152
+     "end": 189.152,
+     "speech": [
+      [
+       172.948,
+       176.226
+      ],
+      [
+       176.596,
+       177.698
+      ],
+      [
+       177.972,
+       180.578
+      ],
+      [
+       180.98,
+       186.146
+      ],
+      [
+       187.028,
+       188.834
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000086",
      "text": "diesen günstigen umstand darf man sich nicht entgehen lassen um sich der küste amerikas so weit als möglich zu nähern sofort geht der zimmermann daoulas daran den mast in der öffnung des vorderteils aufzurichten den er durch zwei spieren sorgsam stützt",
      "start": 190.051,
-     "end": 206.051
+     "end": 206.051,
+     "speech": [
+      [
+       190.633,
+       196.471
+      ],
+      [
+       197.641,
+       205.687
+      ]
+     ]
     }
    ],
    "wav": ".cache/audio/meetings/meeting_10.wav",
    "duration": 207.051,
    "speaker_genders": {
-    "1262": "F",
     "4748": "M",
     "7261": "F",
     "8223": "F"
@@ -1288,112 +4056,400 @@
      "utt": "3363_2124_000017",
      "text": "um auf demselben nachforschungen nach dem verbleib ihres verschollenen gemahls anzustellen und die rettung desselben zu betreiben ohne zweifel ist es dasselbe luftschiff welches in konflikt mit dem englischen kanonenboot prevention geraten ist zu einer zeit als sich torm noch bei den eskimos befand",
      "start": 1.176,
-     "end": 20.276
+     "end": 20.276,
+     "speech": [
+      [
+       1.47,
+       6.092
+      ],
+      [
+       6.462,
+       8.62
+      ],
+      [
+       9.502,
+       15.948
+      ],
+      [
+       16.382,
+       19.66
+      ]
+     ]
     },
     {
      "speaker": "1844",
      "utt": "1844_719_000035",
      "text": "die mannigfaltigen ansichten des tales von oben herab sind wunderschön die gärten enthalten treibhäuser und eine hübsche orangerie überall sieht man die segensreichen früchte des fleißes und der industrie",
      "start": 21.268,
-     "end": 35.988
+     "end": 35.988,
+     "speech": [
+      [
+       21.754,
+       26.056
+      ],
+      [
+       26.554,
+       29.352
+      ],
+      [
+       29.818,
+       30.696
+      ],
+      [
+       31.162,
+       35.988
+      ]
+     ]
     },
     {
      "speaker": "3363",
      "utt": "3363_2124_000112",
      "text": "fünftens anerkennung der gleichberechtigung der martier mit allen anderen nationen in bezug auf niederlassung verkehr handel und erwerb gleichzeitig depeschierte kal an die regierungen aller größeren staaten den wunsch der marsstaaten über die beiden letzten punkte in verhandlung zu treten",
      "start": 37.028,
-     "end": 55.438
+     "end": 55.438,
+     "speech": [
+      [
+       37.834,
+       45.464
+      ],
+      [
+       46.698,
+       48.408
+      ],
+      [
+       48.682,
+       54.776
+      ]
+     ]
     },
     {
      "speaker": "1844",
      "utt": "1844_1599_000000",
      "text": "ich lag wohl eine stunde ganz hinten in meiner werkstatt platt auf dem boden und alle meine kleider decken und polster hatte ich über mir aufgehäuft",
      "start": 55.879,
-     "end": 66.439
+     "end": 66.439,
+     "speech": [
+      [
+       56.269,
+       60.635
+      ],
+      [
+       61.037,
+       63.483
+      ],
+      [
+       63.789,
+       65.691
+      ]
+     ]
     },
     {
      "speaker": "3363",
      "utt": "3363_2124_000009",
      "text": "isma erhob sich ich komme sogleich sagte sie also ell hatte sie es zu verdanken dass sie schon eine antwort bekommen hatte während sie ihre augen kühlte und ihr haar ordnete bedrückte sie der gedanke dass ihr brief zwanzig seiten eng beschrieben das waren gewiss an die viertausend worte enthalten hatte",
      "start": 67.027,
-     "end": 85.627
+     "end": 85.627,
+     "speech": [
+      [
+       67.513,
+       70.215
+      ],
+      [
+       71.801,
+       75.271
+      ],
+      [
+       75.897,
+       82.279
+      ],
+      [
+       82.617,
+       85.627
+      ]
+     ]
     },
     {
      "speaker": "1844",
      "utt": "1844_931_000011",
      "text": "und mit den zeichen der freude sondern drohend wie eine rute umsonst erheben sich einige stimmen give him fair play oder",
      "start": 86.77,
-     "end": 97.05
+     "end": 97.05,
+     "speech": [
+      [
+       87.256,
+       89.062
+      ],
+      [
+       89.528,
+       92.358
+      ],
+      [
+       92.984,
+       94.694
+      ],
+      [
+       95.352,
+       97.05
+      ]
+     ]
     },
     {
      "speaker": "3363",
      "utt": "3363_2124_000084",
      "text": "die agrarische bevölkerung geriet in bestürzung über die drohende konkurrenz der lebensmittelfabrikation ohne vermittlung der landwirtschaft auf der anderen seite begrüßten die arbeiterschaft und alle für schnellen kulturfortschritt enthusiasmierten gemüter die martier als die erlösung aus der not deren erscheinen nun bald bevorstünde",
      "start": 98.121,
-     "end": 117.971
+     "end": 117.971,
+     "speech": [
+      [
+       98.447,
+       105.469
+      ],
+      [
+       107.183,
+       117.971
+      ]
+     ]
     },
     {
      "speaker": "1844",
      "utt": "1844_1599_000020",
      "text": "versteht es aber nicht sie wieder zu vertreiben das tor bleibt verschlossen die wache früher immer festlich ein und ausmarschierend hält sich hinter vergitterten fenstern uns handwerkern und geschäftsleuten ist die rettung des vaterlandes anvertraut",
      "start": 118.649,
-     "end": 137.709
+     "end": 137.709,
+     "speech": [
+      [
+       119.295,
+       121.997
+      ],
+      [
+       122.367,
+       124.653
+      ],
+      [
+       125.375,
+       126.797
+      ],
+      [
+       127.263,
+       128.621
+      ],
+      [
+       128.927,
+       130.861
+      ],
+      [
+       131.839,
+       134.221
+      ],
+      [
+       134.783,
+       137.037
+      ]
+     ]
     },
     {
      "speaker": "3363",
      "utt": "3363_2124_000060",
      "text": "wir sind jedoch in der lage aus bester quelle jene schamlosen hetzereien zurückzuweisen die soviel wir wissen ihren ursprung aus einem artikel des friedauer intelligenzblattes genommen haben",
      "start": 138.548,
-     "end": 150.478
+     "end": 150.478,
+     "speech": [
+      [
+       139.034,
+       141.352
+      ],
+      [
+       141.658,
+       150.12
+      ]
+     ]
     },
     {
      "speaker": "1844",
      "utt": "1844_931_000009",
      "text": "den die erde zu arm ist mit ihrem golde aufzuwiegen middlesex schickt zwei vertreter ins parlament seit jahren dieselben namen lord grosvenor und mr osborne",
      "start": 151.595,
-     "end": 163.515
+     "end": 163.515,
+     "speech": [
+      [
+       151.697,
+       160.863
+      ],
+      [
+       161.329,
+       163.515
+      ]
+     ]
     },
     {
      "speaker": "3363",
      "utt": "3363_2124_000042",
      "text": "ich gehe natürlich mit rief saltner auf ell rechnen sie nicht für ihn ist es jetzt zu spät oder noch zu zeitig was er versäumt hat kann er jetzt nicht einholen er hätte mit dem ersten raumschiff nach dem südpol gehen und sich sofort nach deutschland begeben müssen das wollte er nicht es war ein großes unrecht",
      "start": 163.719,
-     "end": 181.229
+     "end": 181.229,
+     "speech": [
+      [
+       164.557,
+       166.203
+      ],
+      [
+       166.829,
+       170.459
+      ],
+      [
+       170.957,
+       173.147
+      ],
+      [
+       173.613,
+       179.035
+      ],
+      [
+       179.437,
+       180.667
+      ]
+     ]
     },
     {
      "speaker": "1844",
      "utt": "1844_1599_000003",
      "text": "mit den fleischlieferungen aufzuhören wir verstehen das aber schießen geld zusammen und unterstützen ihn bekämen die nomaden kein fleisch wer weiß was ihnen zu tun einfiele wer weiß allerdings was ihnen einfallen wird selbst wenn sie täglich fleisch bekommen",
      "start": 181.755,
-     "end": 199.455
+     "end": 199.455,
+     "speech": [
+      [
+       182.209,
+       184.239
+      ],
+      [
+       184.737,
+       185.999
+      ],
+      [
+       186.433,
+       188.911
+      ],
+      [
+       189.281,
+       193.359
+      ],
+      [
+       193.697,
+       194.799
+      ],
+      [
+       195.105,
+       196.559
+      ],
+      [
+       197.153,
+       199.055
+      ]
+     ]
     },
     {
      "speaker": "3363",
      "utt": "3363_2124_000056",
      "text": "die politischen verhältnisse bezeichnete er als ziemlich trostlos seine ansicht dass man alle von den martiern gestellten forderungen bewilligen müsse um ihnen jede veranlassung zu nehmen sich in die menschlichen angelegenheiten einzumischen",
      "start": 200.101,
-     "end": 213.061
+     "end": 213.061,
+     "speech": [
+      [
+       201.291,
+       204.409
+      ],
+      [
+       204.683,
+       213.061
+      ]
+     ]
     },
     {
      "speaker": "1844",
      "utt": "1844_931_000031",
      "text": "es war auch zum weidenbaum gegangen aber der baum brauchte sich nicht aufzutun aller schmuck hing frei an den zweigen die häuser ein wald und die fenster ein garten",
      "start": 214.088,
-     "end": 227.968
+     "end": 227.968,
+     "speech": [
+      [
+       214.542,
+       217.34
+      ],
+      [
+       217.774,
+       220.7
+      ],
+      [
+       221.422,
+       225.116
+      ],
+      [
+       225.454,
+       227.324
+      ]
+     ]
     },
     {
      "speaker": "3363",
      "utt": "3363_2124_000031",
      "text": "ill wollte nur dieses ereignis abwarten um sich selbst nach der erde zu begeben niemand aber ersehnte die ankunft des schiffes ungeduldiger als isma",
      "start": 228.479,
-     "end": 239.999
+     "end": 239.999,
+     "speech": [
+      [
+       229.221,
+       231.539
+      ],
+      [
+       231.909,
+       233.875
+      ],
+      [
+       235.717,
+       239.635
+      ]
+     ]
     },
     {
      "speaker": "1844",
      "utt": "1844_931_000001",
      "text": "wenn nicht mr osborne ein bescheidener fußgänger gewesen wäre noch ist der beifall in der luft da lösen ihn plötzlich andere töne ab der marquis von blandford",
      "start": 240.806,
-     "end": 258.866
+     "end": 258.866,
+     "speech": [
+      [
+       241.356,
+       243.13
+      ],
+      [
+       243.564,
+       245.69
+      ],
+      [
+       245.996,
+       247.226
+      ],
+      [
+       249.452,
+       251.546
+      ],
+      [
+       252.236,
+       254.01
+      ],
+      [
+       254.348,
+       255.802
+      ],
+      [
+       256.492,
+       257.722
+      ],
+      [
+       258.348,
+       258.866
+      ]
+     ]
     }
    ],
    "wav": ".cache/audio/meetings/meeting_11.wav",
@@ -1416,133 +4472,431 @@
      "utt": "7261_6264_000061",
      "text": "nicht gefährlich für ihn selber daran denkt er im augenblicke nicht gefährlich aber insofern als er dadurch leicht dem meister mehr schaden als nutzen bringen könnte",
      "start": 0.603,
-     "end": 12.063
+     "end": 12.063,
+     "speech": [
+      [
+       1.217,
+       2.831
+      ],
+      [
+       3.393,
+       5.359
+      ],
+      [
+       6.081,
+       7.887
+      ],
+      [
+       8.289,
+       11.663
+      ]
+     ]
     },
     {
      "speaker": "8125",
      "utt": "8125_6660_000057",
      "text": "aber was nützt es fortzufahren fragte ich wenn sie so dasitzen und wahrscheinlich irgendeinen eisernen faustschlag des widerspruchs und der widerlegung vorbereiten oder eine neue kette schmieden um sie ihrem armen herzen anzulegen",
      "start": 13.05,
-     "end": 25.45
+     "end": 25.45,
+     "speech": [
+      [
+       13.792,
+       24.942
+      ]
+     ]
     },
     {
      "speaker": "7261",
      "utt": "7261_6264_000054",
      "text": "das zwitschern eines vögleins wäre lieblicher und erfrischender aber eine küchenmagd die den kehrreim eines liedes trällert ist besser denn nichts gegen die stimmung in der er sich befindet und jetzt ein stimmenpaar frauen im gespräch",
      "start": 26.558,
-     "end": 41.608
+     "end": 41.608,
+     "speech": [
+      [
+       26.884,
+       30.642
+      ],
+      [
+       30.98,
+       34.29
+      ],
+      [
+       34.788,
+       37.906
+      ],
+      [
+       38.468,
+       39.89
+      ],
+      [
+       40.228,
+       41.608
+      ]
+     ]
     },
     {
      "speaker": "8125",
      "utt": "8125_6660_000064",
      "text": "entdeckte sie zuerst zwei französische bücher einen band von schillers werken eine deutsche grammatik und ein wörterbuch dann meine zeichenutensilien und einige skizzen einen mit bleifeder gezeichneten kopf eines hübschen kleinen engelgleichen mädchens eine meiner schülerinnen",
      "start": 42.479,
-     "end": 57.639
+     "end": 57.639,
+     "speech": [
+      [
+       42.805,
+       45.219
+      ],
+      [
+       45.493,
+       47.011
+      ],
+      [
+       47.285,
+       49.219
+      ],
+      [
+       49.525,
+       52.003
+      ],
+      [
+       52.277,
+       57.639
+      ]
+     ]
     },
     {
      "speaker": "7261",
      "utt": "7261_6264_000079",
      "text": "und warum fällt es dem fleische so schwer weil das fleisch wider den geist begehrt und gott ist geist das fleisch steht also auf der seite des feindes der welt die uns verfolgt",
      "start": 58.112,
-     "end": 70.682
+     "end": 70.682,
+     "speech": [
+      [
+       58.502,
+       60.756
+      ],
+      [
+       61.222,
+       63.572
+      ],
+      [
+       63.878,
+       65.364
+      ],
+      [
+       65.926,
+       69.3
+      ],
+      [
+       69.606,
+       70.682
+      ]
+     ]
     },
     {
      "speaker": "8125",
      "utt": "8125_6660_000052",
      "text": "und diese taten ihre arbeit gar bald mit freuden sie hielten sich sauber sie lernten ihre aufgaben regelmäßig sie eigneten sich ruhige und ordentliche manieren an in einigen fällen war die schnelligkeit ihrer fortschritte sogar überraschend und ich empfand einen ehrlichen glücklichen stolz darüber",
      "start": 71.696,
-     "end": 88.596
+     "end": 88.596,
+     "speech": [
+      [
+       72.246,
+       74.82
+      ],
+      [
+       75.094,
+       77.988
+      ],
+      [
+       78.262,
+       80.932
+      ],
+      [
+       81.622,
+       85.22
+      ],
+      [
+       85.654,
+       88.596
+      ]
+     ]
     },
     {
      "speaker": "7261",
      "utt": "7261_6264_000082",
      "text": "sagen wir nun gott ist in der liebe so sprechen wir richtig und gut aber noch richtiger und besser sagt es der jünger von dem es heißt dass ihm der herr in besonderer liebe zugetan war wenn er schreibt",
      "start": 89.533,
-     "end": 103.213
+     "end": 103.213,
+     "speech": [
+      [
+       90.371,
+       94.449
+      ],
+      [
+       94.883,
+       98.833
+      ],
+      [
+       99.203,
+       103.213
+      ]
+     ]
     },
     {
      "speaker": "8125",
      "utt": "8125_6660_000055",
      "text": "seitdem ich mich vergewissert hatte dass rosamond ihn wirklich lieb hatte und dass ihr vater wahrscheinlich keine einwendung gegen die heirat machen werde hatte ich die ich weniger exaltiert war als st john in meinem stillen sinne beschlossen ihre verbindung zu fördern",
      "start": 103.576,
-     "end": 117.476
+     "end": 117.476,
+     "speech": [
+      [
+       104.638,
+       111.244
+      ],
+      [
+       111.55,
+       117.132
+      ]
+     ]
     },
     {
      "speaker": "7261",
      "utt": "7261_6264_000070",
      "text": "und das tut gut es ist eine wahre wohltat das blut pulsieren zu fühlen anstatt zu merken wie das bleigewicht der gedanken immer tiefer und tiefer in eine leere von zweifel und geistiger ohnmacht sinkt",
      "start": 118.178,
-     "end": 131.508
+     "end": 131.508,
+     "speech": [
+      [
+       118.632,
+       119.734
+      ],
+      [
+       120.296,
+       124.63
+      ],
+      [
+       125.032,
+       131.062
+      ]
+     ]
     },
     {
      "speaker": "8125",
      "utt": "8125_6660_000100",
      "text": "erst heute morgen habe ich die nachricht erhalten dass der nachfolger dessen ankunft ich schon solange erwarte mich erst nach ablauf von drei monaten ersetzen kann und aus diesen drei monaten werden vielleicht noch sechs sie zittern und erröten sobald miss oliver in das schulzimmer tritt",
      "start": 131.998,
-     "end": 147.338
+     "end": 147.338,
+     "speech": [
+      [
+       132.484,
+       139.73
+      ],
+      [
+       140.548,
+       142.802
+      ],
+      [
+       143.78,
+       146.898
+      ]
+     ]
     },
     {
      "speaker": "7261",
      "utt": "7261_6264_000100",
      "text": "und so wollen wir uns denn begrüßen im namen des herrn der da gesagt hat in der welt habt ihr angst aber seid getrost ich habe die welt überwunden",
      "start": 148.33,
-     "end": 159.32
+     "end": 159.32,
+     "speech": [
+      [
+       148.72,
+       152.03
+      ],
+      [
+       152.464,
+       153.63
+      ],
+      [
+       153.936,
+       158.654
+      ]
+     ]
     },
     {
      "speaker": "7120",
      "utt": "7120_5144_000110",
      "text": "du stirbst einmal nicht am gescheitsein bemerkte otto und ging aufs geratewohl die große wiese hin die sich vom haus bis gegen den wald hinaufzog",
      "start": 160.077,
-     "end": 174.627
+     "end": 174.627,
+     "speech": [
+      [
+       161.203,
+       165.697
+      ],
+      [
+       166.483,
+       169.985
+      ],
+      [
+       170.771,
+       174.241
+      ]
+     ]
     },
     {
      "speaker": "8125",
      "utt": "8125_6660_000033",
      "text": "ich will doch versuchen ob ich nicht die geheime springfeder ihres vertrauens finden und eine öffnung in dieser marmorbrust zu entdecken vermag durch welche ich einen tropfen des balsams der sympathie einträufeln kann ist das porträt ähnlich fragte ich geradezu ähnlich wem ähnlich ich habe es nicht so genau angesehen das taten sie doch mr rivers",
      "start": 174.89,
-     "end": 194.82
+     "end": 194.82,
+     "speech": [
+      [
+       175.568,
+       181.502
+      ],
+      [
+       181.904,
+       185.118
+      ],
+      [
+       186.352,
+       188.254
+      ],
+      [
+       188.944,
+       191.806
+      ],
+      [
+       192.624,
+       194.174
+      ]
+     ]
     },
     {
      "speaker": "7261",
      "utt": "7261_6264_000018",
      "text": "so ist es jetzt der angriff der ihn am stärksten reizt ist ihm doch occams nominalistische philosophie gleich der pest verhasst dies sinnliche haften an den einzeldingen",
      "start": 195.747,
-     "end": 207.317
+     "end": 207.317,
+     "speech": [
+      [
+       196.137,
+       199.191
+      ],
+      [
+       199.689,
+       204.055
+      ],
+      [
+       204.649,
+       207.317
+      ]
+     ]
     },
     {
      "speaker": "8125",
      "utt": "8125_6660_000073",
      "text": "aber sie war nicht tief interessant oder besonders empfänglich so war ihr gemüt zum beispiel himmelweit verschieden von dem der beiden schwestern saint johns und doch liebte ich sie ungefähr so wie ich meine schülerin adele liebte",
      "start": 208.268,
-     "end": 220.008
+     "end": 220.008,
+     "speech": [
+      [
+       208.658,
+       211.552
+      ],
+      [
+       212.018,
+       216.064
+      ],
+      [
+       216.594,
+       220.008
+      ]
+     ]
     },
     {
      "speaker": "7261",
      "utt": "7261_6264_000037",
      "text": "in jungen tagen als sein ehrgeiz mehr auf wissenschaftlichen ruhm denn auf kirchliche hoheit und macht gerichtet war hatte er des öfteren daran gedacht seine verteidigung des berühmten aber scharf angegriffenen meisters zu verfassen",
      "start": 220.756,
-     "end": 234.576
+     "end": 234.576,
+     "speech": [
+      [
+       221.306,
+       227.272
+      ],
+      [
+       227.834,
+       234.576
+      ]
+     ]
     },
     {
      "speaker": "8125",
      "utt": "8125_6660_000058",
      "text": "miss oliver beehrte mich bereits mit häufigen besuchen in meiner hütte ich hatte ihren ganzen charakter kennengelernt der weder heimlichkeiten noch verstellung kannte sie war kokett aber nicht herzlos herrisch aber nicht niedrig selbstsüchtig",
      "start": 235.129,
-     "end": 249.489
+     "end": 249.489,
+     "speech": [
+      [
+       236.127,
+       239.373
+      ],
+      [
+       239.967,
+       242.061
+      ],
+      [
+       242.335,
+       244.589
+      ],
+      [
+       245.151,
+       246.829
+      ],
+      [
+       247.103,
+       249.489
+      ]
+     ]
     },
     {
      "speaker": "7261",
      "utt": "7261_6264_000115",
      "text": "fragt ihr mich freilich aus über das wesen der überwesenden übergottheit dann schweige ich und dies schweigen sei euch eine beredte antwort denn ihr name ist namenlos und ihr wort ihr ewiges wort ist schweigen",
      "start": 250.519,
-     "end": 264.269
+     "end": 264.269,
+     "speech": [
+      [
+       251.005,
+       255.083
+      ],
+      [
+       255.389,
+       259.499
+      ],
+      [
+       259.933,
+       264.269
+      ]
+     ]
     },
     {
      "speaker": "8125",
      "utt": "8125_6660_000059",
      "text": "inmitten allgemeiner achtung zu leben wenn es auch nur die achtung einfacher arbeiter ist gleicht dem gefühl im sonnenschein im ruhigen süßen sonnenschein zu sitzen reine beruhigende empfindungen sprießen und knospen unter dem belebenden strahl",
      "start": 265.052,
-     "end": 278.682
+     "end": 278.682,
+     "speech": [
+      [
+       265.41,
+       273.488
+      ],
+      [
+       274.018,
+       278.682
+      ]
+     ]
     }
    ],
    "wav": ".cache/audio/meetings/meeting_12.wav",
@@ -1567,140 +4921,524 @@
      "utt": "4705_13109_000001",
      "text": "also bei ihren technischen kenntnissen und ihrer erfindungsgabe auf diesem gebiet glaubt der lord keinen besseren ingenieur und kapitän für sein weltschiff finden zu können als sie",
      "start": 0.563,
-     "end": 14.913
+     "end": 14.913,
+     "speech": [
+      [
+       1.017,
+       1.735
+      ],
+      [
+       2.201,
+       3.975
+      ],
+      [
+       4.313,
+       14.913
+      ]
+     ]
     },
     {
      "speaker": "1054",
      "utt": "1054_869_000023",
      "text": "lief dann aber sehr schnell auf eine andere seite um nicht in ein gespräch mit ihm verwickelt zu werden denn seine ausdrucksweise war ihr ein wenig beschwerlich",
      "start": 15.981,
-     "end": 28.381
+     "end": 28.381,
+     "speech": [
+      [
+       16.691,
+       23.169
+      ],
+      [
+       23.539,
+       27.585
+      ]
+     ]
     },
     {
      "speaker": "7120",
      "utt": "7120_5144_000007",
      "text": "und der rote zuckerhahn spazierte durch miezchens träume und erfüllte sein herz mit einer so großen freude dass es jauchzte im schlaf",
      "start": 29.159,
-     "end": 42.409
+     "end": 42.409,
+     "speech": [
+      [
+       29.485,
+       29.883
+      ],
+      [
+       30.157,
+       33.179
+      ],
+      [
+       33.677,
+       38.971
+      ],
+      [
+       39.533,
+       41.915
+      ]
+     ]
     },
     {
      "speaker": "1054",
      "utt": "1054_1599_000036",
      "text": "etwas derartiges zeigt mein sohn den vater freuen natürlich solche eigenschaften nicht sie gehen ja offenbar auf zerstörung der familie aus",
      "start": 42.882,
-     "end": 55.752
+     "end": 55.752,
+     "speech": [
+      [
+       43.624,
+       45.174
+      ],
+      [
+       45.672,
+       46.774
+      ],
+      [
+       48.008,
+       50.838
+      ],
+      [
+       51.656,
+       54.966
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_6814_000074",
      "text": "frömblin kommst um mich zu höhnen nein ich weih dir einige tränen deiner größe schwer verkannt schwer verkannt im eigenen land",
      "start": 55.96,
-     "end": 70.17
+     "end": 70.17,
+     "speech": [
+      [
+       56.766,
+       57.484
+      ],
+      [
+       57.886,
+       59.756
+      ],
+      [
+       60.542,
+       63.596
+      ],
+      [
+       64.094,
+       66.636
+      ],
+      [
+       67.39,
+       69.58
+      ]
+     ]
     },
     {
      "speaker": "7120",
      "utt": "7120_5144_000054",
      "text": "um ihm wieder aufzuhelfen so hatte sie schwamm und verbandzeug wein und öl und warme flanelle in einen korb gepackt und trine hatte nur zu rennen wie der bote kam der doktor war sehr zufrieden",
      "start": 71.0,
-     "end": 89.62
+     "end": 89.62,
+     "speech": [
+      [
+       71.518,
+       73.804
+      ],
+      [
+       74.334,
+       77.1
+      ],
+      [
+       77.438,
+       81.74
+      ],
+      [
+       82.11,
+       84.492
+      ],
+      [
+       84.83,
+       86.028
+      ],
+      [
+       86.622,
+       87.5
+      ],
+      [
+       87.774,
+       89.292
+      ]
+     ]
     },
     {
      "speaker": "7261",
      "utt": "7261_6264_000080",
      "text": "wenn ihr nun in dieser zeit der bedrängnis berufen werden solltet mit der waffe in der hand eure herrin zu verteidigen und jemand da sagte es sei fern von mir zum schwerte zu greifen denn mit dem schwerte schlagen und töten das ist des teufels werk",
      "start": 90.187,
-     "end": 105.557
+     "end": 105.557,
+     "speech": [
+      [
+       90.865,
+       94.111
+      ],
+      [
+       94.449,
+       97.215
+      ],
+      [
+       97.649,
+       98.911
+      ],
+      [
+       99.217,
+       101.695
+      ],
+      [
+       102.001,
+       105.557
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_6814_000018",
      "text": "nächtlich sieh im mondenscheine die drei reiter knien brück und wasser hinter ihnen eine linie ziehen",
      "start": 106.137,
-     "end": 116.637
+     "end": 116.637,
+     "speech": [
+      [
+       106.623,
+       111.501
+      ],
+      [
+       112.031,
+       116.109
+      ]
+     ]
     },
     {
      "speaker": "1054",
      "utt": "1054_1599_000074",
      "text": "kümmert sich nicht um mädchen und wird trotzdem niemals seine gute laune verlieren mein achter sohn ist ein schmerzenskind und ich weiß eigentlich keinen grund dafür",
      "start": 117.453,
-     "end": 136.563
+     "end": 136.563,
+     "speech": [
+      [
+       117.971,
+       119.489
+      ],
+      [
+       120.371,
+       123.649
+      ],
+      [
+       128.275,
+       131.457
+      ],
+      [
+       132.627,
+       133.857
+      ],
+      [
+       134.355,
+       135.681
+      ]
+     ]
     },
     {
      "speaker": "7120",
      "utt": "7120_5144_000084",
      "text": "aber die einwendungen entflammten immer mehr den brennenden wunsch und miezchen flehte als hinge seine einzige lebensfreude an dieser schlittenfahrt",
      "start": 137.29,
-     "end": 151.81
+     "end": 151.81,
+     "speech": [
+      [
+       138.0,
+       142.174
+      ],
+      [
+       142.48,
+       143.998
+      ],
+      [
+       144.304,
+       145.79
+      ],
+      [
+       146.16,
+       151.262
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_6814_000034",
      "text": "hört spricht zum invalid der knabe ich bind ein sträußchen für euch los es ist freilich eine kleine gabe doch dies allein besitzt ich bloß",
      "start": 152.915,
-     "end": 165.915
+     "end": 165.915,
+     "speech": [
+      [
+       153.561,
+       154.087
+      ],
+      [
+       154.681,
+       156.807
+      ],
+      [
+       157.497,
+       159.975
+      ],
+      [
+       160.601,
+       165.575
+      ]
+     ]
     },
     {
      "speaker": "1054",
      "utt": "1054_1599_000012",
      "text": "entzückt von diesem anblick erwachte er ein",
      "start": 167.06,
-     "end": 179.61
+     "end": 179.61,
+     "speech": [
+      [
+       169.05,
+       171.4
+      ],
+      [
+       173.626,
+       174.472
+      ],
+      [
+       177.274,
+       177.992
+      ],
+      [
+       178.49,
+       179.176
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_13109_000035",
      "text": "eins ein kühnes unternehmen professor dr heinrich schultze lehnte sinnend in seinen sessel zurück",
      "start": 179.847,
-     "end": 190.577
+     "end": 190.577,
+     "speech": [
+      [
+       180.685,
+       181.179
+      ],
+      [
+       181.805,
+       183.451
+      ],
+      [
+       184.685,
+       188.347
+      ],
+      [
+       188.717,
+       190.203
+      ]
+     ]
     },
     {
      "speaker": "1054",
      "utt": "1054_1599_000037",
      "text": "unschön ist übrigens auch seine stirn sowohl in der haut als auch in der knochenbildung irgendwie verschrumpft",
      "start": 190.967,
-     "end": 204.187
+     "end": 204.187,
+     "speech": [
+      [
+       191.869,
+       194.603
+      ],
+      [
+       195.421,
+       196.619
+      ],
+      [
+       197.117,
+       198.763
+      ],
+      [
+       199.901,
+       200.811
+      ],
+      [
+       201.693,
+       202.475
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_6814_000026",
      "text": "ich dachte heute nicht zu fasten und hofft auf frisches lagerstroh komm alter lieber leierkasten man hofft doch wirds nicht immer so",
      "start": 205.065,
-     "end": 219.075
+     "end": 219.075,
+     "speech": [
+      [
+       205.679,
+       208.317
+      ],
+      [
+       208.847,
+       209.213
+      ],
+      [
+       209.487,
+       211.261
+      ],
+      [
+       211.887,
+       212.349
+      ],
+      [
+       212.655,
+       214.781
+      ],
+      [
+       215.183,
+       215.901
+      ],
+      [
+       216.431,
+       218.557
+      ]
+     ]
     },
     {
      "speaker": "1054",
      "utt": "1054_869_000000",
      "text": "aber in seinem herzen wurde die last die darinnen lag immer schwerer es konnte nicht mehr essen und jeden tag wurde es ein wenig bleicher",
      "start": 219.309,
-     "end": 230.669
+     "end": 230.669,
+     "speech": [
+      [
+       220.275,
+       224.001
+      ],
+      [
+       224.307,
+       225.345
+      ],
+      [
+       226.003,
+       230.337
+      ]
+     ]
     },
     {
      "speaker": "7120",
      "utt": "7120_5144_000073",
      "text": "als andres vernahm wie der joggi gefunden worden und nun eingesperrt sei wurde er ganz unruhig sie sollen ihn doch gehen lassen den armen joggi sagte er",
      "start": 231.809,
-     "end": 247.369
+     "end": 247.369,
+     "speech": [
+      [
+       232.519,
+       234.005
+      ],
+      [
+       234.439,
+       236.469
+      ],
+      [
+       236.775,
+       238.837
+      ],
+      [
+       239.367,
+       241.237
+      ],
+      [
+       241.991,
+       245.813
+      ],
+      [
+       246.151,
+       247.061
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_6814_000033",
      "text": "ein alter mann mit grauen haaren tiefbraun von hand und angesicht aus dem so stark die glieder waren hohnfrei ein stilles lächeln spricht",
      "start": 248.361,
-     "end": 263.611
+     "end": 263.611,
+     "speech": [
+      [
+       249.647,
+       252.349
+      ],
+      [
+       253.263,
+       255.773
+      ],
+      [
+       256.399,
+       257.149
+      ],
+      [
+       257.583,
+       259.645
+      ],
+      [
+       260.079,
+       263.069
+      ]
+     ]
     },
     {
      "speaker": "7120",
      "utt": "7120_5144_000069",
      "text": "würde verhandelt was es denn für ein mann könne gewesen sein der das miezchen habe totschlagen wollen",
      "start": 264.174,
-     "end": 274.564
+     "end": 274.564,
+     "speech": [
+      [
+       264.596,
+       265.89
+      ],
+      [
+       266.292,
+       270.146
+      ],
+      [
+       270.452,
+       271.618
+      ],
+      [
+       271.988,
+       273.858
+      ]
+     ]
     },
     {
      "speaker": "4705",
      "utt": "4705_6814_000006",
      "text": "seht ihr seht ihr die tscherkessen herr gott wie die reiten feuer sprühen ihre blicke hin nach allen seiten",
      "start": 275.491,
-     "end": 286.441
+     "end": 286.441,
+     "speech": [
+      [
+       275.945,
+       279.799
+      ],
+      [
+       280.265,
+       281.527
+      ],
+      [
+       281.993,
+       286.039
+      ]
+     ]
     }
    ],
    "wav": ".cache/audio/meetings/meeting_13.wav",
@@ -1726,98 +5464,362 @@
      "utt": "7120_5144_000048",
      "text": "der müllerssohn trat vor und erzählte er sei vor einer halben stunde da vorbeigekommen und da er noch licht gesehen in des schreiners stube",
      "start": 0.527,
-     "end": 13.447
+     "end": 13.447,
+     "speech": [
+      [
+       1.109,
+       4.131
+      ],
+      [
+       4.757,
+       8.707
+      ],
+      [
+       9.205,
+       13.447
+      ]
+     ]
     },
     {
      "speaker": "12379",
      "utt": "12379_8674_000000",
      "text": "die junge frau saß stumm auf einem stuhl er trat vor sie hin und faßte ihre hand na christel",
      "start": 14.602,
-     "end": 25.062
+     "end": 25.062,
+     "speech": [
+      [
+       15.12,
+       17.854
+      ],
+      [
+       18.512,
+       21.214
+      ],
+      [
+       23.6,
+       24.702
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000107",
      "text": "in kürzester zeit sind wir alle eingeschifft alle bis auf den kapitän robert kurtis und den alten matrosen o'ready robert kurtis steht noch auf dem mastkorbe des großmastes und will sein schiff nicht eher verlassen als bis es in den abgrund versinkt",
      "start": 25.337,
-     "end": 43.027
+     "end": 43.027,
+     "speech": [
+      [
+       25.823,
+       28.045
+      ],
+      [
+       28.447,
+       33.453
+      ],
+      [
+       34.527,
+       43.027
+      ]
+     ]
     },
     {
      "speaker": "7120",
      "utt": "7120_5144_000107",
      "text": "sieh lieber junge das würde gar nix nützen das kind würde man dem vetter götti nicht wegnehmen nur ihn reizen wenn er so etwas hörte",
      "start": 43.338,
-     "end": 56.818
+     "end": 56.818,
+     "speech": [
+      [
+       43.92,
+       45.502
+      ],
+      [
+       45.872,
+       48.03
+      ],
+      [
+       48.592,
+       52.574
+      ],
+      [
+       53.072,
+       54.366
+      ],
+      [
+       54.832,
+       56.446
+      ]
+     ]
     },
     {
      "speaker": "12379",
      "utt": "12379_8674_000022",
      "text": "die scherwenken hielt den ganzen tag ihre fenster offen damit er sich nicht ärgere wenn er an ihrem häuslein vorbeiginge",
      "start": 57.941,
-     "end": 69.121
+     "end": 69.121,
+     "speech": [
+      [
+       58.939,
+       60.073
+      ],
+      [
+       60.411,
+       62.185
+      ],
+      [
+       62.587,
+       63.817
+      ],
+      [
+       64.891,
+       66.665
+      ],
+      [
+       66.971,
+       69.121
+      ]
+     ]
     },
     {
      "speaker": "7120",
      "utt": "7120_5144_000044",
      "text": "er hatte seine summe beisammen die er jährlich dem herrn oberst zur verwahrung brachte diese wollte er noch einmal überzählen um seiner sache sicher zu sein",
      "start": 69.869,
-     "end": 84.819
+     "end": 84.819,
+     "speech": [
+      [
+       70.483,
+       72.993
+      ],
+      [
+       73.331,
+       77.729
+      ],
+      [
+       78.291,
+       81.313
+      ],
+      [
+       81.779,
+       84.353
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000009",
      "text": "robert kurtis will auf jeden fall versuchen den schiffsrumpf am hinterteil durch einhüllung desselben mit geteerten segeln trocken zu legen vielleicht gelingt es dadurch wenigstens vor der hand jede kommunikation mit dem meere zu unterbrechen",
      "start": 85.982,
-     "end": 104.092
+     "end": 104.092,
+     "speech": [
+      [
+       86.692,
+       95.986
+      ],
+      [
+       97.316,
+       103.346
+      ]
+     ]
     },
     {
      "speaker": "7120",
      "utt": "7120_5144_000077",
      "text": "der gemeindevorstand stellte sich nun mitten in die stube und beratschlagte der doktor ging direkt in die kammer hinein und der oberst folgte ihm nach",
      "start": 104.403,
-     "end": 119.363
+     "end": 119.363,
+     "speech": [
+      [
+       104.889,
+       106.567
+      ],
+      [
+       106.841,
+       109.511
+      ],
+      [
+       109.945,
+       111.463
+      ],
+      [
+       112.345,
+       113.255
+      ],
+      [
+       113.561,
+       115.943
+      ],
+      [
+       116.345,
+       118.919
+      ]
+     ]
     },
     {
      "speaker": "278",
      "utt": "278_2431_000010",
      "text": "nun danke ich dir daß du mich freundlich angehört hast jetzt sprich aber auch recht frei und umständlich und sage mir alles was du zu sagen hast ich will dich nicht unterbrechen recht gut versetzte charlotte so will ich gleich mit einer allgemeinen bemerkung anfangen",
      "start": 119.661,
-     "end": 136.871
+     "end": 136.871,
+     "speech": [
+      [
+       120.083,
+       123.041
+      ],
+      [
+       123.411,
+       128.641
+      ],
+      [
+       129.011,
+       130.465
+      ],
+      [
+       130.963,
+       136.871
+      ]
+     ]
     },
     {
      "speaker": "4748",
      "utt": "4748_2620_000048",
      "text": "im verlaufe dieses tages geht robert kurtis der sich keinen augenblick der ruhe gönnt selbst an eine untersuchung des kielraumes bei der der zimmermann und der hochbootsmann ihn begleiten auch ich schließe mich jenen an",
      "start": 137.15,
-     "end": 153.78
+     "end": 153.78,
+     "speech": [
+      [
+       138.052,
+       140.978
+      ],
+      [
+       141.316,
+       143.41
+      ],
+      [
+       143.844,
+       146.834
+      ],
+      [
+       147.204,
+       148.242
+      ],
+      [
+       148.74,
+       150.578
+      ],
+      [
+       151.748,
+       153.17
+      ]
+     ]
     },
     {
      "speaker": "12379",
      "utt": "12379_8674_000019",
      "text": "da wurde das erntefest begangen mit kuchenbacken schlachtfest kirchgang spiel und tanz das hauptinteresse des tages aber war der hochzeit des dr friedlieb mit christel hartmann gewidmet",
      "start": 154.885,
-     "end": 173.875
+     "end": 173.875,
+     "speech": [
+      [
+       155.947,
+       159.417
+      ],
+      [
+       160.587,
+       161.465
+      ],
+      [
+       161.803,
+       164.313
+      ],
+      [
+       165.227,
+       172.889
+      ]
+     ]
     },
     {
      "speaker": "7120",
      "utt": "7120_5144_000060",
      "text": "dem ist wohler als dem anderen der ihn zusammenschlagen wollte vom joggi wurde eine traurige geschichte umhergeboten die alle buben in der schule beschäftigte und in große teilnahme versetzte",
      "start": 174.949,
-     "end": 192.989
+     "end": 192.989,
+     "speech": [
+      [
+       175.307,
+       177.913
+      ],
+      [
+       178.411,
+       180.633
+      ],
+      [
+       181.771,
+       186.201
+      ],
+      [
+       186.795,
+       189.785
+      ],
+      [
+       190.091,
+       192.633
+      ]
+     ]
     },
     {
      "speaker": "12379",
      "utt": "12379_8674_000070",
      "text": "licht schüttle nich n kopp n licht sag ich denn ich lass mir mein bissel stolz dass ich mit so nem mann wie du studiert und promoviert hab nich nehmen",
      "start": 193.314,
-     "end": 206.554
+     "end": 206.554,
+     "speech": [
+      [
+       193.8,
+       194.454
+      ],
+      [
+       194.856,
+       195.83
+      ],
+      [
+       196.616,
+       198.102
+      ],
+      [
+       199.016,
+       201.014
+      ],
+      [
+       201.576,
+       205.846
+      ]
+     ]
     },
     {
      "speaker": "7120",
      "utt": "7120_5144_000037",
      "text": "wenn du dem wiseli noch einmal etwas zuleide tust so packe ich dich so dass du noch einen schrecken hast davon wenn du siebzig jahr alt bist leb wohl wiseli",
      "start": 206.9,
-     "end": 222.88
+     "end": 222.88,
+     "speech": [
+      [
+       207.322,
+       211.592
+      ],
+      [
+       212.154,
+       214.024
+      ],
+      [
+       214.842,
+       219.784
+      ],
+      [
+       221.146,
+       222.408
+      ]
+     ]
     }
    ],
    "wav": ".cache/audio/meetings/meeting_14.wav",

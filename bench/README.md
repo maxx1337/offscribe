@@ -9,7 +9,7 @@ sendet nichts irgendwohin.
 
 ## Voraussetzungen
 
-- Linux oder macOS, Python 3.13 (3.11+ sollte gehen), ca. 6 GB freier Platz
+- Linux, Python 3.13 (getestet; macOS nicht getestet), ca. 5 GB freier Platz
 - Netz: `huggingface.co` und die HF-CDNs (`us.aws.cdn.hf.co`, `cas-server.xethub.hf.co`, `cas-bridge.xethub.hf.co`, `transfer.xethub.hf.co`), PyPI
 
 ```bash
@@ -31,8 +31,18 @@ python3 -m venv .venv
 `run.py all` macht alles nacheinander. Einzelne Modelle: `run.py asr --models parakeet-tdt-0.6b-v3-int8`,
 `run.py diarize --embeddings 3dspeaker-campplus-zh_en-advanced`. Schnelltest: `run.py asr --limit 5 --longform 0`.
 
-Laufzeit auf 4 CPU-Kernen ohne GPU: ASR ca. 1,5 h ohne Whisper medium (Whisper medium allein ca. 1,5 h),
-Diarisierung ca. 30–40 min für alle Embedding-Modelle.
+Laufzeit auf 4 CPU-Kernen ohne GPU: ASR ca. 1,5 h ohne Whisper medium (RTF 1,8; im Bericht nur mit `--limit 40`
+gemessen), Diarisierung ca. 1–1,5 h für alle vier Embedding-Modelle (Schwellen-Sweep mit 4 parallelen Prozessen;
+Hypothesen werden in `.cache/diar_hyps/` zwischengespeichert, ein erneuter Lauf rechnet nur Neues).
+
+Zusätzlich für den Bericht ausgeführt:
+
+```bash
+.venv/bin/python run.py asr --models whisper-medium-int8 --limit 40 --longform 0
+.venv/bin/python tools/longform_padding.py
+.venv/bin/python tools/longform_padding.py whisper-large-v3-turbo-int8 zipformer-de-kroko-streaming
+.venv/bin/python tools/check_wespeaker_cmn.py 120
+```
 
 Während eines Laufs keine anderen rechenintensiven Prozesse starten, sonst sind die RTF-Werte verfälscht.
 
@@ -48,9 +58,11 @@ Während eines Laufs keine anderen rechenintensiven Prozesse starten, sonst sind
 | `offbench/diarize.py` | DER, Sprecherverifikation (EER), Wiedererkennung über Meetings |
 | `offbench/metrics.py` | Text-Normalisierung, WER (jiwer), DER (eigene Implementierung, gegen pyannote.metrics geprüft) |
 | `offbench/report.py` | Zusammenfassung als Markdown und JSON |
+| `tools/longform_padding.py` | Experiment: Kontext (±0,3 s) um VAD-Segmente bei Long-form-ASR |
+| `tools/check_wespeaker_cmn.py` | Diagnose: WeSpeaker-Embeddings in sherpa-onnx vs. onnxruntime mit/ohne Mittelwertnormierung |
 | `manifests/` | Ausgewählte Äußerungen mit Referenztext, Meeting-Aufbau, RTTM (klein, eingecheckt) |
 | `results/` | Ergebnis-JSONs je Modell, `summary.md`, `summary.json` |
-| `.cache/` | Datensätze, Modelle, erzeugtes Audio (gitignored, ca. 5 GB) |
+| `.cache/` | Datensätze, Modelle, erzeugtes Audio (gitignored, ca. 4,3 GB) |
 | `.venv/` | Python-Umgebung (gitignored) |
 
 ## Methodik in Kürze
@@ -61,10 +73,11 @@ Während eines Laufs keine anderen rechenintensiven Prozesse starten, sonst sind
   ß → ss, Ziffern → Zahlwörter (`num2words`, 1100–1999 als Jahreszahl), `%`/`€` → Wörter.
 - **RTF** = reine Dekodierzeit / Audiodauer, ein Stream nach dem anderen, `num_threads=4`, nach einem Aufwärmlauf.
   **Peak-RSS** = `ru_maxrss` des Unterprozesses (Modell + Laufzeit + Python).
-- **Synthetische Meetings:** 14 Meetings à 3–5 min aus 20 MLS-Sprechern (10 w, 10 m), 2–4 Sprecher je Meeting,
+- **Synthetische Meetings:** 14 Meetings à 2,8–5 min aus 20 MLS-Sprechern (10 w, 10 m), 2–4 Sprecher je Meeting,
   ein „Kernteam“ von 6 Sprechern kommt häufiger vor. Beiträge = ganze MLS-Äußerungen (ca. 10–20 s), Pausen 0,2–1,2 s,
   Lautstärke je Beitrag auf −26 dBFS ± 3 dB normiert, leises Rauschen (−60 dBFS). Keine Überlappung.
 - **Diarisierung:** Cluster-Schwelle auf Meetings 1–7 gewählt, DER auf 8–14 berichtet (Collar ±0,25 s, NIST-Konvention).
+  Referenz ohne Lesepausen (Silero-VAD auf der sauberen Einzelaufnahme, `manifests/meetings/*.vad.rttm`).
 - **Wiedererkennung:** Meetings in Reihenfolge; Cluster werden per Kosinus-Ähnlichkeit gegen die Zentroiden der bisher
   bekannten Sprecher abgeglichen (Schwelle → bekannt, sonst „neu“). Nach jedem Meeting werden die Cluster mit ihrer
   wahren Identität eingetragen (simuliert die Bestätigung durch den Nutzer).

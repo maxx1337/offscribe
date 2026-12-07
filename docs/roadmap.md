@@ -23,12 +23,14 @@
 
 - [ ] Opus → PCM 16 kHz auf beiden Plattformen
 - [ ] sherpa-onnx einbinden, VAD
-- [ ] Vergleich Parakeet-TDT-0.6B-v3 vs. Whisper large-v3-turbo auf deutschem Testaudio (WER, Laufzeit, Speicher)
+- [x] Vergleich deutscher ASR-Modelle auf öffentlichem Testaudio (WER, Laufzeit, Speicher), siehe `benchmark.md`
+- [ ] Favorit FastConformer DE (int8) auf echten Handys messen, Whisper large-v3-turbo als Gegenprobe
 - [ ] Modell-Download einmalig bzw. Einbettung, Hintergrundverarbeitung
 
 ## Phase 3: Sprechererkennung
 
-- [ ] Segmentierung (pyannote segmentation-3.0) und Stimmabdrücke (3D-Speaker CAM++ / WeSpeaker)
+- [ ] Segmentierung (pyannote segmentation-3.0) und Stimmabdrücke (Favorit laut `benchmark.md`: 3D-Speaker CAM++ zh_en advanced)
+- [ ] Erkennungs-Schwellwert abhängig von der Sprechdauer, mit echten Aufnahmen kalibrieren
 - [ ] Lokale Sprecher-Datenbank mit Zuordnung über Schwellwert, Bestätigung durch den Nutzer
 - [ ] Einwilligung und Löschfunktion (DSGVO Art. 9)
 
