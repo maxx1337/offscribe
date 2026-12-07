@@ -1,4 +1,5 @@
 import Foundation
+import Shared
 
 struct TranscriptionResult: Sendable, Equatable {
     let fileName: String
