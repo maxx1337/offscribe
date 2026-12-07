@@ -38,12 +38,13 @@ MIN_CLUSTER_SPEECH_SEC = 3.0  # shorter clusters are not used for identification
 CROP_SEC = 3.0
 
 
-def _diarizer(emb_model: str, threads: int, threshold: float, num_clusters: int = -1):
+def _diarizer(emb_model: str, threads: int, threshold: float, num_clusters: int = -1,
+              seg_model: str = C.SEGMENTATION_DEFAULT):
     import sherpa_onnx as so
 
     cfg = so.OfflineSpeakerDiarizationConfig(
         segmentation=so.OfflineSpeakerSegmentationModelConfig(
-            pyannote=so.OfflineSpeakerSegmentationPyannoteModelConfig(model=str(segmentation_path())),
+            pyannote=so.OfflineSpeakerSegmentationPyannoteModelConfig(model=str(segmentation_path(seg_model))),
             num_threads=threads),
         embedding=so.SpeakerEmbeddingExtractorConfig(model=str(embedding_path(emb_model)), num_threads=threads),
         clustering=so.FastClusteringConfig(num_clusters=num_clusters, threshold=threshold),

@@ -46,9 +46,10 @@ def vad_path() -> Path:
     return _get(v["repo"], v["file"], v["revision"], "model", C.MODEL_DIR / "vad")
 
 
-def segmentation_path() -> Path:
-    s = C.SEGMENTATION_MODEL
-    return _get(s["repo"], s["file"], s["revision"], "model", C.MODEL_DIR / "segmentation")
+def segmentation_path(name: str = C.SEGMENTATION_DEFAULT) -> Path:
+    s = C.SEGMENTATION_MODELS[name]
+    sub = "segmentation" if name == C.SEGMENTATION_DEFAULT else f"segmentation/{name}"
+    return _get(s["repo"], s["file"], s["revision"], "model", C.MODEL_DIR / sub)
 
 
 def embedding_path(name: str) -> Path:
@@ -61,7 +62,8 @@ def download_models(asr: list[str] | None = None) -> None:
         asr_model_paths(name)
     vad_path()
     segmentation_path()
-    for name in C.EMBEDDING_MODELS:
+    # further candidates (diarize-real) are downloaded on demand
+    for name in C.EMBEDDING_BASELINE:
         embedding_path(name)
 
 

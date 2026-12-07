@@ -63,12 +63,13 @@ def wer_cer(refs: list[str], hyps: list[str]) -> dict:
 # Diarization error rate
 # ---------------------------------------------------------------------------
 def der(ref: list[tuple[float, float, str]], hyp: list[tuple[float, float, str]],
-        collar: float = 0.25, step: float = 0.01) -> dict:
+        collar: float = 0.25, step: float = 0.01, uem: list[tuple[float, float]] | None = None) -> dict:
     """Frame-based DER with optimal one-to-one speaker mapping (Hungarian).
 
     collar: seconds excluded on *each side* of every reference boundary (NIST md-eval
-    convention; equals pyannote.metrics `collar=2*collar`). Overlap in the hypothesis
-    is supported; the reference has no overlap in this benchmark.
+    convention; equals pyannote.metrics `collar=2*collar`). Overlap in reference and
+    hypothesis is supported (frames with several speakers count each speaker, like md-eval).
+    uem: scored regions; frames outside are ignored (default: everything).
     """
     end = max([e for _, e, _ in ref] + [e for _, e, _ in hyp] + [0.0])
     n = int(np.ceil(end / step)) + 1
@@ -81,6 +82,14 @@ def der(ref: list[tuple[float, float, str]], hyp: list[tuple[float, float, str]]
     for s, e, k in hyp:
         H[hyp_spk.index(k), int(round(s / step)):int(round(e / step))] = True
     mask = np.ones(n, bool)
+    n_ref_spk, n_hyp_spk = len(ref_spk), len(hyp_spk)
+    if uem is not None:
+        mask[:] = False
+        for s, e in uem:
+            mask[int(round(s / step)):int(round(e / step))] = True
+        # speakers counted only where scored
+        n_ref_spk = int(R[:, mask].any(1).sum())
+        n_hyp_spk = int(H[:, mask].any(1).sum()) if hyp_spk else 0
     if collar > 0:
         c = int(round(collar / step))
         for s, e, _ in ref:
@@ -107,8 +116,8 @@ def der(ref: list[tuple[float, float, str]], hyp: list[tuple[float, float, str]]
         "confusion": float(conf / total),
         "ref_seconds": float(total * step),
         "mapping": mapping,
-        "n_ref_speakers": len(ref_spk),
-        "n_hyp_speakers": len(hyp_spk),
+        "n_ref_speakers": n_ref_spk,
+        "n_hyp_speakers": n_hyp_spk,
     }
 
 
