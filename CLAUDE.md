@@ -111,7 +111,9 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
 - **Kleine Modelle (< 10 MB)** kommen beim Bauen von HF (Android-Task `fetchSileroVad`, iOS-Skript) und liegen in
   der App; Hash steht dreimal (Gradle, Skript, `BundledModels`) und muss gleich bleiben.
 - **sherpa-onnx 1.12.21** setzt Leerzeichen vor Satzzeichen; `TranscriptText.normalize` behebt das.
-- **CI-Minuten:** Repo privat, macOS zählt 10-fach. Reine Doku-Änderungen starten keine CI; ein Ubuntu-Job
+- **Repo öffentlich (seit 2026-12-07):** neu angelegt ohne alte PR-Stände; das alte Repo hieß zuletzt `offscribe-alt`.
+  Alles im Repo, in Commits und PR-Texten ist öffentlich: keine privaten E-Mail-Adressen, Namen oder Nutzerdaten.
+- **CI-Minuten:** Standard-Runner (auch macOS) sind für öffentliche Repos kostenlos; die Regeln unten sparen trotzdem Zeit. Reine Doku-Änderungen starten keine CI; ein Ubuntu-Job
   `changes` (dorny/paths-filter) entscheidet, ob Android und iOS laufen. iOS läuft nur auf `main`, per
   „Run workflow“ oder in PRs mit Label `ios`. Bei PRs mit iOS-Code das Label erst setzen, wenn der PR
   fertig ist (jeder Push danach startet wieder macOS); vor dem Merge muss iOS einmal grün sein.
