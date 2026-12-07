@@ -82,7 +82,9 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
   bezahlten Apple-Account: Testen per AltStore Classic. Die CI baut dafür eine unsignierte `.ipa`
   (Artefakt `offscribe-ios-unsigned-ipa`, Anleitung `docs/ios-altstore.md`).
 - Lange Aufnahmen: Silero VAD (in der App, unter 10 MB → eingebaut, E-009) teilt in Stücke ≤ 20 s, keine Längengrenze.
-- Nächste Schritte: siehe `docs/roadmap.md` (Hintergrundverarbeitung, Messung auf echten Handys, Sprechererkennung).
+- Hintergrund (E-010): Android `TranscriptionJob` + Foreground-Service `TranscriptionService`; iOS `ContinuedProcessing`
+  (`BGContinuedProcessingTask`, ein Bezeichner pro Durchgang, nur wenn die Bundle-ID zur Info.plist passt).
+- Nächste Schritte: siehe `docs/roadmap.md` (Messung auf echten Handys, Aufnahme in der App, Sprechererkennung).
 
 ## Umgebung und Stolpersteine
 

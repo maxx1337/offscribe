@@ -23,8 +23,13 @@ final class TranscriptionTestModel {
     /// Picked files the user may delete after a successful import (the downloaded ZIP).
     private(set) var importedDownloads: [URL] = []
 
+    /// Why the transcription may stop when the app is left, if the system does not keep it running.
+    private(set) var backgroundNote: String?
+
     private let worker: AsrWorker
     private var checked = false
+    private var transcription: Task<Void, Never>?
+    private let background = ContinuedProcessing()
 
     init() {
         worker = AsrWorker(spec: spec, modelDir: AsrWorker.defaultModelDir(for: spec))
@@ -95,20 +100,43 @@ final class TranscriptionTestModel {
         error = nil
         result = nil
         partial = []
-        Task {
+        // The work starts here in any case; the background task only keeps it going when the app is left (E-010).
+        switch background.begin(title: "Transkription", subtitle: url.lastPathComponent, onExpire: { [weak self] in
+            self?.cancelTranscription()
+        }) {
+        case .available: backgroundNote = nil
+        case .unavailable(let reason):
+            backgroundNote = "Läuft nur, solange die App offen ist (\(reason))."
+        }
+        transcription = Task {
+            var success = false
             do {
                 result = try await worker.transcribe(url, stage: { stage in
                     Task { @MainActor in self.updateBusy(stage) }
+                }, progress: { fraction in
+                    Task { @MainActor in self.background.update(fraction: fraction, subtitle: "\(Int(fraction * 100)) %") }
                 }, piece: { piece in
                     Task { @MainActor in self.addPartial(piece) }
                 })
                 partial = []
+                success = true
+            } catch is CancellationError {
+                self.error = "Transkription abgebrochen"
             } catch {
                 self.error = error.localizedDescription
             }
+            background.end(success: success)
             busy = nil
+            transcription = nil
         }
     }
+
+    /// Stops the running transcription at the next piece of audio; what was recognized so far stays visible.
+    func cancelTranscription() {
+        transcription?.cancel()
+    }
+
+    var isTranscribing: Bool { transcription != nil }
 
     private func addPartial(_ piece: TranscriptPiece) {
         if busy != nil { partial.append(piece) }

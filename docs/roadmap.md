@@ -30,7 +30,8 @@
 - [ ] `.ipa` per AltStore aufs iPhone, Transkription und Modell-Import am Gerät prüfen
 - [x] Vergleich deutscher ASR-Modelle auf öffentlichem Testaudio (WER, Laufzeit, Speicher), siehe `benchmark.md`
 - [ ] Favorit FastConformer DE (int8) auf echten Handys messen, Whisper large-v3-turbo als Gegenprobe
-- [ ] Hintergrundverarbeitung
+- [x] Hintergrundverarbeitung: Android Foreground-Service, iOS `BGContinuedProcessingTask`, Abbrechen (E-010)
+- [ ] Hintergrundverarbeitung am Gerät prüfen (Android gesperrt, iOS mit AltStore-Bundle-ID)
 - [ ] Aufnahme in der App: mit dem Handy-Mikrofon aufnehmen (16 kHz mono, direkt im ASR-Format) und danach transkribieren,
   gleiche Ablage und Liste wie Plaud-Aufnahmen. Braucht Mikrofon-Berechtigung (Android `RECORD_AUDIO`,
   iOS `NSMicrophoneUsageDescription`), aber kein Netz. Hängt ab von VAD-Segmentierung (lange Aufnahmen)

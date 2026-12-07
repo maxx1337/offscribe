@@ -131,4 +131,33 @@ SHA-256 geprüft und nie committet: Android-Task `fetchSileroVad` (Gradle, gener
 `BundledModels` (gemeinsamer Code). Bisher: Silero VAD (`csukuangfj/vad`, Revision `fba88cd2…`, 1,8 MB, MIT; dieselbe
 Datei wie im Benchmark). Große Modelle (Sprachmodell, 136 MB) bleiben beim Download (E-007).
 
-**Offen:** Verarbeitung im Hintergrund. Bis dahin hält der Testbildschirm den Bildschirm an und die App muss offen bleiben.
+**Offen:** Verarbeitung im Hintergrund, gelöst mit E-010.
+
+## E-010: Transkription im Hintergrund (2026-12-07)
+
+**Anlass:** Ein Meeting von 50 min braucht auf dem iPhone 14 grob 4 min (RTF 0,072, E-009). So lange soll niemand
+die App offen und den Bildschirm an halten müssen.
+
+**Android:** Die Transkription gehört nicht mehr dem Bildschirm, sondern dem Prozess (`TranscriptionJob`, eine zur
+Zeit). Ein Foreground-Service (`TranscriptionService`) hält den Prozess am Leben, mit Mitteilung (Dateiname,
+Fortschritt, „Abbrechen“) und Partial-Wake-Lock, damit die CPU bei gesperrtem Bildschirm weiterläuft. Typ
+`mediaProcessing` ab Android 15 (gedacht für das Umwandeln von Medien, Grenze 6 h pro Tag), darunter `dataSync`.
+Berechtigungen: `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, `FOREGROUND_SERVICE_MEDIA_PROCESSING`,
+`WAKE_LOCK`, `POST_NOTIFICATIONS` (ab Android 13 gefragt; ohne sie läuft die Transkription trotzdem, nur ohne
+sichtbare Mitteilung). Keine davon erlaubt Netz; `INTERNET` bleibt draußen (E-002).
+
+**iOS:** `BGContinuedProcessingTask` (ab iOS 26): Die App bittet beim Start der Transkription darum, weiterlaufen zu
+dürfen, iOS zeigt den Fortschritt (Live Activity) und einen Stopp-Knopf. Die Arbeit selbst startet immer sofort in
+der App, die Aufgabe ist nur eine Schicht darüber; startet iOS sie nicht, läuft die Transkription, solange die App
+offen ist, und der Bildschirm bleibt dann wie bisher an (Rat von Apple: developer.apple.com/forums/thread/807370).
+Je Durchgang ein eigener Bezeichner `<Bundle-ID>.transcription.<UUID>` mit eigenem Handler, angemeldet direkt vor
+dem Einreichen; Platzhalter-Handler lässt iOS nicht zu (developer.apple.com/forums/thread/799126).
+`BGTaskSchedulerPermittedIdentifiers` erlaubt `$(PRODUCT_BUNDLE_IDENTIFIER).transcription.*`. Passt die Bundle-ID
+zur Laufzeit nicht dazu (z. B. wenn ein Sideloading-Werkzeug sie ändert), meldet die App die Aufgabe gar nicht erst an,
+weil iOS bei einem unerlaubten Bezeichner abstürzt, und zeigt einen Hinweis. Wischt man die App im App-Umschalter weg,
+endet die Transkription ohne Rückmeldung (Verhalten von iOS).
+
+**Datenschutz:** Mitteilung und iOS-Fortschrittsanzeige zeigen nur Dateiname und Prozent, nie Text aus dem Transkript.
+
+**Unbestätigt:** Ob AltStore Classic die Bundle-ID ändert und iOS die Aufgabe dann ablehnt, und wie lange iOS eine
+solche Aufgabe auf dem iPhone 14 laufen lässt. Beides zeigt erst der Test am Gerät.
