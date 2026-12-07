@@ -118,7 +118,8 @@ jobs:
           rm -rf build/ipa && mkdir -p build/ipa/Payload
           cp -R build/ios-device/Build/Products/Release-iphoneos/Offscribe.app build/ipa/Payload/
           VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' build/ipa/Payload/Offscribe.app/Info.plist)
-          (cd build/ipa && zip -qry "Offscribe-$VERSION-${GITHUB_SHA::7}-unsigned.ipa" Payload)
+          COMMIT="${{ github.event.pull_request.head.sha || github.sha }}"
+          (cd build/ipa && zip -qry "Offscribe-$VERSION-${COMMIT::7}-unsigned.ipa" Payload)
           ls -lh build/ipa/*.ipa
           du -sh build/ipa/Payload/Offscribe.app
       - name: Print failed build details

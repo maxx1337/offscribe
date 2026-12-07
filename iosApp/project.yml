@@ -21,6 +21,8 @@ targets:
       path: Offscribe/Info.plist
       properties:
         CFBundleDisplayName: Offscribe
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSBluetoothAlwaysUsageDescription: "Offscribe verbindet sich per Bluetooth mit deinem Plaud-Rekorder, um Aufnahmen direkt aufs iPhone zu laden."
