@@ -192,3 +192,36 @@ abgelehnt, nicht repariert.
 
 **Offen:** Segmentierung und Embeddings in den Apps (pyannote, CAM++), Oberfläche für Bestätigung, Einwilligung
 und Löschen, Speichern der Datei je Plattform, Modellwechsel (Abdrücke neu aufbauen).
+
+## E-012: Sprechertrennung und Stimmabdrücke in den Apps (2026-12-07)
+
+**Entscheidung:** Beide Apps finden die Sprecher einer Aufnahme mit sherpa-onnx, im selben Dekodier-Durchgang wie
+die Transkription: pyannote segmentation-3.0 (int8) teilt in Sprecherabschnitte, 3D-Speaker CAM++ zh_en advanced
+berechnet die Embeddings, FastClustering (Schwelle 0,8, `min_duration_on` 0,3 s, `min_duration_off` 0,5 s) gruppiert.
+Werte und Modelle wie im Benchmark (`bench/offbench/diarize.py`, `docs/benchmark.md`: DER 4,7 %). Das Embedding
+eines Sprechers ist wie im Benchmark der nach Dauer gewichtete Mittelwert der normierten Embeddings seiner Abschnitte
+ab 0,5 s (`ClusterEmbedding`). Die Sprecher gehen als `VoiceCluster` an `SpeakerDatabase.suggest` (E-011).
+Gemeinsam (`commonMain`, `core/speakers/Diarization.kt`): Einstellungen, Cluster-Embedding, Zusammenführen,
+Zuordnung der Textabschnitte zu Sprechern (meiste Überlappung), Beschriftung. Je Plattform nur die sherpa-onnx-Aufrufe
+(`SpeakerDiarizer`, `LongFormDiarizer` in Kotlin und Swift).
+
+**Lange Aufnahmen:** sherpa-onnx diarisiert ein ganzes Array. Die Apps arbeiten deshalb in Stücken von 10 min
+(38 MB Audio) und führen die Sprecher der Stücke zusammen: gleicher Sprecher, wenn der Kosinus die Schwelle aus
+`RecognitionPolicy` für die kürzere Sprechdauer erreicht (gleiche Regel wie das Wiedererkennen über Aufnahmen);
+zwei Sprecher eines Stücks werden nie zu einem. Das ist nicht im Benchmark gemessen: **unbestätigt**, mit langen
+echten Aufnahmen prüfen.
+
+**Modelle in der App:** pyannote (1,5 MB) ist wie Silero VAD immer eingebaut (E-009). CAM++ (28 MB) liegt über der
+10-MB-Grenze; der Nutzer hat entschieden (2026-12-07): in die App, aber Entwicklungs-Builds laden es von Hand, damit das
+Bauen weniger Ressourcen braucht. Android: nur der Release-Build holt es (Gradle-Task `fetchSpeakerEmbeddingModel`),
+Debug-Builds lesen eine per adb kopierte Datei. iOS: `scripts/fetch-speaker-model.sh --ios`, die CI tut das für
+Tests und `.ipa`. Prüfsummen dreifach wie bei Silero VAD (`BundledModels`, Gradle, Skripte); die App prüft vor
+Benutzung. Die SHA-256-Werte wurden in der CI von der festen HF-Revision gelesen (aus der Cloud-Sandbox ist Hugging Face
+gesperrt); Linux- und macOS-Runner ergaben dieselben Werte.
+
+**Datenschutz:** Embeddings einer Aufnahme bleiben im Speicher, bis die Vorschläge berechnet sind. Die Datenbank-Datei
+wird bisher nur gelesen (Android `noBackupFilesDir`, iOS Application Support); Schreiben kommt mit der
+Bestätigungs-Oberfläche. Messwerte zum Kopieren enthalten nur die Zahl der Sprecher.
+
+**Offen:** Sprecher-Oberfläche (bestätigen, Namen, Einwilligung, Datei speichern), Messung auf echten Handys
+(Zeit und Speicher bei 60 min), Schwellen mit echten Plaud-Aufnahmen kalibrieren.
