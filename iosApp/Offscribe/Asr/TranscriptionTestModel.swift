@@ -17,6 +17,8 @@ final class TranscriptionTestModel {
     private(set) var status: ModelStatus = .checking
     private(set) var busy: String?
     private(set) var result: TranscriptionResult?
+    /// Pieces recognized so far while a long recording is being transcribed.
+    private(set) var partial: [TranscriptPiece] = []
     var error: String?
     /// Picked files the user may delete after a successful import (the downloaded ZIP).
     private(set) var importedDownloads: [URL] = []
@@ -91,16 +93,25 @@ final class TranscriptionTestModel {
         guard status == .ready, !isWorking else { return }
         busy = "Lese Audio …"
         error = nil
+        result = nil
+        partial = []
         Task {
             do {
-                result = try await worker.transcribe(url) { stage in
+                result = try await worker.transcribe(url, stage: { stage in
                     Task { @MainActor in self.updateBusy(stage) }
-                }
+                }, piece: { piece in
+                    Task { @MainActor in self.addPartial(piece) }
+                })
+                partial = []
             } catch {
                 self.error = error.localizedDescription
             }
             busy = nil
         }
+    }
+
+    private func addPartial(_ piece: TranscriptPiece) {
+        if busy != nil { partial.append(piece) }
     }
 
     private func updateBusy(_ stage: String) {
@@ -114,7 +125,8 @@ final class TranscriptionTestModel {
             "Audio: \(String(format: "%.1f", result.audioSeconds)) s",
         ]
         if let load = result.loadMillis { lines.append("Modell laden: \(load) ms") }
-        lines.append("Transkription: \(result.decodeMillis) ms (RTF \(String(format: "%.3f", result.realTimeFactor)))")
+        lines.append("Abschnitte: \(result.pieces.count)")
+        lines.append("Transkription (inkl. Dekodieren): \(result.decodeMillis) ms (RTF \(String(format: "%.3f", result.realTimeFactor)))")
         if let peak = result.peakMemoryMb { lines.append("Speicher-Spitze (RSS): \(peak) MB") }
         lines.append("Gerät: \(AsrWorker.deviceDescription)")
         return lines.joined(separator: "\n")

@@ -30,16 +30,19 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.offscribe.core.asr.AsrModelSpec
+import de.offscribe.core.asr.TranscriptFormat
 
 @Composable
 fun TranscriptionTestScreen(
@@ -50,6 +53,13 @@ fun TranscriptionTestScreen(
 ) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Long recordings take minutes: keep the screen on while transcribing, so the app is not paused.
+    val view = LocalView.current
+    val working = state.busy != null
+    DisposableEffect(working) {
+        view.keepScreenOn = working
+        onDispose { view.keepScreenOn = false }
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.transcribe(uri, displayName(context, uri))
     }
@@ -74,8 +84,9 @@ fun TranscriptionTestScreen(
             Text("Transkription (Test)", style = MaterialTheme.typography.titleLarge)
         }
         Text(
-            "Transkribiert eine WAV-Datei auf diesem Handy, ohne Netz. Dient zum Messen von Geschwindigkeit " +
-                "und Speicher. Aufnahmen vom Rekorder kommen später direkt hierher.",
+            "Transkribiert eine Audiodatei (WAV, MP3, M4A, …, beliebig lang) auf diesem Handy, ohne Netz. " +
+                "Dient zum Messen von Geschwindigkeit und Speicher. Aufnahmen vom Rekorder kommen später direkt hierher. " +
+                "Während der Transkription bleibt der Bildschirm an; die App bitte offen lassen.",
             style = MaterialTheme.typography.bodyMedium,
         )
 
@@ -91,15 +102,24 @@ fun TranscriptionTestScreen(
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Button(
-                onClick = { picker.launch(arrayOf("audio/wav", "audio/x-wav", "audio/wave", "audio/*")) },
+                onClick = { picker.launch(arrayOf("audio/*")) },
                 enabled = state.model is ModelStatus.Ready && state.busy == null,
-            ) { Text("WAV-Datei wählen") }
+            ) { Text("Audiodatei wählen") }
             if (state.busy != null) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 Text(state.busy!!, style = MaterialTheme.typography.bodySmall)
             }
         }
         state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        if (state.partial.isNotEmpty()) {
+            Card(Modifier.fillMaxWidth()) {
+                Text(
+                    TranscriptFormat.withTimestamps(state.partial),
+                    modifier = Modifier.padding(16.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
         state.result?.let { ResultCard(it, viewModel.deviceDescription, context) }
         Spacer(Modifier.padding(16.dp))
     }
@@ -177,7 +197,8 @@ private fun ResultCard(result: TranscriptionResult, device: String, context: Con
         appendLine("Datei: ${result.fileName}")
         appendLine("Audio: ${"%.1f".format(result.audioSeconds)} s")
         result.loadMillis?.let { appendLine("Modell laden: $it ms") }
-        appendLine("Transkription: ${result.decodeMillis} ms (RTF ${"%.3f".format(result.realTimeFactor)})")
+        appendLine("Abschnitte: ${result.segments.size}")
+        appendLine("Transkription (inkl. Dekodieren): ${result.decodeMillis} ms (RTF ${"%.3f".format(result.realTimeFactor)})")
         result.peakRssMb?.let { appendLine("Speicher-Spitze (RSS): $it MB") }
         append("Gerät: $device")
     }

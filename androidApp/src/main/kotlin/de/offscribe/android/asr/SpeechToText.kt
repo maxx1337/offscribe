@@ -17,8 +17,8 @@ import java.io.Closeable
  * [root] is a directory path, or an asset folder when [assets] is given (sherpa-onnx then reads the
  * model straight from the APK). The recognizer is not thread-safe: use one instance from one thread.
  *
- * Spike scope: the whole input is decoded in one pass. Long recordings need VAD segmentation first
- * (roadmap, phase 2); until then [MAX_SECONDS] guards against running out of memory.
+ * [transcribe] decodes its input in one pass, and memory grows with the length. Recordings go through
+ * [LongFormTranscriber], which hands over pieces of at most ~21 s; [MAX_SECONDS] guards direct calls.
  */
 class SpeechToText(
     model: AsrModelSpec,

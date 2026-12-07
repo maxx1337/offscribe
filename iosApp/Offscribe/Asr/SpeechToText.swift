@@ -10,7 +10,8 @@ struct SpeechToTextError: LocalizedError {
 /// `SpeechToText` in the Android app, same settings.
 ///
 /// Not thread-safe: use one instance from one thread or actor (see `AsrWorker`).
-/// Spike scope: the whole input is decoded in one pass; long recordings need VAD segmentation first (roadmap).
+/// `transcribe` decodes its input in one pass (memory grows with length); recordings go through
+/// `LongFormTranscriber`, which hands over pieces of at most ~21 s. `maxSeconds` guards direct calls.
 final class SpeechToText {
     static let defaultThreads: Int32 = 4
     static let maxSeconds: Double = 300

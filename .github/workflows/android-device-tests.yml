@@ -76,7 +76,7 @@ jobs:
           # File names contain spaces and parentheses ("TEST-test(AVD) - 15-...").
           find androidApp/build/outputs/androidTest-results -name '*.xml' -print -exec cat {} \;
           find androidApp/build/outputs/androidTest-results -name 'logcat-*.txt' -print \
-            -exec sh -c "grep -E 'TestRunner|AndroidRuntime|sherpa|onnx|DEBUG|libc|FATAL|lowmemorykiller' \"\$1\" | tail -n 200" _ {} \;
+            -exec sh -c "grep -E 'TestRunner|AndroidRuntime|sherpa|onnx|long-form|DEBUG|libc|FATAL|lowmemorykiller' \"\$1\" | tail -n 200" _ {} \;
       - uses: actions/upload-artifact@v4
         if: always()
         with:
