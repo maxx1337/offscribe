@@ -1,5 +1,6 @@
 package de.offscribe.android
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -13,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -24,17 +26,46 @@ import de.offscribe.android.diagnostics.DiagnosticsScreen
 import de.offscribe.core.Offscribe
 
 class MainActivity : ComponentActivity() {
+    /** Set when the download page sends the user back (offscribe://modell-import). */
+    private var modelImportRequested by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { App() } }
+        if (savedInstanceState == null) handleDeepLink(intent)
+        setContent {
+            MaterialTheme {
+                App(modelImportRequested = modelImportRequested, onModelImportHandled = { modelImportRequested = false })
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleDeepLink(intent)
+    }
+
+    private fun handleDeepLink(intent: Intent?) {
+        val uri = intent?.data ?: return
+        // The link only opens a screen; it carries no data and triggers nothing without a further tap.
+        if (intent.action == Intent.ACTION_VIEW && uri.scheme == DEEP_LINK_SCHEME && uri.host == DEEP_LINK_MODEL_IMPORT) {
+            modelImportRequested = true
+        }
+    }
+
+    companion object {
+        const val DEEP_LINK_SCHEME = "offscribe"
+        const val DEEP_LINK_MODEL_IMPORT = "modell-import"
     }
 }
 
 private enum class Screen { HOME, DIAGNOSTICS, TRANSCRIPTION_TEST }
 
 @Composable
-private fun App() {
+private fun App(modelImportRequested: Boolean, onModelImportHandled: () -> Unit) {
     var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
+    LaunchedEffect(modelImportRequested) {
+        if (modelImportRequested) screen = Screen.TRANSCRIPTION_TEST
+    }
     Scaffold { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             when (screen) {
@@ -48,7 +79,11 @@ private fun App() {
                 }
                 Screen.TRANSCRIPTION_TEST -> {
                     BackHandler { screen = Screen.HOME }
-                    TranscriptionTestScreen(onBack = { screen = Screen.HOME })
+                    TranscriptionTestScreen(
+                        onBack = { screen = Screen.HOME },
+                        startImport = modelImportRequested,
+                        onImportStarted = onModelImportHandled,
+                    )
                 }
             }
         }

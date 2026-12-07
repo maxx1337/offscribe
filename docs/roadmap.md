@@ -23,7 +23,7 @@
 
 - [ ] Opus → PCM 16 kHz auf beiden Plattformen
 - [x] sherpa-onnx in Android einbinden, Testbildschirm, Emulator-Test (E-007)
-- [ ] Entscheiden, wie das Modell aufs Handy kommt (E-007, offen)
+- [x] Modell aufs Handy: Download-Seite, Release-ZIP, Deeplink, Import mit Prüfsummen (E-007)
 - [ ] VAD-Segmentierung für lange Aufnahmen
 - [ ] sherpa-onnx auf iOS (xcframework)
 - [x] Vergleich deutscher ASR-Modelle auf öffentlichem Testaudio (WER, Laufzeit, Speicher), siehe `benchmark.md`

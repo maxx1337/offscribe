@@ -1,8 +1,10 @@
 package de.offscribe.android.asr
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.widget.Toast
@@ -22,11 +24,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,13 +39,29 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import de.offscribe.core.asr.AsrModelSpec
 
 @Composable
-fun TranscriptionTestScreen(onBack: () -> Unit, viewModel: TranscriptionTestViewModel = viewModel()) {
+fun TranscriptionTestScreen(
+    onBack: () -> Unit,
+    startImport: Boolean = false,
+    onImportStarted: () -> Unit = {},
+    viewModel: TranscriptionTestViewModel = viewModel(),
+) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.transcribe(uri, displayName(context, uri))
+    }
+    val modelPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        viewModel.importModel(uris.map { it to displayName(context, it) })
+    }
+    // Opened from the download page (offscribe://modell-import): go straight to the file picker, once.
+    LaunchedEffect(startImport) {
+        if (startImport) {
+            onImportStarted()
+            modelPicker.launch(MODEL_MIME_TYPES)
+        }
     }
 
     Column(
@@ -59,12 +79,20 @@ fun TranscriptionTestScreen(onBack: () -> Unit, viewModel: TranscriptionTestView
             style = MaterialTheme.typography.bodyMedium,
         )
 
-        ModelCard(viewModel, state.model)
+        ModelCard(
+            viewModel = viewModel,
+            status = state.model,
+            onDownload = { openDownloadPage(context) },
+            onImport = { modelPicker.launch(MODEL_MIME_TYPES) },
+        )
+        if (state.importedDownloads.isNotEmpty()) {
+            DeleteDownloadCard(state.importedDownloads, viewModel::deleteImportedDownloads, viewModel::dismissImportedDownloads)
+        }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Button(
                 onClick = { picker.launch(arrayOf("audio/wav", "audio/x-wav", "audio/wave", "audio/*")) },
-                enabled = state.model == ModelStatus.Ready && state.busy == null,
+                enabled = state.model is ModelStatus.Ready && state.busy == null,
             ) { Text("WAV-Datei wählen") }
             if (state.busy != null) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -77,30 +105,67 @@ fun TranscriptionTestScreen(onBack: () -> Unit, viewModel: TranscriptionTestView
     }
 }
 
+// Some file managers report .onnx and .txt with odd types; "*/*" keeps them selectable.
+private val MODEL_MIME_TYPES = arrayOf("application/zip", "application/octet-stream", "text/plain", "*/*")
+
+private fun openDownloadPage(context: Context) {
+    // The browser downloads the model; this app itself has no INTERNET permission.
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AsrModelSpec.DOWNLOAD_PAGE)))
+    } catch (e: ActivityNotFoundException) {
+        Toast.makeText(context, "Kein Browser gefunden: ${AsrModelSpec.DOWNLOAD_PAGE}", Toast.LENGTH_LONG).show()
+    }
+}
+
 @Composable
-private fun ModelCard(viewModel: TranscriptionTestViewModel, status: ModelStatus) {
+private fun ModelCard(viewModel: TranscriptionTestViewModel, status: ModelStatus, onDownload: () -> Unit, onImport: () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(viewModel.model.displayName, style = MaterialTheme.typography.titleMedium)
             when (status) {
                 ModelStatus.Checking -> Text("Prüfe Modelldateien …")
-                ModelStatus.Ready -> Text("Bereit, Prüfsummen stimmen.")
-                is ModelStatus.Missing -> {
-                    Text("Modell fehlt: ${status.files.joinToString()}", color = MaterialTheme.colorScheme.error)
-                    Text("Per USB kopieren (siehe docs/transkription-test.md):", style = MaterialTheme.typography.bodySmall)
-                    SelectionContainer {
-                        Text(
-                            "adb push ${viewModel.model.dirName} ${viewModel.modelDir.parent}/",
-                            fontFamily = FontFamily.Monospace,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
+                is ModelStatus.Importing -> {
+                    Text("Importiere und prüfe … ${(status.fraction * 100).toInt()} %")
+                    LinearProgressIndicator(progress = { status.fraction }, modifier = Modifier.fillMaxWidth())
                 }
-                is ModelStatus.Corrupt ->
-                    Text("Prüfsumme falsch: ${status.files.joinToString()}", color = MaterialTheme.colorScheme.error)
+                is ModelStatus.Ready -> {
+                    Text("Bereit, Prüfsummen stimmen." + if (status.copiedByAdb) " (per adb kopiert)" else "")
+                    Text(viewModel.model.attribution, style = MaterialTheme.typography.bodySmall)
+                }
+                is ModelStatus.Missing, is ModelStatus.Corrupt -> {
+                    if (status is ModelStatus.Corrupt) {
+                        Text("Prüfsumme falsch: ${status.files.joinToString()}", color = MaterialTheme.colorScheme.error)
+                    } else {
+                        Text("Noch kein Modell installiert (${viewModel.model.totalSize / 1_000_000} MB).")
+                    }
+                    Text(
+                        "1. Modell im Browser herunterladen. 2. Hier importieren und die ZIP aus „Downloads“ wählen.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Button(onClick = onDownload, modifier = Modifier.fillMaxWidth()) { Text("Modell herunterladen") }
+                }
             }
-            if (status != ModelStatus.Checking) {
-                OutlinedButton(onClick = viewModel::checkModel) { Text("Erneut prüfen") }
+            if (status !is ModelStatus.Checking && status !is ModelStatus.Importing) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = onImport) {
+                        Text(if (status is ModelStatus.Ready) "Neu importieren" else "Modell importieren")
+                    }
+                    TextButton(onClick = viewModel::checkModel) { Text("Erneut prüfen") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeleteDownloadCard(downloads: List<ImportedDownload>, onDelete: () -> Unit, onKeep: () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Modell importiert. Die heruntergeladene Datei wird nicht mehr gebraucht:")
+            Text(downloads.joinToString { it.name }, style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onDelete) { Text("Löschen") }
+                TextButton(onClick = onKeep) { Text("Behalten") }
             }
         }
     }

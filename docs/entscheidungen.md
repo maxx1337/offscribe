@@ -68,11 +68,20 @@ Die App enthält nur `arm64-v8a` (Handys) und `x86_64` (Emulator).
 **Versionsabstand:** Der Benchmark lief mit sherpa-onnx 2.0.3 (Python), die neueste gespiegelte
 Android-AAR ist 1.12.21. Der Emulator-Test vergleicht die Ausgabe mit der von 2.0.3. Einziger beobachteter Unterschied: 1.12.21 setzt Leerzeichen vor Satzzeichen ("Ende , nur"); `TranscriptText.normalize` entfernt sie.
 
-**Offen: Wie kommt das Modell aufs Handy?** Die App hat keine `INTERNET`-Berechtigung (E-001).
-Bis zur Entscheidung wird das Modell per `adb push` kopiert (`docs/transkription-test.md`). Optionen:
-1. Im APK mitliefern: APK etwa 220 MB, kein Netz nötig, jedes Update lädt das Modell neu.
-2. Import aus einer Datei (z. B. ZIP über "Dateien"), mit Prüfsummen-Kontrolle.
-3. Einmaliger Download: braucht die `INTERNET`-Berechtigung und damit eine Änderung an E-001.
+**Wie das Modell aufs Handy kommt (entschieden 2026-12-07):** Download im Browser, Import in der App.
+Die App bleibt ohne `INTERNET`-Berechtigung (E-001).
+1. "Modell herunterladen" öffnet https://maxx1337.github.io/offscribe-models/ im Browser.
+2. Die Seite bietet eine ZIP aus dem GitHub-Release von `maxx1337/offscribe-models`. Ein Workflow baut sie
+   reproduzierbar aus der festen Hugging-Face-Revision (ZIP-SHA-256 `24c5b725…bff2d`, lokal und in der CI gleich).
+3. "Offscribe öffnen" auf der Seite ist der Deeplink `offscribe://modell-import`. Er öffnet nur das
+   Dateifenster, er trägt keine Daten.
+4. Die App importiert die ZIP oder die vier Einzeldateien (`ModelInstaller`): nur bekannte Dateinamen,
+   Größe begrenzt, SHA-256 gegen die in der App eingebauten Werte (`AsrModelSpec`). Erst wenn alles stimmt,
+   ersetzt es eine alte Installation. Danach bietet die App an, die heruntergeladene ZIP zu löschen.
+
+Vertrauensanker sind die Prüfsummen in der App, nicht die Seite oder das Release. Die Original-Links zu
+Hugging Face stehen als Ausweichweg auf der Seite. Verworfen: Modell im APK (220 MB, jedes Update lädt es neu)
+und Download in der App (bräuchte `INTERNET`). Für Entwickler bleibt `adb push` möglich.
 
 **Noch nicht gelöst:** Lange Aufnahmen brauchen eine VAD-Segmentierung (Silero VAD). Der Testbildschirm
 verarbeitet höchstens 300 s am Stück. iOS bindet sherpa-onnx später als xcframework ein.

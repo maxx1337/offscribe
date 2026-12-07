@@ -6,6 +6,7 @@ import com.k2fsa.sherpa.onnx.OfflineModelConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig
+import de.offscribe.core.asr.AsrModelSpec
 import de.offscribe.core.audio.PcmAudio
 import de.offscribe.core.text.TranscriptText
 import java.io.Closeable
@@ -20,7 +21,7 @@ import java.io.Closeable
  * (roadmap, phase 2); until then [MAX_SECONDS] guards against running out of memory.
  */
 class SpeechToText(
-    model: AsrModel,
+    model: AsrModelSpec,
     root: String,
     assets: AssetManager? = null,
     numThreads: Int = DEFAULT_THREADS,
