@@ -19,7 +19,8 @@
 │ plaud/   Advertisement, Pakete, Antworten, Sitzungsverschlüsselung, PlaudClient (Ablauf)            │
 │ crypto/  ChaCha20, Poly1305, ChaCha20-Poly1305, PEM                                                  │
 │ audio/   PLAUD.AI-Container, Ogg-Prüfung                                                             │
-│ (geplant) Bibliothek/Datenbank, Stimmabdruck-Zuordnung, Transkript-Modell                           │
+│ speakers/ Sprecher-Datenbank, Einwilligung, Zuordnung nach Schwelle (E-010)                          │
+│ (geplant) Bibliothek/Datenbank, Transkript-Modell                                                    │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 

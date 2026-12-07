@@ -132,3 +132,32 @@ SHA-256 geprüft und nie committet: Android-Task `fetchSileroVad` (Gradle, gener
 Datei wie im Benchmark). Große Modelle (Sprachmodell, 136 MB) bleiben beim Download (E-007).
 
 **Offen:** Verarbeitung im Hintergrund. Bis dahin hält der Testbildschirm den Bildschirm an und die App muss offen bleiben.
+
+## E-010: Sprecher-Datenbank und Zuordnung im gemeinsamen Kern (2026-12-07)
+
+**Entscheidung:** Sprecher, Einwilligungen und Stimmabdrücke verwaltet `SpeakerDatabase` in `commonMain`
+(`core/speakers`), reine Logik ohne I/O, unter Linux getestet. Die Plattformen liefern später nur die Cluster einer
+Aufnahme (Embedding und Sprechdauer) und speichern die Datei (`SpeakerDatabaseCodec`).
+
+**Zuordnung:** Kosinus des Cluster-Embeddings zum Zentroid jedes Sprechers. Zentroid = normierte Summe der normierten
+Embeddings aller bestätigten Cluster, genau wie im Benchmark (`bench/offbench/diarize.py`). Gespeichert werden nur diese
+Summe und die Anzahl, keine einzelnen Embeddings. In einer Aufnahme bekommt jeder Sprecher höchstens einen Cluster
+(gierig nach Ähnlichkeit). Die Datenbank **schlägt nur vor**; übernommen wird erst, wenn der Nutzer bestätigt (`confirm`).
+
+**Schwelle nach Sprechdauer** (`RecognitionPolicy`): unter 2 s kein Vorschlag; 3 s → 0,45; ab 30 s → 0,80; dazwischen
+linear über log(Dauer). Unter 10 s heißt ein Treffer nur „vorläufig“. Die Endpunkte stammen aus `benchmark.md`
+(CAM++ zh_en, synthetische Meetings: 3 s 0,41–0,49, ganze Cluster 0,73–0,89). Kurvenform und die Grenzen 2 s und 10 s
+sind gesetzt, nicht gemessen. **Mit echten Plaud-Aufnahmen neu kalibrieren** (Roadmap Phase 3).
+
+**Einwilligung (DSGVO Art. 9):** Ein Sprecher kann nur mit Namen existieren. Einen Stimmabdruck gibt es nur mit
+eingetragener Einwilligung (Zeitpunkt und Vermerk, wie sie gegeben wurde). Widerruf löscht den Stimmabdruck sofort,
+Name und ID bleiben für vorhandene Transkripte. Löschen: einzelner Sprecher, einzelner Stimmabdruck, alle Stimmabdrücke.
+IDs werden nie wiederverwendet. Beim Laden wird ein Stimmabdruck ohne Einwilligung abgelehnt.
+
+**Speicherformat:** Eigenes, versioniertes Binärformat (Magic `OFSPKDB`, Version 1), keine neue Bibliothek. Eine
+Datenbank gehört zu genau einem Embedding-Modell (`embeddingModelId`), weil Abdrücke verschiedener Modelle nicht
+vergleichbar sind. Ablage durch die Plattform im App-Container, vom Backup ausgeschlossen. Fehlerhafte Dateien werden
+abgelehnt, nicht repariert.
+
+**Offen:** Segmentierung und Embeddings in den Apps (pyannote, CAM++), Oberfläche für Bestätigung, Einwilligung
+und Löschen, Speichern der Datei je Plattform, Modellwechsel (Abdrücke neu aufbauen).
