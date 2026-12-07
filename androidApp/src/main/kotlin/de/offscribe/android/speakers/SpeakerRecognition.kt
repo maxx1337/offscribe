@@ -27,11 +27,11 @@ class SpeakerRecognitionResult(
     val databaseNote: String?,
 )
 
-/** The stored database could not be read: it is not changed until the user deletes it (E-014). */
+/** The stored database could not be read: it is not changed until the user deletes it (E-015). */
 class SpeakerDatabaseUnusableException(message: String) : Exception(message)
 
 /**
- * The speaker database file (E-011) and the speakers of each recording (`sprecher.tsv`, E-014): app-internal, the
+ * The speaker database file (E-011) and the speakers of each recording (`sprecher.tsv`, E-015): app-internal, the
  * database in the no-backup directory, never sent anywhere (backups are off for the whole app anyway).
  * Every read and write goes through this object's lock, so the screens and a running transcription never see
  * half a change. Files are written next to the target and renamed.

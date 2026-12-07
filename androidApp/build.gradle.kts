@@ -26,6 +26,11 @@ android {
         }
     }
 
+    sourceSets {
+        // Synthetic Ogg test files (scripts/make-opus-testdata.py), shared with the iOS tests.
+        getByName("androidTest").assets.srcDir("../testdata/opus")
+    }
+
     androidResources {
         // Speech models in the instrumented test's assets: stored uncompressed, sherpa-onnx reads them directly.
         noCompress += "onnx"

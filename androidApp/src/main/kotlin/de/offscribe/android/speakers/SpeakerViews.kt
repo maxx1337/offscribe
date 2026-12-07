@@ -29,7 +29,7 @@ import de.offscribe.core.speakers.SpeakerProfile
 import de.offscribe.core.speakers.SpeakerReview
 import de.offscribe.core.speakers.SpeakerRow
 
-/** The speakers of a recording under its transcript: who is who, suggestions to confirm (E-014). */
+/** The speakers of a recording under its transcript: who is who, suggestions to confirm (E-015). */
 @Composable
 fun SpeakerSection(review: SpeakerReview, onEdit: (SpeakerRow) -> Unit, onConfirm: (SpeakerRow) -> Unit) {
     val rows = review.rows()

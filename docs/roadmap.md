@@ -21,7 +21,9 @@
 
 ## Phase 2: Transkription
 
-- [ ] Opus → PCM 16 kHz auf beiden Plattformen
+- [x] Opus → PCM 16 kHz auf beiden Plattformen: gemeinsamer Ogg-Demuxer (überspringt den Plaud-Zusatz-Stream),
+  Decoder des Systems (Android `MediaCodec`, iOS `AVAudioConverter`), E-014
+- [ ] Echte Plaud-Datei am Gerät dekodieren (Zusatz-Stream, Paketlänge, Kanäle)
 - [x] sherpa-onnx in Android einbinden, Testbildschirm, Emulator-Test (E-007)
 - [x] Modell aufs Handy: Download-Seite, Release-ZIP, Deeplink, Import mit Prüfsummen (E-007)
 - [x] VAD-Segmentierung für lange Aufnahmen (Silero VAD in der App, ±0,3 s Kontext, keine Längengrenze), E-009
@@ -46,9 +48,9 @@
 - [ ] Schwellwert mit echten Aufnahmen kalibrieren
 - [x] Lokale Sprecher-Datenbank mit Zuordnung über Schwellwert, Bestätigung durch den Nutzer: Kern (`SpeakerDatabase`, E-011)
 - [x] Sprecher-Oberfläche in beiden Apps: Vorschläge bestätigen, Namen vergeben, Datei speichern; Sprecher auch in
-  der Aufnahmeliste (`sprecher.tsv` je Aufnahme, E-014)
+  der Aufnahmeliste (`sprecher.tsv` je Aufnahme, E-015)
 - [x] Einwilligung und Löschfunktion (DSGVO Art. 9): Kern (Stimmabdruck nur mit Einwilligung, Widerruf löscht ihn)
-- [x] Einwilligung und Löschen in der Oberfläche (Bildschirm „Sprecher“, E-014)
+- [x] Einwilligung und Löschen in der Oberfläche (Bildschirm „Sprecher“, E-015)
 - [ ] Sprecher-Oberfläche am Gerät prüfen (Android und iPhone)
 
 ## Phase 4: WLAN-Schnelltransfer

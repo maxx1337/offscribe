@@ -5,7 +5,7 @@ Der Bildschirm **Transkription testen** erkennt beim Transkribieren auch, wer wa
 darunter je Sprecher die Sprechdauer und der Vorschlag der Sprecher-Datenbank. Bestätigt und benannt wird in der
 Aufnahmeliste (siehe unten). Alles läuft auf dem Handy, ohne Netz (E-013).
 
-## Sprecher benennen (E-014)
+## Sprecher benennen (E-015)
 
 1. **Aufnahmen**: eine Aufnahme transkribieren (die Sprechererkennung läuft dabei mit) und aufklappen.
 2. Im Transkript steht vor jedem Abschnitt `S1`, `S2`, … oder `S1 (Anna?)`, wenn die Datenbank Anna vorschlägt.

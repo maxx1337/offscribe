@@ -11,7 +11,7 @@ struct SpeakerEdit: Identifiable {
 }
 
 /// Who is speaker `row`? A known person, or a new one. A voice print is only stored for a new person when the user
-/// records their consent here (GDPR Art. 9); without it, only the name is used (E-014).
+/// records their consent here (GDPR Art. 9); without it, only the name is used (E-015).
 struct AssignSpeakerSheet: View {
     let row: SpeakerRow
     let people: [SpeakerProfile]
@@ -109,7 +109,7 @@ struct AssignSpeakerSheet: View {
     }
 }
 
-/// The people in the speaker database: names, consent, voice prints, deleting (GDPR Art. 9, E-011, E-014).
+/// The people in the speaker database: names, consent, voice prints, deleting (GDPR Art. 9, E-011, E-015).
 @MainActor
 @Observable
 final class SpeakersModel {

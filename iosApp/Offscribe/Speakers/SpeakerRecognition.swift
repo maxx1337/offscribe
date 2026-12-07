@@ -12,7 +12,7 @@ struct SpeakerSummary: Sendable, Equatable {
     let diarizeMillis: Int
     /// Set when the stored database could not be used.
     let databaseNote: String?
-    /// The recording's speakers as `sprecher.tsv` (shared `RecordingSpeakersCodec`, E-014), for the recording list.
+    /// The recording's speakers as `sprecher.tsv` (shared `RecordingSpeakersCodec`, E-015), for the recording list.
     var recordingFile: String? = nil
 }
 
@@ -21,7 +21,7 @@ struct SpeakerStoreError: LocalizedError {
     var errorDescription: String? { message }
 }
 
-/// The speaker database file (E-011) and the speakers of each recording (`sprecher.tsv`, E-014): Application Support,
+/// The speaker database file (E-011) and the speakers of each recording (`sprecher.tsv`, E-015): Application Support,
 /// excluded from backups, never sent anywhere. Every read and write holds `lock`, so the screens and a running
 /// transcription never see half a change; files are written atomically.
 enum SpeakerStore {

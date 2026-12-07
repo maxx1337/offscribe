@@ -31,11 +31,12 @@ Lies vor größeren Änderungen: `docs/architektur.md`, `docs/plaud-protokoll.md
 | `shared/` | Kotlin Multiplatform, gemeinsame Logik: Plaud-Protokoll, Krypto, Audio-Container. Ziele: `jvm` (Tests unter Linux), `android`, `iosArm64`, `iosSimulatorArm64` |
 | `shared/src/commonMain/kotlin/de/offscribe/core/plaud` | Pakete, Antworten, Sitzungsverschlüsselung, `PlaudClient` (Ablauf), `PlaudLink` (Schnittstelle zur Bluetooth-Schicht) |
 | `shared/src/commonMain/kotlin/de/offscribe/core/crypto` | ChaCha20, Poly1305, ChaCha20-Poly1305 (reines Kotlin), PEM, RSA-Schnittstelle |
-| `shared/src/commonMain/kotlin/de/offscribe/core/audio` | PLAUD.AI-Container entschlüsseln, Ogg-Prüfung |
+| `shared/src/commonMain/kotlin/de/offscribe/core/audio` | PLAUD.AI-Container entschlüsseln, Ogg-Prüfung, `OggOpusDemuxer` + `OpusTrimmer` (Ogg Opus → Pakete für den Decoder der Plattform, E-014) |
+| `testdata/opus/` | Synthetische Ogg-Testdateien (Töne, `scripts/make-opus-testdata.py`), genutzt von `jvmTest`, Android-Geräte-Tests und iOS-Tests |
 | `shared/src/jvmCommonMain` | JCA-Code für JVM und Android (RSA) |
 | `shared/src/commonTest/.../testing` | `FakePlaudDevice` (Geräte-Simulator), Testdaten-Erzeuger |
 | `shared/src/commonMain/kotlin/de/offscribe/core/diagnostics` | Auswertung von Scan- und GATT-Beobachtungen, Diagnosebericht |
-| `shared/.../core/speakers` | `SpeakerDatabase` (Sprecher, Einwilligung, Stimmabdrücke, Vorschläge nach dauerabhängiger Schwelle), `SpeakerDatabaseCodec` (Dateiformat), E-011; `Diarization.kt` (Einstellungen, Cluster-Embedding, Zusammenführen über 10-min-Stücke, Sprecher je Textabschnitt), E-013; `SpeakerReview.kt` (`sprecher.tsv` je Aufnahme, Vorschläge, Benennen, E-014) |
+| `shared/.../core/speakers` | `SpeakerDatabase` (Sprecher, Einwilligung, Stimmabdrücke, Vorschläge nach dauerabhängiger Schwelle), `SpeakerDatabaseCodec` (Dateiformat), E-011; `Diarization.kt` (Einstellungen, Cluster-Embedding, Zusammenführen über 10-min-Stücke, Sprecher je Textabschnitt), E-013; `SpeakerReview.kt` (`sprecher.tsv` je Aufnahme, Vorschläge, Benennen, E-015) |
 | `shared/.../core/recording` | Aufnahme-Ablage für beide Apps: Ordner-Layout, IDs, `info.txt`, `transkript.tsv` (Codecs); `core/audio/Pcm16Wav` schreibt/repariert den WAV-Kopf, E-012 |
 | `shared/.../core/asr` | `AsrModelSpec` (Modelldateien mit SHA-256, Vertrauensanker), `ModelInstaller` (Import aus ZIP oder Einzeldateien, in `jvmCommonMain`), `LongForm.kt` (VAD-Einstellungen, `SegmentPlanner`, `BundledModels`, E-009) |
 | `androidApp/` | Android-App (Jetpack Compose), minSdk 31. `ble/` Scanner und GATT-Probe, `diagnostics/` Diagnose-Bildschirm, `asr/` Spracherkennung mit sherpa-onnx (E-007), `recording/` Aufnahme mit dem Mikrofon und Aufnahmeliste (E-012) |
@@ -81,12 +82,13 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
 - Fertig: Protokollkern mit Simulator, Krypto, Diagnose-Bildschirm (Android), ASR-Benchmark
   (`docs/benchmark.md`), sherpa-onnx in Android, Modell-Import über Download-Seite (E-007).
 - Sprecher-Zuordnung im Kern fertig (E-011); Sprechertrennung und Embeddings in beiden Apps (E-013, `docs/sprechererkennung.md`).
-  Sprecher-Oberfläche (E-014): Benennen und Bestätigen in der Aufnahmeliste, Bildschirm „Sprecher“ für Einwilligung
+  Sprecher-Oberfläche (E-015): Benennen und Bestätigen in der Aufnahmeliste, Bildschirm „Sprecher“ für Einwilligung
   und Löschen. Embeddings bleiben nur bis zur Entscheidung in der Aufnahme.
 - Noch kein Plaud-Testgerät: Protokollversion der Flow Edition (20 oder 30) ist offen.
 - iOS: sherpa-onnx, Testbildschirm, Modell-Import mit Deeplink (E-008), Gerätediagnose (wie Android). Der Nutzer hat ein iPhone und keinen
   bezahlten Apple-Account: Testen per AltStore Classic. Die CI baut dafür eine unsignierte `.ipa`
   (Artefakt `offscribe-ios-unsigned-ipa`, Anleitung `docs/ios-altstore.md`).
+- Ogg Opus (Plaud-Format) dekodieren beide Apps (E-014): gemeinsamer Demuxer, Android `MediaCodec`, iOS `AVAudioConverter`.
 - Lange Aufnahmen: Silero VAD (in der App, unter 10 MB → eingebaut, E-009) teilt in Stücke ≤ 20 s, keine Längengrenze.
 - Hintergrund (E-010): Android `TranscriptionJob` + Foreground-Service `TranscriptionService`; iOS `ContinuedProcessing`
   (`BGContinuedProcessingTask`, ein Bezeichner pro Durchgang, nur wenn die Bundle-ID zur Info.plist passt).

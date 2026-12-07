@@ -55,7 +55,7 @@ data class SpeakersState(
     val info: String? = null,
 )
 
-/** The people in the speaker database: names, consent, voice prints, deleting (GDPR Art. 9, E-011, E-014). */
+/** The people in the speaker database: names, consent, voice prints, deleting (GDPR Art. 9, E-011, E-015). */
 class SpeakersViewModel(application: Application) : AndroidViewModel(application) {
     private val _state = MutableStateFlow(SpeakersState())
     val state: StateFlow<SpeakersState> = _state.asStateFlow()

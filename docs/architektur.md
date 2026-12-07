@@ -18,7 +18,7 @@
 ┌───────────────────────┴─────────────── shared (Kotlin Multiplatform) ────┴────────────────────────┐
 │ plaud/   Advertisement, Pakete, Antworten, Sitzungsverschlüsselung, PlaudClient (Ablauf)            │
 │ crypto/  ChaCha20, Poly1305, ChaCha20-Poly1305, PEM                                                  │
-│ audio/   PLAUD.AI-Container, Ogg-Prüfung                                                             │
+│ audio/   PLAUD.AI-Container, Ogg-Prüfung, Ogg-Opus-Demuxer (E-014)                                   │
 │ speakers/ Sprecher-Datenbank, Zuordnung (E-011), Diarisierung zusammenführen (E-013)                 │
 │ (geplant) Bibliothek/Datenbank, Transkript-Modell                                                    │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────┘
@@ -32,8 +32,8 @@
 3. Nach dem Transfer: `PlaudAudioHeader` lesen, Inhaltsschlüssel per RSA entpacken, mit
    `PlaudAudioDecryptor` in Blöcken zu Ogg Opus entschlüsseln, mit `OggValidator` prüfen.
    Die Originaldatei bleibt erhalten, bis die Prüfung bestanden ist.
-4. Transkription und Sprechererkennung (geplant): Opus → PCM 16 kHz → VAD → ASR → Segmentierung und
-   Stimmabdrücke → Zuordnung zu bekannten Sprechern → Transkript speichern.
+4. Transkription und Sprechererkennung: Opus → PCM 16 kHz (`OggOpusDemuxer` im Kern, Decoder der Plattform,
+   E-014) → VAD → ASR → Segmentierung und Stimmabdrücke → Zuordnung zu bekannten Sprechern → Transkript speichern.
 
 ## Sicherheit und Datenschutz
 

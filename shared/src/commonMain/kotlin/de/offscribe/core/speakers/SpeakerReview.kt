@@ -7,7 +7,7 @@ import de.offscribe.core.asr.TranscriptSegment
  * One speaker of a stored recording ("S1", "S2", …): how much they speak, whom the user confirmed them as, and the
  * cluster embedding while it is still needed.
  *
- * The embedding is kept only until the user decides who the speaker is (E-014): with the decision it is either added
+ * The embedding is kept only until the user decides who the speaker is (E-015): with the decision it is either added
  * to the person's voice print (with consent) or dropped (without consent, or too little speech). So a recording never
  * keeps a biometric vector of a known person, and a cluster cannot be learned twice.
  */
@@ -38,7 +38,7 @@ private fun FloatArray?.contentEqualsNullable(other: FloatArray?) =
     if (this == null || other == null) this == null && other == null else contentEquals(other)
 
 /**
- * The speakers of one stored recording (`sprecher.tsv` next to the transcript, E-014): who speaks when, and who
+ * The speakers of one stored recording (`sprecher.tsv` next to the transcript, E-015): who speaks when, and who
  * each speaker is. Immutable; every change returns a new value that the platform saves.
  */
 class RecordingSpeakerData(
@@ -315,7 +315,7 @@ class AssignResult(val data: RecordingSpeakerData, val confirm: ConfirmResult?, 
 }
 
 /**
- * The user's decisions about a recording's speakers (E-014). Each changes [SpeakerDatabase] in place and returns the
+ * The user's decisions about a recording's speakers (E-015). Each changes [SpeakerDatabase] in place and returns the
  * new [RecordingSpeakerData]; the platform saves both. The cluster's embedding leaves the recording with the first
  * decision (see [StoredSpeaker]).
  */

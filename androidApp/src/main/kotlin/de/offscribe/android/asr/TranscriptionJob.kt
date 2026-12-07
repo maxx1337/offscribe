@@ -70,7 +70,7 @@ object TranscriptionJob {
     /**
      * Starts transcribing [uri]; returns false while another transcription runs.
      * With [transcriptFile], the result is saved there ([TranscriptCodec]) before the job reports the end, and the
-     * recognized speakers next to it (`sprecher.tsv`, E-014; earlier decisions carried over, kept when none were recognized).
+     * recognized speakers next to it (`sprecher.tsv`, E-015; earlier decisions carried over, kept when none were recognized).
      */
     fun start(
         context: Context,

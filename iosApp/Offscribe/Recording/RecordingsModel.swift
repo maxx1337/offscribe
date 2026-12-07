@@ -18,7 +18,7 @@ final class RecordingsModel {
     var error: String?
     /// Short note after a speaker decision, e.g. "Stimmabdruck ergänzt".
     var info: String?
-    /// Speakers per recording id with names and suggestions (E-014). Rebuilt on every reload.
+    /// Speakers per recording id with names and suggestions (E-015). Rebuilt on every reload.
     private(set) var reviews: [String: SpeakerReview] = [:]
     /// Snapshot of the speaker database for the "Wer ist S1?" sheet; never changed after it is put here.
     private(set) var speakerDb: SpeakerDatabase?
@@ -163,7 +163,7 @@ final class RecordingsModel {
         transcription = Task {
             var success = false
             do {
-                // Speakers are stored next to the transcript (sprecher.tsv) and named in the list (E-014).
+                // Speakers are stored next to the transcript (sprecher.tsv) and named in the list (E-015).
                 let result = try await worker.transcribe(url, recognizeSpeakers: true, stage: { stage in
                     Task { @MainActor in self.updateStage(stage) }
                 }, progress: { fraction in

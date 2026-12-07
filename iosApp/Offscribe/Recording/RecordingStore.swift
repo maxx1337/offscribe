@@ -12,7 +12,7 @@ struct StoredRecording: Identifiable, Equatable, Sendable {
     let durationSeconds: Double
     /// Nil until transcribed.
     let transcript: [TranscriptPiece]?
-    /// Recognized speakers as `sprecher.tsv` text (E-014), decoded by the screen; nil when none were recognized.
+    /// Recognized speakers as `sprecher.tsv` text (E-015), decoded by the screen; nil when none were recognized.
     var speakersText: String? = nil
 }
 

@@ -34,7 +34,7 @@ class RecordingInfo(
  * recordings/<id>/info.txt        RecordingInfoCodec
  *                /audio.wav       PCM 16 bit mono 16 kHz (phone) – Plaud recordings will add their own audio file
  *                /transkript.tsv  TranscriptCodec, once transcribed
- *                /sprecher.tsv    RecordingSpeakersCodec, when speakers were recognized (E-014)
+ *                /sprecher.tsv    RecordingSpeakersCodec, when speakers were recognized (E-015)
  * ```
  *
  * Everything stays in the app container, excluded from backups (hard rule 1).

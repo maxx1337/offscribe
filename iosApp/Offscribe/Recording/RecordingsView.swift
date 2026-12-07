@@ -83,7 +83,7 @@ struct RecordingsView: View {
         }
     }
 
-    /// Transcript with a speaker label per piece when speakers were recognized (E-014).
+    /// Transcript with a speaker label per piece when speakers were recognized (E-015).
     private func transcriptText(_ recording: StoredRecording, _ transcript: [TranscriptPiece]) -> String {
         guard let review = model.reviews[recording.id] else { return TranscriptPieces.withTimestamps(transcript) }
         return review.format(segments: transcript.map {

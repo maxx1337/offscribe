@@ -35,7 +35,7 @@ object Recordings {
         val audio = store.audioFile(id)
         val started = TranscriptionJob.start(
             context, AsrModels.spec, dir, Uri.fromFile(audio), recording.info.title,
-            // Speakers are stored next to the transcript (sprecher.tsv) and named in the list (E-014).
+            // Speakers are stored next to the transcript (sprecher.tsv) and named in the list (E-015).
             recognizeSpeakers = true, recordingId = id, transcriptFile = store.transcriptFile(id),
         )
         if (started) {

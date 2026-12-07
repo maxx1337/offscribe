@@ -86,6 +86,10 @@ targets:
         type: folder
         optional: true
         buildPhase: resources
+      # Synthetic Ogg test files (scripts/make-opus-testdata.py), shared with the Android tests.
+      - path: ../testdata/opus
+        type: folder
+        buildPhase: resources
     dependencies:
       - target: Offscribe
     settings:

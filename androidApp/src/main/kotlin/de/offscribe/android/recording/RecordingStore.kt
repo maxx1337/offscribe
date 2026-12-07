@@ -18,7 +18,7 @@ data class StoredRecording(
     val durationSeconds: Double,
     /** Null until transcribed. */
     val transcript: List<TranscriptSegment>?,
-    /** Recognized speakers (E-014); null when not recognized (old transcript, model missing) or unreadable. */
+    /** Recognized speakers (E-015); null when not recognized (old transcript, model missing) or unreadable. */
     val speakers: RecordingSpeakerData? = null,
 )
 

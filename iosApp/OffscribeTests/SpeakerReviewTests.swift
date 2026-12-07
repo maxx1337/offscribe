@@ -2,7 +2,7 @@ import XCTest
 import Shared
 @testable import Offscribe
 
-/// Speakers stored with a recording and named by the user (E-014): the Swift side of the shared `SpeakerReview`.
+/// Speakers stored with a recording and named by the user (E-015): the Swift side of the shared `SpeakerReview`.
 /// Synthetic data only; no voice print is written (the database file of the app is not touched).
 final class SpeakerReviewTests: XCTestCase {
     private var root: URL!
