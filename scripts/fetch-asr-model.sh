@@ -3,6 +3,7 @@
 #
 #   scripts/fetch-asr-model.sh            -> models/fastconformer-de-int8/      (for adb push to a phone)
 #   scripts/fetch-asr-model.sh --test     -> androidApp/src/androidTest/assets/fastconformer-de-int8/
+#   scripts/fetch-asr-model.sh --ios-test -> iosApp/OffscribeTests/Model/fastconformer-de-int8/
 #
 # Only public model files are fetched. Nothing is uploaded. Both target folders are gitignored.
 set -euo pipefail
@@ -14,6 +15,8 @@ NAME="fastconformer-de-int8"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 if [[ "${1:-}" == "--test" ]]; then
   DEST="$ROOT/androidApp/src/androidTest/assets/$NAME"
+elif [[ "${1:-}" == "--ios-test" ]]; then
+  DEST="$ROOT/iosApp/OffscribeTests/Model/$NAME"
 else
   DEST="$ROOT/models/$NAME"
 fi

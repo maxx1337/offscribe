@@ -58,3 +58,7 @@ recordings/
 # Speech models (fetched by scripts/fetch-asr-model.sh, never committed)
 models/
 androidApp/src/androidTest/assets/
+iosApp/OffscribeTests/Model/
+
+# sherpa-onnx iOS libraries (fetched by scripts/fetch-sherpa-onnx-ios.sh, never committed)
+iosApp/Vendor/

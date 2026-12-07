@@ -85,3 +85,27 @@ und Download in der App (bräuchte `INTERNET`). Für Entwickler bleibt `adb push
 
 **Noch nicht gelöst:** Lange Aufnahmen brauchen eine VAD-Segmentierung (Silero VAD). Der Testbildschirm
 verarbeitet höchstens 300 s am Stück. iOS bindet sherpa-onnx später als xcframework ein.
+
+## E-008: sherpa-onnx auf iOS, Modell-Import und Test per AltStore Classic (2026-12-07)
+
+**Bibliothek:** iOS nutzt dieselbe sherpa-onnx-Version wie Android (1.12.21), als statische xcframeworks
+(`sherpa-onnx.xcframework`, `onnxruntime.xcframework`) aus dem Release-Archiv `sherpa-onnx-v1.12.21-ios.tar.bz2`.
+Es gibt kein Swift-Paket des Projekts. Wie bei Android kommt die Datei vom Hugging-Face-Spiegel des
+Maintainers (`csukuangfj/sherpa-onnx-libs`) von einem festen Commit (`6fb85123…`), SHA-256 `5db7eac2…d3d9c4`
+(Werte von der Hugging-Face-Dateiseite, die CI prüft sie bei jedem Lauf). `scripts/fetch-sherpa-onnx-ios.sh` legt
+die Frameworks und den Header `c-api.h` nach `iosApp/Vendor/` (nicht im Repo). Swift ruft die C-API über einen
+Bridging-Header auf (`Asr/SpeechToText.swift`), mit denselben Einstellungen wie Android (greedy search, 4 Threads, CPU).
+
+**Modell-Import:** Gleicher Weg wie E-007: Download-Seite in Safari, Deeplink `offscribe://modell-import`
+(`CFBundleURLTypes`) öffnet nur den Import-Bildschirm und das Dateifenster. Die App nimmt die ZIP, den von der
+Dateien-App entpackten Ordner oder die vier Einzeldateien. Die Prüfsummen kommen aus `AsrModelSpec` im
+gemeinsamen Kotlin-Code; die Prüf- und Importlogik selbst ist in Swift (`Asr/ModelInstaller.swift`), weil
+`ModelInstaller` (Kotlin) auf `java.io` und `java.util.zip` beruht, die es unter Kotlin/Native nicht gibt.
+Die Swift-Fassung liest nur ungepackte ZIP-Einträge (`zip -0`, so baut `offscribe-models` die ZIP) und lehnt
+komprimierte ZIPs mit Hinweis ab. Tests: `iosApp/OffscribeTests` (synthetische Dateien, in der CI im Simulator).
+Das Modell liegt in Application Support und ist vom Backup ausgeschlossen (`isExcludedFromBackup`).
+iOS kennt keine `INTERNET`-Berechtigung; die App enthält keinen Netzwerkcode, sie öffnet nur Safari.
+
+**Verteilung zum Testen:** Ohne bezahlten Apple-Account (E-006 sieht TestFlight vor, das braucht ihn) baut die
+CI eine unsignierte `.ipa` (Release, arm64). AltStore Classic signiert sie mit einer kostenlosen Apple-ID;
+die Signatur gilt 7 Tage und wird von AltStore erneuert. Anleitung: `docs/ios-altstore.md`.

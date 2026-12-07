@@ -1,0 +1,150 @@
+import SwiftUI
+import UIKit
+import UniformTypeIdentifiers
+
+/// Transcribes an audio file on this iPhone, without network. For measuring speed and memory.
+struct TranscriptionTestView: View {
+    let model: TranscriptionTestModel
+    /// Set by the deep link offscribe://modell-import: opens the file picker for the model.
+    @Binding var modelImportRequested: Bool
+
+    private enum PickerMode { case model, audio }
+    @State private var showPicker = false
+    @State private var pickerMode = PickerMode.model
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Transkribiert eine Audiodatei auf diesem iPhone, ohne Netz. Dient zum Messen von Geschwindigkeit " +
+                     "und Speicher. Aufnahmen vom Rekorder kommen später direkt hierher.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+
+                modelSection
+
+                if let error = model.error {
+                    Text(error).foregroundStyle(.red)
+                }
+
+                if !model.importedDownloads.isEmpty {
+                    deleteDownloadsSection
+                }
+
+                Button("Audiodatei wählen") { open(.audio) }
+                    .buttonStyle(.borderedProminent)
+                    .frame(maxWidth: .infinity)
+                    .disabled(model.status != .ready || model.isWorking)
+
+                if let busy = model.busy {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text(busy)
+                    }
+                }
+
+                resultSection
+            }
+            .padding(20)
+        }
+        .navigationTitle("Transkription (Test)")
+        .navigationBarTitleDisplayMode(.inline)
+        .fileImporter(
+            isPresented: $showPicker,
+            allowedContentTypes: pickerMode == .audio ? [.audio] : [.data, .folder],
+            allowsMultipleSelection: pickerMode == .model
+        ) { result in
+            guard case .success(let urls) = result else { return }
+            switch pickerMode {
+            case .model: model.importModel(urls)
+            case .audio: if let url = urls.first { model.transcribe(url) }
+            }
+        }
+        .task { model.checkModelOnce() }
+        .task(id: modelImportRequested) {
+            guard modelImportRequested else { return }
+            modelImportRequested = false
+            // Let the navigation push finish, otherwise the picker may not appear.
+            try? await Task.sleep(for: .milliseconds(500))
+            if !model.isWorking { open(.model) }
+        }
+    }
+
+    private func open(_ mode: PickerMode) {
+        pickerMode = mode
+        showPicker = true
+    }
+
+    @ViewBuilder
+    private var modelSection: some View {
+        GroupBox(model.spec.displayName) {
+            VStack(alignment: .leading, spacing: 10) {
+                switch model.status {
+                case .checking:
+                    HStack(spacing: 8) { ProgressView(); Text("Prüfe Modelldateien …") }
+                case .importing(let fraction):
+                    Text("Importiere und prüfe … \(Int(fraction * 100)) %")
+                    ProgressView(value: fraction)
+                case .ready:
+                    Label("Bereit, Prüfsummen stimmen.", systemImage: "checkmark.seal")
+                case .missing, .corrupt:
+                    if case .corrupt(let files) = model.status {
+                        Text("Prüfsumme falsch: \(files.joined(separator: ", "))").foregroundStyle(.red)
+                    } else {
+                        Text("Noch kein Modell installiert (\(model.spec.totalSize / 1_000_000) MB).")
+                    }
+                    Text("Einmalig nötig: Die Download-Seite öffnet sich im Browser. Nach dem Download führt " +
+                         "„Offscribe öffnen“ hierher zurück.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Button("Modell herunterladen") { openURL(ModelSpec.downloadPage) }
+                        .buttonStyle(.borderedProminent)
+                        .frame(maxWidth: .infinity)
+                }
+                HStack {
+                    Button("Modell importieren") { open(.model) }
+                        .disabled(model.isWorking)
+                    Spacer()
+                    Button("Erneut prüfen") { model.checkModel() }
+                        .disabled(model.isWorking)
+                }
+                Text(model.spec.attribution)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var deleteDownloadsSection: some View {
+        GroupBox {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Modell importiert. Heruntergeladene Datei löschen? " +
+                     model.importedDownloads.map(\.lastPathComponent).joined(separator: ", "))
+                HStack {
+                    Button("Löschen", role: .destructive) { model.deleteImportedDownloads() }
+                    Spacer()
+                    Button("Behalten") { model.keepImportedDownloads() }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var resultSection: some View {
+        if let result = model.result, let summary = model.measurementSummary {
+            GroupBox("Ergebnis") {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(result.text.isEmpty ? "(kein Text erkannt)" : result.text)
+                        .textSelection(.enabled)
+                    Divider()
+                    Text(summary)
+                        .font(.footnote.monospaced())
+                    // Only the numbers and the device, never the transcript.
+                    Button("Messwerte kopieren") { UIPasteboard.general.string = summary }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+}
