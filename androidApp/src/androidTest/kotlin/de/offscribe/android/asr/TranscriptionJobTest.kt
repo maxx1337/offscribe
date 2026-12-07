@@ -7,7 +7,14 @@ import de.offscribe.core.asr.AsrModelSpec
 import de.offscribe.core.asr.ImportSource
 import de.offscribe.core.asr.ModelInstaller
 import de.offscribe.core.asr.TranscriptFormat
+import de.offscribe.android.recording.RecordingStore
+import de.offscribe.core.audio.Pcm16Wav
+import de.offscribe.core.audio.PcmAudio
+import de.offscribe.core.audio.Resampler
 import de.offscribe.core.audio.WavReader
+import de.offscribe.core.recording.RecordingFiles
+import de.offscribe.core.recording.RecordingInfo
+import de.offscribe.core.recording.RecordingSource
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -112,5 +119,39 @@ class TranscriptionJobTest {
         } finally {
             file.delete()
         }
+    }
+
+    @Test
+    fun savesTheTranscriptOfARecordingAfterACrash() {
+        // A phone recording whose app died while recording: the WAV header still says 0 bytes.
+        val original = instrumentation.context.assets.open("${model.id}/de.wav").use { WavReader.read(it.readBytes()) }
+        val rate = RecordingFiles.PHONE_SAMPLE_RATE // what the recorder writes
+        val clip = Resampler(original.sampleRate, rate).let { PcmAudio(it.process(original.samples) + it.flush(), rate) }
+        val store = RecordingStore(context)
+        val id = RecordingFiles.newId(2026, 12, 7, 21, 15, 30)
+        store.create(RecordingInfo(id, RecordingSource.PHONE, "Aufnahme Test", 1_796_000_000_000))
+        try {
+            store.audioFile(id).writeBytes(Pcm16Wav.header(clip.sampleRate, 0) + Pcm16Wav.encode(clip.samples))
+            val listed = store.list().single { it.info.id == id }
+            assertNull(listed.transcript)
+            assertEquals(clip.durationSeconds, listed.durationSeconds, 0.001)
+            val header = store.audioFile(id).readBytes().copyOf(Pcm16Wav.HEADER_SIZE)
+            assertFalse("header repaired", Pcm16Wav.needsRepair(header, store.audioFile(id).length()))
+
+            assertTrue(
+                TranscriptionJob.start(
+                    context, model, modelDir, Uri.fromFile(store.audioFile(id)), listed.info.title,
+                    recordingId = id, transcriptFile = store.transcriptFile(id),
+                ),
+            )
+            val end = awaitEnd()
+            assertNull(end.error)
+            assertEquals(id, end.recordingId)
+            val saved = store.get(id)!!.transcript!!
+            assertEquals(words("Alles hat ein Ende, nur die Wurst hat zwei."), words(TranscriptFormat.plain(saved)))
+        } finally {
+            store.delete(id)
+        }
+        assertNull(store.list().firstOrNull { it.info.id == id })
     }
 }

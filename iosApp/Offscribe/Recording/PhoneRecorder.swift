@@ -1,0 +1,116 @@
+import AVFoundation
+import Foundation
+import Observation
+import Shared
+
+/// Records with the iPhone microphone into the recording folder (16 kHz mono WAV, the ASR format).
+/// Keeps recording with the screen locked thanks to the audio background mode (Info.plist, project.yml).
+@MainActor
+@Observable
+final class PhoneRecorder {
+    private(set) var isRecording = false
+    private(set) var seconds: Double = 0
+    private(set) var levelDb: Double = AudioLevel.shared.FLOOR_DB
+    /// Id of the running recording; the list leaves it out.
+    private(set) var currentId: String?
+    var error: String?
+
+    /// Called with the id when a recording with audio in it has ended.
+    var onFinished: ((String) -> Void)?
+
+    private let store: RecordingStore
+    private var capture: MicrophoneCapture?
+    private var interruptionObserver: NSObjectProtocol?
+
+    init(store: RecordingStore = .app) {
+        self.store = store
+    }
+
+    func start() async {
+        guard !isRecording, capture == nil else { return }
+        error = nil
+        guard await AVAudioApplication.requestRecordPermission() else {
+            error = "Kein Zugriff aufs Mikrofon. Erlauben unter Einstellungen › Apps › Offscribe › Mikrofon."
+            return
+        }
+        guard !isRecording, capture == nil else { return }
+
+        let now = Date()
+        let c = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: now)
+        let year = Int32(c.year ?? 2000), month = Int32(c.month ?? 1), day = Int32(c.day ?? 1)
+        let hour = Int32(c.hour ?? 0), minute = Int32(c.minute ?? 0), second = Int32(c.second ?? 0)
+        let id = RecordingFiles.shared.newId(year: year, month: month, day: day, hour: hour, minute: minute, second: second)
+        let title = RecordingTitles.shared.phone(year: year, month: month, day: day, hour: hour, minute: minute)
+
+        let capture = MicrophoneCapture()
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.record, mode: .default)
+            try session.setActive(true)
+            try store.create(id: id, title: title, startedAt: now)
+            try capture.start(url: store.audioURL(id)) { @Sendable update in
+                Task { @MainActor [weak self] in self?.apply(update) }
+            }
+        } catch {
+            try? store.delete(id)
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            self.error = "Aufnahme ließ sich nicht starten: \(error.localizedDescription)"
+            return
+        }
+        self.capture = capture
+        currentId = id
+        seconds = 0
+        isRecording = true
+        observeInterruptions()
+    }
+
+    /// Ends the recording and completes the file.
+    func stop() {
+        guard let capture, let id = currentId else { return }
+        self.capture = nil
+        stopObservingInterruptions()
+        var recorded = 0.0
+        do {
+            recorded = try capture.stop()
+        } catch {
+            self.error = "Aufnahme beendet mit Fehler: \(error.localizedDescription)"
+            recorded = store.get(id)?.durationSeconds ?? 0
+        }
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        isRecording = false
+        currentId = nil
+        levelDb = AudioLevel.shared.FLOOR_DB
+        if recorded > 0 {
+            onFinished?(id)
+        } else {
+            try? store.delete(id)
+            if error == nil { error = "Es wurde nichts aufgenommen" }
+        }
+    }
+
+    private func apply(_ update: MicrophoneCapture.Update) {
+        guard isRecording else { return }
+        seconds = update.seconds
+        levelDb = update.levelDb
+    }
+
+    /// A phone call or another app takes the microphone: keep what was recorded so far.
+    private func observeInterruptions() {
+        interruptionObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
+        ) { @Sendable note in
+            let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            guard raw == AVAudioSession.InterruptionType.began.rawValue else { return }
+            Task { @MainActor [weak self] in
+                guard let self, self.isRecording else { return }
+                self.stop()
+                self.error = "Aufnahme unterbrochen (z. B. durch einen Anruf) und gespeichert."
+            }
+        }
+    }
+
+    private func stopObservingInterruptions() {
+        if let interruptionObserver { NotificationCenter.default.removeObserver(interruptionObserver) }
+        interruptionObserver = nil
+    }
+}

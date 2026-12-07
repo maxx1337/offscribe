@@ -1,0 +1,68 @@
+package de.offscribe.core.recording
+
+import de.offscribe.core.asr.TranscriptSegment
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class RecordingsTest {
+    @Test
+    fun idsAreSortableAndValid() {
+        val a = RecordingFiles.newId(2026, 12, 7, 9, 5, 3, Random(1))
+        val b = RecordingFiles.newId(2026, 12, 7, 21, 15, 30, Random(2))
+        assertTrue(a.startsWith("20261207-090503-"))
+        assertTrue(RecordingFiles.isValidId(a))
+        assertTrue(RecordingFiles.isValidId(b))
+        assertTrue(a < b)
+    }
+
+    @Test
+    fun rejectsIdsThatCouldEscapeTheFolder() {
+        for (bad in listOf("", "..", "../x", "20261207-090503-zzzz", "20261207-090503-abcd/..", "a/b")) {
+            assertFalse(RecordingFiles.isValidId(bad), bad)
+        }
+    }
+
+    @Test
+    fun phoneTitle() {
+        assertEquals("Aufnahme 07.12.2026, 09:05", RecordingTitles.phone(2026, 12, 7, 9, 5))
+    }
+
+    @Test
+    fun infoRoundTrip() {
+        val info = RecordingInfo("20261207-211530-3fa2", RecordingSource.PHONE, "Team\tmeeting \\ Teil 1\nneu", 1_796_000_000_000)
+        assertEquals(info, RecordingInfoCodec.decode(RecordingInfoCodec.encode(info)))
+    }
+
+    @Test
+    fun infoIgnoresUnknownKeysAndRejectsBrokenFiles() {
+        val text = RecordingInfoCodec.encode(RecordingInfo("20261207-211530-3fa2", RecordingSource.PLAUD, "x", 5)) + "spaeter=1\n"
+        assertEquals(RecordingSource.PLAUD, RecordingInfoCodec.decode(text).source)
+        assertFailsWith<IllegalArgumentException> { RecordingInfoCodec.decode("") }
+        assertFailsWith<IllegalArgumentException> { RecordingInfoCodec.decode(text.replace("quelle=plaud", "quelle=cloud")) }
+        assertFailsWith<IllegalArgumentException> { RecordingInfoCodec.decode(text.replace("20261207-211530-3fa2", "../../etc")) }
+        assertFailsWith<IllegalArgumentException> { RecordingInfoCodec.decode(text.replace("beginn=5", "")) }
+    }
+
+    @Test
+    fun transcriptRoundTrip() {
+        val segments = listOf(
+            TranscriptSegment(0.0, 4.25, "Guten Morgen."),
+            TranscriptSegment(4.25, 9.5, "Tab\tund\nZeile \\ Ende"),
+            TranscriptSegment(9.5, 10.0, ""),
+        )
+        val decoded = TranscriptCodec.decode(TranscriptCodec.encode(segments))
+        assertEquals(segments.map { Triple(it.startSeconds, it.endSeconds, it.text) }, decoded.map { Triple(it.startSeconds, it.endSeconds, it.text) })
+    }
+
+    @Test
+    fun emptyTranscriptAndBrokenFiles() {
+        assertEquals(0, TranscriptCodec.decode(TranscriptCodec.encode(emptyList())).size)
+        assertFailsWith<IllegalArgumentException> { TranscriptCodec.decode("x") }
+        assertFailsWith<IllegalArgumentException> { TranscriptCodec.decode("offscribe-transkript 1\n1.0\t2.0\n") }
+        assertFailsWith<IllegalArgumentException> { TranscriptCodec.decode("offscribe-transkript 1\n1.0\t2.0\ta\\x\n") }
+    }
+}

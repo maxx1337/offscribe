@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.offscribe.android.asr.TranscriptionTestScreen
 import de.offscribe.android.diagnostics.DiagnosticsScreen
+import de.offscribe.android.recording.RecordingsScreen
 import de.offscribe.core.Offscribe
 
 class MainActivity : ComponentActivity() {
@@ -58,7 +60,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { HOME, DIAGNOSTICS, TRANSCRIPTION_TEST }
+private enum class Screen { HOME, RECORDINGS, DIAGNOSTICS, TRANSCRIPTION_TEST }
 
 @Composable
 private fun App(modelImportRequested: Boolean, onModelImportHandled: () -> Unit) {
@@ -70,9 +72,17 @@ private fun App(modelImportRequested: Boolean, onModelImportHandled: () -> Unit)
         Column(Modifier.fillMaxSize().padding(padding)) {
             when (screen) {
                 Screen.HOME -> HomeScreen(
+                    onRecordings = { screen = Screen.RECORDINGS },
                     onDiagnostics = { screen = Screen.DIAGNOSTICS },
                     onTranscriptionTest = { screen = Screen.TRANSCRIPTION_TEST },
                 )
+                Screen.RECORDINGS -> {
+                    BackHandler { screen = Screen.HOME }
+                    RecordingsScreen(
+                        onBack = { screen = Screen.HOME },
+                        onOpenModelSetup = { screen = Screen.TRANSCRIPTION_TEST },
+                    )
+                }
                 Screen.DIAGNOSTICS -> {
                     BackHandler { screen = Screen.HOME }
                     DiagnosticsScreen(onBack = { screen = Screen.HOME })
@@ -91,14 +101,15 @@ private fun App(modelImportRequested: Boolean, onModelImportHandled: () -> Unit)
 }
 
 @Composable
-private fun HomeScreen(onDiagnostics: () -> Unit, onTranscriptionTest: () -> Unit) {
+private fun HomeScreen(onRecordings: () -> Unit, onDiagnostics: () -> Unit, onTranscriptionTest: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(Offscribe.NAME, style = MaterialTheme.typography.headlineMedium)
         Text("Lokale Transkription. Keine Cloud.", style = MaterialTheme.typography.bodyLarge)
-        Button(onClick = onDiagnostics) { Text("Gerätediagnose") }
-        Button(onClick = onTranscriptionTest) { Text("Transkription testen") }
+        Button(onClick = onRecordings) { Text("Aufnahmen") }
+        OutlinedButton(onClick = onTranscriptionTest) { Text("Transkription testen") }
+        OutlinedButton(onClick = onDiagnostics) { Text("Gerätediagnose") }
     }
 }

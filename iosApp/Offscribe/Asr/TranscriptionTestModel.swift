@@ -31,8 +31,8 @@ final class TranscriptionTestModel {
     private var transcription: Task<Void, Never>?
     private let background = ContinuedProcessing()
 
-    init() {
-        worker = AsrWorker(spec: spec, modelDir: AsrWorker.defaultModelDir(for: spec))
+    init(worker: AsrWorker = .shared) {
+        self.worker = worker
     }
 
     var isWorking: Bool {
