@@ -41,7 +41,7 @@ Lies vor größeren Änderungen: `docs/architektur.md`, `docs/plaud-protokoll.md
 | `scripts/fetch-asr-model.sh` | Lädt das Sprachmodell (feste Revision, SHA-256 geprüft). Modelle nie committen |
 | Repo `maxx1337/offscribe-models` | Öffentliche Download-Seite und Release-ZIP der Modelle. Neue Modellversion: dort `models/<id>.json` und hier `AsrModelSpec` gleich halten |
 | `.claude/skills/` | JetBrains-Skills: AGP-9-Hinweise (u. a. kein NDK/JNI im KMP-Android-Plugin → native Bibliotheken wie sherpa-onnx gehören in ein App- oder klassisches Library-Modul) und Kotlin/Native-Build-Performance |
-| `iosApp/` | iOS-App (SwiftUI), iOS 26+. Xcode-Projekt wird mit XcodeGen aus `project.yml` erzeugt. `Offscribe/Asr/` sherpa-onnx über die C-API (Bridging-Header), Modell-Import in Swift (E-008); `OffscribeTests/` XCTest im Simulator |
+| `iosApp/` | iOS-App (SwiftUI), iOS 26+. Xcode-Projekt wird mit XcodeGen aus `project.yml` erzeugt. `Offscribe/Asr/` sherpa-onnx über die C-API (Bridging-Header), Modell-Import in Swift (E-008); `Offscribe/Diagnostics/` Gerätediagnose mit CoreBluetooth; `OffscribeTests/` XCTest im Simulator |
 | `scripts/fetch-sherpa-onnx-ios.sh` | Lädt die sherpa-onnx-xcframeworks (fester HF-Commit, SHA-256) nach `iosApp/Vendor/` (gitignored); nötig vor `xcodegen` |
 
 Plattformcode (Bluetooth, WLAN, Keychain/Keystore, Hintergrund, Transkription) bleibt nativ.
@@ -78,7 +78,7 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
 - Fertig: Protokollkern mit Simulator, Krypto, Diagnose-Bildschirm (Android), ASR-Benchmark
   (`docs/benchmark.md`), sherpa-onnx in Android, Modell-Import über Download-Seite (E-007).
 - Noch kein Plaud-Testgerät: Protokollversion der Flow Edition (20 oder 30) ist offen.
-- iOS: sherpa-onnx, Testbildschirm, Modell-Import mit Deeplink (E-008). Der Nutzer hat ein iPhone und keinen
+- iOS: sherpa-onnx, Testbildschirm, Modell-Import mit Deeplink (E-008), Gerätediagnose (wie Android). Der Nutzer hat ein iPhone und keinen
   bezahlten Apple-Account: Testen per AltStore Classic. Die CI baut dafür eine unsignierte `.ipa`
   (Artefakt `offscribe-ios-unsigned-ipa`, Anleitung `docs/ios-altstore.md`).
 - Nächste Schritte: siehe `docs/roadmap.md` (VAD, Messung auf echten Handys, Sprechererkennung).
