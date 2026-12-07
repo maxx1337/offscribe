@@ -19,7 +19,7 @@ targets:
       # Small models inside the app (E-009), fetched by scripts/fetch-sherpa-onnx-ios.sh with a pinned SHA-256.
       - path: Vendor/models/silero_vad.onnx
         buildPhase: resources
-      # Speaker models (E-012) as folder "speakers/" in the bundle: pyannote segmentation from
+      # Speaker models (E-013) as folder "speakers/" in the bundle: pyannote segmentation from
       # scripts/fetch-sherpa-onnx-ios.sh, CAM++ from scripts/fetch-speaker-model.sh --ios (without it, the app
       # looks in Application Support/models/speakers/).
       - path: Vendor/models/speakers
@@ -36,7 +36,10 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSBluetoothAlwaysUsageDescription: "Offscribe verbindet sich per Bluetooth mit deinem Plaud-Rekorder, um Aufnahmen direkt aufs iPhone zu laden."
-        UIBackgroundModes: [bluetooth-central]
+        # In-app recording (E-012): microphone only after the user taps "Aufnahme starten"; audio keeps the
+        # recording running with the screen locked.
+        NSMicrophoneUsageDescription: "Offscribe nimmt mit dem Mikrofon auf, wenn du eine Aufnahme startest. Audio und Transkript bleiben auf diesem iPhone."
+        UIBackgroundModes: [bluetooth-central, audio]
         # Long transcriptions continue in the background with the system's progress display (E-010).
         # The app registers one unique identifier per run under this prefix (ContinuedProcessing.swift).
         BGTaskSchedulerPermittedIdentifiers: ["$(PRODUCT_BUNDLE_IDENTIFIER).transcription.*"]

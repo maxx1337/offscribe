@@ -2,7 +2,7 @@ import XCTest
 import Shared
 @testable import Offscribe
 
-/// Speaker diarization with pyannote and CAM++ inside the app (E-012), like SpeakerDiarizerTest on Android.
+/// Speaker diarization with pyannote and CAM++ inside the app (E-013), like SpeakerDiarizerTest on Android.
 /// Needs `scripts/fetch-speaker-model.sh --ios` and `scripts/fetch-asr-model.sh --ios-test` (the CI does both).
 /// Only one real voice is available as test audio: the checks are about plumbing and stability, not accuracy.
 final class SpeakerDiarizerTests: XCTestCase {

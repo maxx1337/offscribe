@@ -20,7 +20,7 @@ final class TranscriptionTestModel {
     /// Pieces recognized so far while a long recording is being transcribed.
     private(set) var partial: [TranscriptPiece] = []
     var error: String?
-    /// Find speakers along with the transcription (E-012).
+    /// Find speakers along with the transcription (E-013).
     var recognizeSpeakers = true
     /// Picked files the user may delete after a successful import (the downloaded ZIP).
     private(set) var importedDownloads: [URL] = []
@@ -33,8 +33,8 @@ final class TranscriptionTestModel {
     private var transcription: Task<Void, Never>?
     private let background = ContinuedProcessing()
 
-    init() {
-        worker = AsrWorker(spec: spec, modelDir: AsrWorker.defaultModelDir(for: spec))
+    init(worker: AsrWorker = .shared) {
+        self.worker = worker
     }
 
     var isWorking: Bool {

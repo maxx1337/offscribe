@@ -193,7 +193,50 @@ abgelehnt, nicht repariert.
 **Offen:** Segmentierung und Embeddings in den Apps (pyannote, CAM++), Oberfläche für Bestätigung, Einwilligung
 und Löschen, Speichern der Datei je Plattform, Modellwechsel (Abdrücke neu aufbauen).
 
-## E-012: Sprechertrennung und Stimmabdrücke in den Apps (2026-12-07)
+## E-012: Aufnahme in der App mit dem Handy-Mikrofon (2026-12-07)
+
+**Anlass:** Bis ein Plaud-Testgerät da ist, soll man Offscribe trotzdem mit echten Gesprächen nutzen und am Handy
+messen können. Die Aufnahme braucht kein Netz und keinen Rekorder.
+
+**Format:** WAV, PCM 16 Bit, mono, 16 kHz, also direkt das Eingangsformat der Spracherkennung (kein Umrechnen beim
+Transkribieren, ~1,9 MB pro Minute, 115 MB pro Stunde). Opus wäre kleiner, bräuchte aber auf beiden Plattformen einen
+Encoder und beim Transkribieren wieder einen Decoder (Roadmap „Opus → PCM“). Der WAV-Kopf (`Pcm16Wav` im gemeinsamen
+Kern) wird alle 5 s und am Ende neu geschrieben; beendet sich die App mitten in der Aufnahme, repariert die Liste den
+Kopf beim nächsten Öffnen. Verloren sind dann höchstens die Daten, die noch nicht auf der Platte waren.
+
+**Ablage:** Ein Ordner pro Aufnahme unter `recordings/<id>/` im App-Container (`info.txt`, `audio.wav`,
+`transkript.tsv`), Formate und IDs aus `core/recording` (gemeinsam, getestet). Plaud-Aufnahmen kommen später in
+denselben Ordner und dieselbe Liste (`RecordingSource`). Das Transkript speichert die Zeiten je Abschnitt, weil die
+Sprecher-Zuordnung (E-011) sie braucht. Android: Backups sind für die ganze App aus. iOS: Ordner in Application
+Support, vom Backup ausgeschlossen, Dateischutz „bis zum ersten Entsperren“, damit bei gesperrtem Bildschirm
+weitergeschrieben werden kann.
+
+**Android:** `AudioRecord` mit Quelle `VOICE_RECOGNITION` (für Spracherkennung gedacht, ohne automatische
+Verstärkung), 16 kHz direkt, sonst 48/44,1 kHz mit dem gemeinsamen `Resampler`. Die Aufnahme gehört dem Prozess
+(`PhoneRecorder`), ein Foreground-Service vom Typ `microphone` (`RecordingService`) hält sie bei gesperrtem
+Bildschirm am Laufen, Mitteilung mit Laufzeit und „Stoppen“. Neue Berechtigungen: `RECORD_AUDIO` (wird beim ersten
+Start gefragt), `FOREGROUND_SERVICE_MICROPHONE`. Android erlaubt den Mikrofon-Service nur, wenn die Aufnahme in der
+sichtbaren App gestartet wird; Starten aus dem Hintergrund ist bewusst nicht vorgesehen.
+
+**iOS:** `AVAudioEngine` mit Tap am Mikrofon, `AVAudioConverter` auf 16 kHz mono. Audio-Sitzung `.record`,
+Hintergrundmodus `audio`, damit die Aufnahme bei gesperrtem Bildschirm weiterläuft. Text für
+`NSMicrophoneUsageDescription` sagt, dass Audio und Transkript auf dem iPhone bleiben. Unterbricht ein Anruf die
+Aufnahme, wird sie beendet und gespeichert (kein automatisches Fortsetzen). Die Erkennung (`AsrWorker.shared`) teilen
+sich Testbildschirm und Aufnahmen, damit das Modell nur einmal im Speicher liegt.
+
+**Danach transkribieren:** Endet eine Aufnahme und ist das Modell installiert, startet die Transkription von selbst,
+auf beiden Plattformen mit der Hintergrundverarbeitung aus E-010. Jede Aufnahme lässt sich auch von Hand (neu)
+transkribieren oder löschen (mit Rückfrage; löscht Audio und Transkript).
+
+**Datenschutz:** Keine neue Netzwerkberechtigung, kein Teilen-Knopf. „Text kopieren“ legt das Transkript nur in die
+lokale Zwischenablage. Mitteilungen zeigen nur Laufzeit bzw. Titel und Fortschritt, nie Text.
+
+**Unbestätigt:** Ob jedes Handy 16 kHz direkt liefert (sonst greift das Umrechnen), wie gut `VOICE_RECOGNITION` bzw.
+die iOS-Standardeinstellung in einem Besprechungsraum klingt, und ob AltStore den Hintergrundmodus `audio` mitnimmt.
+Das Mikrofon selbst testen weder der Emulator (ohne Audio) noch der iOS-Simulator in der CI; geprüft sind Ablage,
+WAV-Kopf, Reparatur und Transkription einer gespeicherten Aufnahme.
+
+## E-013: Sprechertrennung und Stimmabdrücke in den Apps (2026-12-07)
 
 **Entscheidung:** Beide Apps finden die Sprecher einer Aufnahme mit sherpa-onnx, im selben Dekodier-Durchgang wie
 die Transkription: pyannote segmentation-3.0 (int8) teilt in Sprecherabschnitte, 3D-Speaker CAM++ zh_en advanced

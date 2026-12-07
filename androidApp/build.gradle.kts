@@ -100,7 +100,7 @@ val fetchPyannoteSegmentation = tasks.register<FetchBundledModel>("fetchPyannote
     assetPath.set("speakers/model.int8.onnx")
 }
 
-// CAM++ (28 MB) only goes into release builds (E-012). Debug builds read a copy placed with adb
+// CAM++ (28 MB) only goes into release builds (E-013). Debug builds read a copy placed with adb
 // (docs/sprechererkennung.md), so everyday builds stay light.
 val fetchSpeakerEmbeddingModel = tasks.register<FetchBundledModel>("fetchSpeakerEmbeddingModel") {
     // 3D-Speaker CAM++ zh_en advanced (Apache-2.0), same file as bench/offbench/config.py (EMBEDDING_MODELS).

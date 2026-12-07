@@ -35,15 +35,16 @@ Lies vor größeren Änderungen: `docs/architektur.md`, `docs/plaud-protokoll.md
 | `shared/src/jvmCommonMain` | JCA-Code für JVM und Android (RSA) |
 | `shared/src/commonTest/.../testing` | `FakePlaudDevice` (Geräte-Simulator), Testdaten-Erzeuger |
 | `shared/src/commonMain/kotlin/de/offscribe/core/diagnostics` | Auswertung von Scan- und GATT-Beobachtungen, Diagnosebericht |
-| `shared/.../core/speakers` | `SpeakerDatabase` (Sprecher, Einwilligung, Stimmabdrücke, Vorschläge nach dauerabhängiger Schwelle), `SpeakerDatabaseCodec` (Dateiformat), E-011; `Diarization.kt` (Einstellungen, Cluster-Embedding, Zusammenführen über 10-min-Stücke, Sprecher je Textabschnitt), E-012 |
+| `shared/.../core/speakers` | `SpeakerDatabase` (Sprecher, Einwilligung, Stimmabdrücke, Vorschläge nach dauerabhängiger Schwelle), `SpeakerDatabaseCodec` (Dateiformat), E-011; `Diarization.kt` (Einstellungen, Cluster-Embedding, Zusammenführen über 10-min-Stücke, Sprecher je Textabschnitt), E-013 |
+| `shared/.../core/recording` | Aufnahme-Ablage für beide Apps: Ordner-Layout, IDs, `info.txt`, `transkript.tsv` (Codecs); `core/audio/Pcm16Wav` schreibt/repariert den WAV-Kopf, E-012 |
 | `shared/.../core/asr` | `AsrModelSpec` (Modelldateien mit SHA-256, Vertrauensanker), `ModelInstaller` (Import aus ZIP oder Einzeldateien, in `jvmCommonMain`), `LongForm.kt` (VAD-Einstellungen, `SegmentPlanner`, `BundledModels`, E-009) |
-| `androidApp/` | Android-App (Jetpack Compose), minSdk 31. `ble/` Scanner und GATT-Probe, `diagnostics/` Diagnose-Bildschirm, `asr/` Spracherkennung mit sherpa-onnx (E-007) |
+| `androidApp/` | Android-App (Jetpack Compose), minSdk 31. `ble/` Scanner und GATT-Probe, `diagnostics/` Diagnose-Bildschirm, `asr/` Spracherkennung mit sherpa-onnx (E-007), `recording/` Aufnahme mit dem Mikrofon und Aufnahmeliste (E-012) |
 | `bench/` | Python-Benchmark der Sprach- und Sprechermodelle, Ergebnisse in `docs/benchmark.md` |
-| `scripts/fetch-speaker-model.sh` | CAM++ (28 MB) für Android-Debug per adb, Geräte-Tests (`--test`) und iOS (`--ios`); Android-Release holt es selbst (E-012) |
+| `scripts/fetch-speaker-model.sh` | CAM++ (28 MB) für Android-Debug per adb, Geräte-Tests (`--test`) und iOS (`--ios`); Android-Release holt es selbst (E-013) |
 | `scripts/fetch-asr-model.sh` | Lädt das Sprachmodell (feste Revision, SHA-256 geprüft). Modelle nie committen |
 | Repo `maxx1337/offscribe-models` | Öffentliche Download-Seite und Release-ZIP der Modelle. Neue Modellversion: dort `models/<id>.json` und hier `AsrModelSpec` gleich halten |
 | `.claude/skills/` | JetBrains-Skills: AGP-9-Hinweise (u. a. kein NDK/JNI im KMP-Android-Plugin → native Bibliotheken wie sherpa-onnx gehören in ein App- oder klassisches Library-Modul) und Kotlin/Native-Build-Performance |
-| `iosApp/` | iOS-App (SwiftUI), iOS 26+. Xcode-Projekt wird mit XcodeGen aus `project.yml` erzeugt. `Offscribe/Asr/` sherpa-onnx über die C-API (Bridging-Header), Modell-Import in Swift (E-008), lange Aufnahmen (E-009); `Offscribe/Diagnostics/` Gerätediagnose mit CoreBluetooth; `OffscribeTests/` XCTest im Simulator |
+| `iosApp/` | iOS-App (SwiftUI), iOS 26+. Xcode-Projekt wird mit XcodeGen aus `project.yml` erzeugt. `Offscribe/Asr/` sherpa-onnx über die C-API (Bridging-Header), Modell-Import in Swift (E-008), lange Aufnahmen (E-009); `Offscribe/Diagnostics/` Gerätediagnose mit CoreBluetooth; `Offscribe/Recording/` Aufnahme mit AVAudioEngine und Aufnahmeliste (E-012); `OffscribeTests/` XCTest im Simulator |
 | `scripts/fetch-sherpa-onnx-ios.sh` | Lädt die sherpa-onnx-xcframeworks und Silero VAD (feste HF-Revisionen, SHA-256) nach `iosApp/Vendor/` (gitignored); nötig vor `xcodegen` |
 
 Plattformcode (Bluetooth, WLAN, Keychain/Keystore, Hintergrund, Transkription) bleibt nativ.
@@ -79,7 +80,7 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
 
 - Fertig: Protokollkern mit Simulator, Krypto, Diagnose-Bildschirm (Android), ASR-Benchmark
   (`docs/benchmark.md`), sherpa-onnx in Android, Modell-Import über Download-Seite (E-007).
-- Sprecher-Zuordnung im Kern fertig (E-011); Sprechertrennung und Embeddings in beiden Apps (E-012, `docs/sprechererkennung.md`). Sprecher-Oberfläche fehlt noch.
+- Sprecher-Zuordnung im Kern fertig (E-011); Sprechertrennung und Embeddings in beiden Apps (E-013, `docs/sprechererkennung.md`). Sprecher-Oberfläche fehlt noch.
 - Noch kein Plaud-Testgerät: Protokollversion der Flow Edition (20 oder 30) ist offen.
 - iOS: sherpa-onnx, Testbildschirm, Modell-Import mit Deeplink (E-008), Gerätediagnose (wie Android). Der Nutzer hat ein iPhone und keinen
   bezahlten Apple-Account: Testen per AltStore Classic. Die CI baut dafür eine unsignierte `.ipa`
@@ -87,6 +88,9 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
 - Lange Aufnahmen: Silero VAD (in der App, unter 10 MB → eingebaut, E-009) teilt in Stücke ≤ 20 s, keine Längengrenze.
 - Hintergrund (E-010): Android `TranscriptionJob` + Foreground-Service `TranscriptionService`; iOS `ContinuedProcessing`
   (`BGContinuedProcessingTask`, ein Bezeichner pro Durchgang, nur wenn die Bundle-ID zur Info.plist passt).
+- Aufnahme in der App (E-012): Android `PhoneRecorder` + Foreground-Service `RecordingService` (Typ `microphone`),
+  iOS `PhoneRecorder`/`MicrophoneCapture` (Hintergrundmodus `audio`); nach dem Stoppen automatisch transkribieren.
+  iOS teilt eine Erkennung (`AsrWorker.shared`) zwischen Testbildschirm und Aufnahmen.
 - Nächste Schritte: siehe `docs/roadmap.md` (Messung auf echten Handys, Aufnahme in der App, Sprechererkennung).
 
 ## Umgebung und Stolpersteine
@@ -99,7 +103,7 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
 - **Hugging Face** ist erlaubt (inkl. `us.aws.cdn.hf.co`, `cas-server.xethub.hf.co`). sherpa-onnx gibt es nicht
   auf Maven: die AAR kommt als Ivy-Repo von einem festen HF-Commit, SHA-256 prüft `verifySherpaOnnxAar`.
   Der HF-Spiegel hinkt GitHub hinterher (Android 1.12.21, Python 2.0.3).
-- **CAM++ (28 MB)** nur in Android-Release und iOS; Android-Debug braucht `adb push` (Nutzerwunsch, E-012).
+- **CAM++ (28 MB)** nur in Android-Release und iOS; Android-Debug braucht `adb push` (Nutzerwunsch, E-013).
 - **Kleine Modelle (< 10 MB)** kommen beim Bauen von HF (Android-Task `fetchSileroVad`, iOS-Skript) und liegen in
   der App; Hash steht dreimal (Gradle, Skript, `BundledModels`) und muss gleich bleiben.
 - **sherpa-onnx 1.12.21** setzt Leerzeichen vor Satzzeichen; `TranscriptText.normalize` behebt das.
@@ -109,4 +113,8 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
 - **Git:** `origin` holte anfangs nur `main`; für Feature-Branches ist `+refs/heads/feature/*` als Fetch-Refspec ergänzt.
 - **Modellversion ändern:** `AsrModelSpec` hier und `models/<id>.json` in `maxx1337/offscribe-models` gleich halten,
   dort den Workflow "Modell-Release" starten und Link + ZIP-Prüfsumme in `site/index.html` anpassen.
+- **`.gitignore` sperrt jeden Ordner `recordings/`** (Nutzerdaten). Code-Pakete heißen deshalb `recording` (Einzahl).
+- **Google-Maven (`dl.google.com`) war in einer Sandbox-Sitzung gesperrt (403):** Dann baut nur die CI Android.
+  Den gemeinsamen Kern kann man trotzdem testen: ein Wegwerf-Gradle-Projekt mit `kotlin("jvm")`, das
+  `shared/src/commonMain`, `jvmCommonMain` und `commonTest` als Quellordner einbindet (Maven Central reicht).
 - `bench/.cache` und `bench/.venv` (~5 GB) sind lokal und gitignored; Modelle liegen dort für schnelle Versuche.

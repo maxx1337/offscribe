@@ -33,6 +33,9 @@ actor AsrWorker {
     private var speechToText: SpeechToText?
     private var speakerDiarizer: SpeakerDiarizer?
 
+    /// The one recognizer of the app, shared by the test screen and the recordings: the model is large.
+    static let shared = AsrWorker(spec: .fastConformerDe, modelDir: defaultModelDir(for: .fastConformerDe))
+
     init(spec: ModelSpec, modelDir: URL) {
         self.spec = spec
         self.modelDir = modelDir
@@ -83,7 +86,7 @@ actor AsrWorker {
             speechToText = stt
         }
 
-        // Speakers (E-012) from the same decoding pass. Without the model, transcription goes on without speakers.
+        // Speakers (E-013) from the same decoding pass. Without the model, transcription goes on without speakers.
         var speakerError: String?
         var diarizer: SpeakerDiarizer?
         if recognizeSpeakers {

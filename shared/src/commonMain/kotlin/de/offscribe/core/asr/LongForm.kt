@@ -22,7 +22,7 @@ object BundledModels {
      * 3D-Speaker CAM++ zh_en advanced (Apache-2.0), as mirrored for sherpa-onnx:
      * huggingface.co/csukuangfj/speaker-embedding-models at revision a8055d6daef723a6a4ecf4de233708575bf4994f
      * (same file as bench/, EMBEDDING_MODELS). 28 MB, above the 10-MB rule of E-009: only release builds carry it,
-     * debug builds take a copy placed by hand (E-012, wish of the user 2026-12-07).
+     * debug builds take a copy placed by hand (E-013, wish of the user 2026-12-07).
      */
     val CAMPPLUS_ZH_EN = ModelFile("3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx", 28_281_165, "53cab20ba8f2eb2f6e2d89ecc18e88ef3222169b61b4419cbc13666744a4574b")
 }

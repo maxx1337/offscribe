@@ -32,16 +32,15 @@
 - [ ] Favorit FastConformer DE (int8) auf echten Handys messen, Whisper large-v3-turbo als Gegenprobe
 - [x] Hintergrundverarbeitung: Android Foreground-Service, iOS `BGContinuedProcessingTask`, Abbrechen (E-010)
 - [ ] Hintergrundverarbeitung am Gerät prüfen (Android gesperrt, iOS mit AltStore-Bundle-ID)
-- [ ] Aufnahme in der App: mit dem Handy-Mikrofon aufnehmen (16 kHz mono, direkt im ASR-Format) und danach transkribieren,
-  gleiche Ablage und Liste wie Plaud-Aufnahmen. Braucht Mikrofon-Berechtigung (Android `RECORD_AUDIO`,
-  iOS `NSMicrophoneUsageDescription`), aber kein Netz. Hängt ab von VAD-Segmentierung (lange Aufnahmen)
-  und Hintergrundverarbeitung (Aufnahme bei gesperrtem Bildschirm: Android Foreground Service, iOS Audio-Hintergrundmodus).
-  Unabhängig vom Plaud-Testgerät, also früh am echten Handy testbar
+- [x] Aufnahme in der App: mit dem Handy-Mikrofon aufnehmen (16 kHz mono WAV, direkt im ASR-Format), danach automatisch
+  transkribieren; Liste mit Transkript, Neu-Transkribieren und Löschen; gemeinsame Ablage für Handy- und später
+  Plaud-Aufnahmen (`core/recording`). Android Foreground-Service `microphone`, iOS Hintergrundmodus `audio` (E-012)
+- [ ] Aufnahme am Gerät prüfen: Klang im Besprechungsraum, Aufnahme bei gesperrtem Bildschirm, Unterbrechung durch Anruf
 
 ## Phase 3: Sprechererkennung
 
 - [x] Segmentierung (pyannote segmentation-3.0) und Stimmabdrücke (3D-Speaker CAM++ zh_en advanced) in beiden Apps,
-  Vorschläge aus der Sprecher-Datenbank im Testbildschirm (E-012, Anleitung `sprechererkennung.md`)
+  Vorschläge aus der Sprecher-Datenbank im Testbildschirm (E-013, Anleitung `sprechererkennung.md`)
 - [ ] Sprechererkennung am Gerät messen (Zeit, Speicher bei 60 min) und Zusammenführen über 10-min-Stücke mit echten Aufnahmen prüfen
 - [x] Erkennungs-Schwellwert abhängig von der Sprechdauer, vorläufig aus dem Benchmark (`RecognitionPolicy`, E-011)
 - [ ] Schwellwert mit echten Aufnahmen kalibrieren

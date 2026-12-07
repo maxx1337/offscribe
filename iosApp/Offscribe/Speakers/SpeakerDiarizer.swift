@@ -1,7 +1,7 @@
 import Foundation
 import Shared
 
-/// Where the speaker models are (E-012): pyannote segmentation and CAM++ inside the app (`speakers/` folder,
+/// Where the speaker models are (E-013): pyannote segmentation and CAM++ inside the app (`speakers/` folder,
 /// filled by scripts/fetch-sherpa-onnx-ios.sh and scripts/fetch-speaker-model.sh --ios). A build without CAM++
 /// takes a copy from Application Support/models/speakers/. Every file is checked against `BundledModels` once.
 enum SpeakerModels {

@@ -9,6 +9,7 @@ import de.offscribe.android.speakers.SpeakerModelLocator
 import de.offscribe.android.speakers.SpeakerStore
 import de.offscribe.core.asr.AsrModelSpec
 import de.offscribe.core.asr.TranscriptSegment
+import de.offscribe.core.recording.TranscriptCodec
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +34,8 @@ data class TranscriptionJobState(
     val partial: List<TranscriptSegment> = emptyList(),
     val result: TranscriptionResult? = null,
     val error: String? = null,
+    /** Set when a recording from the recording folder is transcribed (not a picked test file). */
+    val recordingId: String? = null,
 )
 
 class TranscriptionCancelledException : Exception("Abgebrochen")
@@ -61,7 +64,10 @@ object TranscriptionJob {
     private var speechToTextDir: String? = null
     private var speakerDiarizer: SpeakerDiarizer? = null
 
-    /** Starts transcribing [uri]; returns false while another transcription runs. */
+    /**
+     * Starts transcribing [uri]; returns false while another transcription runs.
+     * With [transcriptFile], the result is saved there ([TranscriptCodec]) before the job reports the end.
+     */
     fun start(
         context: Context,
         model: AsrModelSpec,
@@ -69,16 +75,22 @@ object TranscriptionJob {
         uri: Uri,
         fileName: String,
         recognizeSpeakers: Boolean = true,
+        recordingId: String? = null,
+        transcriptFile: File? = null,
     ): Boolean {
         synchronized(this) {
             if (isRunning) return false
             cancelRequested = false
-            _state.value = TranscriptionJobState(fileName, running = true, stage = "Lese Audio …")
+            _state.value = TranscriptionJobState(fileName, running = true, stage = "Lese Audio …", recordingId = recordingId)
         }
         val app = context.applicationContext
         scope.launch {
             try {
-                val result = withContext(worker) { run(app, model, modelDir, uri, fileName, recognizeSpeakers) }
+                val result = withContext(worker) {
+                    run(app, model, modelDir, uri, fileName, recognizeSpeakers).also { result ->
+                        transcriptFile?.let { saveTranscript(it, result.segments) }
+                    }
+                }
                 _state.update { it?.copy(running = false, stage = "Fertig", fraction = 1f, result = result, partial = emptyList()) }
             } catch (e: TranscriptionCancelledException) {
                 _state.update { it?.copy(running = false, stage = "Abgebrochen", error = "Transkription abgebrochen") }
@@ -101,6 +113,16 @@ object TranscriptionJob {
         speechToTextDir = null
         speakerDiarizer?.close()
         speakerDiarizer = null
+    }
+
+    /** Writes next to the target and renames, so a crash never leaves half a transcript. */
+    private fun saveTranscript(file: File, segments: List<TranscriptSegment>) {
+        val tmp = File(file.parentFile, file.name + ".tmp")
+        tmp.writeText(TranscriptCodec.encode(segments))
+        if (!tmp.renameTo(file)) {
+            tmp.delete()
+            throw java.io.IOException("Transkript konnte nicht gespeichert werden")
+        }
     }
 
     private fun stage(text: String, fraction: Float? = null) =
@@ -128,7 +150,7 @@ object TranscriptionJob {
                 speechToTextDir = dir.absolutePath
             }
         }
-        // Speakers (E-012): from the same decoding pass. Without the model, transcription goes on without speakers.
+        // Speakers (E-013): from the same decoding pass. Without the model, transcription goes on without speakers.
         var speakerError: String? = null
         val diarizer = if (!recognizeSpeakers) null else try {
             speakerDiarizer ?: run {

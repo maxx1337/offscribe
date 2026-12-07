@@ -17,7 +17,7 @@ import java.io.File
 import kotlin.random.Random
 
 /**
- * Speaker diarization with the bundled pyannote model and CAM++ on the device (E-012).
+ * Speaker diarization with the bundled pyannote model and CAM++ on the device (E-013).
  * Needs `scripts/fetch-speaker-model.sh --test` (CAM++) and `scripts/fetch-asr-model.sh --test` (German clip); CI does both.
  * Only one real voice is available as test audio, so the checks are about plumbing and stability, not accuracy
  * (accuracy: docs/benchmark.md).

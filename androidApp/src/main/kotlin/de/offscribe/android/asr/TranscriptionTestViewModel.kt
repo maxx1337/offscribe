@@ -7,7 +7,6 @@ import android.provider.DocumentsContract
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import de.offscribe.android.speakers.SpeakerRecognitionResult
-import de.offscribe.core.asr.AsrModelSpec
 import de.offscribe.core.asr.ImportSource
 import de.offscribe.core.asr.ModelCheck
 import de.offscribe.core.asr.ModelImportException
@@ -56,18 +55,18 @@ data class TranscriptionTestState(
     val model: ModelStatus = ModelStatus.Checking,
     val error: String? = null,
     val importedDownloads: List<ImportedDownload> = emptyList(),
-    /** Find speakers along with the transcription (E-012). */
+    /** Find speakers along with the transcription (E-013). */
     val recognizeSpeakers: Boolean = true,
 )
 
 class TranscriptionTestViewModel(application: Application) : AndroidViewModel(application) {
-    val model = AsrModelSpec.FASTCONFORMER_DE
+    val model = AsrModels.spec
 
     /** Where imports go: app-internal storage, removed with the app. */
-    val modelDir: File = File(application.filesDir, "models/${model.id}")
+    val modelDir: File = AsrModels.internalDir(application)
 
     /** Developer shortcut: `adb push` into the app's external files directory (docs/transkription-test.md). */
-    val adbModelDir: File = File(application.getExternalFilesDir("models"), model.id)
+    val adbModelDir: File = AsrModels.adbDir(application)
 
     private val _state = MutableStateFlow(TranscriptionTestState())
     val state: StateFlow<TranscriptionTestState> = _state.asStateFlow()

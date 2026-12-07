@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Downloads the speaker embedding model 3D-Speaker CAM++ zh_en advanced (28 MB, Apache-2.0) at a pinned
-# Hugging Face revision and checks SHA-256 (same file as bench/offbench/config.py, E-012).
+# Hugging Face revision and checks SHA-256 (same file as bench/offbench/config.py, E-013).
 #
 #   scripts/fetch-speaker-model.sh          -> models/speakers/                          (adb push for Android debug builds)
 #   scripts/fetch-speaker-model.sh --test   -> androidApp/src/androidTest/assets/speakers/ (instrumented tests)

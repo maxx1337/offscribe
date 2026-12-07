@@ -4,7 +4,7 @@ Der Bildschirm **Transkription testen** erkennt beim Transkribieren auch, wer wa
 **Sprecher erkennen**, standardmäßig an). Im Ergebnis steht vor jedem Abschnitt ein Kürzel (`S1`, `S2`, …),
 darunter je Sprecher die Sprechdauer und der Vorschlag der Sprecher-Datenbank. Bestätigen, Namen vergeben und
 Einwilligung eintragen kommen mit der Sprecher-Oberfläche (Roadmap Phase 3); bis dahin ist die Datenbank leer und
-jeder Sprecher „unbekannt“. Alles läuft auf dem Handy, ohne Netz (E-012).
+jeder Sprecher „unbekannt“. Alles läuft auf dem Handy, ohne Netz (E-013).
 
 Die Messwerte (zum Kopieren) enthalten die Zahl der Sprecher und die Zeit der Sprechererkennung, keine Namen
 und keinen Text.

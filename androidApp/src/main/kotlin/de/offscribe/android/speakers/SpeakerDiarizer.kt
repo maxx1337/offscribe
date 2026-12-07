@@ -31,7 +31,7 @@ class SpeakerModelMissingException(message: String) : Exception(message)
 class SpeakerModels(val assets: AssetManager?, val segmentation: String, val embedding: String)
 
 /**
- * Finds the speaker models (E-012). pyannote segmentation (1.5 MB) is always in the APK. CAM++ (28 MB) is in the
+ * Finds the speaker models (E-013). pyannote segmentation (1.5 MB) is always in the APK. CAM++ (28 MB) is in the
  * APK of release builds only; debug builds use a copy pushed with adb to [devEmbeddingFile]. Every file is checked
  * against [BundledModels] once per process before use.
  */

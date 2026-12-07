@@ -6,7 +6,7 @@ import de.offscribe.core.asr.TranscriptSegment
 /**
  * Settings for finding the speakers of a recording with sherpa-onnx: pyannote segmentation-3.0 finds who speaks
  * when, CAM++ turns speech into embeddings, FastClustering groups them. Values from bench/offbench/diarize.py
- * (docs/benchmark.md, "Sprechertrennung"), E-012.
+ * (docs/benchmark.md, "Sprechertrennung"), E-013.
  */
 object DiarizationSettings {
     const val SAMPLE_RATE = 16_000
