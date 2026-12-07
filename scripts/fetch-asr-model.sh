@@ -22,8 +22,9 @@ else
 fi
 mkdir -p "$DEST"
 
-# Linux has sha256sum, macOS has shasum.
-if command -v sha256sum >/dev/null; then SHA256=(sha256sum); else SHA256=(shasum -a 256); fi
+# Compare the hex string ourselves: GNU sha256sum (Linux), shasum (macOS); macOS 26's BSD sha256sum lacks --quiet/--status.
+if command -v shasum >/dev/null; then SHA256=(shasum -a 256); else SHA256=(sha256sum); fi
+sha256_of() { "${SHA256[@]}" "$1" | cut -d' ' -f1; }
 
 # file  sha256  (de.wav: 22.05 kHz, "Alles hat ein Ende, nur die Wurst hat zwei.")
 FILES="
@@ -37,13 +38,14 @@ test_wavs/de.wav 36d3c4845b9808a1656a2a2e92d884590e2db94389e6fe559643291ae0cd371
 while read -r file sha; do
   [[ -z "$file" ]] && continue
   target="$DEST/$(basename "$file")"
-  if [[ -f "$target" ]] && echo "$sha  $target" | "${SHA256[@]}" -c --status; then
+  if [[ -f "$target" ]] && [[ "$(sha256_of "$target")" == "$sha" ]]; then
     echo "ok      $(basename "$file")"
     continue
   fi
   echo "fetch   $file"
   curl -fsSL --retry 4 -o "$target.part" "https://huggingface.co/$REPO/resolve/$REVISION/$file"
-  echo "$sha  $target.part" | "${SHA256[@]}" -c --quiet
+  actual="$(sha256_of "$target.part")"
+  [[ "$actual" == "$sha" ]] || { echo "SHA-256 von $file stimmt nicht: $actual"; exit 1; }
   mv "$target.part" "$target"
 done <<< "$FILES"
 

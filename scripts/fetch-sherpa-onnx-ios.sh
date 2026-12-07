@@ -20,14 +20,17 @@ if [[ -f "$STAMP" ]]; then
   echo "ok      sherpa-onnx $VERSION liegt schon in iosApp/Vendor"
   exit 0
 fi
-if command -v sha256sum >/dev/null; then CHECK=(sha256sum); else CHECK=(shasum -a 256); fi
+# Compare the hex string ourselves: macOS 26 ships a BSD sha256sum without GNU's --quiet/--status.
+if command -v shasum >/dev/null; then SHA256_CMD=(shasum -a 256); else SHA256_CMD=(sha256sum); fi
+sha256_of() { "${SHA256_CMD[@]}" "$1" | cut -d' ' -f1; }
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 echo "fetch   sherpa-onnx-v$VERSION-ios.tar.bz2"
 curl -fsSL --retry 4 -o "$WORK/sherpa-onnx.tar.bz2" "$URL"
-if ! echo "$SHA256  $WORK/sherpa-onnx.tar.bz2" | "${CHECK[@]}" -c --quiet; then
-  echo "SHA-256 stimmt nicht. Erhalten:"; "${CHECK[@]}" "$WORK/sherpa-onnx.tar.bz2"; exit 1
+ACTUAL="$(sha256_of "$WORK/sherpa-onnx.tar.bz2")"
+if [[ "$ACTUAL" != "$SHA256" ]]; then
+  echo "SHA-256 stimmt nicht: $ACTUAL"; exit 1
 fi
 mkdir "$WORK/x"
 tar -xjf "$WORK/sherpa-onnx.tar.bz2" -C "$WORK/x"
