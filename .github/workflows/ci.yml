@@ -39,10 +39,10 @@ jobs:
           retention-days: 14
 
   ios:
-    name: iOS tests + build
+    name: iOS tests + unsigned .ipa
     # macOS minutes cost 10x on private repos: the steps only run when iOS-relevant code changed.
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,7 +51,7 @@ jobs:
         id: changes
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] || \
-             git diff --name-only HEAD~1 HEAD 2>/dev/null | grep -qE '^(shared/|iosApp/|gradle/|build.gradle.kts|settings.gradle.kts|\.github/workflows/)' || \
+             git diff --name-only HEAD~1 HEAD 2>/dev/null | grep -qE '^(shared/|iosApp/|gradle/|build.gradle.kts|settings.gradle.kts|scripts/fetch-|\.github/workflows/)' || \
              ! git rev-parse HEAD~1 >/dev/null 2>&1; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
@@ -64,6 +64,19 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
         if: steps.changes.outputs.run == 'true'
+      - name: Cache sherpa-onnx libraries and speech model
+        if: steps.changes.outputs.run == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            iosApp/Vendor
+            iosApp/OffscribeTests/Model
+          key: ios-vendor-${{ hashFiles('scripts/fetch-sherpa-onnx-ios.sh', 'scripts/fetch-asr-model.sh') }}
+      - name: Fetch sherpa-onnx xcframeworks and speech model (pinned, SHA-256 checked)
+        if: steps.changes.outputs.run == 'true'
+        run: |
+          scripts/fetch-sherpa-onnx-ios.sh
+          scripts/fetch-asr-model.sh --ios-test
       - name: Shared core tests (iOS simulator, Kotlin/Native)
         if: steps.changes.outputs.run == 'true'
         run: ./gradlew :shared:iosSimulatorArm64Test --console=plain
@@ -72,10 +85,50 @@ jobs:
         run: |
           brew install xcodegen
           cd iosApp && xcodegen generate
-      - name: Build iOS app (simulator, unsigned)
+      - name: App tests (simulator; model import and sherpa-onnx transcription)
         if: steps.changes.outputs.run == 'true'
         run: |
+          # Newest available iPhone simulator; names change with every Xcode release.
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          runtimes = sorted((k for k in devices if ".iOS-" in k), key=lambda k: [int(x) for x in k.split(".iOS-")[1].split("-")], reverse=True)
+          print(next(d["udid"] for k in runtimes for d in devices[k] if d["name"].startswith("iPhone")))')
+          echo "Simulator: $UDID"
+          mkdir -p build
+          set -o pipefail
           xcodebuild -project iosApp/Offscribe.xcodeproj -scheme Offscribe -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
-            CODE_SIGNING_ALLOWED=NO build | tail -n 50
-          exit ${PIPESTATUS[0]}
+            -destination "id=$UDID" -derivedDataPath build/ios-test -resultBundlePath build/ios-test.xcresult \
+            CODE_SIGNING_ALLOWED=NO test 2>&1 | tee build/ios-test.log | { grep -E '(error|warning: .*Offscribe|Test Case|Executed|sherpa-onnx \(iOS\)|\*\* )' || true; } | tail -n 200
+      - name: Print failed test details
+        if: failure() && steps.changes.outputs.run == 'true'
+        run: |
+          test -f build/ios-test.log && grep -nE 'error:|failed|XCTAssert|Undefined symbols|ld: ' build/ios-test.log | tail -n 150 || true
+          test -d build/ios-test.xcresult && xcrun xcresulttool get test-results tests --path build/ios-test.xcresult | head -n 200 || true
+      - name: Build unsigned .ipa (iPhone, Release) for AltStore Classic
+        if: steps.changes.outputs.run == 'true'
+        run: |
+          mkdir -p build
+          set -o pipefail
+          xcodebuild -project iosApp/Offscribe.xcodeproj -scheme Offscribe -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build/ios-device \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 \
+            | tee build/ios-device.log | { grep -E '(error|\*\* )' || true; } | tail -n 100
+          # AltStore signs the app itself with the user's free Apple ID; the .ipa is just Payload/Offscribe.app zipped.
+          rm -rf build/ipa && mkdir -p build/ipa/Payload
+          cp -R build/ios-device/Build/Products/Release-iphoneos/Offscribe.app build/ipa/Payload/
+          VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' build/ipa/Payload/Offscribe.app/Info.plist)
+          COMMIT="${{ github.event.pull_request.head.sha || github.sha }}"
+          (cd build/ipa && zip -qry "Offscribe-$VERSION-${COMMIT::7}-unsigned.ipa" Payload)
+          ls -lh build/ipa/*.ipa
+          du -sh build/ipa/Payload/Offscribe.app
+      - name: Print failed build details
+        if: failure() && steps.changes.outputs.run == 'true'
+        run: |
+          test -f build/ios-device.log && grep -nE 'error:|Undefined symbols|ld: ' build/ios-device.log | tail -n 100 || true
+      - uses: actions/upload-artifact@v4
+        if: steps.changes.outputs.run == 'true'
+        with:
+          name: offscribe-ios-unsigned-ipa
+          path: build/ipa/*.ipa
+          retention-days: 30

@@ -26,14 +26,20 @@ scripts/fetch-asr-model.sh
 adb push models/fastconformer-de-int8 /sdcard/Android/data/de.offscribe.android/files/models/
 ```
 
-Die App nimmt zuerst das importierte Modell, sonst das per adb kopierte, und prüft in beiden Fällen die
+**iPhone:** gleicher Ablauf. Safari legt die ZIP unter *Dateien → Downloads* ab. Wählbar sind die ZIP selbst,
+der Ordner, den die Dateien-App beim Antippen der ZIP daraus entpackt, oder die vier Einzeldateien.
+Selbst gepackte, komprimierte ZIPs lehnt die iOS-App ab (siehe E-008). Danach bietet sie an, die ZIP zu löschen.
+Installation der App ohne bezahlten Apple-Account: `ios-altstore.md`.
+
+Die Android-App nimmt zuerst das importierte Modell, sonst das per adb kopierte, und prüft in beiden Fällen die
 Prüfsummen. Beide Ordner verschwinden beim Deinstallieren der App.
 
 ## Messen
 
 1. Eine WAV-Datei aufs Handy legen (PCM 16 Bit oder Float 32 Bit, beliebige Abtastrate, höchstens 300 s).
+   Die iOS-App liest auch M4A und MP3 (z. B. aus Sprachmemos, über „In Dateien sichern“).
    `models/fastconformer-de-int8/de.wav` ist ein kurzer Beispielsatz.
-2. **WAV-Datei wählen**.
+2. **WAV-Datei wählen** (iOS: **Audiodatei wählen**).
 3. Angezeigt werden Ladezeit des Modells, Rechenzeit, RTF (Rechenzeit / Audiodauer) und die
    Speicher-Spitze des App-Prozesses. **Messwerte kopieren** kopiert nur die Zahlen und das Gerät,
    nie den Text.
@@ -41,6 +47,12 @@ Prüfsummen. Beide Ordner verschwinden beim Deinstallieren der App.
 Die erste Transkription enthält das Laden des Modells. Für die RTF zählt der zweite Durchlauf.
 
 ## Automatischer Test
+
+**iOS:** `SpeechToTextTests` (iosApp/OffscribeTests) transkribiert denselben Satz im Simulator, die CI führt ihn im
+Job „iOS tests + unsigned .ipa“ aus. Lokal (nur macOS): `scripts/fetch-asr-model.sh --ios-test`, dann in Xcode testen.
+Ohne Modell wird der Test übersprungen.
+
+**Android:**
 
 `SpeechToTextTest` (androidTest) lädt das Modell im Emulator und prüft den erkannten Text. Die CI
 führt ihn im Workflow `Android device tests` aus. Lokal braucht er einen Emulator oder ein Gerät:

@@ -38,7 +38,7 @@
 
 - Privater RSA-Schlüssel: Keychain (iOS) bzw. Android-Keystore. Der Kern sieht ihn nur über `RsaPkcs1Decryptor`.
 - Daten nur im App-Container, vom Backup ausgeschlossen (Android `data_extraction_rules.xml`; iOS:
-  `isExcludedFromBackup`, geplant).
+  `isExcludedFromBackup`, bisher für den Modellordner umgesetzt).
 - Android-App ohne `INTERNET`-Berechtigung. Die einmalige Einrichtung bekommt eine eigene, geprüfte Lösung (siehe E-002).
 - Stimmabdrücke sind biometrische Daten (Art. 9 DSGVO): nur mit Einwilligung der Betroffenen anlegen,
   einzeln löschbar machen.

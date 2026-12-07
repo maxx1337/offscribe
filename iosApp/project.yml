@@ -1,4 +1,5 @@
 # XcodeGen spec. The .xcodeproj is generated (not committed): run `xcodegen generate` in iosApp/.
+# Before that, fetch the sherpa-onnx libraries once: scripts/fetch-sherpa-onnx-ios.sh (fills iosApp/Vendor/).
 name: Offscribe
 options:
   bundleIdPrefix: de.offscribe
@@ -14,20 +15,41 @@ targets:
     type: application
     platform: iOS
     sources: [Offscribe]
+    scheme:
+      testTargets: [OffscribeTests]
     info:
       path: Offscribe/Info.plist
       properties:
         CFBundleDisplayName: Offscribe
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSBluetoothAlwaysUsageDescription: "Offscribe verbindet sich per Bluetooth mit deinem Plaud-Rekorder, um Aufnahmen direkt aufs iPhone zu laden."
         UIBackgroundModes: [bluetooth-central]
+        # offscribe://modell-import: the download page's way back into the app. It only opens the import
+        # screen and the file picker; it carries no data (docs/entscheidungen.md, E-007).
+        CFBundleURLTypes:
+          - CFBundleURLName: de.offscribe.ios
+            CFBundleURLSchemes: [offscribe]
+    dependencies:
+      # Static libraries from scripts/fetch-sherpa-onnx-ios.sh (E-008): linked, not embedded.
+      - framework: Vendor/sherpa-onnx.xcframework
+        embed: false
+      - framework: Vendor/onnxruntime.xcframework
+        embed: false
+      - sdk: libc++.tbd
+      - sdk: CoreML.framework
+      - sdk: Accelerate.framework
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: de.offscribe.ios
         # Kotlin framework built by the pre-build script below.
         FRAMEWORK_SEARCH_PATHS: "$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
         OTHER_LDFLAGS: ["$(inherited)", "-framework", "Shared"]
+        # sherpa-onnx C API (sherpa-onnx/c-api/c-api.h), copied by scripts/fetch-sherpa-onnx-ios.sh.
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/Vendor/include"
+        SWIFT_OBJC_BRIDGING_HEADER: Offscribe/Offscribe-Bridging-Header.h
         ENABLE_USER_SCRIPT_SANDBOXING: NO
     preBuildScripts:
       - name: Build Kotlin shared framework
@@ -35,3 +57,24 @@ targets:
         script: |
           cd "$SRCROOT/.."
           ./gradlew :shared:embedAndSignAppleFrameworkForXcode
+
+  OffscribeTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: OffscribeTests
+        excludes: ["Model/**"]
+      # Speech model for SpeechToTextTests: scripts/fetch-asr-model.sh --ios-test (gitignored).
+      # Without it that test is skipped.
+      - path: OffscribeTests/Model
+        type: folder
+        optional: true
+        buildPhase: resources
+    dependencies:
+      - target: Offscribe
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: de.offscribe.ios.tests
+        FRAMEWORK_SEARCH_PATHS: "$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/Vendor/include"

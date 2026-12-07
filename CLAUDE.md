@@ -41,7 +41,8 @@ Lies vor größeren Änderungen: `docs/architektur.md`, `docs/plaud-protokoll.md
 | `scripts/fetch-asr-model.sh` | Lädt das Sprachmodell (feste Revision, SHA-256 geprüft). Modelle nie committen |
 | Repo `maxx1337/offscribe-models` | Öffentliche Download-Seite und Release-ZIP der Modelle. Neue Modellversion: dort `models/<id>.json` und hier `AsrModelSpec` gleich halten |
 | `.claude/skills/` | JetBrains-Skills: AGP-9-Hinweise (u. a. kein NDK/JNI im KMP-Android-Plugin → native Bibliotheken wie sherpa-onnx gehören in ein App- oder klassisches Library-Modul) und Kotlin/Native-Build-Performance |
-| `iosApp/` | iOS-App (SwiftUI), iOS 26+. Xcode-Projekt wird mit XcodeGen aus `project.yml` erzeugt |
+| `iosApp/` | iOS-App (SwiftUI), iOS 26+. Xcode-Projekt wird mit XcodeGen aus `project.yml` erzeugt. `Offscribe/Asr/` sherpa-onnx über die C-API (Bridging-Header), Modell-Import in Swift (E-008); `OffscribeTests/` XCTest im Simulator |
+| `scripts/fetch-sherpa-onnx-ios.sh` | Lädt die sherpa-onnx-xcframeworks (fester HF-Commit, SHA-256) nach `iosApp/Vendor/` (gitignored); nötig vor `xcodegen` |
 
 Plattformcode (Bluetooth, WLAN, Keychain/Keystore, Hintergrund, Transkription) bleibt nativ.
 Die gemeinsame Logik spricht mit ihm über schmale Schnittstellen (`PlaudLink`, `RsaPkcs1Decryptor`, `RecordingSink`).
@@ -54,7 +55,7 @@ Die gemeinsame Logik spricht mit ihm über schmale Schnittstellen (`PlaudLink`, 
 ./gradlew :androidApp:assembleDebug    # Android-APK
 scripts/fetch-asr-model.sh --test && ./gradlew :androidApp:connectedDebugAndroidTest  # Geräte-Tests (Emulator mit KVM; die Cloud-Sandbox hat keins, die CI schon)
 ./gradlew :shared:iosSimulatorArm64Test  # Kern-Tests unter iOS (nur macOS)
-cd iosApp && xcodegen generate         # Xcode-Projekt erzeugen (nur macOS)
+scripts/fetch-sherpa-onnx-ios.sh && cd iosApp && xcodegen generate  # Xcode-Projekt erzeugen (nur macOS)
 ```
 
 Lokal braucht der Android-Build `local.properties` mit `sdk.dir=...` (nicht committen).
@@ -75,9 +76,10 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
 - Fertig: Protokollkern mit Simulator, Krypto, Diagnose-Bildschirm (Android), ASR-Benchmark
   (`docs/benchmark.md`), sherpa-onnx in Android, Modell-Import über Download-Seite (E-007).
 - Noch kein Plaud-Testgerät: Protokollversion der Flow Edition (20 oder 30) ist offen.
-- iOS-App ist bisher nur ein Gerüst. Der Nutzer hat ein iPhone und keinen bezahlten Apple-Account:
-  Testen per AltStore Classic (kostenlose Apple-ID, 7-Tage-Signatur). Dafür baut die CI später eine unsignierte `.ipa`.
-- Nächste Schritte: siehe `docs/roadmap.md` (iOS: sherpa-onnx, Modell-Import, `.ipa`; dann VAD, Sprechererkennung).
+- iOS: sherpa-onnx, Testbildschirm, Modell-Import mit Deeplink (E-008). Der Nutzer hat ein iPhone und keinen
+  bezahlten Apple-Account: Testen per AltStore Classic. Die CI baut dafür eine unsignierte `.ipa`
+  (Artefakt `offscribe-ios-unsigned-ipa`, Anleitung `docs/ios-altstore.md`).
+- Nächste Schritte: siehe `docs/roadmap.md` (VAD, Messung auf echten Handys, Sprechererkennung).
 
 ## Umgebung und Stolpersteine
 
@@ -90,6 +92,8 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
   auf Maven: die AAR kommt als Ivy-Repo von einem festen HF-Commit, SHA-256 prüft `verifySherpaOnnxAar`.
   Der HF-Spiegel hinkt GitHub hinterher (Android 1.12.21, Python 2.0.3).
 - **sherpa-onnx 1.12.21** setzt Leerzeichen vor Satzzeichen; `TranscriptText.normalize` behebt das.
+- **iOS-CI:** Job „iOS tests + unsigned .ipa“ (macOS, nur wenn iOS-relevante Dateien geändert sind) cacht
+  `iosApp/Vendor` und das Testmodell. Kompilieren von Swift geht nur dort, nicht in der Cloud-Sandbox.
 - **CI-Runner:** Emulator braucht mehr Platz als frei ist; der Workflow löscht vorher ungenutzte Toolchains.
 - **Git:** `origin` holte anfangs nur `main`; für Feature-Branches ist `+refs/heads/feature/*` als Fetch-Refspec ergänzt.
 - **Modellversion ändern:** `AsrModelSpec` hier und `models/<id>.json` in `maxx1337/offscribe-models` gleich halten,
