@@ -19,6 +19,9 @@ else
 fi
 mkdir -p "$DEST"
 
+# Linux has sha256sum, macOS has shasum.
+if command -v sha256sum >/dev/null; then SHA256=(sha256sum); else SHA256=(shasum -a 256); fi
+
 # file  sha256  (de.wav: 22.05 kHz, "Alles hat ein Ende, nur die Wurst hat zwei.")
 FILES="
 encoder.int8.onnx 10fbb959c36c461afb02ea87c109119eb001f30e91a130663bd6d5bbcba74ba9
@@ -31,13 +34,13 @@ test_wavs/de.wav 36d3c4845b9808a1656a2a2e92d884590e2db94389e6fe559643291ae0cd371
 while read -r file sha; do
   [[ -z "$file" ]] && continue
   target="$DEST/$(basename "$file")"
-  if [[ -f "$target" ]] && echo "$sha  $target" | sha256sum -c --status; then
+  if [[ -f "$target" ]] && echo "$sha  $target" | "${SHA256[@]}" -c --status; then
     echo "ok      $(basename "$file")"
     continue
   fi
   echo "fetch   $file"
   curl -fsSL --retry 4 -o "$target.part" "https://huggingface.co/$REPO/resolve/$REVISION/$file"
-  echo "$sha  $target.part" | sha256sum -c --quiet
+  echo "$sha  $target.part" | "${SHA256[@]}" -c --quiet
   mv "$target.part" "$target"
 done <<< "$FILES"
 
