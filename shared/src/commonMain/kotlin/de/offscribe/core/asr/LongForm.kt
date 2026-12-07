@@ -16,7 +16,7 @@ object BundledModels {
      * huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0 at revision
      * 9403a6902bb58e3d5ae8c7e77c3422de279db2e0, file model.int8.onnx (same file as bench/, SEGMENTATION_MODEL).
      */
-    val PYANNOTE_SEGMENTATION = ModelFile("model.int8.onnx", 1_540_506, "0000000000000000000000000000000000000000000000000000000000000000")
+    val PYANNOTE_SEGMENTATION = ModelFile("model.int8.onnx", 1_540_506, "d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d")
 
     /**
      * 3D-Speaker CAM++ zh_en advanced (Apache-2.0), as mirrored for sherpa-onnx:
@@ -24,7 +24,7 @@ object BundledModels {
      * (same file as bench/, EMBEDDING_MODELS). 28 MB, above the 10-MB rule of E-009: only release builds carry it,
      * debug builds take a copy placed by hand (E-012, wish of the user 2026-12-07).
      */
-    val CAMPPLUS_ZH_EN = ModelFile("3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx", 28_281_165, "1111111111111111111111111111111111111111111111111111111111111111")
+    val CAMPPLUS_ZH_EN = ModelFile("3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx", 28_281_165, "53cab20ba8f2eb2f6e2d89ecc18e88ef3222169b61b4419cbc13666744a4574b")
 }
 
 /**

@@ -7,9 +7,21 @@ struct TranscriptionResult: Sendable, Equatable {
     let loadMillis: Int?
     let decodeMillis: Int
     let peakMemoryMb: Int?
+    /// Nil when speaker recognition was off or failed (`speakerError`).
+    var speakers: SpeakerSummary? = nil
+    var speakerError: String? = nil
 
     var realTimeFactor: Double { Double(decodeMillis) / 1000 / audioSeconds }
-    var text: String { TranscriptPieces.withTimestamps(pieces) }
+    var text: String {
+        guard let speakers, speakers.pieceSpeakers.count == pieces.count else { return TranscriptPieces.withTimestamps(pieces) }
+        return zip(pieces, speakers.pieceSpeakers)
+            .filter { !$0.0.text.trimmingCharacters(in: .whitespaces).isEmpty }
+            .map { piece, speaker in
+                let label = speaker.map { "\(speakers.labels[$0]): " } ?? ""
+                return "[\(TranscriptFormat.shared.timestamp(seconds: piece.startSeconds))] \(label)\(piece.text)"
+            }
+            .joined(separator: "\n")
+    }
 }
 
 /// Owns the recognizer and the model folder. sherpa-onnx recognizers are not thread-safe and imports must
@@ -18,6 +30,7 @@ actor AsrWorker {
     let spec: ModelSpec
     let modelDir: URL
     private var speechToText: SpeechToText?
+    private var speakerDiarizer: SpeakerDiarizer?
 
     init(spec: ModelSpec, modelDir: URL) {
         self.spec = spec
@@ -48,6 +61,7 @@ actor AsrWorker {
     /// Stops with `CancellationError` at the next piece of audio when the calling task is cancelled.
     func transcribe(
         _ url: URL,
+        recognizeSpeakers: Bool = true,
         stage: @escaping @Sendable (String) -> Void,
         progress: @escaping @Sendable (Double) -> Void = { _ in },
         piece: @escaping @Sendable (TranscriptPiece) -> Void
@@ -68,8 +82,28 @@ actor AsrWorker {
             speechToText = stt
         }
 
+        // Speakers (E-012) from the same decoding pass. Without the model, transcription goes on without speakers.
+        var speakerError: String?
+        var diarizer: SpeakerDiarizer?
+        if recognizeSpeakers {
+            do {
+                if speakerDiarizer == nil {
+                    stage("Lade Sprechermodelle …")
+                    speakerDiarizer = try SpeakerDiarizer(paths: try SpeakerModels.locate())
+                }
+                diarizer = speakerDiarizer
+            } catch {
+                speakerError = error.localizedDescription
+            }
+        }
+        let longFormDiarizer = diarizer.map { d in
+            LongFormDiarizer(diarizer: d) { at in stage("Erkenne Sprecher ab \(Int(at)) s …") }
+        }
+
         let start = clock.now
-        let transcriber = try LongFormTranscriber(stt: stt, onPiece: piece)
+        let transcriber = try LongFormTranscriber(stt: stt, onPiece: piece, onAudio: { samples in
+            longFormDiarizer?.accept(samples)
+        })
         var lastPercent = -1
         stage("Transkribiere …")
         try AudioFileReader.read(url, onProgress: { fraction in
@@ -85,6 +119,15 @@ actor AsrWorker {
         })
         stage("Transkribiere letzten Abschnitt …")
         let pieces = try transcriber.finish()
+        var speakers: SpeakerSummary?
+        if let longFormDiarizer, let diarizer {
+            try Task.checkCancellation()
+            stage("Erkenne Sprecher im letzten Abschnitt …")
+            let diarization = longFormDiarizer.finish()
+            speakers = SpeakerStore.recognize(
+                diarization, pieces: pieces, dimension: diarizer.dimension, diarizeMillis: longFormDiarizer.millis
+            )
+        }
         let decodeMillis = (clock.now - start).millis
         return TranscriptionResult(
             fileName: url.lastPathComponent,
@@ -92,7 +135,9 @@ actor AsrWorker {
             audioSeconds: transcriber.seconds,
             loadMillis: loadMillis,
             decodeMillis: decodeMillis,
-            peakMemoryMb: Self.peakMemoryMb()
+            peakMemoryMb: Self.peakMemoryMb(),
+            speakers: speakers,
+            speakerError: speakerError
         )
     }
 

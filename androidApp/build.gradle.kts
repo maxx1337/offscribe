@@ -96,7 +96,7 @@ val fetchSileroVad = tasks.register<FetchBundledModel>("fetchSileroVad") {
 val fetchPyannoteSegmentation = tasks.register<FetchBundledModel>("fetchPyannoteSegmentation") {
     // pyannote segmentation-3.0 int8 (MIT), same file as bench/offbench/config.py (SEGMENTATION_MODEL).
     url.set("https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/9403a6902bb58e3d5ae8c7e77c3422de279db2e0/model.int8.onnx")
-    sha256.set("0000000000000000000000000000000000000000000000000000000000000000")
+    sha256.set("d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d")
     assetPath.set("speakers/model.int8.onnx")
 }
 
@@ -105,7 +105,7 @@ val fetchPyannoteSegmentation = tasks.register<FetchBundledModel>("fetchPyannote
 val fetchSpeakerEmbeddingModel = tasks.register<FetchBundledModel>("fetchSpeakerEmbeddingModel") {
     // 3D-Speaker CAM++ zh_en advanced (Apache-2.0), same file as bench/offbench/config.py (EMBEDDING_MODELS).
     url.set("https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/a8055d6daef723a6a4ecf4de233708575bf4994f/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx")
-    sha256.set("1111111111111111111111111111111111111111111111111111111111111111")
+    sha256.set("53cab20ba8f2eb2f6e2d89ecc18e88ef3222169b61b4419cbc13666744a4574b")
     assetPath.set("speakers/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx")
 }
 

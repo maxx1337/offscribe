@@ -20,7 +20,7 @@ VAD_SHA256="a35ebf52fd3ce5f1469b2a36158dba761bc47b973ea3382b3186ca15b1f5af28"
 # pyannote segmentation-3.0 int8 (MIT), same file as bench/ and androidApp/build.gradle.kts (fetchPyannoteSegmentation).
 # The speaker embedding model (28 MB) comes from scripts/fetch-speaker-model.sh --ios (E-012).
 SEG_URL="https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/9403a6902bb58e3d5ae8c7e77c3422de279db2e0/model.int8.onnx"
-SEG_SHA256="0000000000000000000000000000000000000000000000000000000000000000"
+SEG_SHA256="d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d"
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 VENDOR="$ROOT/iosApp/Vendor"
