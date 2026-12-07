@@ -6,6 +6,8 @@
   .venv/bin/python run.py asr [--models ...]  # WER / RTF / RSS per model
   .venv/bin/python run.py diarize             # DER + recurring-speaker identification
   .venv/bin/python run.py report              # results/*.json -> results/summary.md
+  .venv/bin/python run.py diarize-real --data DIR   # speaker models on real recordings (docs/sprecher-benchmark.md)
+  .venv/bin/python run.py report-real --data DIR
   .venv/bin/python run.py all
 """
 
@@ -41,9 +43,29 @@ def main() -> None:
     w.add_argument("--out", required=True)
 
     d = sub.add_parser("diarize")
-    d.add_argument("--embeddings", nargs="*", default=list(C.EMBEDDING_MODELS),
+    d.add_argument("--embeddings", nargs="*", default=list(C.EMBEDDING_BASELINE),
                    choices=list(C.EMBEDDING_MODELS))
     d.add_argument("--threads", type=int, default=C.NUM_THREADS)
+
+    r = sub.add_parser("diarize-real", help="speaker models on real recordings with reference labels")
+    r.add_argument("--data", required=True, help="folder with <id>.wav + <id>.rttm (see docs/sprecher-benchmark.md)")
+    r.add_argument("--embeddings", nargs="*", default=list(C.EMBEDDING_MODELS), choices=list(C.EMBEDDING_MODELS))
+    r.add_argument("--segmentations", nargs="*", default=[C.SEGMENTATION_DEFAULT],
+                   choices=list(C.SEGMENTATION_MODELS))
+    r.add_argument("--threads", type=int, default=C.NUM_THREADS)
+    r.add_argument("--chunk-seconds", type=float, default=600, help="app mode chunk length (app: 600)")
+    r.add_argument("--no-probe", action="store_true", help="skip the speed/memory measurement")
+
+    p = sub.add_parser("diarize-real-probe")  # internal
+    p.add_argument("--segmentation", required=True)
+    p.add_argument("--embedding", required=True)
+    p.add_argument("--threshold", type=float, required=True)
+    p.add_argument("--wav", required=True)
+    p.add_argument("--seconds", type=float, required=True)
+    p.add_argument("--threads", type=int, required=True)
+
+    rr = sub.add_parser("report-real")
+    rr.add_argument("--data", required=True)
 
     sub.add_parser("report")
     sub.add_parser("all")
@@ -69,8 +91,19 @@ def main() -> None:
         asr.worker_main(args.model, args.threads, args.limit, args.longform, args.out)
     if args.cmd in ("diarize", "all"):
         from offbench import diarize
-        diarize.run(getattr(args, "embeddings", list(C.EMBEDDING_MODELS)),
+        diarize.run(getattr(args, "embeddings", list(C.EMBEDDING_BASELINE)),
                     getattr(args, "threads", C.NUM_THREADS))
+    if args.cmd == "diarize-real":
+        from offbench import diarize_real
+        diarize_real.run(args.data, args.segmentations, args.embeddings, args.threads, args.chunk_seconds,
+                         not args.no_probe)
+    if args.cmd == "diarize-real-probe":
+        from offbench import diarize_real
+        diarize_real.probe_main(args.segmentation, args.embedding, args.threshold, args.wav, args.seconds,
+                                args.threads)
+    if args.cmd == "report-real":
+        from offbench import report_real
+        report_real.write(args.data)
     if args.cmd in ("report", "all"):
         from offbench import report
         report.write()

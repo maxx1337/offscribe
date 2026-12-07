@@ -141,13 +141,25 @@ VAD_MODEL = {
     "license": "MIT (snakers4/silero-vad)",
 }
 
-SEGMENTATION_MODEL = {
-    "repo": "csukuangfj/sherpa-onnx-pyannote-segmentation-3-0",
-    "revision": "9403a6902bb58e3d5ae8c7e77c3422de279db2e0",
-    "file": "model.int8.onnx",
-    "license": "MIT",
-    "license_source": "pyannote/segmentation-3.0 (HF-Metadaten mit, Original gated), LICENSE-Datei im Mirror",
+SEGMENTATION_MODELS = {
+    "pyannote-3.0": {
+        "repo": "csukuangfj/sherpa-onnx-pyannote-segmentation-3-0",
+        "revision": "9403a6902bb58e3d5ae8c7e77c3422de279db2e0",
+        "file": "model.int8.onnx",
+        "license": "MIT",
+        "license_source": "pyannote/segmentation-3.0 (HF-Metadaten mit, Original gated), LICENSE-Datei im Mirror",
+    },
+    # Alternative segmentation (fine-tuned pyannote architecture). NON-COMMERCIAL licence, only for comparison.
+    "reverb-v1": {
+        "repo": "csukuangfj/sherpa-onnx-reverb-diarization-v1",
+        "revision": "d6a516efb21b1d22cb1c7baae704acacaa3ff71a",
+        "file": "model.int8.onnx",
+        "license": "nicht kommerziell (Rev 'reverb' Lizenz)",
+        "license_source": "README und LICENSE im Mirror; Original Revai/reverb-diarization-v1 (gated)",
+    },
 }
+SEGMENTATION_DEFAULT = "pyannote-3.0"
+SEGMENTATION_MODEL = SEGMENTATION_MODELS[SEGMENTATION_DEFAULT]  # used by the synthetic-meeting benchmark
 
 EMBEDDING_REPO = "csukuangfj/speaker-embedding-models"
 EMBEDDING_REVISION = "a8055d6daef723a6a4ecf4de233708575bf4994f"
@@ -176,4 +188,63 @@ EMBEDDING_MODELS = {
         "license": "CC-BY-4.0",
         "license_source": "NVIDIA TitaNet (titanet_large auf HF: cc-by-4.0; small analog, nicht einzeln geprüft)",
     },
+    # --- further candidates (all in the same sherpa-onnx repo and revision) -------------------
+    "3dspeaker-campplus-zh-cn-common": {
+        "file": "3dspeaker_speech_campplus_sv_zh-cn_16k-common.onnx",
+        "train_data": "200k Sprecher zh (3D-Speaker 'common')",
+        "license": "Apache-2.0",
+        "license_source": "3D-Speaker / ModelScope (nach Kenntnisstand, nicht geprüft)",
+    },
+    "3dspeaker-eres2net-en-voxceleb": {
+        "file": "3dspeaker_speech_eres2net_sv_en_voxceleb_16k.onnx",
+        "train_data": "VoxCeleb",
+        "license": "Apache-2.0",
+        "license_source": "3D-Speaker / ModelScope (nach Kenntnisstand, nicht geprüft)",
+    },
+    "3dspeaker-eres2net-base-200k": {
+        "file": "3dspeaker_speech_eres2net_base_200k_sv_zh-cn_16k-common.onnx",
+        "train_data": "200k Sprecher zh (3D-Speaker 'common')",
+        "license": "Apache-2.0",
+        "license_source": "3D-Speaker / ModelScope (nach Kenntnisstand, nicht geprüft)",
+    },
+    "3dspeaker-eres2netv2-common": {
+        "file": "3dspeaker_speech_eres2netv2_sv_zh-cn_16k-common.onnx",
+        "train_data": "200k Sprecher zh (3D-Speaker 'common')",
+        "license": "Apache-2.0",
+        "license_source": "3D-Speaker / ModelScope (nach Kenntnisstand, nicht geprüft)",
+    },
+    "wespeaker-campplus-LM-voxceleb": {
+        "file": "wespeaker_en_voxceleb_CAM++_LM.onnx",
+        "train_data": "VoxCeleb",
+        "license": "CC-BY-4.0",
+        "license_source": "WeSpeaker VoxCeleb-Modelle (nach Kenntnisstand, nicht geprüft)",
+    },
+    "nemo-titanet-large": {
+        "file": "nemo_en_titanet_large.onnx",
+        "train_data": "VoxCeleb, Fisher, Switchboard, LibriSpeech, SRE",
+        "license": "CC-BY-4.0",
+        "license_source": "nvidia/speakerverification_en_titanet_large (HF-Metadaten, nicht geprüft)",
+    },
+    "nemo-speakernet": {
+        "file": "nemo_en_speakerverification_speakernet.onnx",
+        "train_data": "VoxCeleb, Fisher, Switchboard, LibriSpeech, SRE",
+        "license": "CC-BY-4.0",
+        "license_source": "NVIDIA NeMo (nach Kenntnisstand, nicht geprüft)",
+    },
+}
+# The four models measured first (docs/benchmark.md); `run.py diarize` uses them unless told otherwise.
+EMBEDDING_BASELINE = ["3dspeaker-campplus-zh_en-advanced", "3dspeaker-campplus-en-voxceleb",
+                      "wespeaker-resnet34-LM-voxceleb", "nemo-titanet-small"]
+# Larger exports in the repo (ERes2Net large 116 MB, ERes2Net common 221 MB, ResNet152/221/293 79–114 MB)
+# are left out: too big for the app next to the ASR model.
+
+# Real German conversations for the speaker comparison (tools/prepare_callhome_de.py).
+# TalkBank CallHome German, remastered: full calls in stereo (one side per channel), no speaker labels;
+# the reference is derived per channel with Silero VAD. Licence non-commercial: evaluation only, never committed.
+CALLHOME_DE = {
+    "repo": "BrunoHays/callhome-telephony",
+    "revision": "1d5dbbc6b34f9afe00b6f9665c3507499e3a7805",
+    "files": ["de-full/test-00000-of-00003.parquet"],
+    "license": "CC-BY-NC-SA-4.0",
+    "source": "TalkBank CABank CallHome German (LDC), 8 kHz Telefon",
 }

@@ -35,6 +35,15 @@ Laufzeit auf 4 CPU-Kernen ohne GPU: ASR ca. 1,5 h ohne Whisper medium (RTF 1,8; 
 gemessen), Diarisierung ca. 1–1,5 h für alle vier Embedding-Modelle (Schwellen-Sweep mit 4 parallelen Prozessen;
 Hypothesen werden in `.cache/diar_hyps/` zwischengespeichert, ein erneuter Lauf rechnet nur Neues).
 
+**Sprechermodelle auf echten Aufnahmen** (eigene Aufnahmen mit Referenz oder CallHome Deutsch), Anleitung und
+Datenformat in [`docs/sprecher-benchmark.md`](../docs/sprecher-benchmark.md):
+
+```bash
+.venv/bin/python tools/prepare_callhome_de.py                     # 8 × 6 min echte Telefongespräche (CC-BY-NC-SA)
+.venv/bin/python run.py diarize-real --data .cache/real-src/callhome_de --chunk-seconds 180
+.venv/bin/python run.py report-real  --data .cache/real-src/callhome_de
+```
+
 Zusätzlich für den Bericht ausgeführt:
 
 ```bash
@@ -58,6 +67,10 @@ Während eines Laufs keine anderen rechenintensiven Prozesse starten, sonst sind
 | `offbench/diarize.py` | DER, Sprecherverifikation (EER), Wiedererkennung über Meetings |
 | `offbench/metrics.py` | Text-Normalisierung, WER (jiwer), DER (eigene Implementierung, gegen pyannote.metrics geprüft) |
 | `offbench/report.py` | Zusammenfassung als Markdown und JSON |
+| `offbench/realdata.py` | Ordnerformat für echte Aufnahmen (Audio + RTTM/Audacity-Labels, optional UEM) |
+| `offbench/diarize_real.py` | Sprechermodelle auf echten Aufnahmen: DER mit Kreuzvalidierung, App-Modus (Stücke + Zusammenführen), EER, Wiedererkennung, RTF, Speicher |
+| `offbench/report_real.py` | `results/real/<name>/summary.md` |
+| `tools/prepare_callhome_de.py` | CallHome Deutsch (Stereo-Telefonate) → Ordnerformat, Referenz per VAD je Kanal |
 | `tools/longform_padding.py` | Experiment: Kontext (±0,3 s) um VAD-Segmente bei Long-form-ASR |
 | `tools/check_wespeaker_cmn.py` | Diagnose: WeSpeaker-Embeddings in sherpa-onnx vs. onnxruntime mit/ohne Mittelwertnormierung |
 | `manifests/` | Ausgewählte Äußerungen mit Referenztext, Meeting-Aufbau, RTTM (klein, eingecheckt) |

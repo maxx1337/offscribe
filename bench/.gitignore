@@ -5,3 +5,8 @@ __pycache__/
 *.pyc
 *.wav
 *.onnx
+
+# Ergebnisse eigener Aufnahmen enthalten Sprechernamen und Aufnahme-IDs: nie committen.
+# Nur der öffentliche CallHome-Lauf wird eingecheckt.
+results/real/*
+!results/real/callhome_de/
