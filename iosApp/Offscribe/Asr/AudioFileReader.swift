@@ -1,7 +1,8 @@
 import AVFoundation
 
-/// Reads any audio file AVFoundation understands (WAV, M4A, MP3, …) piece by piece and converts it to
-/// 16 kHz mono floats, so an hour-long recording never has to be in memory as a whole.
+/// Reads any audio file AVFoundation understands (WAV, M4A, MP3, …) and Ogg Opus (Plaud recordings,
+/// `OggOpusFileReader`) piece by piece and converts it to 16 kHz mono floats, so an hour-long recording never has
+/// to be in memory as a whole.
 enum AudioFileReader {
     /// Calls [onChunk] with 16 kHz mono samples in order and [onProgress] with the share read (0…1).
     /// Returns the file's duration in seconds.
@@ -12,6 +13,13 @@ enum AudioFileReader {
         onProgress: (Double) -> Void = { _ in },
         onChunk: ([Float]) throws -> Void
     ) throws -> Double {
+        if OggOpusFileReader.isOgg(url) {
+            do {
+                return try OggOpusFileReader.read(url, sampleRate: sampleRate, onProgress: onProgress, onChunk: onChunk)
+            } catch where OggOpusFileReader.isNotOpus(error) {
+                // Ogg without Opus (e.g. Vorbis): nothing delivered yet, let AVAudioFile try.
+            }
+        }
         let file = try AVAudioFile(forReading: url)
         let inputFormat = file.processingFormat
         guard file.length > 0 else { throw SpeechToTextError(message: "Die Audiodatei ist leer") }

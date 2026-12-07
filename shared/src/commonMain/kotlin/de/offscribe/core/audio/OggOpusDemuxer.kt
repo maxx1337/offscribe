@@ -1,0 +1,251 @@
+package de.offscribe.core.audio
+
+import de.offscribe.core.bytes.u16le
+import de.offscribe.core.bytes.u32le
+import de.offscribe.core.bytes.u64le
+import de.offscribe.core.bytes.u8
+
+/** The file is Ogg, but holds no Opus stream (e.g. Ogg Vorbis): let the platform's own reader try it. */
+class NotOpusException(message: String) : Exception(message)
+
+/** Opus identification header (RFC 7845, section 5.1). */
+class OpusHead(
+    val channels: Int,
+    /** Samples at 48 kHz to drop from the start of the decoder output. */
+    val preSkip: Int,
+    /** Sample rate of the original input; informational only, Opus always decodes at 48 kHz here. */
+    val inputSampleRate: Long,
+    /** Output gain in Q7.8 dB. */
+    val outputGain: Int,
+    val mappingFamily: Int,
+    /** The header packet as stored in the file (Android passes it to MediaCodec as `csd-0`). */
+    val bytes: ByteArray,
+) {
+    /** The same header with pre-skip 0, for decoders that would otherwise drop samples themselves ([OpusTrimmer] does that). */
+    fun withoutPreSkip(): ByteArray = bytes.copyOf().also { it[10] = 0; it[11] = 0 }
+
+    companion object {
+        fun parse(packet: ByteArray): OpusHead {
+            if (packet.size < 19 || packet.decodeToString(0, 8) != "OpusHead") throw InvalidAudioException("Invalid Opus header")
+            if (packet.u8(8) shr 4 != 0) throw InvalidAudioException("Unsupported Opus header version ${packet.u8(8)}")
+            val channels = packet.u8(9)
+            val family = packet.u8(18)
+            if (channels == 0) throw InvalidAudioException("Opus header announces 0 channels")
+            // Mono and stereo (family 0). Plaud's channel count is unconfirmed (docs/plaud-protokoll.md);
+            // surround layouts would need the channel mapping table.
+            if (family != 0 || channels > 2) throw InvalidAudioException("Opus with $channels channels (mapping family $family) is not supported")
+            val gain = packet.u16le(16).let { if (it >= 0x8000) it - 0x10000 else it }
+            return OpusHead(channels, packet.u16le(10), packet.u32le(12), gain, family, packet.copyOf())
+        }
+
+        /**
+         * Samples at 48 kHz in one Opus packet, from its TOC byte (RFC 6716, section 3.1).
+         * Returns 0 for an empty packet.
+         */
+        fun packetSamples(packet: ByteArray): Int {
+            if (packet.isEmpty()) return 0
+            val toc = packet.u8(0)
+            val config = toc shr 3
+            val frameSize = when {
+                config < 12 -> intArrayOf(480, 960, 1920, 2880)[config and 3] // SILK: 10/20/40/60 ms
+                config < 16 -> intArrayOf(480, 960)[config and 1] // Hybrid: 10/20 ms
+                else -> intArrayOf(120, 240, 480, 960)[config and 3] // CELT: 2.5/5/10/20 ms
+            }
+            val frames = when (toc and 3) {
+                0 -> 1
+                1, 2 -> 2
+                else -> {
+                    if (packet.size < 2) throw InvalidAudioException("Truncated Opus packet")
+                    packet.u8(1) and 0x3f
+                }
+            }
+            val samples = frameSize * frames
+            if (samples > 5760) throw InvalidAudioException("Opus packet longer than 120 ms")
+            return samples
+        }
+    }
+}
+
+/** One compressed Opus packet and the number of 48 kHz samples it decodes to. */
+class OpusPacket(val data: ByteArray, val samples: Int)
+
+/**
+ * Streaming Ogg Opus reader: takes the file in arbitrary pieces and returns the Opus packets in order, ready for a
+ * platform decoder (Android MediaCodec, iOS AVAudioConverter). Other logical streams in the file, like the extra
+ * non-Opus stream in Plaud recordings that Android's MediaExtractor rejects, are skipped.
+ *
+ * Every page's CRC and the page sequence of the Opus stream are checked, so a corrupt file fails loudly instead of
+ * decoding to noise. A file that is merely cut off (no end-of-stream page, half a page at the end) is accepted up to
+ * its last complete packet; Plaud downloads are checked separately and strictly by [OggValidator].
+ * Pre-skip and end trimming (RFC 7845, section 4) are left to [OpusTrimmer].
+ */
+class OggOpusDemuxer {
+    private var pending = ByteArray(0)
+    private var pagesRead = 0
+    private var opusSerial: Long? = null
+    private var nextSequence = 0L
+    private var packetsSeen = 0
+    private var partial: ByteArray? = null
+    private var samplesEmitted = 0L
+
+    /** The identification header, once the first page of the Opus stream has been read. */
+    var head: OpusHead? = null
+        private set
+
+    /** Granule position of the first decoded sample (normally 0; larger for streams cut out of a longer one). */
+    var startGranule: Long? = null
+        private set
+
+    /** Granule position at the end of the stream, known once its last page has been read. */
+    var endGranule: Long? = null
+        private set
+
+    val ended: Boolean get() = endGranule != null
+
+    /**
+     * Feeds the next bytes of the file and returns the Opus audio packets that are now complete.
+     * Throws [NotOpusException] once it is clear the file has no Opus stream, [InvalidAudioException] if it is broken.
+     */
+    @Throws(Exception::class) // Swift: any failure becomes an Error instead of a crash
+    fun feed(bytes: ByteArray): List<OpusPacket> {
+        pending = if (pending.isEmpty()) bytes.copyOf() else pending + bytes
+        val out = ArrayList<OpusPacket>()
+        var offset = 0
+        while (true) {
+            val length = completePageLength(pending, offset) ?: break
+            readPage(pending.copyOfRange(offset, offset + length), out)
+            offset += length
+        }
+        pending = pending.copyOfRange(offset, pending.size)
+        return out
+    }
+
+    /**
+     * Call at the end of the file. Throws [NotOpusException] if there was no Opus stream at all. A cut-off end
+     * (half a page, no end-of-stream page) is tolerated: everything complete has been returned by [feed] already.
+     */
+    @Throws(Exception::class) // Swift: any failure becomes an Error instead of a crash
+    fun finish() {
+        if (opusSerial == null) throw NotOpusException("No Opus stream in this Ogg file")
+        pending = ByteArray(0)
+        partial = null
+    }
+
+    private fun completePageLength(buffer: ByteArray, offset: Int): Int? {
+        if (buffer.size - offset < 27) return null
+        if (buffer.decodeToString(offset, offset + 4) != "OggS" || buffer[offset + 4] != 0.toByte()) {
+            throw InvalidAudioException("Invalid Ogg page header")
+        }
+        val segments = buffer.u8(offset + 26)
+        if (buffer.size - offset < 27 + segments) return null
+        var payload = 0
+        for (i in 0 until segments) payload += buffer.u8(offset + 27 + i)
+        val total = 27 + segments + payload
+        return if (buffer.size - offset < total) null else total
+    }
+
+    private fun readPage(page: ByteArray, out: MutableList<OpusPacket>) {
+        val expectedCrc = page.u32le(22)
+        val zeroed = page.copyOf().also { it.fill(0, 22, 26) }
+        if ((OggCrc.compute(zeroed).toLong() and 0xffffffffL) != expectedCrc) throw InvalidAudioException("Ogg page checksum mismatch")
+
+        val flags = page.u8(5)
+        val granule = page.u64le(6)
+        val serial = page.u32le(14)
+        val sequence = page.u32le(18)
+        val beginOfStream = flags and 0x02 != 0
+        val segments = page.u8(26)
+
+        pagesRead++
+        if (beginOfStream && opusSerial == null && segments > 0) {
+            // The first page of the Opus stream holds exactly the OpusHead packet (RFC 7845, section 3).
+            val start = 27 + segments
+            if (page.u8(27) >= 8 && page.decodeToString(start, start + 8) == "OpusHead") opusSerial = serial
+        }
+        // RFC 3533 puts all first pages up front. Plaud's extra stream may not keep to that (unconfirmed), so give
+        // the Opus stream some pages before deciding the file holds none.
+        if (opusSerial == null && pagesRead >= MAX_PAGES_BEFORE_OPUS) throw NotOpusException("No Opus stream in this Ogg file")
+        if (serial != opusSerial) return
+        if (ended) throw InvalidAudioException("Ogg page after end of Opus stream")
+        if (sequence != nextSequence) throw InvalidAudioException("Missing Ogg page in Opus stream")
+        nextSequence++
+
+        val completed = ArrayList<ByteArray>()
+        var position = 27 + segments
+        var current = partial
+        if (current != null && flags and 0x01 == 0) throw InvalidAudioException("Opus packet is cut off")
+        if (current == null && flags and 0x01 != 0) throw InvalidAudioException("Unexpected continued Ogg packet")
+        var segmentStart = position
+        for (i in 0 until segments) {
+            val lace = page.u8(27 + i)
+            position += lace
+            if (lace < 255) {
+                val piece = page.copyOfRange(segmentStart, position)
+                completed += current?.plus(piece) ?: piece
+                current = null
+                segmentStart = position
+            }
+        }
+        partial = if (segmentStart < position) (current ?: ByteArray(0)) + page.copyOfRange(segmentStart, position) else current
+
+        var pageSamples = 0L
+        for (packet in completed) {
+            when (packetsSeen++) {
+                0 -> head = OpusHead.parse(packet)
+                1 -> if (packet.size < 8 || packet.decodeToString(0, 8) != "OpusTags") throw InvalidAudioException("Missing Opus comment header")
+                else -> {
+                    val samples = OpusHead.packetSamples(packet)
+                    if (samples == 0) continue
+                    pageSamples += samples
+                    out += OpusPacket(packet, samples)
+                }
+            }
+        }
+        if (pageSamples > 0 && startGranule == null && granule != -1L) {
+            // RFC 7845, section 4.5: the first audio page's granule minus its samples is where the stream starts.
+            // A stream ending on its first page may legitimately be shorter (end trimming), then it starts at 0.
+            startGranule = if (flags and 0x04 != 0) 0L else (granule - samplesEmitted - pageSamples).coerceAtLeast(0)
+        }
+        samplesEmitted += pageSamples
+        if (flags and 0x04 != 0) {
+            if (partial != null) throw InvalidAudioException("Opus stream ends inside a packet")
+            if (packetsSeen < 2) throw InvalidAudioException("Opus stream ends before its headers")
+            endGranule = granule.takeIf { it != -1L } ?: ((startGranule ?: 0L) + samplesEmitted)
+            if (startGranule == null) startGranule = 0L
+        }
+    }
+
+    private companion object {
+        const val MAX_PAGES_BEFORE_OPUS = 64
+    }
+}
+
+/**
+ * Cuts decoded 48 kHz Opus audio to the playable part (RFC 7845, section 4): drops the encoder's pre-skip at the
+ * start and the padding of the last packet after the stream's final granule position.
+ *
+ * Feed it the frame count (samples per channel) of every decoded block in order; it answers which part of the block
+ * to keep. The end is only known once the demuxer has read the last page, which always happens before the last
+ * packets reach the decoder.
+ */
+class OpusTrimmer(private val demuxer: OggOpusDemuxer) {
+    /** The part of a decoded block to keep: [count] frames from frame [start] on (count 0 = drop the block). */
+    data class Kept(val start: Int, val count: Int)
+
+    private var position = 0L
+
+    /** Which part of the next block of [frames] decoded frames belongs to the audio. */
+    @Throws(IllegalStateException::class)
+    fun keep(frames: Int): Kept {
+        val head = demuxer.head ?: throw IllegalStateException("Opus header not read yet")
+        val blockStart = position
+        position += frames
+        val first = maxOf(blockStart, head.preSkip.toLong())
+        val end = demuxer.endGranule?.let { endGranule ->
+            // Decoded frame i sits at granule startGranule + i.
+            minOf(position, endGranule - (demuxer.startGranule ?: 0L))
+        } ?: position
+        if (end <= first) return Kept(0, 0)
+        return Kept((first - blockStart).toInt(), (end - first).toInt())
+    }
+}

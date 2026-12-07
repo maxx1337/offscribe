@@ -12,6 +12,7 @@ on:
       - "*.gradle.kts"
       - "scripts/fetch-asr-model.sh"
       - "scripts/fetch-speaker-model.sh"
+      - "testdata/**"
       - ".github/workflows/android-device-tests.yml"
   pull_request:
     paths:
@@ -21,6 +22,7 @@ on:
       - "*.gradle.kts"
       - "scripts/fetch-asr-model.sh"
       - "scripts/fetch-speaker-model.sh"
+      - "testdata/**"
       - ".github/workflows/android-device-tests.yml"
   workflow_dispatch:
 

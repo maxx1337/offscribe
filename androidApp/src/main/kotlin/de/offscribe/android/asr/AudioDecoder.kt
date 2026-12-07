@@ -6,13 +6,18 @@ import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
+import de.offscribe.core.audio.InvalidAudioException
+import de.offscribe.core.audio.NotOpusException
 import java.nio.ByteOrder
 
-class AudioDecodeException(message: String) : Exception(message)
+class AudioDecodeException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /**
  * Decodes any audio file Android can read (WAV, MP3, M4A/AAC, Ogg/Opus, FLAC, …) piece by piece, so a recording
  * of an hour never has to be in memory as a whole. Channels are mixed down to mono.
+ *
+ * Ogg Opus goes through [OggOpusDecoder] (shared demuxer + MediaCodec): Plaud files carry an extra non-Opus
+ * stream that MediaExtractor rejects. Other Ogg files (e.g. Vorbis) fall back to MediaExtractor.
  */
 object AudioDecoder {
     private const val TIMEOUT_US = 10_000L
@@ -25,6 +30,57 @@ object AudioDecoder {
         context: Context,
         uri: Uri,
         onProgress: (Double) -> Unit = {},
+        onChunk: (samples: FloatArray, sampleRate: Int) -> Unit,
+    ) {
+        if (isOgg(context, uri)) {
+            var delivered = false
+            try {
+                OggOpusDecoder.decode(context, uri, onProgress) { samples, rate ->
+                    delivered = true
+                    onChunk(samples, rate)
+                }
+                return
+            } catch (_: NotOpusException) {
+                // Ogg, but not Opus (e.g. Vorbis): nothing has been delivered yet, MediaExtractor may know the codec.
+            } catch (e: InvalidAudioException) {
+                if (delivered) throw AudioDecodeException("Die Ogg-Opus-Datei ist beschädigt", e)
+                // Nothing delivered yet (e.g. surround Opus): MediaExtractor may still read it. If it fails before
+                // delivering anything too, report the Opus problem.
+                var extractorDelivered = false
+                try {
+                    decodeWithExtractor(context, uri, onProgress) { samples, rate ->
+                        extractorDelivered = true
+                        onChunk(samples, rate)
+                    }
+                    return
+                } catch (other: Exception) {
+                    if (extractorDelivered) throw other
+                    throw AudioDecodeException("Die Ogg-Opus-Datei ist beschädigt oder wird nicht unterstützt", e)
+                }
+            }
+        }
+        decodeWithExtractor(context, uri, onProgress, onChunk)
+    }
+
+    private fun isOgg(context: Context, uri: Uri): Boolean {
+        val magic = ByteArray(4)
+        val read = context.contentResolver.openInputStream(uri)?.use { input ->
+            // InputStream.readNBytes needs API 33; minSdk is 31.
+            var n = 0
+            while (n < magic.size) {
+                val r = input.read(magic, n, magic.size - n)
+                if (r < 0) break
+                n += r
+            }
+            n
+        } ?: return false
+        return read == magic.size && magic.decodeToString() == "OggS"
+    }
+
+    private fun decodeWithExtractor(
+        context: Context,
+        uri: Uri,
+        onProgress: (Double) -> Unit,
         onChunk: (samples: FloatArray, sampleRate: Int) -> Unit,
     ) {
         val extractor = MediaExtractor()
@@ -97,7 +153,7 @@ object AudioDecoder {
         }
     }
 
-    private fun toMono(buffer: java.nio.ByteBuffer, channels: Int, encoding: Int): FloatArray {
+    internal fun toMono(buffer: java.nio.ByteBuffer, channels: Int, encoding: Int): FloatArray {
         if (channels < 1) throw AudioDecodeException("Ungültige Kanalzahl $channels")
         return when (encoding) {
             AudioFormat.ENCODING_PCM_16BIT -> {

@@ -61,7 +61,7 @@ fun TranscriptionTestScreen(
     }
     // The progress notification needs this on Android 13+. Without it the transcription still runs, just silently.
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        picker.launch(arrayOf("audio/*"))
+        picker.launch(arrayOf("audio/*", "application/ogg"))
     }
     val pickAudio = {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -69,7 +69,7 @@ fun TranscriptionTestScreen(
         ) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            picker.launch(arrayOf("audio/*"))
+            picker.launch(arrayOf("audio/*", "application/ogg"))
         }
     }
     val modelPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
@@ -93,7 +93,7 @@ fun TranscriptionTestScreen(
             Text("Transkription (Test)", style = MaterialTheme.typography.titleLarge)
         }
         Text(
-            "Transkribiert eine Audiodatei (WAV, MP3, M4A, …, beliebig lang) auf diesem Handy, ohne Netz. " +
+            "Transkribiert eine Audiodatei (WAV, MP3, M4A, Ogg Opus, …, beliebig lang) auf diesem Handy, ohne Netz. " +
                 "Dient zum Messen von Geschwindigkeit und Speicher. Aufnahmen vom Rekorder kommen später direkt hierher. " +
                 "Die Transkription läuft weiter, wenn du die App verlässt oder das Handy sperrst; den Fortschritt zeigt eine Mitteilung.",
             style = MaterialTheme.typography.bodyMedium,
