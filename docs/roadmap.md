@@ -41,9 +41,12 @@
 ## Phase 3: Sprechererkennung
 
 - [ ] Segmentierung (pyannote segmentation-3.0) und Stimmabdrücke (Favorit laut `benchmark.md`: 3D-Speaker CAM++ zh_en advanced)
-- [ ] Erkennungs-Schwellwert abhängig von der Sprechdauer, mit echten Aufnahmen kalibrieren
-- [ ] Lokale Sprecher-Datenbank mit Zuordnung über Schwellwert, Bestätigung durch den Nutzer
-- [ ] Einwilligung und Löschfunktion (DSGVO Art. 9)
+- [x] Erkennungs-Schwellwert abhängig von der Sprechdauer, vorläufig aus dem Benchmark (`RecognitionPolicy`, E-011)
+- [ ] Schwellwert mit echten Aufnahmen kalibrieren
+- [x] Lokale Sprecher-Datenbank mit Zuordnung über Schwellwert, Bestätigung durch den Nutzer: Kern (`SpeakerDatabase`, E-011)
+- [ ] Sprecher-Oberfläche in beiden Apps: Vorschläge bestätigen, Namen vergeben, Datei speichern
+- [x] Einwilligung und Löschfunktion (DSGVO Art. 9): Kern (Stimmabdruck nur mit Einwilligung, Widerruf löscht ihn)
+- [ ] Einwilligung und Löschen in der Oberfläche
 
 ## Phase 4: WLAN-Schnelltransfer
 
