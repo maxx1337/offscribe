@@ -128,7 +128,7 @@ class TranscriptionJobTest {
         val rate = RecordingFiles.PHONE_SAMPLE_RATE // what the recorder writes
         val clip = Resampler(original.sampleRate, rate).let { PcmAudio(it.process(original.samples) + it.flush(), rate) }
         val store = RecordingStore(context)
-        val id = RecordingFiles.newId(2026, 12, 7, 21, 15, 30)
+        val id = RecordingFiles.createId(2026, 12, 7, 21, 15, 30)
         store.create(RecordingInfo(id, RecordingSource.PHONE, "Aufnahme Test", 1_796_000_000_000))
         try {
             store.audioFile(id).writeBytes(Pcm16Wav.header(clip.sampleRate, 0) + Pcm16Wav.encode(clip.samples))

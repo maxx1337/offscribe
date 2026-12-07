@@ -62,7 +62,7 @@ object PhoneRecorder {
         val app = context.applicationContext
         if (ContextCompat.checkSelfPermission(app, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return false
         val now = ZonedDateTime.now()
-        val id = RecordingFiles.newId(now.year, now.monthValue, now.dayOfMonth, now.hour, now.minute, now.second)
+        val id = RecordingFiles.createId(now.year, now.monthValue, now.dayOfMonth, now.hour, now.minute, now.second)
         val title = RecordingTitles.phone(now.year, now.monthValue, now.dayOfMonth, now.hour, now.minute)
         synchronized(this) {
             if (isRecording) return false

@@ -53,16 +53,17 @@ object RecordingFiles {
      * New id like "20261207-211530-3fa2": local start time (sortable) plus a random suffix.
      * The time parts come from the platform, which knows the time zone.
      */
-    fun newId(year: Int, month: Int, day: Int, hour: Int, minute: Int, second: Int): String =
-        newId(year, month, day, hour, minute, second, Random.Default)
+    // Not "newId": Objective-C reserves the "new" prefix, Swift would see "doNewId".
+    fun createId(year: Int, month: Int, day: Int, hour: Int, minute: Int, second: Int): String =
+        createId(year, month, day, hour, minute, second, Random.Default)
 
-    fun newId(year: Int, month: Int, day: Int, hour: Int, minute: Int, second: Int, random: Random): String {
+    fun createId(year: Int, month: Int, day: Int, hour: Int, minute: Int, second: Int, random: Random): String {
         fun pad(v: Int, n: Int = 2) = v.toString().padStart(n, '0')
         val suffix = random.nextInt(0x10000).toString(16).padStart(4, '0')
         return "${pad(year, 4)}${pad(month)}${pad(day)}-${pad(hour)}${pad(minute)}${pad(second)}-$suffix"
     }
 
-    /** Only ids made by [newId] become folder names; nothing else reaches the file system. */
+    /** Only ids made by [createId] become folder names; nothing else reaches the file system. */
     fun isValidId(id: String): Boolean = ID.matches(id)
 }
 

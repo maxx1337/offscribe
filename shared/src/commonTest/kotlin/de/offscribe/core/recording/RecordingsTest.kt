@@ -11,8 +11,8 @@ import kotlin.test.assertTrue
 class RecordingsTest {
     @Test
     fun idsAreSortableAndValid() {
-        val a = RecordingFiles.newId(2026, 12, 7, 9, 5, 3, Random(1))
-        val b = RecordingFiles.newId(2026, 12, 7, 21, 15, 30, Random(2))
+        val a = RecordingFiles.createId(2026, 12, 7, 9, 5, 3, Random(1))
+        val b = RecordingFiles.createId(2026, 12, 7, 21, 15, 30, Random(2))
         assertTrue(a.startsWith("20261207-090503-"))
         assertTrue(RecordingFiles.isValidId(a))
         assertTrue(RecordingFiles.isValidId(b))

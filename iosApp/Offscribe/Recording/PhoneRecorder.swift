@@ -39,7 +39,7 @@ final class PhoneRecorder {
         let c = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: now)
         let year = Int32(c.year ?? 2000), month = Int32(c.month ?? 1), day = Int32(c.day ?? 1)
         let hour = Int32(c.hour ?? 0), minute = Int32(c.minute ?? 0), second = Int32(c.second ?? 0)
-        let id = RecordingFiles.shared.newId(year: year, month: month, day: day, hour: hour, minute: minute, second: second)
+        let id = RecordingFiles.shared.createId(year: year, month: month, day: day, hour: hour, minute: minute, second: second)
         let title = RecordingTitles.shared.phone(year: year, month: month, day: day, hour: hour, minute: minute)
 
         let capture = MicrophoneCapture()
