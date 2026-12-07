@@ -2,13 +2,14 @@ import Foundation
 
 struct TranscriptionResult: Sendable, Equatable {
     let fileName: String
-    let text: String
+    let pieces: [TranscriptPiece]
     let audioSeconds: Double
     let loadMillis: Int?
     let decodeMillis: Int
     let peakMemoryMb: Int?
 
     var realTimeFactor: Double { Double(decodeMillis) / 1000 / audioSeconds }
+    var text: String { TranscriptPieces.withTimestamps(pieces) }
 }
 
 /// Owns the recognizer and the model folder. sherpa-onnx recognizers are not thread-safe and imports must
@@ -43,10 +44,14 @@ actor AsrWorker {
         try ModelInstaller.install(spec, sources: sources, target: modelDir, progress: progress)
     }
 
-    func transcribe(_ url: URL, stage: @escaping @Sendable (String) -> Void) throws -> TranscriptionResult {
+    /// Transcribes a recording of any length piece by piece (`LongFormTranscriber`).
+    func transcribe(
+        _ url: URL,
+        stage: @escaping @Sendable (String) -> Void,
+        piece: @escaping @Sendable (TranscriptPiece) -> Void
+    ) throws -> TranscriptionResult {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        let audio = try MonoAudio.read(url, maxSeconds: SpeechToText.maxSeconds)
 
         let clock = ContinuousClock()
         var loadMillis: Int?
@@ -60,14 +65,27 @@ actor AsrWorker {
             loadMillis = (clock.now - start).millis
             speechToText = stt
         }
-        stage("Transkribiere \(String(format: "%.1f", audio.seconds)) s Audio …")
+
         let start = clock.now
-        let text = try stt.transcribe(audio)
+        let transcriber = try LongFormTranscriber(stt: stt, onPiece: piece)
+        var lastPercent = -1
+        stage("Transkribiere …")
+        try AudioFileReader.read(url, onProgress: { fraction in
+            let percent = Int(fraction * 100)
+            if percent != lastPercent {
+                lastPercent = percent
+                stage("Transkribiere … \(percent) % (\(Int(transcriber.seconds)) s Audio)")
+            }
+        }, onChunk: { chunk in
+            try transcriber.accept(chunk)
+        })
+        stage("Transkribiere letzten Abschnitt …")
+        let pieces = try transcriber.finish()
         let decodeMillis = (clock.now - start).millis
         return TranscriptionResult(
             fileName: url.lastPathComponent,
-            text: text,
-            audioSeconds: audio.seconds,
+            pieces: pieces,
+            audioSeconds: transcriber.seconds,
             loadMillis: loadMillis,
             decodeMillis: decodeMillis,
             peakMemoryMb: Self.peakMemoryMb()

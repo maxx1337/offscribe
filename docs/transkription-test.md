@@ -1,6 +1,9 @@
 # Transkription auf dem Handy testen
 
-Der Bildschirm **Transkription testen** transkribiert eine WAV-Datei auf dem Handy, ohne Netz. Er dient
+Der Bildschirm **Transkription testen** transkribiert eine Audiodatei (WAV, MP3, M4A, …) beliebiger Länge auf
+dem Handy, ohne Netz. Lange Aufnahmen werden an Sprechpausen in Stücke von höchstens 20 s geteilt (E-009);
+der Text erscheint Stück für Stück mit Zeitstempel. Während der Transkription bleibt der Bildschirm an,
+die App muss offen bleiben (Hintergrundverarbeitung folgt). Er dient
 zum Messen von Geschwindigkeit und Speicher auf echten Geräten (Roadmap, Phase 2).
 
 ## Modell aufs Handy bringen
@@ -40,13 +43,17 @@ Prüfsummen. Beide Ordner verschwinden beim Deinstallieren der App.
    Die iOS-App liest auch M4A und MP3 (z. B. aus Sprachmemos, über „In Dateien sichern“).
    `models/fastconformer-de-int8/de.wav` ist ein kurzer Beispielsatz.
 2. **WAV-Datei wählen** (iOS: **Audiodatei wählen**).
-3. Angezeigt werden Ladezeit des Modells, Rechenzeit, RTF (Rechenzeit / Audiodauer) und die
+3. Angezeigt werden Ladezeit des Modells, Rechenzeit inklusive Dekodieren, RTF (Rechenzeit / Audiodauer),
+   die Zahl der Abschnitte und die
    Speicher-Spitze des App-Prozesses. **Messwerte kopieren** kopiert nur die Zahlen und das Gerät,
    nie den Text.
 
 Die erste Transkription enthält das Laden des Modells. Für die RTF zählt der zweite Durchlauf.
 
 ## Automatischer Test
+
+Lange Aufnahmen: `LongFormTranscriberTest` (Android) und `LongFormTranscriberTests` (iOS) setzen den Testsatz
+8-mal mit Pausen zusammen und prüfen den zusammengesetzten Text.
 
 **iOS:** `SpeechToTextTests` (iosApp/OffscribeTests) transkribiert denselben Satz im Simulator, die CI führt ihn im
 Job „iOS tests + unsigned .ipa“ aus. Lokal (nur macOS): `scripts/fetch-asr-model.sh --ios-test`, dann in Xcode testen.

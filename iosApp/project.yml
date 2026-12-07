@@ -14,7 +14,11 @@ targets:
   Offscribe:
     type: application
     platform: iOS
-    sources: [Offscribe]
+    sources:
+      - Offscribe
+      # Small models inside the app (E-009), fetched by scripts/fetch-sherpa-onnx-ios.sh with a pinned SHA-256.
+      - path: Vendor/models/silero_vad.onnx
+        buildPhase: resources
     scheme:
       testTargets: [OffscribeTests]
     info:

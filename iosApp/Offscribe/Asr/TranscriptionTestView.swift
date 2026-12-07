@@ -16,8 +16,9 @@ struct TranscriptionTestView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Transkribiert eine Audiodatei auf diesem iPhone, ohne Netz. Dient zum Messen von Geschwindigkeit " +
-                     "und Speicher. Aufnahmen vom Rekorder kommen später direkt hierher.")
+                Text("Transkribiert eine Audiodatei (WAV, M4A, MP3, …, beliebig lang) auf diesem iPhone, ohne Netz. " +
+                     "Dient zum Messen von Geschwindigkeit und Speicher. Aufnahmen vom Rekorder kommen später direkt hierher. " +
+                     "Während der Transkription bleibt der Bildschirm an; die App bitte offen lassen.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
 
@@ -43,6 +44,13 @@ struct TranscriptionTestView: View {
                     }
                 }
 
+                if !model.partial.isEmpty {
+                    GroupBox("Bisher erkannt") {
+                        Text(TranscriptPieces.withTimestamps(model.partial))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+
                 resultSection
             }
             .padding(20)
@@ -61,6 +69,11 @@ struct TranscriptionTestView: View {
             }
         }
         .task { model.checkModelOnce() }
+        // Long recordings take minutes: keep the screen on, iOS would otherwise suspend the app when it locks.
+        .onChange(of: model.busy != nil, initial: true) { _, working in
+            UIApplication.shared.isIdleTimerDisabled = working
+        }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .task(id: modelImportRequested) {
             guard modelImportRequested else { return }
             modelImportRequested = false

@@ -85,7 +85,7 @@ jobs:
         run: |
           brew install xcodegen
           cd iosApp && xcodegen generate
-      - name: App tests (simulator; model import and sherpa-onnx transcription)
+      - name: App tests (simulator; model import, sherpa-onnx, long-form with VAD)
         if: steps.changes.outputs.run == 'true'
         run: |
           # Newest available iPhone simulator; names change with every Xcode release.
@@ -99,7 +99,7 @@ jobs:
           set -o pipefail
           xcodebuild -project iosApp/Offscribe.xcodeproj -scheme Offscribe -configuration Debug \
             -destination "id=$UDID" -derivedDataPath build/ios-test -resultBundlePath build/ios-test.xcresult \
-            CODE_SIGNING_ALLOWED=NO test 2>&1 | tee build/ios-test.log | { grep -E '(error|warning: .*Offscribe|Test Case|Executed|sherpa-onnx \(iOS\)|\*\* )' || true; } | tail -n 200
+            CODE_SIGNING_ALLOWED=NO test 2>&1 | tee build/ios-test.log | { grep -E '(error|warning: .*Offscribe|Test Case|Executed|sherpa-onnx \(iOS\)|long-form|\[[0-9]+:[0-9]+\]|AudioFileReader|\*\* )' || true; } | tail -n 200
       - name: Print failed test details
         if: failure() && steps.changes.outputs.run == 'true'
         run: |

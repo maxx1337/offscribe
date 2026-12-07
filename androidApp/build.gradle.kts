@@ -1,3 +1,4 @@
+import java.net.URI
 import java.security.MessageDigest
 
 plugins {
@@ -60,6 +61,43 @@ val verifySherpaOnnxAar = tasks.register("verifySherpaOnnxAar") {
     }
 }
 tasks.named("preBuild") { dependsOn(verifySherpaOnnxAar) }
+
+// Small models ship inside the APK (E-009). They are fetched at build time from a pinned Hugging Face revision
+// and checked against SHA-256 here and again at runtime (BundledModels in shared); never committed.
+abstract class FetchBundledModel : DefaultTask() {
+    @get:Input abstract val url: Property<String>
+    @get:Input abstract val sha256: Property<String>
+    @get:Input abstract val path: Property<String>
+    @get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun fetch() {
+        val target = outputDir.get().file(path.get()).asFile
+        target.parentFile.mkdirs()
+        if (target.isFile && sha256(target) == sha256.get()) return
+        val part = File(target.path + ".part")
+        URI(url.get()).toURL().openStream().use { input -> part.outputStream().use { input.copyTo(it) } }
+        val actual = sha256(part)
+        check(actual == sha256.get()) { "SHA-256 of ${url.get()} is $actual, expected ${sha256.get()}" }
+        check(part.renameTo(target)) { "Cannot move ${part.path}" }
+    }
+
+    private fun sha256(file: File) = MessageDigest.getInstance("SHA-256").digest(file.readBytes())
+        .joinToString("") { "%02x".format(it) }
+}
+
+val fetchSileroVad = tasks.register<FetchBundledModel>("fetchSileroVad") {
+    // Silero VAD (MIT), same file as bench/offbench/config.py (VAD_MODEL).
+    url.set("https://huggingface.co/csukuangfj/vad/resolve/fba88cd2e921609e7675c3aaf51e0b9b295da4bc/silero_vad.onnx")
+    sha256.set("a35ebf52fd3ce5f1469b2a36158dba761bc47b973ea3382b3186ca15b1f5af28")
+    path.set("vad/silero_vad.onnx")
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(fetchSileroVad, FetchBundledModel::outputDir)
+    }
+}
 
 dependencies {
     implementation(project(":shared"))

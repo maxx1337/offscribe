@@ -12,8 +12,8 @@ import de.offscribe.core.asr.ImportSource
 import de.offscribe.core.asr.ModelCheck
 import de.offscribe.core.asr.ModelImportException
 import de.offscribe.core.asr.ModelInstaller
-import de.offscribe.core.audio.PcmAudio
-import de.offscribe.core.audio.WavReader
+import de.offscribe.core.asr.TranscriptFormat
+import de.offscribe.core.asr.TranscriptSegment
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,13 +35,14 @@ sealed interface ModelStatus {
 
 data class TranscriptionResult(
     val fileName: String,
-    val text: String,
+    val segments: List<TranscriptSegment>,
     val audioSeconds: Double,
     val loadMillis: Long?,
     val decodeMillis: Long,
     val peakRssMb: Long?,
 ) {
     val realTimeFactor: Double get() = decodeMillis / 1000.0 / audioSeconds
+    val text: String get() = TranscriptFormat.withTimestamps(segments)
 }
 
 /** A picked file the user may delete after a successful import (the downloaded ZIP). */
@@ -51,6 +52,8 @@ data class TranscriptionTestState(
     val model: ModelStatus = ModelStatus.Checking,
     val busy: String? = null,
     val result: TranscriptionResult? = null,
+    /** Pieces recognized so far while a long recording is being transcribed. */
+    val partial: List<TranscriptSegment> = emptyList(),
     val error: String? = null,
     val importedDownloads: List<ImportedDownload> = emptyList(),
 )
@@ -151,11 +154,11 @@ class TranscriptionTestViewModel(application: Application) : AndroidViewModel(ap
     fun transcribe(uri: Uri, fileName: String) {
         val ready = _state.value.model as? ModelStatus.Ready ?: return
         if (_state.value.busy != null) return
-        _state.update { it.copy(busy = "Lese Audio …", error = null) }
+        _state.update { it.copy(busy = "Lese Audio …", error = null, result = null, partial = emptyList()) }
         viewModelScope.launch {
             try {
                 val result = withContext(worker) { run(uri, fileName, ready.dir) }
-                _state.update { it.copy(result = result) }
+                _state.update { it.copy(result = result, partial = emptyList()) }
             } catch (e: Exception) {
                 _state.update { it.copy(error = e.message ?: e.toString()) }
             } finally {
@@ -165,10 +168,7 @@ class TranscriptionTestViewModel(application: Application) : AndroidViewModel(ap
     }
 
     private fun run(uri: Uri, fileName: String, dir: File): TranscriptionResult {
-        val resolver = getApplication<Application>().contentResolver
-        val bytes = resolver.openInputStream(uri)?.use { it.readBytes() } ?: error("Datei lässt sich nicht öffnen")
-        val audio: PcmAudio = WavReader.read(bytes)
-
+        val app = getApplication<Application>()
         var loadMillis: Long? = null
         val stt = speechToText ?: run {
             _state.update { it.copy(busy = "Lade Modell …") }
@@ -178,11 +178,31 @@ class TranscriptionTestViewModel(application: Application) : AndroidViewModel(ap
                 speechToText = it
             }
         }
-        _state.update { it.copy(busy = "Transkribiere ${"%.1f".format(audio.durationSeconds)} s Audio …") }
+        // Long recordings: decode, resample and cut at pauses piece by piece (LongFormTranscriber), no length limit.
         val start = SystemClock.elapsedRealtime()
-        val text = stt.transcribe(audio)
+        var lastPercent = -1
+        val (segments, seconds) = LongFormTranscriber(app.assets, stt) { segment ->
+            _state.update { it.copy(partial = it.partial + segment) }
+        }.use { transcriber ->
+            AudioDecoder.decode(
+                app,
+                uri,
+                onProgress = { fraction ->
+                    val percent = (fraction * 100).toInt()
+                    if (percent != lastPercent) {
+                        lastPercent = percent
+                        _state.update { it.copy(busy = "Transkribiere … $percent % (${"%.0f".format(transcriber.seconds)} s Audio)") }
+                    }
+                },
+                onChunk = transcriber::accept,
+            )
+            _state.update { it.copy(busy = "Transkribiere letzten Abschnitt …") }
+            val pieces = transcriber.finish()
+            if (transcriber.totalSamples == 0L) throw AudioDecodeException("Die Audiodatei ist leer")
+            pieces to transcriber.seconds
+        }
         val decodeMillis = SystemClock.elapsedRealtime() - start
-        return TranscriptionResult(fileName, text, audio.durationSeconds, loadMillis, decodeMillis, peakRssMb())
+        return TranscriptionResult(fileName, segments, seconds, loadMillis, decodeMillis, peakRssMb())
     }
 
     /** Peak resident memory of the app process (VmHWM), the figure the benchmark reports as "Peak RSS". */

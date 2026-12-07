@@ -24,7 +24,7 @@
 - [ ] Opus → PCM 16 kHz auf beiden Plattformen
 - [x] sherpa-onnx in Android einbinden, Testbildschirm, Emulator-Test (E-007)
 - [x] Modell aufs Handy: Download-Seite, Release-ZIP, Deeplink, Import mit Prüfsummen (E-007)
-- [ ] VAD-Segmentierung für lange Aufnahmen
+- [x] VAD-Segmentierung für lange Aufnahmen (Silero VAD in der App, ±0,3 s Kontext, keine Längengrenze), E-009
 - [x] sherpa-onnx auf iOS (xcframework), Modell-Import und Deeplink auf iOS, Simulator-Test (E-008)
 - [x] CI baut unsignierte `.ipa` für AltStore Classic (Test ohne bezahlten Apple-Account), siehe `ios-altstore.md`
 - [ ] `.ipa` per AltStore aufs iPhone, Transkription und Modell-Import am Gerät prüfen

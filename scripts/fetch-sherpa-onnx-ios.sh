@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Fetches the prebuilt sherpa-onnx iOS libraries (static xcframeworks for sherpa-onnx and onnxruntime)
 # into iosApp/Vendor/ (gitignored). Same version as the Android AAR (gradle/libs.versions.toml).
+# Also fetches the small models that ship inside the app (E-009) into iosApp/Vendor/models/.
 #
 #   scripts/fetch-sherpa-onnx-ios.sh
 #
@@ -13,16 +14,36 @@ COMMIT="6fb85123c86ab329d0d63453cec2db0808098d11"
 SHA256="5db7eac2e99c920135e5c47b71812efb91215d1dace701bde518fb8d04d3d9c4"
 URL="https://huggingface.co/csukuangfj/sherpa-onnx-libs/resolve/$COMMIT/sherpa-onnx-v$VERSION-ios.tar.bz2"
 
+# Silero VAD (MIT), same file as bench/offbench/config.py and androidApp/build.gradle.kts (fetchSileroVad).
+VAD_URL="https://huggingface.co/csukuangfj/vad/resolve/fba88cd2e921609e7675c3aaf51e0b9b295da4bc/silero_vad.onnx"
+VAD_SHA256="a35ebf52fd3ce5f1469b2a36158dba761bc47b973ea3382b3186ca15b1f5af28"
+
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 VENDOR="$ROOT/iosApp/Vendor"
 STAMP="$VENDOR/.sherpa-onnx-$VERSION-$SHA256"
-if [[ -f "$STAMP" ]]; then
-  echo "ok      sherpa-onnx $VERSION liegt schon in iosApp/Vendor"
-  exit 0
-fi
 # Compare the hex string ourselves: macOS 26 ships a BSD sha256sum without GNU's --quiet/--status.
 if command -v shasum >/dev/null; then SHA256_CMD=(shasum -a 256); else SHA256_CMD=(sha256sum); fi
 sha256_of() { "${SHA256_CMD[@]}" "$1" | cut -d' ' -f1; }
+
+fetch_vad() {
+  local target="$VENDOR/models/silero_vad.onnx"
+  if [[ -f "$target" && "$(sha256_of "$target")" == "$VAD_SHA256" ]]; then
+    echo "ok      silero_vad.onnx"
+    return
+  fi
+  mkdir -p "$VENDOR/models"
+  echo "fetch   silero_vad.onnx"
+  curl -fsSL --retry 4 -o "$target.part" "$VAD_URL"
+  local actual; actual="$(sha256_of "$target.part")"
+  [[ "$actual" == "$VAD_SHA256" ]] || { echo "SHA-256 von silero_vad.onnx stimmt nicht: $actual"; exit 1; }
+  mv "$target.part" "$target"
+}
+
+if [[ -f "$STAMP" ]]; then
+  echo "ok      sherpa-onnx $VERSION liegt schon in iosApp/Vendor"
+  fetch_vad
+  exit 0
+fi
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -48,5 +69,6 @@ mkdir -p "$VENDOR/include/sherpa-onnx/c-api"
 cp -R "$SHERPA" "$ORT" "$VENDOR/"
 cp "$HEADER" "$VENDOR/include/sherpa-onnx/c-api/"
 touch "$STAMP"
+fetch_vad
 echo "sherpa-onnx $VERSION in $VENDOR"
 find "$VENDOR" -maxdepth 2 | sed "s|$ROOT/||"

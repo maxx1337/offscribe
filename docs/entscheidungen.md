@@ -109,3 +109,26 @@ iOS kennt keine `INTERNET`-Berechtigung; die App enthält keinen Netzwerkcode, s
 **Verteilung zum Testen:** Ohne bezahlten Apple-Account (E-006 sieht TestFlight vor, das braucht ihn) baut die
 CI eine unsignierte `.ipa` (Release, arm64). AltStore Classic signiert sie mit einer kostenlosen Apple-ID;
 die Signatur gilt 7 Tage und wird von AltStore erneuert. Anleitung: `docs/ios-altstore.md`.
+
+## E-009: Lange Aufnahmen mit VAD, kleine Modelle in der App (2026-12-07)
+
+**Anlass:** Ein Durchgang über 219 s brauchte auf dem iPhone 14 1,9 GB Speicher (RTF 0,072). Der Bedarf wächst
+mit der Länge; Meetings von 50 min gehen so nicht.
+
+**Entscheidung:** Aufnahmen werden in Stücken verarbeitet. Silero VAD (über sherpa-onnx) schneidet das 16-kHz-Audio
+an Pausen, ein Stück ist höchstens 20 s lang. Jedes Stück bekommt bis zu 0,3 s Kontext aus der Aufnahme davor und
+danach, aber höchstens die halbe Pause zum Nachbarstück, damit kein Wort doppelt erkannt wird (`SegmentPlanner`).
+Werte wie im Benchmark (`bench/offbench/asr.py`, ±0,3 s laut `bench/tools/longform_padding.py` für FastConformer
+6,8 % → 6,0 % WER). Audio wird streamend gelesen (Android `MediaCodec`, iOS `AVAudioConverter`), nur das noch
+benötigte Audio bleibt im Speicher. Damit entfällt die Grenze von 300 s. Gemeinsam (`commonMain`): Einstellungen,
+`SegmentPlanner`, `Resampler` (Android), Zeitstempel-Format. Die Abläufe selbst sind je Plattform klein gehalten
+(`LongFormTranscriber` in Kotlin und Swift), weil große Audio-Arrays zwischen Swift und Kotlin teuer zu kopieren sind.
+
+**Kleine Modelle in der App:** Modelle unter 10 MB liegen direkt in der App, damit der Nutzer sie nicht laden muss
+(Wunsch des Nutzers, 2026-12-07). Sie werden beim Bauen von einer festen Hugging-Face-Revision geladen, per
+SHA-256 geprüft und nie committet: Android-Task `fetchSileroVad` (Gradle, generierte Assets), iOS
+`scripts/fetch-sherpa-onnx-ios.sh` (Ressource im App-Bundle). Die App prüft sie zur Laufzeit noch einmal gegen
+`BundledModels` (gemeinsamer Code). Bisher: Silero VAD (`csukuangfj/vad`, Revision `fba88cd2…`, 1,8 MB, MIT; dieselbe
+Datei wie im Benchmark). Große Modelle (Sprachmodell, 136 MB) bleiben beim Download (E-007).
+
+**Offen:** Verarbeitung im Hintergrund. Bis dahin hält der Testbildschirm den Bildschirm an und die App muss offen bleiben.
