@@ -69,6 +69,8 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
 - iOS kann nur die CI (macOS-Runner) bauen. Prüfe nach dem Push den Lauf mit `gh run list`.
 - Code und Bezeichner auf Englisch, Doku und UI-Texte auf Deutsch.
 - Features über Pull Requests, außer der Nutzer sagt etwas anderes. Merge macht der Nutzer.
+- Änderungen, die nur Markdown-Dateien mit Entscheidungen oder Planung betreffen (z. B. `docs/entscheidungen.md`,
+  `docs/roadmap.md`, `CLAUDE.md`), direkt auf `main` committen, ohne PR (Nutzer, 2026-12-07). Code immer per PR.
 - Antworten an den Nutzer auf Deutsch, kurz und präzise. Aussagen prüfen; Ungeprüftes als solches kennzeichnen.
 
 ## Aktueller Stand (2026-12-07)
