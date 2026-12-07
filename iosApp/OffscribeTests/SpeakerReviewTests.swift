@@ -38,9 +38,10 @@ final class SpeakerReviewTests: XCTestCase {
         XCTAssertEqual(review.labels, ["S1", "S2"])
         XCTAssertEqual(review.rows().map(\.status), ["unbekannt", "unbekannt"])
 
-        // Without consent only the name is used.
+        // The file has no embeddings: only the name is used, nothing is learned (confirm is not even asked).
         let result = try SpeakerAssignment.shared.assignNew(data: data, index: 1, name: "Testperson", consent: nil, db: db, nowMillis: 1)
-        XCTAssertEqual(result.confirm, ConfirmResult.noConsentNothingStored)
+        XCTAssertNil(result.confirm)
+        XCTAssertNil(result.note)
         XCTAssertNil(db.speaker(id: result.personId)?.voicePrint)
         let segments = pieces.map { TranscriptSegment(startSeconds: $0.startSeconds, endSeconds: $0.endSeconds, text: $0.text) }
         XCTAssertEqual(try SpeakerReview(data: result.data, db: db).format(segments: segments), "[0:00] S1: Hallo.\n[0:04] Testperson: Moin.")
