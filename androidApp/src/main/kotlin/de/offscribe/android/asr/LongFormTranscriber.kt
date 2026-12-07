@@ -25,6 +25,8 @@ class LongFormTranscriber(
     assets: AssetManager,
     private val stt: SpeechToText,
     private val onSegment: (TranscriptSegment) -> Unit = {},
+    /** Gets every 16-kHz sample in order, e.g. for speaker diarization from the same decoding pass. */
+    private val onAudio: (FloatArray) -> Unit = {},
 ) : Closeable {
     private val rate = LongFormSettings.SAMPLE_RATE
     private val vad = Vad(
@@ -87,6 +89,7 @@ class LongFormTranscriber(
     }
 
     private fun feed(samples: FloatArray) {
+        if (samples.isNotEmpty()) onAudio(samples)
         appendHistory(samples)
         totalSamples += samples.size
         // Silero works on fixed windows; keep the remainder for the next call.

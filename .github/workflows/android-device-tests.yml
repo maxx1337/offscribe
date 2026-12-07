@@ -11,6 +11,7 @@ on:
       - "gradle/**"
       - "*.gradle.kts"
       - "scripts/fetch-asr-model.sh"
+      - "scripts/fetch-speaker-model.sh"
       - ".github/workflows/android-device-tests.yml"
   pull_request:
     paths:
@@ -19,6 +20,7 @@ on:
       - "gradle/**"
       - "*.gradle.kts"
       - "scripts/fetch-asr-model.sh"
+      - "scripts/fetch-speaker-model.sh"
       - ".github/workflows/android-device-tests.yml"
   workflow_dispatch:
 
@@ -53,9 +55,11 @@ jobs:
         uses: actions/cache@v4
         with:
           path: androidApp/src/androidTest/assets
-          key: asr-model-${{ hashFiles('scripts/fetch-asr-model.sh') }}
-      - name: Fetch speech model (pinned revision, SHA-256 checked)
-        run: scripts/fetch-asr-model.sh --test
+          key: asr-model-${{ hashFiles('scripts/fetch-asr-model.sh', 'scripts/fetch-speaker-model.sh') }}
+      - name: Fetch speech and speaker models (pinned revision, SHA-256 checked)
+        run: |
+          scripts/fetch-asr-model.sh --test
+          scripts/fetch-speaker-model.sh --test
       - name: Build app and test APKs
         run: ./gradlew :androidApp:assembleDebug :androidApp:assembleDebugAndroidTest --console=plain
       - name: Run instrumented tests
@@ -76,7 +80,7 @@ jobs:
           # File names contain spaces and parentheses ("TEST-test(AVD) - 15-...").
           find androidApp/build/outputs/androidTest-results -name '*.xml' -print -exec cat {} \;
           find androidApp/build/outputs/androidTest-results -name 'logcat-*.txt' -print \
-            -exec sh -c "grep -E 'TestRunner|AndroidRuntime|sherpa|onnx|long-form|DEBUG|libc|FATAL|lowmemorykiller' \"\$1\" | tail -n 200" _ {} \;
+            -exec sh -c "grep -E 'TestRunner|AndroidRuntime|sherpa|onnx|long-form|speakers|DEBUG|libc|FATAL|lowmemorykiller' \"\$1\" | tail -n 200" _ {} \;
       - uses: actions/upload-artifact@v4
         if: always()
         with:

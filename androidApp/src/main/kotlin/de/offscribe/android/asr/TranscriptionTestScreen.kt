@@ -28,6 +28,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -108,6 +109,10 @@ fun TranscriptionTestScreen(
             DeleteDownloadCard(state.importedDownloads, viewModel::deleteImportedDownloads, viewModel::dismissImportedDownloads)
         }
 
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Sprecher erkennen", modifier = Modifier.weight(1f))
+            Switch(checked = state.recognizeSpeakers, onCheckedChange = viewModel::setRecognizeSpeakers, enabled = !running)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Button(
                 onClick = pickAudio,
@@ -218,12 +223,21 @@ private fun ResultCard(result: TranscriptionResult, device: String, context: Con
         result.loadMillis?.let { appendLine("Modell laden: $it ms") }
         appendLine("Abschnitte: ${result.segments.size}")
         appendLine("Transkription (inkl. Dekodieren): ${result.decodeMillis} ms (RTF ${"%.3f".format(result.realTimeFactor)})")
+        result.speakers?.let { appendLine("Sprecher: ${it.diarization.speakers.size}, davon ${it.diarizeMillis} ms Sprechererkennung") }
         result.peakRssMb?.let { appendLine("Speicher-Spitze (RSS): $it MB") }
         append("Gerät: $device")
     }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SelectionContainer { Text(result.text.ifEmpty { "(kein Text erkannt)" }, style = MaterialTheme.typography.bodyLarge) }
+            result.speakers?.let { speakers ->
+                Text("Sprecher (Vorschläge, noch nicht bestätigt)", style = MaterialTheme.typography.titleSmall)
+                Text(speakers.description.ifEmpty { "Keine Sprache gefunden" }, style = MaterialTheme.typography.bodySmall)
+                speakers.databaseNote?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+            result.speakerError?.let {
+                Text("Sprechererkennung: $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
             Text(summary, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
             // Only the measurements are copied, never the transcript: it may contain personal data.
             OutlinedButton(onClick = {

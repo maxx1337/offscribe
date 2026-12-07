@@ -93,9 +93,29 @@ val fetchSileroVad = tasks.register<FetchBundledModel>("fetchSileroVad") {
     assetPath.set("vad/silero_vad.onnx")
 }
 
+val fetchPyannoteSegmentation = tasks.register<FetchBundledModel>("fetchPyannoteSegmentation") {
+    // pyannote segmentation-3.0 int8 (MIT), same file as bench/offbench/config.py (SEGMENTATION_MODEL).
+    url.set("https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/9403a6902bb58e3d5ae8c7e77c3422de279db2e0/model.int8.onnx")
+    sha256.set("0000000000000000000000000000000000000000000000000000000000000000")
+    assetPath.set("speakers/model.int8.onnx")
+}
+
+// CAM++ (28 MB) only goes into release builds (E-012). Debug builds read a copy placed with adb
+// (docs/sprechererkennung.md), so everyday builds stay light.
+val fetchSpeakerEmbeddingModel = tasks.register<FetchBundledModel>("fetchSpeakerEmbeddingModel") {
+    // 3D-Speaker CAM++ zh_en advanced (Apache-2.0), same file as bench/offbench/config.py (EMBEDDING_MODELS).
+    url.set("https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/a8055d6daef723a6a4ecf4de233708575bf4994f/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx")
+    sha256.set("1111111111111111111111111111111111111111111111111111111111111111")
+    assetPath.set("speakers/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx")
+}
+
 androidComponents {
     onVariants { variant ->
         variant.sources.assets?.addGeneratedSourceDirectory(fetchSileroVad, FetchBundledModel::outputDir)
+        variant.sources.assets?.addGeneratedSourceDirectory(fetchPyannoteSegmentation, FetchBundledModel::outputDir)
+        if (variant.buildType == "release") {
+            variant.sources.assets?.addGeneratedSourceDirectory(fetchSpeakerEmbeddingModel, FetchBundledModel::outputDir)
+        }
     }
 }
 

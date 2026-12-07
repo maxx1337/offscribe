@@ -6,6 +6,7 @@ import android.os.Build
 import android.provider.DocumentsContract
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import de.offscribe.android.speakers.SpeakerRecognitionResult
 import de.offscribe.core.asr.AsrModelSpec
 import de.offscribe.core.asr.ImportSource
 import de.offscribe.core.asr.ModelCheck
@@ -13,6 +14,7 @@ import de.offscribe.core.asr.ModelImportException
 import de.offscribe.core.asr.ModelInstaller
 import de.offscribe.core.asr.TranscriptFormat
 import de.offscribe.core.asr.TranscriptSegment
+import de.offscribe.core.speakers.SpeakerAttribution
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,9 +38,14 @@ data class TranscriptionResult(
     val loadMillis: Long?,
     val decodeMillis: Long,
     val peakRssMb: Long?,
+    /** Null when speaker recognition was off or failed ([speakerError]). */
+    val speakers: SpeakerRecognitionResult? = null,
+    val speakerError: String? = null,
 ) {
     val realTimeFactor: Double get() = decodeMillis / 1000.0 / audioSeconds
-    val text: String get() = TranscriptFormat.withTimestamps(segments)
+    val text: String
+        get() = speakers?.let { s -> SpeakerAttribution.format(segments, s.diarization.turns) { s.labels[it] } }
+            ?: TranscriptFormat.withTimestamps(segments)
 }
 
 /** A picked file the user may delete after a successful import (the downloaded ZIP). */
@@ -49,6 +56,8 @@ data class TranscriptionTestState(
     val model: ModelStatus = ModelStatus.Checking,
     val error: String? = null,
     val importedDownloads: List<ImportedDownload> = emptyList(),
+    /** Find speakers along with the transcription (E-012). */
+    val recognizeSpeakers: Boolean = true,
 )
 
 class TranscriptionTestViewModel(application: Application) : AndroidViewModel(application) {
@@ -148,13 +157,15 @@ class TranscriptionTestViewModel(application: Application) : AndroidViewModel(ap
     fun transcribe(uri: Uri, fileName: String) {
         val ready = _state.value.model as? ModelStatus.Ready ?: return
         val app = getApplication<Application>()
-        if (TranscriptionJob.start(app, model, ready.dir, uri, fileName)) {
+        if (TranscriptionJob.start(app, model, ready.dir, uri, fileName, _state.value.recognizeSpeakers)) {
             _state.update { it.copy(error = null) }
             TranscriptionService.start(app)
         }
     }
 
     fun cancelTranscription() = TranscriptionJob.cancel()
+
+    fun setRecognizeSpeakers(on: Boolean) = _state.update { it.copy(recognizeSpeakers = on) }
 
     val deviceDescription: String
         get() = "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}, ${Build.SUPPORTED_ABIS.first()}, " +
