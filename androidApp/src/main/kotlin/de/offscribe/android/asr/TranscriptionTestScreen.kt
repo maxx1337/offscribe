@@ -1,11 +1,14 @@
 package de.offscribe.android.asr
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.provider.OpenableColumns
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -17,28 +20,25 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.offscribe.core.asr.AsrModelSpec
@@ -53,15 +53,23 @@ fun TranscriptionTestScreen(
 ) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
-    // Long recordings take minutes: keep the screen on while transcribing, so the app is not paused.
-    val view = LocalView.current
-    val working = state.busy != null
-    DisposableEffect(working) {
-        view.keepScreenOn = working
-        onDispose { view.keepScreenOn = false }
-    }
+    val job by viewModel.job.collectAsStateWithLifecycle()
+    val running = job?.running == true
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.transcribe(uri, displayName(context, uri))
+    }
+    // The progress notification needs this on Android 13+. Without it the transcription still runs, just silently.
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        picker.launch(arrayOf("audio/*"))
+    }
+    val pickAudio = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            picker.launch(arrayOf("audio/*"))
+        }
     }
     val modelPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         viewModel.importModel(uris.map { it to displayName(context, it) })
@@ -86,7 +94,7 @@ fun TranscriptionTestScreen(
         Text(
             "Transkribiert eine Audiodatei (WAV, MP3, M4A, …, beliebig lang) auf diesem Handy, ohne Netz. " +
                 "Dient zum Messen von Geschwindigkeit und Speicher. Aufnahmen vom Rekorder kommen später direkt hierher. " +
-                "Während der Transkription bleibt der Bildschirm an; die App bitte offen lassen.",
+                "Die Transkription läuft weiter, wenn du die App verlässt oder das Handy sperrst; den Fortschritt zeigt eine Mitteilung.",
             style = MaterialTheme.typography.bodyMedium,
         )
 
@@ -102,25 +110,36 @@ fun TranscriptionTestScreen(
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Button(
-                onClick = { picker.launch(arrayOf("audio/*")) },
-                enabled = state.model is ModelStatus.Ready && state.busy == null,
+                onClick = pickAudio,
+                enabled = state.model is ModelStatus.Ready && !running,
             ) { Text("Audiodatei wählen") }
-            if (state.busy != null) {
-                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                Text(state.busy!!, style = MaterialTheme.typography.bodySmall)
+            if (running) {
+                OutlinedButton(onClick = viewModel::cancelTranscription) { Text("Abbrechen") }
             }
+        }
+        job?.let { current ->
+            if (current.running) {
+                Text("${current.fileName}: ${current.stage}", style = MaterialTheme.typography.bodySmall)
+                val fraction = current.fraction
+                if (fraction != null) {
+                    LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+                } else {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                }
+            }
+            current.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            if (current.partial.isNotEmpty()) {
+                Card(Modifier.fillMaxWidth()) {
+                    Text(
+                        TranscriptFormat.withTimestamps(current.partial),
+                        modifier = Modifier.padding(16.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+            current.result?.let { ResultCard(it, viewModel.deviceDescription, context) }
         }
         state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        if (state.partial.isNotEmpty()) {
-            Card(Modifier.fillMaxWidth()) {
-                Text(
-                    TranscriptFormat.withTimestamps(state.partial),
-                    modifier = Modifier.padding(16.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-        }
-        state.result?.let { ResultCard(it, viewModel.deviceDescription, context) }
         Spacer(Modifier.padding(16.dp))
     }
 }

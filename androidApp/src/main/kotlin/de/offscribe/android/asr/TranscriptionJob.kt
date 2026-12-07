@@ -1,0 +1,145 @@
+package de.offscribe.android.asr
+
+import android.content.Context
+import android.net.Uri
+import android.os.SystemClock
+import de.offscribe.core.asr.AsrModelSpec
+import de.offscribe.core.asr.TranscriptSegment
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/** State of the current (or last) transcription. */
+data class TranscriptionJobState(
+    val fileName: String,
+    val running: Boolean,
+    val stage: String,
+    /** Share of the file decoded so far, when the duration is known. */
+    val fraction: Float? = null,
+    /** Pieces recognized so far. */
+    val partial: List<TranscriptSegment> = emptyList(),
+    val result: TranscriptionResult? = null,
+    val error: String? = null,
+)
+
+class TranscriptionCancelledException : Exception("Abgebrochen")
+
+/**
+ * The one transcription that may run at a time, owned by the process and not by a screen: it keeps going when
+ * the user leaves the screen or the app. [TranscriptionService] keeps the process alive meanwhile (E-010).
+ *
+ * sherpa-onnx recognizers are not thread-safe and imports must not race a decode, so everything that touches
+ * the recognizer or the model files runs on [worker].
+ */
+object TranscriptionJob {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val worker: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    private val _state = MutableStateFlow<TranscriptionJobState?>(null)
+    val state: StateFlow<TranscriptionJobState?> = _state.asStateFlow()
+
+    val isRunning: Boolean get() = _state.value?.running == true
+
+    @Volatile private var cancelRequested = false
+
+    // Only touched on [worker].
+    private var speechToText: SpeechToText? = null
+    private var speechToTextDir: String? = null
+
+    /** Starts transcribing [uri]; returns false while another transcription runs. */
+    fun start(context: Context, model: AsrModelSpec, modelDir: File, uri: Uri, fileName: String): Boolean {
+        synchronized(this) {
+            if (isRunning) return false
+            cancelRequested = false
+            _state.value = TranscriptionJobState(fileName, running = true, stage = "Lese Audio …")
+        }
+        val app = context.applicationContext
+        scope.launch {
+            try {
+                val result = withContext(worker) { run(app, model, modelDir, uri, fileName) }
+                _state.update { it?.copy(running = false, stage = "Fertig", fraction = 1f, result = result, partial = emptyList()) }
+            } catch (e: TranscriptionCancelledException) {
+                _state.update { it?.copy(running = false, stage = "Abgebrochen", error = "Transkription abgebrochen") }
+            } catch (e: Exception) {
+                _state.update { it?.copy(running = false, stage = "Fehler", error = e.message ?: e.toString()) }
+            }
+        }
+        return true
+    }
+
+    /** Stops the running transcription at the next piece of audio. */
+    fun cancel() {
+        if (isRunning) cancelRequested = true
+    }
+
+    /** Frees the recognizer, e.g. before the model files are replaced. Runs after any running transcription. */
+    suspend fun releaseRecognizer() = withContext(worker) {
+        speechToText?.close()
+        speechToText = null
+        speechToTextDir = null
+    }
+
+    private fun stage(text: String, fraction: Float? = null) =
+        _state.update { it?.copy(stage = text, fraction = fraction ?: it.fraction) }
+
+    private fun run(context: Context, model: AsrModelSpec, dir: File, uri: Uri, fileName: String): TranscriptionResult {
+        var loadMillis: Long? = null
+        if (speechToTextDir != dir.absolutePath) {
+            speechToText?.close()
+            speechToText = null
+        }
+        val stt = speechToText ?: run {
+            stage("Lade Modell …")
+            val start = SystemClock.elapsedRealtime()
+            SpeechToText(model, dir.absolutePath).also {
+                loadMillis = SystemClock.elapsedRealtime() - start
+                speechToText = it
+                speechToTextDir = dir.absolutePath
+            }
+        }
+        // Decode, resample and cut at pauses piece by piece (LongFormTranscriber, E-009): no length limit.
+        val start = SystemClock.elapsedRealtime()
+        var lastPercent = -1
+        val (segments, seconds) = LongFormTranscriber(context.assets, stt) { segment ->
+            _state.update { it?.copy(partial = it.partial + segment) }
+        }.use { transcriber ->
+            AudioDecoder.decode(
+                context,
+                uri,
+                onProgress = { fraction ->
+                    val percent = (fraction * 100).toInt()
+                    if (percent != lastPercent) {
+                        lastPercent = percent
+                        stage("Transkribiere … $percent % (${"%.0f".format(transcriber.seconds)} s Audio)", fraction.toFloat())
+                    }
+                },
+                onChunk = { samples, rate ->
+                    if (cancelRequested) throw TranscriptionCancelledException()
+                    transcriber.accept(samples, rate)
+                },
+            )
+            stage("Transkribiere letzten Abschnitt …")
+            val pieces = transcriber.finish()
+            if (transcriber.totalSamples == 0L) throw AudioDecodeException("Die Audiodatei ist leer")
+            pieces to transcriber.seconds
+        }
+        val decodeMillis = SystemClock.elapsedRealtime() - start
+        return TranscriptionResult(fileName, segments, seconds, loadMillis, decodeMillis, peakRssMb())
+    }
+
+    /** Peak resident memory of the app process (VmHWM), the figure the benchmark reports as "Peak RSS". */
+    private fun peakRssMb(): Long? = runCatching {
+        File("/proc/self/status").readLines().first { it.startsWith("VmHWM:") }
+            .filter(Char::isDigit).toLong() / 1024
+    }.getOrNull()
+}

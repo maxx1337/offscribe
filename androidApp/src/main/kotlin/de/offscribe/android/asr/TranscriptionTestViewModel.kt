@@ -3,7 +3,6 @@ package de.offscribe.android.asr
 import android.app.Application
 import android.net.Uri
 import android.os.Build
-import android.os.SystemClock
 import android.provider.DocumentsContract
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -14,9 +13,6 @@ import de.offscribe.core.asr.ModelImportException
 import de.offscribe.core.asr.ModelInstaller
 import de.offscribe.core.asr.TranscriptFormat
 import de.offscribe.core.asr.TranscriptSegment
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,12 +44,9 @@ data class TranscriptionResult(
 /** A picked file the user may delete after a successful import (the downloaded ZIP). */
 data class ImportedDownload(val uri: Uri, val name: String)
 
+/** Model and import state of the screen. The transcription itself lives in [TranscriptionJob]. */
 data class TranscriptionTestState(
     val model: ModelStatus = ModelStatus.Checking,
-    val busy: String? = null,
-    val result: TranscriptionResult? = null,
-    /** Pieces recognized so far while a long recording is being transcribed. */
-    val partial: List<TranscriptSegment> = emptyList(),
     val error: String? = null,
     val importedDownloads: List<ImportedDownload> = emptyList(),
 )
@@ -70,10 +63,11 @@ class TranscriptionTestViewModel(application: Application) : AndroidViewModel(ap
     private val _state = MutableStateFlow(TranscriptionTestState())
     val state: StateFlow<TranscriptionTestState> = _state.asStateFlow()
 
-    // sherpa-onnx recognizers are not thread-safe, and imports must not race a decode: one worker for both.
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private val worker = Dispatchers.Default.limitedParallelism(1)
-    private var speechToText: SpeechToText? = null
+    /** The running or last transcription. It outlives this screen (E-010). */
+    val job: StateFlow<TranscriptionJobState?> = TranscriptionJob.state
+
+    // Imports must not race a decode: they share the job's single worker.
+    private val worker = TranscriptionJob.worker
 
     init {
         checkModel()
@@ -100,7 +94,7 @@ class TranscriptionTestViewModel(application: Application) : AndroidViewModel(ap
 
     /** Imports the model from picked files: the ZIP from the download page, or the single model files. */
     fun importModel(picked: List<Pair<Uri, String>>) {
-        if (picked.isEmpty() || _state.value.busy != null || _state.value.model is ModelStatus.Importing) return
+        if (picked.isEmpty() || TranscriptionJob.isRunning || _state.value.model is ModelStatus.Importing) return
         _state.update { it.copy(model = ModelStatus.Importing(0f), error = null, importedDownloads = emptyList()) }
         viewModelScope.launch {
             val resolver = getApplication<Application>().contentResolver
@@ -108,9 +102,8 @@ class TranscriptionTestViewModel(application: Application) : AndroidViewModel(ap
                 ImportSource(name) { resolver.openInputStream(uri) ?: throw ModelImportException("$name lässt sich nicht öffnen") }
             }
             try {
+                TranscriptionJob.releaseRecognizer() // the files underneath are about to be replaced
                 withContext(worker) {
-                    speechToText?.close() // the files underneath are about to be replaced
-                    speechToText = null
                     var lastReported = -1
                     ModelInstaller.install(model, sources, modelDir) { written, total ->
                         val percent = (written * 100 / total).toInt()
@@ -151,74 +144,19 @@ class TranscriptionTestViewModel(application: Application) : AndroidViewModel(ap
 
     fun dismissImportedDownloads() = _state.update { it.copy(importedDownloads = emptyList()) }
 
+    /** Starts the transcription in [TranscriptionService], so it keeps running when the app is left. */
     fun transcribe(uri: Uri, fileName: String) {
         val ready = _state.value.model as? ModelStatus.Ready ?: return
-        if (_state.value.busy != null) return
-        _state.update { it.copy(busy = "Lese Audio …", error = null, result = null, partial = emptyList()) }
-        viewModelScope.launch {
-            try {
-                val result = withContext(worker) { run(uri, fileName, ready.dir) }
-                _state.update { it.copy(result = result, partial = emptyList()) }
-            } catch (e: Exception) {
-                _state.update { it.copy(error = e.message ?: e.toString()) }
-            } finally {
-                _state.update { it.copy(busy = null) }
-            }
-        }
-    }
-
-    private fun run(uri: Uri, fileName: String, dir: File): TranscriptionResult {
         val app = getApplication<Application>()
-        var loadMillis: Long? = null
-        val stt = speechToText ?: run {
-            _state.update { it.copy(busy = "Lade Modell …") }
-            val start = SystemClock.elapsedRealtime()
-            SpeechToText(model, dir.absolutePath).also {
-                loadMillis = SystemClock.elapsedRealtime() - start
-                speechToText = it
-            }
+        if (TranscriptionJob.start(app, model, ready.dir, uri, fileName)) {
+            _state.update { it.copy(error = null) }
+            TranscriptionService.start(app)
         }
-        // Long recordings: decode, resample and cut at pauses piece by piece (LongFormTranscriber), no length limit.
-        val start = SystemClock.elapsedRealtime()
-        var lastPercent = -1
-        val (segments, seconds) = LongFormTranscriber(app.assets, stt) { segment ->
-            _state.update { it.copy(partial = it.partial + segment) }
-        }.use { transcriber ->
-            AudioDecoder.decode(
-                app,
-                uri,
-                onProgress = { fraction ->
-                    val percent = (fraction * 100).toInt()
-                    if (percent != lastPercent) {
-                        lastPercent = percent
-                        _state.update { it.copy(busy = "Transkribiere … $percent % (${"%.0f".format(transcriber.seconds)} s Audio)") }
-                    }
-                },
-                onChunk = transcriber::accept,
-            )
-            _state.update { it.copy(busy = "Transkribiere letzten Abschnitt …") }
-            val pieces = transcriber.finish()
-            if (transcriber.totalSamples == 0L) throw AudioDecodeException("Die Audiodatei ist leer")
-            pieces to transcriber.seconds
-        }
-        val decodeMillis = SystemClock.elapsedRealtime() - start
-        return TranscriptionResult(fileName, segments, seconds, loadMillis, decodeMillis, peakRssMb())
     }
 
-    /** Peak resident memory of the app process (VmHWM), the figure the benchmark reports as "Peak RSS". */
-    private fun peakRssMb(): Long? = runCatching {
-        File("/proc/self/status").readLines().first { it.startsWith("VmHWM:") }
-            .filter(Char::isDigit).toLong() / 1024
-    }.getOrNull()
+    fun cancelTranscription() = TranscriptionJob.cancel()
 
     val deviceDescription: String
         get() = "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}, ${Build.SUPPORTED_ABIS.first()}, " +
             "${Runtime.getRuntime().availableProcessors()} Kerne, ${SpeechToText.DEFAULT_THREADS} Threads"
-
-    override fun onCleared() {
-        val stt = speechToText ?: return
-        speechToText = null
-        // viewModelScope is already cancelled here. Queue the release on the single worker, after any running decode.
-        CoroutineScope(worker).launch { stt.close() }
-    }
 }
