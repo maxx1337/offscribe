@@ -14,6 +14,7 @@ on:
       - "scripts/fetch-speaker-model.sh"
       - "testdata/**"
       - ".github/workflows/android-device-tests.yml"
+      - "!**.md"
   pull_request:
     paths:
       - "androidApp/**"
@@ -24,6 +25,7 @@ on:
       - "scripts/fetch-speaker-model.sh"
       - "testdata/**"
       - ".github/workflows/android-device-tests.yml"
+      - "!**.md"
   workflow_dispatch:
 
 concurrency:
@@ -34,7 +36,8 @@ jobs:
   emulator:
     name: Instrumented tests (emulator, API 35)
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # Normal runs take 6-11 minutes; one run hung for 40 minutes without output.
+    timeout-minutes: 25
     steps:
       # The emulator's userdata partition needs ~7.4 GB; a stock runner has ~7.3 GB left after setup.
       # Remove toolchains this job never uses (.NET, Haskell, CodeQL, Swift, Boost).
