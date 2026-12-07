@@ -15,6 +15,12 @@ object DiarizationSettings {
     const val EMBEDDING_MODEL_ID = "3dspeaker-campplus-zh_en-advanced"
 
     /**
+     * Embedding length of that model (sherpa-onnx reports 192, see the apps' `SpeakerDiarizer`). Only used to create
+     * an empty speaker database before any embedding was seen; the apps compare it with the extractor's value.
+     */
+    const val EMBEDDING_DIMENSION = 192
+
+    /**
      * sherpa-onnx FastClustering distance threshold (larger → fewer clusters). Chosen on the benchmark's dev meetings
      * for CAM++ zh_en (DER test 4.7 %); the DER reacts strongly to it (0.7 → 5.8 %, 0.9 → 13.6 %).
      */

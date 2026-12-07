@@ -13,7 +13,7 @@ class VoiceCluster(val key: String, embedding: FloatArray, val speechSeconds: Do
  * The person's consent to storing their voice print (GDPR Art. 9(2)(a)). [note] says how and by whom it was
  * given, e.g. "mündlich im Teammeeting, eingetragen von Maxim". Without consent no voice print is stored.
  */
-data class Consent(val givenAtMillis: Long, val note: String) {
+data class Consent @Throws(IllegalArgumentException::class) constructor(val givenAtMillis: Long, val note: String) {
     init {
         require(note.length <= MAX_NOTE_LENGTH) { "Consent note is too long" }
     }
@@ -92,23 +92,28 @@ class SpeakerDatabase(val embeddingModelId: String, val dimension: Int) {
 
     fun speaker(id: Long): SpeakerProfile? = profiles[id]
 
+    @Throws(IllegalArgumentException::class, NoSuchElementException::class)
     fun addSpeaker(name: String, consent: Consent?, nowMillis: Long): SpeakerProfile {
         val profile = SpeakerProfile(nextId++, checkedName(name), consent, null, nowMillis, nowMillis)
         profiles[profile.id] = profile
         return profile
     }
 
+    @Throws(IllegalArgumentException::class, NoSuchElementException::class)
     fun rename(id: Long, name: String, nowMillis: Long): SpeakerProfile =
         update(id) { it.copy(name = checkedName(name), updatedAtMillis = nowMillis) }
 
+    @Throws(IllegalArgumentException::class, NoSuchElementException::class)
     fun giveConsent(id: Long, consent: Consent, nowMillis: Long): SpeakerProfile =
         update(id) { it.copy(consent = consent, updatedAtMillis = nowMillis) }
 
     /** Withdrawal of consent: the voice print is deleted at once; name and ID stay for existing transcripts. */
+    @Throws(IllegalArgumentException::class, NoSuchElementException::class)
     fun revokeConsent(id: Long, nowMillis: Long): SpeakerProfile =
         update(id) { it.copy(consent = null, voicePrint = null, updatedAtMillis = nowMillis) }
 
     /** Deletes the voice print but keeps consent, e.g. to start over after wrong confirmations. */
+    @Throws(IllegalArgumentException::class, NoSuchElementException::class)
     fun resetVoicePrint(id: Long, nowMillis: Long): SpeakerProfile =
         update(id) { it.copy(voicePrint = null, updatedAtMillis = nowMillis) }
 
@@ -128,10 +133,17 @@ class SpeakerDatabase(val embeddingModelId: String, val dimension: Int) {
      * taken greedily by similarity, best first. Results are in the order of [clusters].
      */
     @Throws(IllegalArgumentException::class)
-    fun suggest(clusters: List<VoiceCluster>): List<Suggestion> {
+    fun suggest(clusters: List<VoiceCluster>): List<Suggestion> = suggest(clusters, emptySet())
+
+    /**
+     * Like [suggest], without the speakers in [excludeSpeakerIds], e.g. those the user already confirmed for other
+     * clusters of the same recording (a person is at most one cluster of a recording).
+     */
+    @Throws(IllegalArgumentException::class)
+    fun suggest(clusters: List<VoiceCluster>, excludeSpeakerIds: Set<Long>): List<Suggestion> {
         require(clusters.map { it.key }.toSet().size == clusters.size) { "Cluster keys must be unique" }
         clusters.forEach { checkDimension(it.embedding) }
-        val candidates = profiles.values.filter { it.recognizable }
+        val candidates = profiles.values.filter { it.recognizable && it.id !in excludeSpeakerIds }
         val centroids = candidates.associate { it.id to it.voicePrint!!.centroid }
 
         class Candidate(val cluster: VoiceCluster, val speakerId: Long, val similarity: Double)
@@ -170,6 +182,7 @@ class SpeakerDatabase(val embeddingModelId: String, val dimension: Int) {
      * The user says [cluster] is speaker [speakerId] (accepting a suggestion, correcting it, or naming a new
      * speaker created with [addSpeaker]). Learns the voice only with consent and enough speech.
      */
+    @Throws(IllegalArgumentException::class, NoSuchElementException::class)
     fun confirm(cluster: VoiceCluster, speakerId: Long, nowMillis: Long): ConfirmResult {
         checkDimension(cluster.embedding)
         val profile = profiles[speakerId] ?: throw NoSuchElementException("No speaker with ID $speakerId")

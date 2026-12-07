@@ -47,6 +47,11 @@ import de.offscribe.android.asr.TranscriptionJobState
 import de.offscribe.core.asr.TranscriptFormat
 import de.offscribe.core.audio.AudioLevel
 import de.offscribe.core.recording.RecordingSource
+import de.offscribe.core.speakers.SpeakerReview
+import de.offscribe.core.speakers.SpeakerRow
+import de.offscribe.core.speakers.SpeakerTranscript
+import de.offscribe.android.speakers.AssignSpeakerDialog
+import de.offscribe.android.speakers.SpeakerSection
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -64,6 +69,7 @@ fun RecordingsScreen(
     val job by viewModel.job.collectAsStateWithLifecycle()
     val recording = recorder?.running == true
     var deleteId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editSpeaker by remember { mutableStateOf<Pair<String, SpeakerRow>?>(null) }
 
     LaunchedEffect(Unit) {
         // The model may have been imported on the test screen in the meantime.
@@ -115,6 +121,13 @@ fun RecordingsScreen(
                 TextButton(onClick = viewModel::dismissError) { Text("OK") }
             }
         }
+        state.info?.takeIf { state.error == null }?.let { info ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(info, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                TextButton(onClick = viewModel::dismissError) { Text("OK") }
+            }
+        }
+        state.speakerDbNote?.let { Text("$it. Unter „Sprecher“ lässt sie sich löschen.", color = MaterialTheme.colorScheme.error) }
         recorder?.error?.takeIf { !recording }?.let { Text("Aufnahme: $it", color = MaterialTheme.colorScheme.error) }
 
         if (state.recordings.isEmpty()) {
@@ -125,8 +138,17 @@ fun RecordingsScreen(
         }
         for (r in state.recordings) {
             val transcribing = job?.let { it.running && it.recordingId == r.info.id } == true
+            val db = state.speakerDb
+            // With an unusable database, names cannot be shown: no labels rather than wrong ones (the note says why).
+            val usable = db?.takeIf { state.speakerDbNote == null }
+            val review = remember(r.speakers, usable) { if (r.speakers != null && usable != null) SpeakerReview(r.speakers, usable) else null }
             RecordingCard(
                 recording = r,
+                review = review,
+                // Why the last transcription of this recording found no speakers (e.g. model missing).
+                speakerError = job?.takeIf { !it.running && it.recordingId == r.info.id }?.result?.speakerError,
+                onEditSpeaker = { row -> editSpeaker = r.info.id to row },
+                onConfirmSuggestion = { row -> row.suggestedPersonId?.let { viewModel.assignSpeaker(r.info.id, row.index, it) } },
                 transcribing = transcribing,
                 canTranscribe = state.modelReady == true && job?.running != true && !recording,
                 onTranscribe = { viewModel.transcribe(r.info.id) },
@@ -137,11 +159,22 @@ fun RecordingsScreen(
         Spacer(Modifier.padding(16.dp))
     }
 
+    editSpeaker?.let { (id, row) ->
+        AssignSpeakerDialog(
+            row = row,
+            people = state.speakerDb?.speakers.orEmpty(),
+            onDismiss = { editSpeaker = null },
+            onPick = { personId -> viewModel.assignSpeaker(id, row.index, personId); editSpeaker = null },
+            onNew = { name, consent -> viewModel.assignNewSpeaker(id, row.index, name, consent); editSpeaker = null },
+            onUnassign = { viewModel.unassignSpeaker(id, row.index); editSpeaker = null },
+        )
+    }
+
     deleteId?.let { id ->
         AlertDialog(
             onDismissRequest = { deleteId = null },
             title = { Text("Aufnahme löschen?") },
-            text = { Text("Audio und Transkript werden von diesem Handy gelöscht. Das lässt sich nicht rückgängig machen.") },
+            text = { Text("Audio, Transkript und Sprecher der Aufnahme werden von diesem Handy gelöscht. Das lässt sich nicht rückgängig machen.") },
             confirmButton = {
                 TextButton(onClick = { viewModel.delete(id); deleteId = null }) {
                     Text("Löschen", color = MaterialTheme.colorScheme.error)
@@ -204,6 +237,10 @@ private fun RunningTranscription(job: TranscriptionJobState, onCancel: () -> Uni
 @Composable
 private fun RecordingCard(
     recording: StoredRecording,
+    review: SpeakerReview?,
+    speakerError: String?,
+    onEditSpeaker: (SpeakerRow) -> Unit,
+    onConfirmSuggestion: (SpeakerRow) -> Unit,
     transcribing: Boolean,
     canTranscribe: Boolean,
     onTranscribe: () -> Unit,
@@ -229,8 +266,10 @@ private fun RecordingCard(
                 style = MaterialTheme.typography.bodySmall,
             )
             if (expanded && transcript != null) {
-                val text = TranscriptFormat.withTimestamps(transcript)
+                val text = SpeakerTranscript.text(transcript, review)
                 SelectionContainer { Text(text.ifEmpty { "(kein Text erkannt)" }, style = MaterialTheme.typography.bodyMedium) }
+                speakerError?.let { Text("Sprecher: $it", style = MaterialTheme.typography.bodySmall) }
+                if (review != null && !transcribing) SpeakerSection(review, onEditSpeaker, onConfirmSuggestion)
             } else if (transcript != null) {
                 Text(
                     TranscriptFormat.plain(transcript).take(160).ifEmpty { "(kein Text erkannt)" },
@@ -248,7 +287,7 @@ private fun RecordingCard(
                     // Stays on the phone: the clipboard is local; the user decides where to paste it.
                     TextButton(onClick = {
                         context.getSystemService(ClipboardManager::class.java)
-                            .setPrimaryClip(ClipData.newPlainText(recording.info.title, TranscriptFormat.withTimestamps(transcript)))
+                            .setPrimaryClip(ClipData.newPlainText(recording.info.title, SpeakerTranscript.text(transcript, review)))
                         Toast.makeText(context, "Text kopiert", Toast.LENGTH_SHORT).show()
                     }) { Text("Text kopieren") }
                 }

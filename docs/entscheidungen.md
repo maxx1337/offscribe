@@ -268,3 +268,49 @@ Bestätigungs-Oberfläche. Messwerte zum Kopieren enthalten nur die Zahl der Spr
 
 **Offen:** Sprecher-Oberfläche (bestätigen, Namen, Einwilligung, Datei speichern), Messung auf echten Handys
 (Zeit und Speicher bei 60 min), Schwellen mit echten Plaud-Aufnahmen kalibrieren.
+
+## E-014: Sprecher in der App benennen, Einwilligung und Löschen (2026-12-07)
+
+**Entscheidung:** Aufnahmen aus der Liste (E-012) werden jetzt mit Sprechererkennung transkribiert (E-013). Die
+Sprecher einer Aufnahme liegen neben dem Transkript in `sprecher.tsv` (`RecordingSpeakersCodec`, gemeinsamer Kern):
+Kürzel (`S1`, `S2`, …), Sprechdauer, bestätigte Person (ID aus der Sprecher-Datenbank), Cluster-Embedding und die
+Sprecherabschnitte. Vorschläge werden beim Anzeigen gegen die aktuelle Datenbank berechnet (`SpeakerReview`), nicht
+beim Transkribieren; wer später in einer anderen Aufnahme benannt wird, wird so auch in älteren Aufnahmen
+vorgeschlagen. Die Logik (Vorschläge, Beschriftung, Entscheidungen) steckt in `SpeakerReview` und
+`SpeakerAssignment` in `commonMain` und ist unter Linux getestet; die Apps laden und speichern nur die Dateien.
+
+**Oberfläche:** Im aufgeklappten Transkript steht vor jedem Abschnitt der Name bzw. `S1 (Anna?)` für einen Vorschlag.
+Darunter je Sprecher: Sprechdauer, Status, „Bestätigen“ (Vorschlag übernehmen) und „Benennen“/„Ändern“ (bekannte
+Person wählen oder neue anlegen, optional mit Einwilligung). Ein neuer Startbildschirm-Eintrag „Sprecher“ listet die
+Personen: umbenennen, Einwilligung eintragen oder widerrufen, Stimmabdruck löschen, Person löschen, alle Stimmdaten
+löschen. „Kopieren“ übernimmt die Namen. Die Navigation hat nur diesen einen neuen Eintrag.
+
+**Embedding nur bis zur Entscheidung:** Mit der ersten Entscheidung über einen Sprecher verlässt sein Embedding die
+Aufnahme: mit Einwilligung (und ab 2 s Sprache) geht es in den Stimmabdruck der Person, sonst wird es verworfen. Eine
+Aufnahme hält also nie einen biometrischen Vektor einer benannten Person, und ein Sprecher kann nicht zweimal gelernt
+werden. Folge: Wird eine Zuordnung geändert, ändert sich nur der Name; ein falsch gelernter Abdruck wird unter
+„Sprecher“ gelöscht und baut sich mit den nächsten Bestätigungen neu auf. Unentschiedene Sprecher behalten ihr
+Embedding, solange die Aufnahme existiert (das Audio liegt ohnehin daneben); „Alle Stimmdaten löschen“ entfernt auch
+diese. Eine Person ist höchstens ein Sprecher pro Aufnahme (Vorschläge schließen bestätigte Personen aus; wird eine
+Person einem zweiten Sprecher zugeordnet, verliert der erste die Zuordnung).
+
+**Einwilligung (DSGVO Art. 9):** Beim Anlegen einer Person ist die Einwilligung ein eigenes Häkchen mit Vermerk, wie
+sie gegeben wurde; ohne sie wird nur der Name verwendet. Widerruf löscht den Stimmabdruck sofort (E-011). Wird eine
+Person gelöscht, steht in ihren Transkripten wieder das Kürzel (IDs werden nie wiederverwendet).
+
+**Speichern:** Datenbank und Aufnahmedatei werden unter einer Sperre geändert und atomar geschrieben (erst die
+Aufnahmedatei, dann die Datenbank: schlägt die Datenbank fehl, fehlt höchstens ein Lernschritt, nie doppelt).
+Eine unlesbare Datenbank wird nicht überschrieben; die Apps zeigen dann keine Namen und bieten nur „Alle Stimmdaten
+löschen“ an. Das löscht die Datenbank und, weil eine neue ihre IDs wieder ab 1 vergibt, auch alle Zuordnungen in den
+Aufnahmen; unlesbare Sprecherdateien werden ebenfalls gelöscht. Neu transkribieren übernimmt die Entscheidungen:
+jeder neue Sprecher erbt die Zuordnung des bisherigen Sprechers, mit dem er sich zeitlich am meisten überschneidet,
+und ein schon gelernter Sprecher bekommt kein Embedding zurück (`carryOver`). Findet der neue Durchgang keine
+Sprecher (z. B. Modell fehlt), bleibt die alte Datei. Der Dialog „Wer ist S1?“ wählt nie von sich aus eine beliebige
+Person vor, nur die bisherige Zuordnung, den Vorschlag oder „Neue Person“.
+
+Wechselt später das Embedding-Modell, entsteht eine neue Datenbank-Datei mit IDs ab 1: dann müssen die Zuordnungen
+in den Aufnahmen ebenfalls zurückgesetzt werden (offen, gehört zum Modellwechsel aus E-011).
+
+**Unbestätigt:** Bedienung und Wartezeit am echten Handy; die zusätzliche Zeit der Sprechererkennung bei langen
+Aufnahmen (E-013, Messung offen). Fehlt das Sprechermodell (Android-Debug ohne `adb push`), wird ohne Sprecher
+transkribiert, und die Liste nennt den Grund.

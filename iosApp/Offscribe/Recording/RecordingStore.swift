@@ -12,6 +12,8 @@ struct StoredRecording: Identifiable, Equatable, Sendable {
     let durationSeconds: Double
     /// Nil until transcribed.
     let transcript: [TranscriptPiece]?
+    /// Recognized speakers as `sprecher.tsv` text (E-014), decoded by the screen; nil when none were recognized.
+    var speakersText: String? = nil
 }
 
 /// The recording folder (layout and file formats from the shared `RecordingFiles`): phone recordings now,
@@ -59,6 +61,12 @@ struct RecordingStore: Sendable {
         (try? dir(id)).flatMap(load)
     }
 
+    /// Folders of all recordings, readable or not (for deleting all voice data).
+    func allDirs() -> [URL] {
+        ((try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? [])
+            .filter { RecordingFiles.shared.isValidId(id: $0.lastPathComponent) }
+    }
+
     func delete(_ id: String) throws {
         try FileManager.default.removeItem(at: dir(id))
     }
@@ -88,7 +96,8 @@ struct RecordingStore: Sendable {
             source: info.source == .plaud ? .plaud : .phone,
             startedAt: Date(timeIntervalSince1970: Double(info.startedAtMillis) / 1000),
             durationSeconds: Pcm16Wav.shared.durationSeconds(fileSize: size, sampleRate: Self.sampleRate),
-            transcript: transcript
+            transcript: transcript,
+            speakersText: transcript == nil ? nil : SpeakerStore.loadRecordingText(dir)
         )
     }
 
