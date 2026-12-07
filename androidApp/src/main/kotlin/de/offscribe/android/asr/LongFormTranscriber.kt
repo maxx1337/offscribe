@@ -24,9 +24,9 @@ import java.security.MessageDigest
 class LongFormTranscriber(
     assets: AssetManager,
     private val stt: SpeechToText,
-    private val onSegment: (TranscriptSegment) -> Unit = {},
     /** Gets every 16-kHz sample in order, e.g. for speaker diarization from the same decoding pass. */
     private val onAudio: (FloatArray) -> Unit = {},
+    private val onSegment: (TranscriptSegment) -> Unit = {},
 ) : Closeable {
     private val rate = LongFormSettings.SAMPLE_RATE
     private val vad = Vad(
