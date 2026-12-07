@@ -25,10 +25,11 @@
 - [x] sherpa-onnx in Android einbinden, Testbildschirm, Emulator-Test (E-007)
 - [x] Modell aufs Handy: Download-Seite, Release-ZIP, Deeplink, Import mit Prüfsummen (E-007)
 - [ ] VAD-Segmentierung für lange Aufnahmen
-- [ ] sherpa-onnx auf iOS (xcframework)
+- [ ] sherpa-onnx auf iOS (xcframework), Modell-Import und Deeplink auf iOS
+- [ ] CI baut unsignierte `.ipa` für AltStore Classic (Test ohne bezahlten Apple-Account)
 - [x] Vergleich deutscher ASR-Modelle auf öffentlichem Testaudio (WER, Laufzeit, Speicher), siehe `benchmark.md`
 - [ ] Favorit FastConformer DE (int8) auf echten Handys messen, Whisper large-v3-turbo als Gegenprobe
-- [ ] Modell-Download einmalig bzw. Einbettung, Hintergrundverarbeitung
+- [ ] Hintergrundverarbeitung
 
 ## Phase 3: Sprechererkennung
 
