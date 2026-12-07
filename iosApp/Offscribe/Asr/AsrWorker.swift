@@ -19,6 +19,9 @@ actor AsrWorker {
     let modelDir: URL
     private var speechToText: SpeechToText?
 
+    /// The one recognizer of the app, shared by the test screen and the recordings: the model is large.
+    static let shared = AsrWorker(spec: .fastConformerDe, modelDir: defaultModelDir(for: .fastConformerDe))
+
     init(spec: ModelSpec, modelDir: URL) {
         self.spec = spec
         self.modelDir = modelDir

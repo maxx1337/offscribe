@@ -2,9 +2,10 @@ import Shared
 import SwiftUI
 
 struct ContentView: View {
-    enum Screen: Hashable { case transcriptionTest, diagnostics }
+    enum Screen: Hashable { case recordings, transcriptionTest, diagnostics }
 
     @State private var path: [Screen] = []
+    @State private var recordings = RecordingsModel()
     @State private var transcription = TranscriptionTestModel()
     @State private var diagnostics = DiagnosticsModel()
     @State private var modelImportRequested = false
@@ -16,9 +17,11 @@ struct ContentView: View {
                     .font(.largeTitle.bold())
                 Text("Lokale Transkription. Keine Cloud.")
                     .font(.body)
-                Button("Transkription testen") { path.append(.transcriptionTest) }
+                Button("Aufnahmen") { path.append(.recordings) }
                     .buttonStyle(.borderedProminent)
                     .padding(.top, 12)
+                Button("Transkription testen") { path.append(.transcriptionTest) }
+                    .buttonStyle(.bordered)
                 Button("Gerätediagnose") { path.append(.diagnostics) }
                     .buttonStyle(.bordered)
                 Spacer()
@@ -27,6 +30,8 @@ struct ContentView: View {
             .padding(24)
             .navigationDestination(for: Screen.self) { screen in
                 switch screen {
+                case .recordings:
+                    RecordingsView(model: recordings, onOpenModelSetup: { path.append(.transcriptionTest) })
                 case .transcriptionTest:
                     TranscriptionTestView(model: transcription, modelImportRequested: $modelImportRequested)
                 case .diagnostics:

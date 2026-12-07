@@ -18,6 +18,11 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- Recording with the phone microphone (in-app recording, E-012). The microphone service type lets a
+         recording continue with the screen off; Android only allows it when started from the visible app. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+
     <!-- No INTERNET permission on purpose: audio and transcripts never leave the phone.
          The one-time Plaud key setup will get its own reviewed permission when it is built. -->
 
@@ -47,5 +52,9 @@
             android:name=".asr.TranscriptionService"
             android:exported="false"
             android:foregroundServiceType="dataSync|mediaProcessing" />
+        <service
+            android:name=".recording.RecordingService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
     </application>
 </manifest>
