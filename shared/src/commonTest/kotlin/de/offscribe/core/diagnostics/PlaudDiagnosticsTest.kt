@@ -81,4 +81,41 @@ class PlaudDiagnosticsTest {
         val bad = GattReport(mtu = 23, services = emptyList())
         assertEquals(listOf("MTU 23: zu klein (mindestens 107 nötig).", "Plaud-Dienst 0x1910 fehlt."), PlaudDiagnostics.gattFindings(bad))
     }
+
+    @Test
+    fun iosManufacturerBlobIsSplitIntoCompanyIdAndPayload() {
+        // CoreBluetooth delivers company ID (little-endian) and payload as one blob.
+        val blob = byteArrayOf(0x5d, 0x00) + payload()
+        val fromIos = ScanObservation.fromRawManufacturerData("UUID-1", "PLAUD NOTE", -60, blob, listOf("1910"))
+        assertEquals(setOf(0x005D), fromIos.manufacturerData.keys)
+        assertTrue(payload().contentEquals(fromIos.manufacturerData.getValue(0x005D)))
+        val fromAndroid = PlaudDiagnostics.diagnose(observation())
+        val d = PlaudDiagnostics.diagnose(fromIos)
+        assertEquals(fromAndroid.verdict, d.verdict)
+        assertEquals(fromAndroid.advertisement, d.advertisement)
+    }
+
+    @Test
+    fun iosShortServiceUuidsAndMissingOrTruncatedManufacturerData() {
+        val nameless = ScanObservation.fromRawManufacturerData("UUID-2", null, -70, null, listOf("1910"))
+        assertTrue(nameless.manufacturerData.isEmpty())
+        assertTrue(PlaudDiagnostics.isCandidate(nameless))
+        assertEquals("2bb0", PlaudDiagnostics.shortUuid("2BB0"))
+
+        val truncated = ScanObservation.fromRawManufacturerData("UUID-3", "PLAUD", -70, byteArrayOf(0x5d), emptyList())
+        assertEquals(setOf(ScanObservation.MALFORMED_COMPANY_ID), truncated.manufacturerData.keys)
+        val report = PlaudDiagnostics.report("iOS 26.1", "0.1.0", listOf(PlaudDiagnostics.diagnose(truncated)), emptyMap())
+        assertTrue("Herstellerdaten (ohne Firmen-ID): 5d" in report, report)
+    }
+
+    @Test
+    fun gattLayoutWithIosShortUuidsIsChecked() {
+        // CoreBluetooth prints 16-bit UUIDs in short, upper-case form.
+        val report = GattReport(
+            mtu = 185,
+            services = listOf(GattService("1910", listOf(GattCharacteristic("2BB0", setOf("notify")), GattCharacteristic("2BB1", setOf("writeWithoutResponse"))))),
+            error = null,
+        )
+        assertEquals(listOf("MTU 185: ausreichend.", "Notify 0x2BB0 vorhanden.", "Write 0x2BB1 vorhanden."), PlaudDiagnostics.gattFindings(report))
+    }
 }

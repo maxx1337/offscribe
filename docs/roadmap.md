@@ -12,7 +12,7 @@
 
 - [x] Diagnose-Bildschirm Android: scannen, Advertisement auswerten, GATT-Dienste lesen, Bericht kopieren ([Anleitung](geraetediagnose.md))
 - [ ] Diagnose am Testgerät ausführen
-- [ ] Diagnose-Bildschirm iOS
+- [x] Diagnose-Bildschirm iOS: CoreBluetooth-Scan, GATT-Dienste lesen, Bericht kopieren (gleiche Auswertung wie Android)
 - [ ] Android-BLE-`PlaudLink`, iOS-CoreBluetooth-`PlaudLink`
 - [ ] Schlüssel-Einrichtung (E-002), Ablage in Keystore/Keychain, RSA-Decryptor je Plattform
 - [ ] Transfer mit Fortsetzen nach Abbruch, Originaldatei behalten

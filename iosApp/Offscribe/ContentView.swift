@@ -2,10 +2,11 @@ import Shared
 import SwiftUI
 
 struct ContentView: View {
-    enum Screen: Hashable { case transcriptionTest }
+    enum Screen: Hashable { case transcriptionTest, diagnostics }
 
     @State private var path: [Screen] = []
     @State private var transcription = TranscriptionTestModel()
+    @State private var diagnostics = DiagnosticsModel()
     @State private var modelImportRequested = false
 
     var body: some View {
@@ -18,12 +19,19 @@ struct ContentView: View {
                 Button("Transkription testen") { path.append(.transcriptionTest) }
                     .buttonStyle(.borderedProminent)
                     .padding(.top, 12)
+                Button("Gerätediagnose") { path.append(.diagnostics) }
+                    .buttonStyle(.bordered)
                 Spacer()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(24)
-            .navigationDestination(for: Screen.self) { _ in
-                TranscriptionTestView(model: transcription, modelImportRequested: $modelImportRequested)
+            .navigationDestination(for: Screen.self) { screen in
+                switch screen {
+                case .transcriptionTest:
+                    TranscriptionTestView(model: transcription, modelImportRequested: $modelImportRequested)
+                case .diagnostics:
+                    DiagnosticsView(model: diagnostics)
+                }
             }
         }
         .onOpenURL { url in

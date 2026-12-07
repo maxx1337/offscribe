@@ -95,7 +95,8 @@ object PlaudDiagnostics {
             d.findings.forEach { appendLine("- $it") }
             d.observation.manufacturerData.forEach { (id, value) ->
                 val hex = if (id == PlaudAdvertisement.COMPANY_ID && d.advertisement != null) maskedPayloadHex(value) else value.toHex()
-                appendLine("Herstellerdaten 0x${id.toString(16).padStart(4, '0')}: $hex")
+                val label = if (id == ScanObservation.MALFORMED_COMPANY_ID) "(ohne Firmen-ID)" else "0x${id.toString(16).padStart(4, '0')}"
+                appendLine("Herstellerdaten $label: $hex")
             }
             if (d.observation.serviceUuids.isNotEmpty()) appendLine("Beworbene Dienste: ${d.observation.serviceUuids.joinToString()}")
             gatt[d.observation.deviceId]?.let { report ->
