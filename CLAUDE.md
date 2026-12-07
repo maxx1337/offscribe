@@ -35,7 +35,9 @@ Lies vor größeren Änderungen: `docs/architektur.md`, `docs/plaud-protokoll.md
 | `shared/src/jvmCommonMain` | JCA-Code für JVM und Android (RSA) |
 | `shared/src/commonTest/.../testing` | `FakePlaudDevice` (Geräte-Simulator), Testdaten-Erzeuger |
 | `shared/src/commonMain/kotlin/de/offscribe/core/diagnostics` | Auswertung von Scan- und GATT-Beobachtungen, Diagnosebericht |
-| `androidApp/` | Android-App (Jetpack Compose), minSdk 31. `ble/` Scanner und GATT-Probe, `diagnostics/` Diagnose-Bildschirm |
+| `androidApp/` | Android-App (Jetpack Compose), minSdk 31. `ble/` Scanner und GATT-Probe, `diagnostics/` Diagnose-Bildschirm, `asr/` Spracherkennung mit sherpa-onnx (E-007) |
+| `bench/` | Python-Benchmark der Sprach- und Sprechermodelle, Ergebnisse in `docs/benchmark.md` |
+| `scripts/fetch-asr-model.sh` | Lädt das Sprachmodell (feste Revision, SHA-256 geprüft). Modelle nie committen |
 | `.claude/skills/` | JetBrains-Skills: AGP-9-Hinweise (u. a. kein NDK/JNI im KMP-Android-Plugin → native Bibliotheken wie sherpa-onnx gehören in ein App- oder klassisches Library-Modul) und Kotlin/Native-Build-Performance |
 | `iosApp/` | iOS-App (SwiftUI), iOS 26+. Xcode-Projekt wird mit XcodeGen aus `project.yml` erzeugt |
 
@@ -48,6 +50,7 @@ Die gemeinsame Logik spricht mit ihm über schmale Schnittstellen (`PlaudLink`, 
 ./gradlew :shared:jvmTest              # alle Kern-Tests, läuft unter Linux (schnell)
 ./gradlew :shared:testAndroidHostTest  # gemeinsame Tests auf dem Android-Ziel
 ./gradlew :androidApp:assembleDebug    # Android-APK
+scripts/fetch-asr-model.sh --test && ./gradlew :androidApp:connectedDebugAndroidTest  # Geräte-Tests (Emulator mit KVM; die Cloud-Sandbox hat keins, die CI schon)
 ./gradlew :shared:iosSimulatorArm64Test  # Kern-Tests unter iOS (nur macOS)
 cd iosApp && xcodegen generate         # Xcode-Projekt erzeugen (nur macOS)
 ```

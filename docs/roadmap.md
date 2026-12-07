@@ -22,7 +22,10 @@
 ## Phase 2: Transkription
 
 - [ ] Opus → PCM 16 kHz auf beiden Plattformen
-- [ ] sherpa-onnx einbinden, VAD
+- [x] sherpa-onnx in Android einbinden, Testbildschirm, Emulator-Test (E-007)
+- [ ] Entscheiden, wie das Modell aufs Handy kommt (E-007, offen)
+- [ ] VAD-Segmentierung für lange Aufnahmen
+- [ ] sherpa-onnx auf iOS (xcframework)
 - [x] Vergleich deutscher ASR-Modelle auf öffentlichem Testaudio (WER, Laufzeit, Speicher), siehe `benchmark.md`
 - [ ] Favorit FastConformer DE (int8) auf echten Handys messen, Whisper large-v3-turbo als Gegenprobe
 - [ ] Modell-Download einmalig bzw. Einbettung, Hintergrundverarbeitung
