@@ -39,7 +39,9 @@
 
 ## Phase 3: Sprechererkennung
 
-- [ ] Segmentierung (pyannote segmentation-3.0) und Stimmabdrücke (Favorit laut `benchmark.md`: 3D-Speaker CAM++ zh_en advanced)
+- [x] Segmentierung (pyannote segmentation-3.0) und Stimmabdrücke (3D-Speaker CAM++ zh_en advanced) in beiden Apps,
+  Vorschläge aus der Sprecher-Datenbank im Testbildschirm (E-013, Anleitung `sprechererkennung.md`)
+- [ ] Sprechererkennung am Gerät messen (Zeit, Speicher bei 60 min) und Zusammenführen über 10-min-Stücke mit echten Aufnahmen prüfen
 - [x] Erkennungs-Schwellwert abhängig von der Sprechdauer, vorläufig aus dem Benchmark (`RecognitionPolicy`, E-011)
 - [ ] Schwellwert mit echten Aufnahmen kalibrieren
 - [x] Lokale Sprecher-Datenbank mit Zuordnung über Schwellwert, Bestätigung durch den Nutzer: Kern (`SpeakerDatabase`, E-011)

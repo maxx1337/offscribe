@@ -89,7 +89,8 @@ final class RecordingsModel {
         transcription = Task {
             var success = false
             do {
-                let result = try await worker.transcribe(url, stage: { stage in
+                // Speakers are not stored with recordings yet (E-013); skip the extra diarization time until they are.
+                let result = try await worker.transcribe(url, recognizeSpeakers: false, stage: { stage in
                     Task { @MainActor in self.updateStage(stage) }
                 }, progress: { fraction in
                     Task { @MainActor in self.background.update(fraction: fraction, subtitle: "\(Int(fraction * 100)) %") }

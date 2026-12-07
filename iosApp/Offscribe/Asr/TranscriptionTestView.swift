@@ -32,6 +32,12 @@ struct TranscriptionTestView: View {
                     deleteDownloadsSection
                 }
 
+                Toggle("Sprecher erkennen", isOn: Binding(
+                    get: { model.recognizeSpeakers },
+                    set: { model.recognizeSpeakers = $0 }
+                ))
+                    .disabled(model.isWorking)
+
                 Button("Audiodatei wählen") { open(.audio) }
                     .buttonStyle(.borderedProminent)
                     .frame(maxWidth: .infinity)
@@ -159,6 +165,18 @@ struct TranscriptionTestView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(result.text.isEmpty ? "(kein Text erkannt)" : result.text)
                         .textSelection(.enabled)
+                    if let speakers = result.speakers {
+                        Divider()
+                        Text("Sprecher (Vorschläge, noch nicht bestätigt)").font(.subheadline.bold())
+                        Text(speakers.description.isEmpty ? "Keine Sprache gefunden" : speakers.description)
+                            .font(.footnote)
+                        if let note = speakers.databaseNote {
+                            Text(note).font(.footnote).foregroundStyle(.red)
+                        }
+                    }
+                    if let speakerError = result.speakerError {
+                        Text("Sprechererkennung: \(speakerError)").font(.footnote).foregroundStyle(.red)
+                    }
                     Divider()
                     Text(summary)
                         .font(.footnote.monospaced())

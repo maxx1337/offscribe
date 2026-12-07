@@ -52,6 +52,7 @@ object SpeakerDatabaseCodec {
     }
 
     /** @throws IllegalArgumentException if [data] is not a valid speaker database of a known version. */
+    @Throws(IllegalArgumentException::class)
     fun decode(data: ByteArray): SpeakerDatabase {
         val r = Reader(data)
         require(r.bytes(MAGIC.size).contentEquals(MAGIC)) { "Not a speaker database" }

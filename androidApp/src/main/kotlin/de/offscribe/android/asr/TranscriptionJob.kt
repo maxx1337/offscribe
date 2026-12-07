@@ -3,6 +3,11 @@ package de.offscribe.android.asr
 import android.content.Context
 import android.net.Uri
 import android.os.SystemClock
+import de.offscribe.android.speakers.DiarizationCancelledException
+import de.offscribe.android.speakers.LongFormDiarizer
+import de.offscribe.android.speakers.SpeakerDiarizer
+import de.offscribe.android.speakers.SpeakerModelLocator
+import de.offscribe.android.speakers.SpeakerStore
 import de.offscribe.core.asr.AsrModelSpec
 import de.offscribe.core.asr.TranscriptSegment
 import de.offscribe.core.recording.TranscriptCodec
@@ -58,6 +63,7 @@ object TranscriptionJob {
     // Only touched on [worker].
     private var speechToText: SpeechToText? = null
     private var speechToTextDir: String? = null
+    private var speakerDiarizer: SpeakerDiarizer? = null
 
     /**
      * Starts transcribing [uri]; returns false while another transcription runs.
@@ -69,6 +75,7 @@ object TranscriptionJob {
         modelDir: File,
         uri: Uri,
         fileName: String,
+        recognizeSpeakers: Boolean = true,
         recordingId: String? = null,
         transcriptFile: File? = null,
     ): Boolean {
@@ -81,7 +88,7 @@ object TranscriptionJob {
         scope.launch {
             try {
                 val result = withContext(worker) {
-                    run(app, model, modelDir, uri, fileName).also { result ->
+                    run(app, model, modelDir, uri, fileName, recognizeSpeakers).also { result ->
                         transcriptFile?.let { saveTranscript(it, result.segments) }
                     }
                 }
@@ -105,6 +112,8 @@ object TranscriptionJob {
         speechToText?.close()
         speechToText = null
         speechToTextDir = null
+        speakerDiarizer?.close()
+        speakerDiarizer = null
     }
 
     /** Writes next to the target and renames, so a crash never leaves half a transcript. */
@@ -120,7 +129,14 @@ object TranscriptionJob {
     private fun stage(text: String, fraction: Float? = null) =
         _state.update { it?.copy(stage = text, fraction = fraction ?: it.fraction) }
 
-    private fun run(context: Context, model: AsrModelSpec, dir: File, uri: Uri, fileName: String): TranscriptionResult {
+    private fun run(
+        context: Context,
+        model: AsrModelSpec,
+        dir: File,
+        uri: Uri,
+        fileName: String,
+        recognizeSpeakers: Boolean,
+    ): TranscriptionResult {
         var loadMillis: Long? = null
         if (speechToTextDir != dir.absolutePath) {
             speechToText?.close()
@@ -135,12 +151,42 @@ object TranscriptionJob {
                 speechToTextDir = dir.absolutePath
             }
         }
+        // Speakers (E-013): from the same decoding pass. Without the model, transcription goes on without speakers.
+        var speakerError: String? = null
+        val diarizer = if (!recognizeSpeakers) null else try {
+            speakerDiarizer ?: run {
+                stage("Lade Sprechermodelle …")
+                SpeakerDiarizer(SpeakerModelLocator.locate(context)).also { speakerDiarizer = it }
+            }
+        } catch (e: Exception) {
+            speakerError = e.message ?: e.toString()
+            null
+        }
+        var longFormDiarizer = diarizer?.let { d ->
+            LongFormDiarizer(d, isCancelled = { cancelRequested }) { at -> stage("Erkenne Sprecher ab ${"%.0f".format(at)} s …") }
+        }
+        // A failing speaker step must not cost the transcript: note it and go on without speakers.
+        fun speakersFailed(e: Exception) {
+            if (e is TranscriptionCancelledException) throw e
+            if (e is DiarizationCancelledException) throw TranscriptionCancelledException()
+            speakerError = "Sprechererkennung fehlgeschlagen: ${e.message ?: e}"
+            longFormDiarizer = null
+        }
         // Decode, resample and cut at pauses piece by piece (LongFormTranscriber, E-009): no length limit.
         val start = SystemClock.elapsedRealtime()
         var lastPercent = -1
-        val (segments, seconds) = LongFormTranscriber(context.assets, stt) { segment ->
-            _state.update { it?.copy(partial = it.partial + segment) }
-        }.use { transcriber ->
+        val (segments, seconds) = LongFormTranscriber(
+            context.assets,
+            stt,
+            onSegment = { segment -> _state.update { it?.copy(partial = it.partial + segment) } },
+            onAudio = { samples ->
+                try {
+                    longFormDiarizer?.accept(samples)
+                } catch (e: Exception) {
+                    speakersFailed(e)
+                }
+            },
+        ).use { transcriber ->
             AudioDecoder.decode(
                 context,
                 uri,
@@ -161,8 +207,22 @@ object TranscriptionJob {
             if (transcriber.totalSamples == 0L) throw AudioDecodeException("Die Audiodatei ist leer")
             pieces to transcriber.seconds
         }
-        val decodeMillis = SystemClock.elapsedRealtime() - start
-        return TranscriptionResult(fileName, segments, seconds, loadMillis, decodeMillis, peakRssMb())
+        val lfd = longFormDiarizer
+        val speakers = if (lfd != null && diarizer != null) {
+            if (cancelRequested) throw TranscriptionCancelledException()
+            stage("Erkenne Sprecher im letzten Abschnitt …")
+            try {
+                SpeakerStore.recognize(context, lfd.finish(), diarizer.dimension, lfd.millis)
+            } catch (e: Exception) {
+                speakersFailed(e)
+                null
+            }
+        } else {
+            null
+        }
+        // Transcription time without speaker recognition, so the RTF stays comparable with the benchmark.
+        val decodeMillis = SystemClock.elapsedRealtime() - start - (lfd?.millis ?: 0L)
+        return TranscriptionResult(fileName, segments, seconds, loadMillis, decodeMillis, peakRssMb(), speakers, speakerError)
     }
 
     /** Peak resident memory of the app process (VmHWM), the figure the benchmark reports as "Peak RSS". */

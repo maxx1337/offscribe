@@ -127,6 +127,7 @@ class SpeakerDatabase(val embeddingModelId: String, val dimension: Int) {
      * people (that is what the diarization decided), so each speaker is proposed for at most one cluster: pairs are
      * taken greedily by similarity, best first. Results are in the order of [clusters].
      */
+    @Throws(IllegalArgumentException::class)
     fun suggest(clusters: List<VoiceCluster>): List<Suggestion> {
         require(clusters.map { it.key }.toSet().size == clusters.size) { "Cluster keys must be unique" }
         clusters.forEach { checkDimension(it.embedding) }

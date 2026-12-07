@@ -17,6 +17,10 @@ URL="https://huggingface.co/csukuangfj/sherpa-onnx-libs/resolve/$COMMIT/sherpa-o
 # Silero VAD (MIT), same file as bench/offbench/config.py and androidApp/build.gradle.kts (fetchSileroVad).
 VAD_URL="https://huggingface.co/csukuangfj/vad/resolve/fba88cd2e921609e7675c3aaf51e0b9b295da4bc/silero_vad.onnx"
 VAD_SHA256="a35ebf52fd3ce5f1469b2a36158dba761bc47b973ea3382b3186ca15b1f5af28"
+# pyannote segmentation-3.0 int8 (MIT), same file as bench/ and androidApp/build.gradle.kts (fetchPyannoteSegmentation).
+# The speaker embedding model (28 MB) comes from scripts/fetch-speaker-model.sh --ios (E-013).
+SEG_URL="https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/9403a6902bb58e3d5ae8c7e77c3422de279db2e0/model.int8.onnx"
+SEG_SHA256="d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d"
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 VENDOR="$ROOT/iosApp/Vendor"
@@ -24,6 +28,20 @@ STAMP="$VENDOR/.sherpa-onnx-$VERSION-$SHA256"
 # Compare the hex string ourselves: macOS 26 ships a BSD sha256sum without GNU's --quiet/--status.
 if command -v shasum >/dev/null; then SHA256_CMD=(shasum -a 256); else SHA256_CMD=(sha256sum); fi
 sha256_of() { "${SHA256_CMD[@]}" "$1" | cut -d' ' -f1; }
+
+fetch_model() { # url sha256 target
+  local url="$1" sha="$2" target="$3"
+  if [[ -f "$target" && "$(sha256_of "$target")" == "$sha" ]]; then
+    echo "ok      $(basename "$target")"
+    return
+  fi
+  mkdir -p "$(dirname "$target")"
+  echo "fetch   $(basename "$target")"
+  curl -fsSL --retry 4 -o "$target.part" "$url"
+  local actual; actual="$(sha256_of "$target.part")"
+  [[ "$actual" == "$sha" ]] || { echo "SHA-256 von $(basename "$target") stimmt nicht: $actual"; exit 1; }
+  mv "$target.part" "$target"
+}
 
 fetch_vad() {
   local target="$VENDOR/models/silero_vad.onnx"
@@ -42,6 +60,7 @@ fetch_vad() {
 if [[ -f "$STAMP" ]]; then
   echo "ok      sherpa-onnx $VERSION liegt schon in iosApp/Vendor"
   fetch_vad
+  fetch_model "$SEG_URL" "$SEG_SHA256" "$VENDOR/models/speakers/model.int8.onnx"
   exit 0
 fi
 
@@ -70,5 +89,6 @@ cp -R "$SHERPA" "$ORT" "$VENDOR/"
 cp "$HEADER" "$VENDOR/include/sherpa-onnx/c-api/"
 touch "$STAMP"
 fetch_vad
+fetch_model "$SEG_URL" "$SEG_SHA256" "$VENDOR/models/speakers/model.int8.onnx"
 echo "sherpa-onnx $VERSION in $VENDOR"
 find "$VENDOR" -maxdepth 2 | sed "s|$ROOT/||"

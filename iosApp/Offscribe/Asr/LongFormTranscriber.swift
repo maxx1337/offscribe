@@ -102,6 +102,7 @@ final class LongFormTranscriber {
     private let vad: VoiceActivityDetector
     private let planner = SegmentPlanner(padding: LongFormSettings.shared.paddingSamples)
     private let onPiece: (TranscriptPiece) -> Void
+    private let onAudio: ([Float]) -> Void
 
     private var history: [Float] = []
     private var historyStart: Int64 = 0
@@ -111,14 +112,21 @@ final class LongFormTranscriber {
 
     var seconds: Double { Double(totalSamples) / Double(rate) }
 
-    init(stt: SpeechToText, onPiece: @escaping (TranscriptPiece) -> Void = { _ in }) throws {
+    /// `onAudio` gets every 16-kHz sample in order, e.g. for speaker diarization from the same pass.
+    init(
+        stt: SpeechToText,
+        onPiece: @escaping (TranscriptPiece) -> Void = { _ in },
+        onAudio: @escaping ([Float]) -> Void = { _ in }
+    ) throws {
         self.stt = stt
         self.onPiece = onPiece
+        self.onAudio = onAudio
         vad = try VoiceActivityDetector(modelPath: try VoiceActivityDetector.bundledModelPath())
         window.reserveCapacity(windowSize)
     }
 
     func accept(_ samples: [Float]) throws {
+        if !samples.isEmpty { onAudio(samples) }
         history.append(contentsOf: samples)
         totalSamples += Int64(samples.count)
         var pos = 0

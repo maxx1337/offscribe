@@ -26,6 +26,8 @@ jobs:
         run: ./gradlew :shared:jvmTest :shared:testAndroidHostTest --console=plain
       - name: Android debug build
         run: ./gradlew :androidApp:assembleDebug --console=plain
+      - name: Speaker model of release builds (download and SHA-256 only)
+        run: ./gradlew :androidApp:fetchSpeakerEmbeddingModel --console=plain
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -82,12 +84,13 @@ jobs:
           path: |
             iosApp/Vendor
             iosApp/OffscribeTests/Model
-          key: ios-vendor-${{ hashFiles('scripts/fetch-sherpa-onnx-ios.sh', 'scripts/fetch-asr-model.sh') }}
-      - name: Fetch sherpa-onnx xcframeworks and speech model (pinned, SHA-256 checked)
+          key: ios-vendor-${{ hashFiles('scripts/fetch-sherpa-onnx-ios.sh', 'scripts/fetch-asr-model.sh', 'scripts/fetch-speaker-model.sh') }}
+      - name: Fetch sherpa-onnx xcframeworks, speech and speaker models (pinned, SHA-256 checked)
         if: steps.changes.outputs.run == 'true'
         run: |
           scripts/fetch-sherpa-onnx-ios.sh
           scripts/fetch-asr-model.sh --ios-test
+          scripts/fetch-speaker-model.sh --ios
       - name: Shared core tests (iOS simulator, Kotlin/Native)
         if: steps.changes.outputs.run == 'true'
         run: ./gradlew :shared:iosSimulatorArm64Test --console=plain
@@ -110,7 +113,7 @@ jobs:
           set -o pipefail
           xcodebuild -project iosApp/Offscribe.xcodeproj -scheme Offscribe -configuration Debug \
             -destination "id=$UDID" -derivedDataPath build/ios-test -resultBundlePath build/ios-test.xcresult \
-            CODE_SIGNING_ALLOWED=NO test 2>&1 | tee build/ios-test.log | { grep -E '(error|warning: .*Offscribe|Test Case|Executed|sherpa-onnx \(iOS\)|long-form|\[[0-9]+:[0-9]+\]|AudioFileReader|\*\* )' || true; } | tail -n 200
+            CODE_SIGNING_ALLOWED=NO test 2>&1 | tee build/ios-test.log | { grep -E '(error|warning: .*Offscribe|Test Case|Executed|sherpa-onnx \(iOS\)|long-form|speakers|\[[0-9]+:[0-9]+\]|AudioFileReader|\*\* )' || true; } | tail -n 200
       - name: Print failed test details
         if: failure() && steps.changes.outputs.run == 'true'
         run: |
