@@ -3,9 +3,20 @@
 Der Bildschirm **Transkription testen** transkribiert eine WAV-Datei auf dem Handy, ohne Netz. Er dient
 zum Messen von Geschwindigkeit und Speicher auf echten Geräten (Roadmap, Phase 2).
 
-## Modell aufs Handy kopieren
+## Modell aufs Handy bringen
 
-Die App lädt nichts aus dem Internet. Das Modell kommt einmalig per USB aufs Handy:
+Die App lädt nichts aus dem Internet. Das Modell kommt einmalig über den Browser:
+
+1. In der App **Transkription testen** → **Modell herunterladen**. Der Browser öffnet
+   https://maxx1337.github.io/offscribe-models/.
+2. Dort **ZIP herunterladen** (137 MB), warten, dann **Offscribe öffnen**.
+3. Im Dateifenster unter *Downloads* die ZIP wählen. Die App prüft jede Datei und zeigt „Bereit“.
+4. Die App bietet an, die ZIP zu löschen. Das Modell liegt dann nur noch im internen App-Speicher.
+
+Ausweichweg: die vier Dateien von Hugging Face laden (Links unten auf der Seite) und alle vier zusammen
+importieren.
+
+**Für Entwickler per USB:**
 
 ```bash
 scripts/fetch-asr-model.sh
@@ -15,8 +26,8 @@ scripts/fetch-asr-model.sh
 adb push models/fastconformer-de-int8 /sdcard/Android/data/de.offscribe.android/files/models/
 ```
 
-Das Skript lädt das Modell von einer festen Revision und prüft die SHA-256 jeder Datei. Die App prüft die
-Summen beim Start des Bildschirms noch einmal. Der Ordner wird beim Deinstallieren der App gelöscht.
+Die App nimmt zuerst das importierte Modell, sonst das per adb kopierte, und prüft in beiden Fällen die
+Prüfsummen. Beide Ordner verschwinden beim Deinstallieren der App.
 
 ## Messen
 

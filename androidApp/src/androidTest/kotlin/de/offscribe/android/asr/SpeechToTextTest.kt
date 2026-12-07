@@ -2,6 +2,10 @@ package de.offscribe.android.asr
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import de.offscribe.core.asr.AsrModelSpec
+import de.offscribe.core.asr.ImportSource
+import de.offscribe.core.asr.ModelCheck
+import de.offscribe.core.asr.ModelInstaller
 import de.offscribe.core.audio.PcmAudio
 import de.offscribe.core.audio.WavReader
 import org.junit.AfterClass
@@ -19,38 +23,34 @@ import java.io.File
 @RunWith(AndroidJUnit4::class)
 class SpeechToTextTest {
     companion object {
-        private val model = AsrModel.FASTCONFORMER_DE
+        private val model = AsrModelSpec.FASTCONFORMER_DE
         private lateinit var modelDir: File
 
-        /** Copies the model from the test APK to a plain directory, the way the app finds it after `adb push`. */
+        /** Installs the model from the test APK's assets with the same importer the app uses for downloads. */
         @BeforeClass
         @JvmStatic
-        fun copyModel() {
+        fun installModel() {
             val instrumentation = InstrumentationRegistry.getInstrumentation()
             val testAssets = instrumentation.context.assets
-            modelDir = File(instrumentation.targetContext.cacheDir, model.dirName)
-            modelDir.mkdirs()
-            for (name in model.fileNames) {
-                testAssets.open("${model.dirName}/$name").use { input ->
-                    File(modelDir, name).outputStream().use { input.copyTo(it) }
-                }
-            }
+            modelDir = File(instrumentation.targetContext.cacheDir, "models/${model.id}")
+            modelDir.parentFile!!.mkdirs()
+            val sources = model.files.map { f -> ImportSource(f.name) { testAssets.open("${model.id}/${f.name}") } }
+            ModelInstaller.install(model, sources, modelDir)
         }
 
         @AfterClass
         @JvmStatic
         fun deleteModel() {
-            modelDir.deleteRecursively()
+            modelDir.parentFile!!.deleteRecursively()
         }
     }
 
     private fun testClip() = InstrumentationRegistry.getInstrumentation().context.assets
-        .open("${model.dirName}/de.wav").use { WavReader.read(it.readBytes()) }
+        .open("${model.id}/de.wav").use { WavReader.read(it.readBytes()) }
 
     @Test
     fun modelFilesMatchTheirHashes() {
-        assertEquals(emptyList<String>(), model.missingFiles(modelDir))
-        assertEquals(emptyList<String>(), model.corruptFiles(modelDir))
+        assertEquals(ModelCheck.Ready, ModelInstaller.check(model, modelDir))
     }
 
     @Test

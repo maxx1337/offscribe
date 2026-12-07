@@ -35,9 +35,11 @@ Lies vor größeren Änderungen: `docs/architektur.md`, `docs/plaud-protokoll.md
 | `shared/src/jvmCommonMain` | JCA-Code für JVM und Android (RSA) |
 | `shared/src/commonTest/.../testing` | `FakePlaudDevice` (Geräte-Simulator), Testdaten-Erzeuger |
 | `shared/src/commonMain/kotlin/de/offscribe/core/diagnostics` | Auswertung von Scan- und GATT-Beobachtungen, Diagnosebericht |
+| `shared/.../core/asr` | `AsrModelSpec` (Modelldateien mit SHA-256, Vertrauensanker), `ModelInstaller` (Import aus ZIP oder Einzeldateien, in `jvmCommonMain`) |
 | `androidApp/` | Android-App (Jetpack Compose), minSdk 31. `ble/` Scanner und GATT-Probe, `diagnostics/` Diagnose-Bildschirm, `asr/` Spracherkennung mit sherpa-onnx (E-007) |
 | `bench/` | Python-Benchmark der Sprach- und Sprechermodelle, Ergebnisse in `docs/benchmark.md` |
 | `scripts/fetch-asr-model.sh` | Lädt das Sprachmodell (feste Revision, SHA-256 geprüft). Modelle nie committen |
+| Repo `maxx1337/offscribe-models` | Öffentliche Download-Seite und Release-ZIP der Modelle. Neue Modellversion: dort `models/<id>.json` und hier `AsrModelSpec` gleich halten |
 | `.claude/skills/` | JetBrains-Skills: AGP-9-Hinweise (u. a. kein NDK/JNI im KMP-Android-Plugin → native Bibliotheken wie sherpa-onnx gehören in ein App- oder klassisches Library-Modul) und Kotlin/Native-Build-Performance |
 | `iosApp/` | iOS-App (SwiftUI), iOS 26+. Xcode-Projekt wird mit XcodeGen aus `project.yml` erzeugt |
 
@@ -65,4 +67,31 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
 - Tests vor dem Commit: mindestens `./gradlew :shared:jvmTest`. Bei Android-Änderungen auch `assembleDebug`.
 - iOS kann nur die CI (macOS-Runner) bauen. Prüfe nach dem Push den Lauf mit `gh run list`.
 - Code und Bezeichner auf Englisch, Doku und UI-Texte auf Deutsch.
-- Features über Pull Requests, außer der Nutzer sagt etwas anderes.
+- Features über Pull Requests, außer der Nutzer sagt etwas anderes. Merge macht der Nutzer.
+- Antworten an den Nutzer auf Deutsch, kurz und präzise. Aussagen prüfen; Ungeprüftes als solches kennzeichnen.
+
+## Aktueller Stand (2026-12-07)
+
+- Fertig: Protokollkern mit Simulator, Krypto, Diagnose-Bildschirm (Android), ASR-Benchmark
+  (`docs/benchmark.md`), sherpa-onnx in Android, Modell-Import über Download-Seite (E-007).
+- Noch kein Plaud-Testgerät: Protokollversion der Flow Edition (20 oder 30) ist offen.
+- iOS-App ist bisher nur ein Gerüst. Der Nutzer hat ein iPhone und keinen bezahlten Apple-Account:
+  Testen per AltStore Classic (kostenlose Apple-ID, 7-Tage-Signatur). Dafür baut die CI später eine unsignierte `.ipa`.
+- Nächste Schritte: siehe `docs/roadmap.md` (iOS: sherpa-onnx, Modell-Import, `.ipa`; dann VAD, Sprechererkennung).
+
+## Umgebung und Stolpersteine
+
+- **Cloud-Sandbox:** kein KVM, also kein Emulator. Geräte-Tests laufen nur in der CI
+  (Workflow `Android device tests`, ~5–10 min, einmal 40 min ohne Log hängen geblieben; ein Neustart half).
+- **Aus der Sandbox gesperrt:** GitHub-GraphQL (`gh pr create` usw.; PRs über `gh api repos/.../pulls`),
+  Downloads von CI-Artefakten, `*.github.io`, die Pages-API, github.com-Releases von Fremdprojekten.
+  Testfehler deshalb ins CI-Log schreiben lassen (Schritt "Print failed test details").
+- **Hugging Face** ist erlaubt (inkl. `us.aws.cdn.hf.co`, `cas-server.xethub.hf.co`). sherpa-onnx gibt es nicht
+  auf Maven: die AAR kommt als Ivy-Repo von einem festen HF-Commit, SHA-256 prüft `verifySherpaOnnxAar`.
+  Der HF-Spiegel hinkt GitHub hinterher (Android 1.12.21, Python 2.0.3).
+- **sherpa-onnx 1.12.21** setzt Leerzeichen vor Satzzeichen; `TranscriptText.normalize` behebt das.
+- **CI-Runner:** Emulator braucht mehr Platz als frei ist; der Workflow löscht vorher ungenutzte Toolchains.
+- **Git:** `origin` holte anfangs nur `main`; für Feature-Branches ist `+refs/heads/feature/*` als Fetch-Refspec ergänzt.
+- **Modellversion ändern:** `AsrModelSpec` hier und `models/<id>.json` in `maxx1337/offscribe-models` gleich halten,
+  dort den Workflow "Modell-Release" starten und Link + ZIP-Prüfsumme in `site/index.html` anpassen.
+- `bench/.cache` und `bench/.venv` (~5 GB) sind lokal und gitignored; Modelle liegen dort für schnelle Versuche.
