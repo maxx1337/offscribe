@@ -64,7 +64,10 @@ final class ContinuedProcessing {
         let id = prefix + UUID().uuidString
         identifier = id
         // Lives as long as the screen model that owns it, so a strong capture is fine.
-        let registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: id, using: nil) { task in
+        // The handler must not be main-actor isolated: written inside this @MainActor class, Swift 6 would infer
+        // that, and BGTaskScheduler calls it on its own queue, which traps at runtime (_dispatch_assert_queue_fail,
+        // developer.apple.com/forums/thread/774517). `@Sendable` keeps it nonisolated; the main queue is extra safety.
+        let registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: id, using: .main) { @Sendable task in
             guard let task = task as? BGContinuedProcessingTask else {
                 task.setTaskCompleted(success: false)
                 return
@@ -114,7 +117,8 @@ final class ContinuedProcessing {
         }
         self.task = task
         task.progress.totalUnitCount = 1000
-        task.expirationHandler = {
+        // Called on an arbitrary queue: nonisolated (`@Sendable`) for the same reason as the launch handler.
+        task.expirationHandler = { @Sendable in
             // The user stopped it in the system UI, or the system needs the resources.
             Task { @MainActor in
                 guard self.identifier == id else { return }
