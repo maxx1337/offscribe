@@ -70,9 +70,18 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           disable-animations: true
           script: ./gradlew :androidApp:connectedDebugAndroidTest --console=plain
+      - name: Print failed test details
+        if: failure()
+        run: |
+          for f in $(find androidApp/build/outputs/androidTest-results -name '*.xml'); do echo "== $f"; cat "$f"; done
+          for f in $(find androidApp/build/outputs/androidTest-results -name 'logcat-*.txt'); do
+            echo "== $f"; grep -E 'TestRunner|AndroidRuntime|sherpa|onnx|DEBUG|libc|FATAL|lowmemorykiller' "$f" | tail -n 200
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: android-device-test-reports
-          path: androidApp/build/reports/androidTests/
+          path: |
+            androidApp/build/reports/androidTests/
+            androidApp/build/outputs/androidTest-results/
           retention-days: 7
