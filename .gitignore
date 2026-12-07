@@ -54,3 +54,7 @@ recordings/
 
 # Gradle wrapper must be committed
 !gradle/wrapper/gradle-wrapper.jar
+
+# Speech models (fetched by scripts/fetch-asr-model.sh, never committed)
+models/
+androidApp/src/androidTest/assets/

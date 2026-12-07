@@ -53,3 +53,26 @@ Android minSdk 31 (Android 12, neues Bluetooth-Berechtigungsmodell), compileSdk 
 
 Nur intern, kein öffentlicher App-Store-Vertrieb. Android per APK, iOS per TestFlight
 (Apple-Developer-Account fehlt noch).
+
+## E-007: Spracherkennung mit sherpa-onnx und FastConformer DE (2026-12-07)
+
+**Entscheidung:** Android nutzt sherpa-onnx 1.12.21 als vorkompilierte AAR mit dem Modell NVIDIA
+`stt_de_fastconformer_hybrid_large_pc` (Transducer, int8, 136 MB). Grundlage ist `docs/benchmark.md`.
+
+**Bezug der Bibliothek:** sherpa-onnx veröffentlicht keine Maven-Pakete. Der Maintainer spiegelt die
+Release-AARs auf Hugging Face (`csukuangfj/sherpa-onnx-libs`). Gradle lädt die Datei von einem festen
+Commit (`da78432e…`) und prüft zusätzlich ihre SHA-256 (`4ce353cd…43e74ef`, Task `verifySherpaOnnxAar`).
+Die Bibliotheken sind auf 16-KB-Seiten ausgerichtet (geprüft mit `readelf` und `zipalign -P 16`).
+Die App enthält nur `arm64-v8a` (Handys) und `x86_64` (Emulator).
+
+**Versionsabstand:** Der Benchmark lief mit sherpa-onnx 2.0.3 (Python), die neueste gespiegelte
+Android-AAR ist 1.12.21. Der Emulator-Test vergleicht die Ausgabe mit der von 2.0.3.
+
+**Offen: Wie kommt das Modell aufs Handy?** Die App hat keine `INTERNET`-Berechtigung (E-001).
+Bis zur Entscheidung wird das Modell per `adb push` kopiert (`docs/transkription-test.md`). Optionen:
+1. Im APK mitliefern: APK etwa 220 MB, kein Netz nötig, jedes Update lädt das Modell neu.
+2. Import aus einer Datei (z. B. ZIP über "Dateien"), mit Prüfsummen-Kontrolle.
+3. Einmaliger Download: braucht die `INTERNET`-Berechtigung und damit eine Änderung an E-001.
+
+**Noch nicht gelöst:** Lange Aufnahmen brauchen eine VAD-Segmentierung (Silero VAD). Der Testbildschirm
+verarbeitet höchstens 300 s am Stück. iOS bindet sherpa-onnx später als xcframework ein.

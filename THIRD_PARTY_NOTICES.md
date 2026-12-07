@@ -73,3 +73,23 @@ RFC 8439 (ChaCha20 and Poly1305 for IETF Protocols), Abschnitte 2.3.2, 2.5.2 und
 `.claude/skills/kotlin-tooling-agp9-migration` und `.claude/skills/kotlin-tooling-native-build-performance`
 stammen unverändert aus https://github.com/Kotlin/kotlin-agent-skills (Commit `087f568`),
 Apache License 2.0, Copyright JetBrains s.r.o. Nur Anleitungen für KI-Agenten, kein App-Code.
+
+## sherpa-onnx (Android-App, als Binärbibliothek)
+
+https://github.com/k2-fsa/sherpa-onnx, Version 1.12.21. Lizenz: Apache License 2.0
+(geprüft an `LICENSE` im Repository). Rechteinhaber: die sherpa-onnx-Autoren (die `LICENSE` nennt keinen einzelnen).
+Die Android-AAR stammt vom Hugging-Face-Spiegel des Maintainers (`csukuangfj/sherpa-onnx-libs`), siehe E-007.
+Volltext: https://www.apache.org/licenses/LICENSE-2.0
+
+## ONNX Runtime (in der sherpa-onnx-AAR enthalten)
+
+https://github.com/microsoft/onnxruntime. Lizenz: MIT (laut Paket-Metadaten auf PyPI).
+Copyright Microsoft Corporation.
+
+## Sprachmodell NVIDIA stt_de_fastconformer_hybrid_large_pc
+
+https://huggingface.co/nvidia/stt_de_fastconformer_hybrid_large_pc, int8-Export von
+`csukuangfj/sherpa-onnx-nemo-transducer-stt_de_fastconformer_hybrid_large_pc-int8` (Revision `df32693`).
+Lizenz: CC-BY-4.0 (geprüft an den Hugging-Face-Metadaten). Das Modell liegt nicht im Repository.
+Es wird per Skript geladen und für Tests ins Test-APK gepackt. Wird es mit der App verteilt, muss die
+App diese Namensnennung anzeigen: "Model: NVIDIA stt_de_fastconformer_hybrid_large_pc, CC BY 4.0, converted to ONNX (int8)."
