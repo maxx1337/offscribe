@@ -13,9 +13,11 @@ eigenen Rechner bzw. iPhone.
 
 ## Offscribe installieren oder aktualisieren
 
-1. GitHub → Actions → **CI** → letzter grüner Lauf auf `main` (oder im Pull Request) →
+1. GitHub → Actions → **CI** → letzter grüner Lauf auf `main` mit dem Job „iOS tests + unsigned .ipa“ →
    Artefakt **offscribe-ios-unsigned-ipa** herunterladen. Das Artefakt ist eine ZIP, darin liegt
    `Offscribe-<Version>-<Commit>-unsigned.ipa`. Artefakte verfallen nach 30 Tagen.
+   In einem Pull Request baut die CI die `.ipa` nur, wenn er das Label **ios** trägt (Label setzen startet
+   den Lauf). Ohne neuen Commit geht es auch über Actions → **CI** → **Run workflow** mit dem Branch des PR.
 2. Die `.ipa` aufs iPhone bringen (z. B. Safari-Download und in der Dateien-App entpacken, oder AirDrop).
 3. AltStore → **Meine Apps** → **+** → die `.ipa` wählen. AltStore signiert und installiert.
 

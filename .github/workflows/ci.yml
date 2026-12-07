@@ -1,18 +1,77 @@
 name: CI
 
+# Saving Actions minutes (private repo, macOS counts 10x):
+# - Docs-only changes start no workflow at all (paths-ignore).
+# - A cheap Ubuntu job decides which parts changed; Android and iOS jobs only start when needed.
+# - iOS (macOS runner) runs on pushes to main, by "Run workflow", or on pull requests with the label "ios".
 on:
   push:
     branches: [main]
+    paths-ignore: ["**.md", "docs/**", "bench/**"]
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths-ignore: ["**.md", "docs/**", "bench/**"]
   workflow_dispatch:
 
+# dorny/paths-filter reads the changed files of a pull request from the API.
+permissions:
+  contents: read
+  pull-requests: read
+
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A new push or the "ios" label replaces the running run of the same branch. Other labels get a group of
+  # their own (their run does nothing) so they cancel nothing. On main every commit runs to the end, otherwise
+  # a quick second merge could skip the iOS build of the first one.
+  group: >-
+    ${{ github.event.action == 'labeled' && github.event.label.name != 'ios'
+        && format('ci-other-label-{0}', github.run_id) || format('ci-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  changes:
+    name: Changed parts
+    # Other labels ("bug", ...) start nothing.
+    if: github.event.action != 'labeled' || github.event.label.name == 'ios'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      android: ${{ steps.filter.outputs.android }}
+      ios: ${{ steps.filter.outputs.ios }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        # "Run workflow" builds everything (see the job conditions), no comparison needed.
+        if: github.event_name != 'workflow_dispatch'
+        with:
+          filters: |
+            android:
+              - "shared/**"
+              - "androidApp/**"
+              - "testdata/**"
+              - "gradle/**"
+              - "*.gradle.kts"
+              - "gradle.properties"
+              - "gradlew"
+              - "scripts/fetch-asr-model.sh"
+              - "scripts/fetch-speaker-model.sh"
+              - ".github/workflows/ci.yml"
+            ios:
+              - "shared/**"
+              - "iosApp/**"
+              - "testdata/**"
+              - "gradle/**"
+              - "*.gradle.kts"
+              - "gradle.properties"
+              - "gradlew"
+              - "scripts/fetch-*.sh"
+              - ".github/workflows/ci.yml"
+
   core-and-android:
     name: Core tests + Android build
+    needs: changes
+    # Also on the "ios" label event: that run may have cancelled the run of the last push.
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -42,28 +101,25 @@ jobs:
 
   ios:
     name: iOS tests + unsigned .ipa
-    # macOS minutes cost 10x on private repos: the steps only run when iOS-relevant code changed.
+    needs: changes
+    # macOS minutes cost 10x on private repos. Pull requests only with the label "ios"
+    # (adding it starts a run; later pushes keep running iOS while the label is set).
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (needs.changes.outputs.ios == 'true' &&
+       (github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'ios')))
     # macos-15 instead of macos-26: the macos-26 pool often had no free runner ("not acquired ... capacity
     # constraints", 2026-12-07). The macos-15 image also has Xcode 26 with the iOS 26 SDK; it is selected below.
     # Repository variable IOS_RUNNER (Settings > Secrets and variables > Actions > Variables) switches back without a code change.
     runs-on: ${{ vars.IOS_RUNNER || 'macos-15' }}
-    timeout-minutes: 60
+    # Warm runs take 4-16 minutes; cold caches need more. A hang must not burn 600 billed minutes.
+    timeout-minutes: 45
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 2
-      - name: Check whether iOS-relevant files changed
-        id: changes
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || \
-             git diff --name-only HEAD~1 HEAD 2>/dev/null | grep -qE '^(shared/|iosApp/|testdata/|gradle/|build.gradle.kts|settings.gradle.kts|scripts/fetch-|\.github/workflows/)' || \
-             ! git rev-parse HEAD~1 >/dev/null 2>&1; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=false" >> "$GITHUB_OUTPUT"
-          fi
       - name: Select newest Xcode 26
-        if: steps.changes.outputs.run == 'true'
         run: |
           # macos-15 defaults to Xcode 16; the app needs the iOS 26 SDK (deployment target 26.0) and Swift 6.2.
           XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1)
@@ -71,14 +127,16 @@ jobs:
           xcodebuild -version
           xcodebuild -version | head -n 1 | grep -qE '^Xcode 2[6-9]' || { echo "::error::No Xcode 26 on this runner"; exit 1; }
       - uses: actions/setup-java@v4
-        if: steps.changes.outputs.run == 'true'
         with:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-        if: steps.changes.outputs.run == 'true'
+      - name: Cache Kotlin/Native toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
       - name: Cache sherpa-onnx libraries and speech model
-        if: steps.changes.outputs.run == 'true'
         uses: actions/cache@v4
         with:
           path: |
@@ -86,21 +144,17 @@ jobs:
             iosApp/OffscribeTests/Model
           key: ios-vendor-${{ hashFiles('scripts/fetch-sherpa-onnx-ios.sh', 'scripts/fetch-asr-model.sh', 'scripts/fetch-speaker-model.sh') }}
       - name: Fetch sherpa-onnx xcframeworks, speech and speaker models (pinned, SHA-256 checked)
-        if: steps.changes.outputs.run == 'true'
         run: |
           scripts/fetch-sherpa-onnx-ios.sh
           scripts/fetch-asr-model.sh --ios-test
           scripts/fetch-speaker-model.sh --ios
       - name: Shared core tests (iOS simulator, Kotlin/Native)
-        if: steps.changes.outputs.run == 'true'
         run: ./gradlew :shared:iosSimulatorArm64Test --console=plain
       - name: Generate Xcode project
-        if: steps.changes.outputs.run == 'true'
         run: |
           brew install xcodegen
           cd iosApp && xcodegen generate
       - name: App tests (simulator; model import, sherpa-onnx, long-form with VAD)
-        if: steps.changes.outputs.run == 'true'
         run: |
           # Newest available iPhone simulator; names change with every Xcode release.
           UDID=$(xcrun simctl list devices available -j | python3 -c '
@@ -115,12 +169,11 @@ jobs:
             -destination "id=$UDID" -derivedDataPath build/ios-test -resultBundlePath build/ios-test.xcresult \
             CODE_SIGNING_ALLOWED=NO test 2>&1 | tee build/ios-test.log | { grep -E '(error|warning: .*Offscribe|Test Case|Executed|sherpa-onnx \(iOS\)|long-form|speakers|\[[0-9]+:[0-9]+\]|AudioFileReader|\*\* )' || true; } | tail -n 200
       - name: Print failed test details
-        if: failure() && steps.changes.outputs.run == 'true'
+        if: failure()
         run: |
           test -f build/ios-test.log && grep -nE 'error:|failed|XCTAssert|Undefined symbols|ld: ' build/ios-test.log | tail -n 150 || true
           test -d build/ios-test.xcresult && xcrun xcresulttool get test-results tests --path build/ios-test.xcresult | head -n 200 || true
       - name: Build unsigned .ipa (iPhone, Release) for AltStore Classic
-        if: steps.changes.outputs.run == 'true'
         run: |
           mkdir -p build
           set -o pipefail
@@ -137,11 +190,10 @@ jobs:
           ls -lh build/ipa/*.ipa
           du -sh build/ipa/Payload/Offscribe.app
       - name: Print failed build details
-        if: failure() && steps.changes.outputs.run == 'true'
+        if: failure()
         run: |
           test -f build/ios-device.log && grep -nE 'error:|Undefined symbols|ld: ' build/ios-device.log | tail -n 100 || true
       - uses: actions/upload-artifact@v4
-        if: steps.changes.outputs.run == 'true'
         with:
           name: offscribe-ios-unsigned-ipa
           path: build/ipa/*.ipa
