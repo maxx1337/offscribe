@@ -119,7 +119,9 @@ final class PlaudModel {
                 connect(recorder)
             } catch {
                 busy = nil
-                self.error = "Einrichtung fehlgeschlagen: \(UserErrors.describe(error))"
+                let text = UserErrors.describe(error)
+                let isSetup = (error as NSError).userInfo["KotlinException"] is PlaudSetupException
+                self.error = isSetup ? text : "Einrichtung fehlgeschlagen: \(text)"
             }
         }
     }
@@ -187,7 +189,7 @@ final class PlaudModel {
                     info = nil
                     error = failure
                 } else if let failure = result.failure {
-                    error = result.disconnected ? failure : "Abgebrochen: \(failure) Beim nächsten Verbinden geht es an derselben Stelle weiter."
+                    error = UserMessages.shared.withResumeHint(text: failure)
                     await closeDownloader()
                     lost = recorder
                     connected = nil
@@ -201,7 +203,7 @@ final class PlaudModel {
                 connected = nil
                 rows = nil
                 lost = recorder
-                self.error = "\(UserErrors.describe(error)) Beim nächsten Verbinden geht es an derselben Stelle weiter."
+                self.error = UserMessages.shared.withResumeHint(text: UserErrors.describe(error))
             }
             busy = nil
             progress = nil
@@ -224,7 +226,7 @@ final class PlaudModel {
 
     func disconnect() { cancel() }
 
-    /// After a lost connection: connect to the same recorder again (a download resumes where it stopped).
+    /// After a lost connection: connect to the same recorder again; the next download continues where it stopped.
     func reconnect() {
         guard let recorder = lost, busy == nil else { return }
         lost = nil
@@ -289,7 +291,12 @@ final class PlaudModel {
             // Off the main actor: decrypting an hour takes a few seconds.
             _ = try await Task.detached(priority: .userInitiated) { try PlaudRecordingFiles.convert(dir, rsa: rsa) }.value
         } catch {
-            self.error = UserErrors.describe(error)
+            if (error as NSError).userInfo["KotlinException"] is InvalidAudioException {
+                self.error = UserErrors.describe(error)
+            } else {
+                self.error = "Aufnahme \(dir.lastPathComponent) ließ sich nicht entschlüsseln: " +
+                    "\(UserMessages.shared.sentence(text: UserErrors.describe(error))) Das Original bleibt erhalten."
+            }
             return
         }
         await recordings.transcribeIfIdle(dir.lastPathComponent)

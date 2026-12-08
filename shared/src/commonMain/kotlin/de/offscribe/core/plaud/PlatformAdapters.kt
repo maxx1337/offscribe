@@ -149,8 +149,8 @@ class PlaudDownloader(
     @Throws(Exception::class)
     suspend fun downloadPending(freeBytes: Long, progress: Progress): Result {
         val pending = sync.pending(client.listRecordings())
-        val missing = pending.sumOf { it.sizeBytes - transferStore.partialLength(serial, it) }
-        val space = StorageCheck.beforeDownload(freeBytes, maxOf(0L, missing))
+        val missing = pending.sumOf { maxOf(0L, it.sizeBytes - transferStore.partialLength(serial, it)) }
+        val space = StorageCheck.beforeDownload(freeBytes, missing, pending.sumOf { it.sizeBytes })
         if (space is StorageVerdict.Blocked) return Result(emptyList(), pending.size, space.message, disconnected = false, outOfSpace = true)
         val outcomes = sync.download(pending) { r, received, total -> progress.update(pending.indexOf(r) + 1, pending.size, received, total) }
         val error = outcomes.filterIsInstance<PlaudSync.Outcome.Failed>().firstOrNull()?.error

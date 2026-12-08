@@ -12,6 +12,7 @@ import android.bluetooth.BluetoothStatusCodes
 import android.content.Context
 import android.os.Build
 import de.offscribe.core.plaud.PlaudLink
+import de.offscribe.core.plaud.PlaudLinkClosedException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -55,7 +56,7 @@ class AndroidPlaudLink private constructor(
     override suspend fun write(packet: ByteArray) {
         require(packet.size <= maxWriteLength) { "Packet of ${packet.size} bytes exceeds $maxWriteLength" }
         writeLock.withLock {
-            if (closed) throw PlaudLinkException("Verbindung getrennt")
+            if (closed) throw PlaudLinkClosedException("Verbindung getrennt")
             // Not withTimeout: its exception would look like a cancelled caller.
             val written = withTimeoutOrNull(WRITE_TIMEOUT_MS) {
                 // The stack may be busy right after a notification burst; retry briefly.
@@ -89,7 +90,7 @@ class AndroidPlaudLink private constructor(
     override suspend fun receive(): ByteArray = try {
         incoming.receive()
     } catch (e: kotlinx.coroutines.channels.ClosedReceiveChannelException) {
-        throw PlaudLinkException("Verbindung zum Rekorder getrennt")
+        throw PlaudLinkClosedException("Verbindung zum Rekorder getrennt")
     }
 
     override suspend fun close() {

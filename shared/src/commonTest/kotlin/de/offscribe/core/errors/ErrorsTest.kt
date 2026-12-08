@@ -38,9 +38,12 @@ class ErrorsTest {
     @Test
     fun downloadNeedsOriginalAndDecryptedCopy() {
         val pending = 500 * mb
-        assertIs<StorageVerdict.Blocked>(StorageCheck.beforeDownload(pending * 2 + StorageCheck.RESERVE_BYTES - 1, pending))
-        assertIs<StorageVerdict.Ok>(StorageCheck.beforeDownload(pending * 2 + StorageCheck.RESERVE_BYTES, pending))
-        assertFailsWith<IllegalArgumentException> { StorageCheck.beforeDownload(0, -1) }
+        assertIs<StorageVerdict.Blocked>(StorageCheck.beforeDownload(pending * 2 + StorageCheck.RESERVE_BYTES - 1, pending, pending))
+        assertIs<StorageVerdict.Ok>(StorageCheck.beforeDownload(pending * 2 + StorageCheck.RESERVE_BYTES, pending, pending))
+        // 90 % already on the phone: the decrypted copy still needs the full size.
+        val total = 1000 * mb
+        assertIs<StorageVerdict.Blocked>(StorageCheck.beforeDownload(500 * mb, 100 * mb, total))
+        assertFailsWith<IllegalArgumentException> { StorageCheck.beforeDownload(0, -1, 0) }
         assertEquals("12 GB", StorageCheck.megabytes(12L * 1024 * mb))
         assertEquals("0 MB", StorageCheck.megabytes(-5))
     }
@@ -55,6 +58,9 @@ class ErrorsTest {
         assertEquals("Der Rekorder hat die Verbindung abgelehnt (Status 9).", UserMessages.handshake(9))
         assertEquals("Unerwarteter Fehler.", UserMessages.unexpected(" "))
         assertEquals("Unerwarteter Fehler (boom).", UserMessages.unexpected("boom"))
+        assertEquals("Schlüssel fehlt. ${UserMessages.RESUME_HINT}", UserMessages.withResumeHint("Schlüssel fehlt"))
+        assertEquals(UserMessages.RECORDER_DISCONNECTED, UserMessages.withResumeHint(UserMessages.RECORDER_DISCONNECTED))
+        assertEquals("Fertig!", UserMessages.sentence("Fertig! "))
     }
 
     @Test

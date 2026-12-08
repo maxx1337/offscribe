@@ -79,6 +79,8 @@ final class PhoneRecorder {
     func stop() {
         guard let capture, let id = currentId else { return }
         self.capture = nil
+        // The start warning (little space) is stale now.
+        note = nil
         stopObservingInterruptions()
         var recorded = 0.0
         do {

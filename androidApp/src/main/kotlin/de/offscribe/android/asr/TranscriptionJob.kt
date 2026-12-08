@@ -98,10 +98,10 @@ object TranscriptionJob {
             statusDir ?: return
             runCatching { TranscriptionStatusFile.write(statusDir, outcome?.let { TranscriptionStatus(it, System.currentTimeMillis(), message) }) }
         }
-        status(TranscriptionOutcome.RUNNING)
         scope.launch {
             try {
                 val result = withContext(worker) {
+                    status(TranscriptionOutcome.RUNNING)
                     val result = run(app, model, modelDir, uri, fileName, recognizeSpeakers)
                     if (transcriptFile == null) return@withContext result
                     saveTranscript(transcriptFile, result.segments)

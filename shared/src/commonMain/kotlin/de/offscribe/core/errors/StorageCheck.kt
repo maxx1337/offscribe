@@ -36,12 +36,12 @@ object StorageCheck {
     fun mustStopRecording(freeBytes: Long): Boolean = freeBytes < RESERVE_BYTES / 2
 
     /**
-     * Plaud downloads keep the original and add the decrypted Ogg (about the same size): twice the
-     * [pendingBytes] plus the reserve.
+     * Plaud downloads: the [missingBytes] still to download, plus the decrypted Ogg of every pending recording
+     * (about its full size, [totalBytes]), plus the reserve.
      */
-    fun beforeDownload(freeBytes: Long, pendingBytes: Long): StorageVerdict {
-        require(pendingBytes >= 0) { "pendingBytes < 0" }
-        val needed = pendingBytes * 2 + RESERVE_BYTES
+    fun beforeDownload(freeBytes: Long, missingBytes: Long, totalBytes: Long): StorageVerdict {
+        require(missingBytes >= 0 && totalBytes >= 0) { "negative size" }
+        val needed = missingBytes + totalBytes + RESERVE_BYTES
         return if (freeBytes < needed) {
             StorageVerdict.Blocked(
                 "Zu wenig freier Speicher: ${megabytes(needed)} nötig, ${megabytes(freeBytes)} frei. Bitte Platz schaffen.",

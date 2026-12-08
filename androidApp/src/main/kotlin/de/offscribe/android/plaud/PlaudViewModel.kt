@@ -158,7 +158,7 @@ class PlaudController private constructor(private val app: Application) {
 
     fun cancelLogin() = _state.update { it.copy(loginFor = null) }
 
-    /** After a lost connection: connect to the same recorder again (a download resumes where it stopped). */
+    /** After a lost connection: connect to the same recorder again; the next download continues where it stopped. */
     fun reconnect() {
         val recorder = _state.value.lost ?: return
         _state.update { it.copy(lost = null, error = null) }
@@ -260,9 +260,9 @@ class PlaudController private constructor(private val app: Application) {
                 val listing = client.listRecordings()
                 val (pending, pendingBytes) = withContext(Dispatchers.IO) {
                     val pending = sync.pending(listing)
-                    pending to pending.sumOf { r -> r.sizeBytes - files.partialLength(serial, r) }
+                    pending to pending.sumOf { r -> maxOf(0L, r.sizeBytes - files.partialLength(serial, r)) }
                 }
-                val space = StorageCheck.beforeDownload(UserErrors.freeBytes(getApplication()), pendingBytes)
+                val space = StorageCheck.beforeDownload(UserErrors.freeBytes(getApplication()), pendingBytes, pending.sumOf { it.sizeBytes })
                 if (space is StorageVerdict.Blocked) {
                     _state.update { it.copy(busy = null, progress = null, error = space.message) }
                     return@launch
@@ -295,8 +295,7 @@ class PlaudController private constructor(private val app: Application) {
                     _state.update {
                         it.copy(
                             busy = null, progress = null, connected = null, rows = null, info = info, lost = recorder,
-                            error = if (failure == UserMessages.RECORDER_DISCONNECTED) failure
-                            else "Abgebrochen: $failure Beim nächsten Verbinden geht es an derselben Stelle weiter.",
+                            error = UserMessages.withResumeHint(failure),
                         )
                     }
                 } else {
@@ -315,7 +314,9 @@ class PlaudController private constructor(private val app: Application) {
             } catch (e: Exception) {
                 files.closeOutput()
                 disconnectNow()
-                _state.update { it.copy(busy = null, progress = null, connected = null, rows = null, lost = recorder, error = UserErrors.describe(e)) }
+                _state.update {
+                    it.copy(busy = null, progress = null, connected = null, rows = null, lost = recorder, error = UserMessages.withResumeHint(UserErrors.describe(e)))
+                }
             }
         }
     }
@@ -376,7 +377,7 @@ class PlaudController private constructor(private val app: Application) {
         _state.update { it.copy(busy = "Entschlüssele …", progress = null) }
         val converted = withContext(Dispatchers.IO) { runCatching { PlaudRecordingFiles.convert(dir, rsa) } }
         converted.onFailure { e ->
-            _state.update { it.copy(error = UserErrors.describe(e)) }
+            _state.update { it.copy(error = conversionFailed(dir, e)) }
             return
         }
         if (Recordings.modelDir == null) {
@@ -399,6 +400,10 @@ class PlaudController private constructor(private val app: Application) {
         android.app.ActivityManager.getMyMemoryState(info)
         return info.importance <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
     }
+
+    private fun conversionFailed(dir: File, e: Throwable): String =
+        if (e is de.offscribe.core.audio.InvalidAudioException) UserErrors.describe(e)
+        else "Aufnahme ${dir.name} ließ sich nicht entschlüsseln: ${UserMessages.sentence(UserErrors.describe(e))} Das Original bleibt erhalten."
 
     private val scanMillis = 20_000L
 }

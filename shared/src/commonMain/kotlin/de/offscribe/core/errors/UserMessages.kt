@@ -39,7 +39,17 @@ object UserMessages {
         else -> "Der Rekorder hat die Verbindung abgelehnt (Status $status)."
     }
 
-    const val RECORDER_DISCONNECTED = "Verbindung zum Rekorder getrennt. Beim nächsten Verbinden geht es an derselben Stelle weiter."
+    const val RESUME_HINT = "Beim nächsten Verbinden geht es an derselben Stelle weiter."
+    const val RECORDER_DISCONNECTED = "Verbindung zum Rekorder getrennt. $RESUME_HINT"
+
+    /** [text] as a full sentence, then the resume hint (only once). */
+    fun withResumeHint(text: String): String = if (text.contains(RESUME_HINT)) text else "${sentence(text)} $RESUME_HINT"
+
+    /** Ends [text] with a full stop unless it already ends with punctuation. */
+    fun sentence(text: String): String {
+        val trimmed = text.trim()
+        return if (trimmed.isEmpty() || trimmed.last() in ".!?…)") trimmed else "$trimmed."
+    }
     const val STORAGE_FULL = "Der Speicher ist voll. Bitte Platz schaffen."
 
     /** Last resort: honest about being unexpected, with the technical text for a bug report. */

@@ -62,6 +62,7 @@ object PhoneRecorder {
     val isRecording: Boolean get() = _state.value?.running == true
 
     @Volatile private var stopRequested = false
+    @Volatile private var autoStopped = false
 
     /**
      * Called on the recording thread when a recording ended and its file is complete, before [state] reports the
@@ -87,6 +88,7 @@ object PhoneRecorder {
         synchronized(this) {
             if (isRecording) return StartResult.AlreadyRunning
             stopRequested = false
+            autoStopped = false
             _state.value = RecorderState(id, title, running = true, note = note)
         }
         val thread = Thread({
@@ -105,7 +107,8 @@ object PhoneRecorder {
                 runCatching { store.delete(id) }
                 if (error == null) error = "Es wurde nichts aufgenommen"
             }
-            _state.update { it?.copy(running = false, error = error) }
+            // The start warning (little space) is stale now; a note why the recording ended by itself stays.
+            _state.update { it?.copy(running = false, error = error, note = if (autoStopped) it.note else null) }
         }, "Offscribe-Aufnahme")
         thread.priority = Thread.MAX_PRIORITY
         thread.start()
@@ -154,6 +157,7 @@ object PhoneRecorder {
                         writeHeader()
                         // Every ~5 s: end cleanly while the file can still be completed.
                         if (StorageCheck.mustStopRecording(UserErrors.freeBytes(context))) {
+                            autoStopped = true
                             _state.update { it?.copy(note = "Aufnahme beendet: Der Speicher ist fast voll.") }
                             break
                         }
