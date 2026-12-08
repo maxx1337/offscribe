@@ -34,7 +34,7 @@ from .diarize import _cluster_label, _diarizer, _embed, _extractor, _sweep
 from .download import embedding_path, segmentation_path
 from .metrics import der, eer, l2norm
 
-THRESHOLDS = [0.5, 0.6, 0.7, 0.8, 0.9]
+THRESHOLDS = [0.5, 0.6, 0.7, 0.8, 0.9, 0.95]
 PARALLEL_JOBS = 4
 CHUNK_SECONDS = 600  # DiarizationSettings.CHUNK_SECONDS
 MIN_EMBED_SECONDS = 0.5  # DiarizationSettings.MIN_EMBEDDING_SECONDS
@@ -122,6 +122,18 @@ def merge_chunks(chunks: list[tuple[float, list[tuple[float, float, int]], dict]
     return sorted(out)
 
 
+def _safe_embed(ext, x: np.ndarray) -> np.ndarray:
+    """Embedding of a turn. Some exports (NeMo TitaNet) fail on certain long inputs in onnxruntime; then the turn
+    is embedded in pieces of EER_MAX_SEC and the unit-length embeddings are averaged."""
+    try:
+        return _embed(ext, x)
+    except RuntimeError:
+        step = int(EER_MAX_SEC * C.SAMPLE_RATE)
+        parts = [x[i:i + step] for i in range(0, len(x), step)]
+        parts = [p for p in parts if len(p) >= MIN_EMBED_SECONDS * C.SAMPLE_RATE] or [x[:step]]
+        return np.mean([l2norm(_embed(ext, p)) for p in parts], 0)
+
+
 # ---------------------------------------------------------------------------
 # Parallel jobs
 # ---------------------------------------------------------------------------
@@ -165,7 +177,7 @@ def _job(job):
         acc = defaultdict(_Weighted)
         for s, e, k in turns:
             if e - s >= MIN_EMBED_SECONDS:
-                acc[k].add(_embed(ext, x[int(s * C.SAMPLE_RATE):int(e * C.SAMPLE_RATE)]), e - s)
+                acc[k].add(_safe_embed(ext, x[int(s * C.SAMPLE_RATE):int(e * C.SAMPLE_RATE)]), e - s)
         chunks.append((i / C.SAMPLE_RATE, turns, {k: v.result() for k, v in acc.items()}))
     return merge_chunks(chunks)
 
@@ -267,7 +279,7 @@ def _recurring(ext, recs, hyps) -> dict:
             w = _Weighted()
             for s, e, _ in segs:
                 if e - s >= MIN_EMBED_SECONDS:
-                    w.add(_embed(ext, y[int(s * C.SAMPLE_RATE):int(e * C.SAMPLE_RATE)]), e - s)
+                    w.add(_safe_embed(ext, y[int(s * C.SAMPLE_RATE):int(e * C.SAMPLE_RATE)]), e - s)
             if w.result() is None:
                 continue
             label, _ = _cluster_label(ref, segs)
