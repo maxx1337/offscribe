@@ -5,6 +5,10 @@ Offscribe ist eine interne iOS- und Android-App. Sie lädt Aufnahmen direkt von 
 **Audio, Transkripte und Stimmabdrücke verlassen das Handy nie, außer der Nutzer teilt eine Aufnahme ausdrücklich
 über das Teilen-Menü (E-018). Stimmabdrücke nie.**
 
+**Mehrere Agenten arbeiten parallel.** `docs/roadmap.md` ist die gemeinsame Aufgabenliste: vor jeder Code-Arbeit
+`main` ziehen, Punkt dort als `[in Arbeit: <Wer>, <Datum>, <Branch>]` markieren und sofort auf `main` pushen.
+Markierte Punkte nicht anfassen. Regeln oben in der Roadmap.
+
 Lies vor größeren Änderungen: `docs/architektur.md`, `docs/plaud-protokoll.md`, `docs/entscheidungen.md`.
 
 ## Harte Regeln
