@@ -42,8 +42,7 @@ struct PlaudSecrets: Sendable {
             _ = try Self.makeKey(pkcs1) // refuse a key Security.framework cannot use
             try writeKey(pkcs1)
         }
-        if FileManager.default.fileExists(atPath: accountURL.path) { try FileManager.default.removeItem(at: accountURL) }
-        try FileManager.default.moveItem(at: staged, to: accountURL)
+        try replaceFile(at: accountURL, with: staged)
     }
 
     /// RSA PKCS#1 v1.5 with the account key, or nil before the setup.
@@ -109,5 +108,12 @@ final class KeychainRsaDecryptor: NSObject, RsaPkcs1Decryptor, @unchecked Sendab
             return KotlinByteArray(size: 0)
         }
         return KotlinByteArray(data: plain)
+    }
+}
+
+/// Moves `staged` over `target` in one step (POSIX rename replaces an existing file atomically).
+func replaceFile(at target: URL, with staged: URL) throws {
+    guard rename(staged.path, target.path) == 0 else {
+        throw SpeechToTextError(message: "\(target.lastPathComponent) nicht gespeichert (\(String(cString: strerror(errno))))")
     }
 }

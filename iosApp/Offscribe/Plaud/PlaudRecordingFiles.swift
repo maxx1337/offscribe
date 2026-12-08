@@ -113,8 +113,7 @@ final class PlaudRecordingFiles: NSObject, BlockingPlaudTransferStore {
             }
             let summary = try converter.finish()
             try out.synchronize()
-            if FileManager.default.fileExists(atPath: target.path) { try FileManager.default.removeItem(at: target) }
-            try FileManager.default.moveItem(at: part, to: target)
+            try replaceFile(at: target, with: part)
             return summary.durationSeconds
         } catch {
             converter.close()
