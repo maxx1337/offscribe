@@ -8,6 +8,8 @@ import Shared
 @Observable
 final class RecordingsModel {
     let recorder: PhoneRecorder
+    /// Audio files from "Dateien" or the share sheet (E-021).
+    let importer: AudioImporter
     private(set) var recordings: [StoredRecording] = []
     /// Nil while checking.
     private(set) var modelReady: Bool?
@@ -37,11 +39,16 @@ final class RecordingsModel {
     private let worker: AsrWorker
     private var transcription: Task<Void, Never>?
     private let background = ContinuedProcessing()
+    /// Imported recordings waiting for the running transcription to end, oldest first.
+    private var waiting: [String] = []
 
     init(store: RecordingStore = .app, worker: AsrWorker = .shared) {
         self.store = store
         self.worker = worker
         recorder = PhoneRecorder(store: store)
+        importer = AudioImporter(store: store)
+        // Half-built imports left behind when the app ended while importing.
+        Task.detached(priority: .utility) { AudioImporter.clearTemp() }
         // Decoded copies for playback left behind when the app ended while playing.
         Task.detached(priority: .utility) { RecordingPlayer.clearCache() }
         // Files of earlier shares (E-018), once the receiving app has had a day to read them.
@@ -53,6 +60,54 @@ final class RecordingsModel {
                 self.transcribe(id)
             }
         }
+        importer.onImported = { [weak self] id in
+            guard let self else { return }
+            self.reload()
+            self.transcribeOrWait(id)
+        }
+        importer.onFinished = { [weak self] summary in
+            self?.importFinished(summary)
+        }
+    }
+
+    /// Imports audio files the user picked or shared to the app.
+    func importFiles(_ urls: [URL], removeAfterwards: Bool = false) {
+        guard !urls.isEmpty else { return }
+        error = nil
+        let accepted = importer.importFiles(urls, removeAfterwards: removeAfterwards)
+        if accepted < urls.count {
+            info = "Höchstens \(AudioImport.shared.MAX_FILES) Dateien auf einmal; der Rest wurde ausgelassen."
+        }
+    }
+
+    private func importFinished(_ summary: ImportSummary) {
+        if !summary.errors.isEmpty {
+            let prefix = summary.errors.count == 1 ? "Import fehlgeschlagen" : "\(summary.errors.count) Dateien nicht importiert"
+            error = "\(prefix): \(summary.errors.joined(separator: "; "))"
+        }
+        if summary.imported > 0, let title = summary.lastTitle {
+            info = AudioImport.shared.doneMessage(count: Int32(summary.imported), lastTitle: title,
+                                                  transcribing: transcribeAfterRecording && modelReady == true)
+        } else if summary.cancelled {
+            info = "Import abgebrochen"
+        }
+        reload()
+    }
+
+    /// After an import: transcribe now, or after the running transcription. Nothing without the model.
+    private func transcribeOrWait(_ id: String) {
+        guard transcribeAfterRecording, modelReady == true else { return }
+        if transcription == nil {
+            transcribe(id)
+        } else if !waiting.contains(id) {
+            waiting.append(id)
+        }
+    }
+
+    /// The next waiting import, once a transcription has ended.
+    private func startNextWaiting() {
+        guard transcription == nil, modelReady == true, !waiting.isEmpty else { return }
+        transcribe(waiting.removeFirst())
     }
 
     /// Model check and list; called whenever the screen appears (the model may have been imported meanwhile).
@@ -251,6 +306,7 @@ final class RecordingsModel {
             partial = []
             transcription = nil
             reload()
+            startNextWaiting()
         }
     }
 
@@ -264,6 +320,8 @@ final class RecordingsModel {
     }
 
     func cancelTranscription() {
+        // Cancelling also stops the imports waiting for their turn; they stay in the list, not transcribed.
+        waiting.removeAll()
         transcription?.cancel()
     }
 

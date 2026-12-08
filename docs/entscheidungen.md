@@ -520,3 +520,32 @@ Gemma 4 E2B mit llama.cpp auf iPhones der Stufe „high“ etwa 33 Token/s, auf 
 
 **Unbestätigt:** Geschwindigkeit und Speicher von LiteRT-LM auf unseren Handys, Reife der iOS-Variante,
 Qualität deutscher Zusammenfassungen kleiner Modelle.
+
+## E-021: Audiodateien importieren, als 16-kHz-WAV wie eine Handy-Aufnahme (2026-12-08)
+
+**Kontext:** Der Nutzer hat bemerkt, dass es nur „Aufnehmen“ gibt und keinen Weg, vorhandene Audiodateien
+(z. B. eine Sitzung, die jemand anderes aufgenommen hat) in Offscribe zu transkribieren (Nutzer, 2026-12-08).
+
+**Entscheidung:**
+- Zwei Wege hinein, beide nur auf Handlung des Nutzers: die Dateiauswahl des Systems über den Knopf „Importieren“
+  neben „Aufnehmen“ (Android `ACTION_OPEN_DOCUMENT` mit `audio/*` und `application/ogg`, mehrere Dateien;
+  iOS `fileImporter` mit `public.audio`) und „Teilen“ bzw. „Öffnen mit“ aus einer anderen App (Android
+  `ACTION_SEND`/`SEND_MULTIPLE`/`VIEW` mit `content://`, iOS `CFBundleDocumentTypes` für `public.audio` mit
+  `LSSupportsOpeningDocumentsInPlace`). Ogg und Opus sind auf iOS zusätzlich als Audio-Typen deklariert.
+- Die Datei wird beim Import mit dem Decoder dekodiert, den die Transkription schon nutzt (Android `AudioDecoder`,
+  iOS `AudioFileReader`), und als `audio.wav` (16 kHz, mono, 16 bit) abgelegt. Danach ist sie eine Aufnahme wie
+  eine vom Handy: Abspielen, Wellenform, Transkription, Sprecher, Suche und Export laufen ohne Sonderfall.
+  Das Original wird nicht behalten (Speicher; für Sprache reichen 16 kHz). Quelle in `info.txt`: `quelle=import`
+  (`RecordingSource.IMPORTED`), Titel aus dem Dateinamen (`AudioImport.title`), Beginn = Zeitpunkt des Imports.
+- Der Ordner der Aufnahme entsteht zuerst in einem temporären Ordner und wird am Ende in einem Schritt zu den
+  Aufnahmen verschoben. Ein abgebrochener Import hinterlässt keine halbe Aufnahme; Reste löscht der App-Start.
+  Android kopiert die Datei vorher in den Cache, weil die Leseberechtigung einer geteilten Datei enden kann.
+- Vor dem Import prüft `StorageCheck.beforeImport` den Platz (WAV-Größe aus der Dauer plus Reserve), währenddessen
+  bricht der Import vor der Reserve ab.
+- Nach dem Import wird automatisch transkribiert, wenn das Modell da ist. Läuft schon eine Transkription, wartet
+  die Datei in einer Warteschlange im Speicher; „Abbrechen“ bei der Transkription leert sie.
+- Harte Regel 1 bleibt unberührt: Daten kommen nur herein, Offscribe öffnet keine Verbindung. iOS-Kopien in
+  `Documents/Inbox` (würden in iCloud-Backups landen) werden nach dem Lesen gelöscht, ältere beim App-Start.
+
+**Unbestätigt:** Verhalten am Gerät (Teilen aus WhatsApp, Sprachmemos, Dateien; ob iOS Ogg/Opus im Picker anbietet;
+Dauer des Imports bei einer Stunde MP3).

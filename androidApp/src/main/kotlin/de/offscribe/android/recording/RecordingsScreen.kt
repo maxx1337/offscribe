@@ -62,6 +62,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import de.offscribe.android.asr.TranscriptionJobState
 import de.offscribe.core.asr.TranscriptFormat
 import de.offscribe.core.audio.AudioLevel
+import de.offscribe.core.recording.AudioImport
 import de.offscribe.core.recording.RecordingSource
 import de.offscribe.core.search.SearchDocument
 import de.offscribe.core.search.SearchFilter
@@ -76,7 +77,8 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /**
- * The list of all recordings (phone and Plaud) with search; a fixed button starts a phone recording.
+ * The list of all recordings (phone, Plaud, imported) with search; fixed buttons start a phone recording or
+ * import audio files from the system's file picker (E-021).
  * Tapping a recording opens it ([onOpen]); everything else about it happens there.
  */
 @Composable
@@ -90,6 +92,7 @@ fun RecordingsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val recorder by viewModel.recorder.collectAsStateWithLifecycle()
     val job by viewModel.job.collectAsStateWithLifecycle()
+    val importing by viewModel.importer.collectAsStateWithLifecycle()
     val recording = recorder?.running == true
 
     LaunchedEffect(Unit) {
@@ -112,6 +115,12 @@ fun RecordingsScreen(
         }
         if (needed.isEmpty()) viewModel.startRecording() else permissions.launch(needed.toTypedArray())
     }
+
+    // Audio files from the system's file picker (Files, Drive, downloads, …); read once, copied as WAV.
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        viewModel.importFiles(uris)
+    }
+    val importFiles = { picker.launch(AudioImport.PICKER_MIME_TYPES.toTypedArray()) }
 
     // Search over all transcripts: in memory, off the main thread, shortly after the last keystroke.
     var query by rememberSaveable { mutableStateOf("") }
@@ -149,11 +158,21 @@ fun RecordingsScreen(
         actions = { TextButton(onClick = onOpenPlaud) { Text("Plaud") } },
         floatingActionButton = {
             if (!recording) {
-                ExtendedFloatingActionButton(
-                    onClick = startRecording,
-                    icon = { Icon(AppIcons.Mic, contentDescription = null) },
-                    text = { Text("Aufnehmen") },
-                )
+                // Recording is the main action; importing sits above it, smaller and in the secondary colour.
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ExtendedFloatingActionButton(
+                        onClick = importFiles,
+                        icon = { Icon(AppIcons.AudioFile, contentDescription = null) },
+                        text = { Text("Importieren") },
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                    ExtendedFloatingActionButton(
+                        onClick = startRecording,
+                        icon = { Icon(AppIcons.Mic, contentDescription = null) },
+                        text = { Text("Aufnehmen") },
+                    )
+                }
             }
         },
         // A running recording stays in view with its stop button, also while searching.
@@ -172,6 +191,7 @@ fun RecordingsScreen(
                 }
             }
 
+            importing?.takeIf { it.running }?.let { RunningImport(it, viewModel::cancelImport) }
             job?.takeIf { it.running && it.recordingId != null }?.let { RunningTranscription(it, viewModel::cancelTranscription) }
 
             state.error?.let { NoticeBanner(it, onDismiss = viewModel::dismissError) }
@@ -200,6 +220,7 @@ fun RecordingsScreen(
                         onOpenModelSetup = onOpenModelSetup,
                         onRecord = startRecording,
                         onOpenPlaud = onOpenPlaud,
+                        onImport = importFiles,
                     )
                 }
                 for (r in state.recordings) {
@@ -210,8 +231,8 @@ fun RecordingsScreen(
                     )
                 }
             }
-            // Room for the floating button below the last entry.
-            Spacer(Modifier.height(88.dp))
+            // Room for the two floating buttons below the last entry.
+            Spacer(Modifier.height(160.dp))
         }
     }
 }
@@ -221,7 +242,13 @@ fun RecordingsScreen(
  * The speech model step shows as done once it is installed.
  */
 @Composable
-private fun EmptyRecordings(modelReady: Boolean?, onOpenModelSetup: () -> Unit, onRecord: () -> Unit, onOpenPlaud: () -> Unit) {
+private fun EmptyRecordings(
+    modelReady: Boolean?,
+    onOpenModelSetup: () -> Unit,
+    onRecord: () -> Unit,
+    onOpenPlaud: () -> Unit,
+    onImport: () -> Unit,
+) {
     Column(
         Modifier.fillMaxWidth().padding(top = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -256,6 +283,11 @@ private fun EmptyRecordings(modelReady: Boolean?, onOpenModelSetup: () -> Unit, 
                     number = 3, done = false, title = "Oder vom Plaud-Rekorder laden",
                     text = "Einmal verbinden, dann kommen Aufnahmen per Bluetooth aufs Handy.",
                     action = "Plaud verbinden" to onOpenPlaud,
+                )
+                SetupStep(
+                    number = 4, done = false, title = "Oder eine Audiodatei importieren",
+                    text = "MP3, M4A, WAV, Ogg und mehr, aus Dateien oder über „Teilen“ aus einer anderen App.",
+                    action = "Datei wählen" to onImport,
                 )
             }
         }
@@ -340,6 +372,7 @@ internal fun spoken(text: String): String = text.replace(" · ", ", ").replace("
 internal fun recordingSource(recording: StoredRecording): String = when (recording.info.source) {
     RecordingSource.PHONE -> "Handy"
     RecordingSource.PLAUD -> "Plaud"
+    RecordingSource.IMPORTED -> "Import"
 }
 
 /** One line in the list: title, date, length, source, status and the start of the transcript. */
@@ -367,6 +400,29 @@ private fun RecordingRow(recording: StoredRecording, transcribing: Boolean, onOp
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+    }
+}
+
+/** The running import: which file, how far, and a way to stop it. */
+@Composable
+private fun RunningImport(state: ImportState, onCancel: () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val position = if (state.count > 1) " (${state.index} von ${state.count})" else ""
+            Text(
+                "Importiere „${state.fileName}“$position",
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val fraction = state.fraction
+            if (fraction != null) {
+                LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+            } else {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+            OutlinedButton(onClick = onCancel) { Text("Abbrechen") }
         }
     }
 }

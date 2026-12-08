@@ -53,6 +53,22 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="offscribe" android:host="modell-import" />
             </intent-filter>
+            <!-- Audio files shared to Offscribe or opened with it (E-021): copied into the recordings and
+                 transcribed on the phone. Read once with the grant of the intent; nothing goes over the network. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="application/ogg" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="application/ogg" />
+            </intent-filter>
         </activity>
         <service
             android:name=".asr.TranscriptionService"

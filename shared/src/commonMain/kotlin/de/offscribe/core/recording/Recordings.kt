@@ -3,10 +3,12 @@ package de.offscribe.core.recording
 import de.offscribe.core.asr.TranscriptSegment
 import kotlin.random.Random
 
-/** Where a recording came from. Phone and Plaud recordings share one folder and one list. */
+/** Where a recording came from. Phone, Plaud and imported recordings share one folder and one list. */
 enum class RecordingSource(val code: String) {
     PHONE("telefon"),
     PLAUD("plaud"),
+    /** An audio file the user picked or shared to the app, converted to `audio.wav` ([AudioImport], E-021). */
+    IMPORTED("import"),
     ;
 
     companion object {
@@ -51,7 +53,7 @@ class RecordingInfo(
  *
  * ```
  * recordings/<id>/info.txt        RecordingInfoCodec
- *                /audio.wav       PCM 16 bit mono 16 kHz (phone recordings)
+ *                /audio.wav       PCM 16 bit mono 16 kHz (phone recordings, imported files)
  *                /plaud.bin.part  Plaud: download in progress, resumed at its length (PlaudSync)
  *                /plaud.bin       Plaud: the original "PLAUD.AI" file, kept as downloaded
  *                /audio.ogg       Plaud: decrypted and checked Ogg Opus (PlaudAudioConverter)
@@ -109,6 +111,12 @@ object RecordingTitles {
     fun plaud(year: Int, month: Int, day: Int, hour: Int, minute: Int): String {
         fun two(v: Int) = v.toString().padStart(2, '0')
         return "Plaud ${two(day)}.${two(month)}.$year, ${two(hour)}:${two(minute)}"
+    }
+
+    /** Title of an imported file without a usable name, e.g. "Import 08.12.2026, 13:05" (time of the import). */
+    fun imported(year: Int, month: Int, day: Int, hour: Int, minute: Int): String {
+        fun two(v: Int) = v.toString().padStart(2, '0')
+        return "Import ${two(day)}.${two(month)}.$year, ${two(hour)}:${two(minute)}"
     }
 }
 

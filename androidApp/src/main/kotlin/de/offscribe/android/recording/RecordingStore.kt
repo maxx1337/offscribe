@@ -56,7 +56,7 @@ class RecordingStore(context: Context) {
         return File(root, id)
     }
 
-    /** The audio to transcribe: `audio.ogg` of a Plaud recording, else the phone's `audio.wav`. */
+    /** The audio to transcribe: `audio.ogg` of a Plaud recording, else `audio.wav` (phone recordings and imports). */
     fun audioFile(id: String): File = File(dir(id), RecordingFiles.PLAUD_AUDIO).takeIf { it.isFile } ?: File(dir(id), RecordingFiles.AUDIO)
     fun transcriptFile(id: String) = File(dir(id), RecordingFiles.TRANSCRIPT)
 
@@ -100,6 +100,17 @@ class RecordingStore(context: Context) {
         check(dir.mkdirs()) { "Ordner für die Aufnahme konnte nicht angelegt werden" }
         File(dir, RecordingFiles.INFO).writeText(RecordingInfoCodec.encode(info))
         return dir
+    }
+
+    /**
+     * Moves the finished folder [prepared] (info and audio, built by [AudioImporter]) into the recordings as [id].
+     * One rename, so the list never sees half an import.
+     */
+    fun adopt(id: String, prepared: File) {
+        val dir = dir(id)
+        root.mkdirs()
+        if (dir.exists()) throw java.io.IOException("Aufnahme $id gibt es schon")
+        if (!prepared.renameTo(dir)) throw java.io.IOException("Import ließ sich nicht ablegen")
     }
 
     /**

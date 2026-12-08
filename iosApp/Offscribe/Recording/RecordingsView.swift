@@ -1,8 +1,10 @@
 import Shared
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
-/// The list of all recordings (iPhone and Plaud) with search; a fixed button at the bottom starts a recording.
+/// The list of all recordings (iPhone, Plaud, imported) with search; fixed buttons at the bottom start a recording
+/// or import audio files from "Dateien" (E-021).
 /// Tapping a recording opens it; everything else about it happens there.
 struct RecordingsView: View {
     let model: RecordingsModel
@@ -18,6 +20,8 @@ struct RecordingsView: View {
     @State private var period: SearchPeriod = .all
     @State private var personId: Int64?
     @State private var searchResult: SearchResult?
+    /// The system's file picker for audio files.
+    @State private var showsFilePicker = false
 
     var body: some View {
         ScrollView {
@@ -66,6 +70,12 @@ struct RecordingsView: View {
             guard !Task.isCancelled else { return }
             searchResult = found.result
         }
+        .fileImporter(isPresented: $showsFilePicker, allowedContentTypes: [.audio], allowsMultipleSelection: true) { result in
+            switch result {
+            case .success(let urls): model.importFiles(urls)
+            case .failure(let error): model.error = UserErrors.describe(error)
+            }
+        }
         .navigationTitle("Aufnahmen")
         .navigationDestination(item: $openId) { id in
             if let recording = model.recordings.first(where: { $0.id == id }) {
@@ -99,6 +109,9 @@ struct RecordingsView: View {
 
     /// Progress, errors and notes; shown with the list and with the search.
     @ViewBuilder private var statusContent: some View {
+        if let name = model.importer.fileName {
+            importSection(name)
+        }
         if let stage = model.stage {
             transcriptionSection(stage)
         }
@@ -120,7 +133,8 @@ struct RecordingsView: View {
     @ViewBuilder private var listContent: some View {
         if model.recordings.isEmpty && !model.recorder.isRecording {
             EmptyRecordingsView(modelReady: model.modelReady, onOpenModelSetup: onOpenModelSetup,
-                                onRecord: { model.startRecording() }, onOpenPlaud: onOpenPlaud)
+                                onRecord: { model.startRecording() }, onOpenPlaud: onOpenPlaud,
+                                onImport: { showsFilePicker = true })
         }
         ForEach(model.recordings) { recording in
             row(recording)
@@ -154,16 +168,46 @@ struct RecordingsView: View {
                     // The level changes many times a second: not read aloud.
                     .accessibilityHidden(true)
             } else {
-                Button { model.startRecording() } label: {
-                    Label("Aufnehmen", systemImage: "mic.fill").frame(maxWidth: .infinity)
+                // Recording is the main action; importing sits next to it, in the secondary style.
+                HStack(spacing: 12) {
+                    Button { model.startRecording() } label: {
+                        Label("Aufnehmen", systemImage: "mic.fill").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    Button { showsFilePicker = true } label: {
+                        Label("Importieren", systemImage: "square.and.arrow.down")
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityHint("Audiodatei aus „Dateien“ übernehmen und transkribieren")
                 }
-                .buttonStyle(.borderedProminent)
                 .controlSize(.large)
             }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 10)
         .background(.bar)
+    }
+
+    /// The running import: which file, how far, and a way to stop it.
+    private func importSection(_ name: String) -> some View {
+        let importer = model.importer
+        let position = importer.count > 1 ? " (\(importer.index) von \(importer.count))" : ""
+        return GroupBox {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Image(systemName: "square.and.arrow.down").foregroundStyle(.tint).accessibilityHidden(true)
+                    Text("Importiere „\(name)“\(position)").font(.footnote).lineLimit(2)
+                    Spacer()
+                    Button("Abbrechen", role: .cancel) { importer.cancel() }
+                }
+                if let fraction = importer.fraction {
+                    ProgressView(value: fraction)
+                } else {
+                    ProgressView().frame(maxWidth: .infinity)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 
     private func transcriptionSection(_ stage: String) -> some View {
@@ -230,6 +274,7 @@ private struct EmptyRecordingsView: View {
     let onOpenModelSetup: () -> Void
     let onRecord: () -> Void
     let onOpenPlaud: () -> Void
+    let onImport: () -> Void
 
     var body: some View {
         VStack(spacing: 16) {
@@ -250,6 +295,9 @@ private struct EmptyRecordingsView: View {
                     step(3, done: false, "Oder vom Plaud-Rekorder laden",
                          "Einmal verbinden, dann kommen Aufnahmen per Bluetooth aufs iPhone.",
                          action: ("Plaud verbinden", onOpenPlaud))
+                    step(4, done: false, "Oder eine Audiodatei importieren",
+                         "MP3, M4A, WAV, Ogg und mehr, aus „Dateien“ oder über „Teilen“ aus einer anderen App.",
+                         action: ("Datei wählen", onImport))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -289,7 +337,11 @@ enum RecordingText {
     static func spoken(_ text: String) -> String { text.replacingOccurrences(of: " · ", with: ", ") }
 
     static func meta(_ recording: StoredRecording, transcribing: Bool) -> String {
-        let source = recording.source == .phone ? "iPhone" : "Plaud"
+        let source = switch recording.source {
+        case .phone: "iPhone"
+        case .plaud: "Plaud"
+        case .imported: "Import"
+        }
         return "\(recording.startedAt.formatted(date: .numeric, time: .shortened)) · " +
             "\(TranscriptFormat.shared.timestamp(seconds: recording.durationSeconds)) · \(source) · \(status(recording, transcribing: transcribing))"
     }

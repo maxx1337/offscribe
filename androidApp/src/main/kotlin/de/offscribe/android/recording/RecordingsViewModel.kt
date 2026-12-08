@@ -48,9 +48,12 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
 
     val recorder: StateFlow<RecorderState?> = PhoneRecorder.state
     val job: StateFlow<TranscriptionJobState?> = TranscriptionJob.state
+    val importer: StateFlow<ImportState?> = AudioImporter.state
 
     init {
-        Recordings.install()
+        Recordings.install(application)
+        // Half-built imports left behind when the app ended while importing.
+        viewModelScope.launch(Dispatchers.IO) { AudioImporter.clearTemp(application) }
         // Decoded copies for playback left behind when the app ended while playing.
         viewModelScope.launch(Dispatchers.IO) { RecordingPlayer.clearCache(application) }
         // Files of earlier shares (E-018), once the receiving app has had a day to read them.
@@ -64,6 +67,43 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             TranscriptionJob.state.map { it?.running }.distinctUntilChanged().collect { if (it == false) refresh() }
         }
+        // Each imported file shows up in the list at once; the end of a run is reported once.
+        viewModelScope.launch {
+            AudioImporter.state.map { it?.imported }.distinctUntilChanged().collect { if (it != null && it > 0) refresh() }
+        }
+        viewModelScope.launch {
+            AudioImporter.state.collect { s -> if (s != null && !s.running) finishImport(s) }
+        }
+    }
+
+    /** Imports audio files picked in the system's file picker (E-021). */
+    fun importFiles(uris: List<android.net.Uri>) {
+        if (uris.isEmpty()) return
+        _state.update { it.copy(error = null) }
+        val accepted = AudioImporter.import(getApplication(), uris)
+        if (accepted < uris.size) {
+            _state.update {
+                it.copy(info = "Höchstens ${de.offscribe.core.recording.AudioImport.MAX_FILES} Dateien auf einmal; der Rest wurde ausgelassen.")
+            }
+        }
+    }
+
+    fun cancelImport() = AudioImporter.cancel()
+
+    private fun finishImport(s: ImportState) {
+        AudioImporter.dismiss()
+        if (s.errors.isNotEmpty()) {
+            val prefix = if (s.errors.size == 1) "Import fehlgeschlagen" else "${s.errors.size} Dateien nicht importiert"
+            _state.update { it.copy(error = "$prefix: ${s.errors.joinToString("; ")}") }
+        }
+        val title = s.lastTitle
+        if (s.imported > 0 && title != null) {
+            val transcribing = Recordings.modelDir != null && Recordings.transcribeAfterRecording
+            _state.update { it.copy(info = de.offscribe.core.recording.AudioImport.doneMessage(s.imported, title, transcribing)) }
+        } else if (s.cancelled) {
+            _state.update { it.copy(info = "Import abgebrochen") }
+        }
+        refresh()
     }
 
     fun checkModel() {
@@ -114,7 +154,11 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun cancelTranscription() = TranscriptionJob.cancel()
+    fun cancelTranscription() {
+        // Cancelling also stops the imports waiting for their turn; they stay in the list, not transcribed.
+        Recordings.clearWaiting()
+        TranscriptionJob.cancel()
+    }
 
     /** Correct the text of piece [index]; the recognized version is kept at the first correction. */
     fun editPiece(id: String, index: Int, text: String) {

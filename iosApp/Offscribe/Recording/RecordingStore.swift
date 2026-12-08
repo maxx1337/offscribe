@@ -3,7 +3,7 @@ import Shared
 
 /// A recording in the folder, with what the list shows. Counterpart of `StoredRecording` on Android.
 struct StoredRecording: Identifiable, Equatable, Sendable {
-    enum Source: Sendable { case phone, plaud }
+    enum Source: Sendable { case phone, plaud, imported }
     /// Plaud recordings only: how far download and decryption got (E-016).
     enum PlaudState: Sendable { case incomplete, notConverted, ready }
 
@@ -16,14 +16,14 @@ struct StoredRecording: Identifiable, Equatable, Sendable {
     let transcript: [TranscriptPiece]?
     /// Recognized speakers as `sprecher.tsv` text (E-015), decoded by the screen; nil when none were recognized.
     var speakersText: String? = nil
-    /// Nil for phone recordings.
+    /// Nil for phone recordings and imports.
     var plaud: PlaudState? = nil
     /// Why the last transcription gave no transcript (failed, cancelled, interrupted); hidden while one runs.
     var transcriptionNote: String? = nil
     /// The user corrected the transcript; the recognized version is kept next to it.
     var edited: Bool = false
 
-    /// Phone recordings always; Plaud recordings once `audio.ogg` exists.
+    /// Phone recordings and imports always; Plaud recordings once `audio.ogg` exists.
     var audioReady: Bool { plaud == nil || plaud == .ready }
 }
 
@@ -45,7 +45,7 @@ struct RecordingStore: Sendable {
         return root.appendingPathComponent(id, isDirectory: true)
     }
 
-    /// The audio to transcribe: `audio.ogg` of a Plaud recording, else the phone's `audio.wav`.
+    /// The audio to transcribe: `audio.ogg` of a Plaud recording, else `audio.wav` (phone recordings and imports).
     func audioURL(_ id: String) throws -> URL {
         let ogg = try dir(id).appendingPathComponent(RecordingFiles.shared.PLAUD_AUDIO)
         if FileManager.default.fileExists(atPath: ogg.path) { return ogg }
@@ -67,6 +67,17 @@ struct RecordingStore: Sendable {
         try Data(RecordingInfoCodec.shared.encode(info: info).utf8)
             .write(to: dir.appendingPathComponent(RecordingFiles.shared.INFO), options: .atomic)
         return dir
+    }
+
+    /// Moves the finished folder [prepared] (info and audio, built by `AudioImporter`) into the recordings as [id].
+    /// One move, so the list never sees half an import.
+    func adopt(_ prepared: URL, as id: String) throws {
+        try prepareRoot()
+        let target = try dir(id)
+        guard !FileManager.default.fileExists(atPath: target.path) else {
+            throw SpeechToTextError(message: "Aufnahme \(id) gibt es schon")
+        }
+        try FileManager.default.moveItem(at: prepared, to: target)
     }
 
     /// Folders and info of all Plaud recordings (to find a download again by serial and session).
@@ -159,7 +170,7 @@ struct RecordingStore: Sendable {
         return StoredRecording(
             id: info.id,
             title: info.title,
-            source: info.source == .plaud ? .plaud : .phone,
+            source: Self.source(info.source),
             startedAt: Date(timeIntervalSince1970: Double(info.startedAtMillis) / 1000),
             durationSeconds: plaud != nil ? Self.plaudDuration(dir) : Pcm16Wav.shared.durationSeconds(fileSize: size, sampleRate: Self.sampleRate),
             transcript: transcript,
@@ -168,6 +179,14 @@ struct RecordingStore: Sendable {
             transcriptionNote: Self.transcriptionStatus(dir)?.describe(jobRunning: false),
             edited: transcript != nil && FileManager.default.fileExists(atPath: dir.appendingPathComponent(RecordingFiles.shared.TRANSCRIPT_ORIGINAL).path)
         )
+    }
+
+    private static func source(_ source: RecordingSource) -> StoredRecording.Source {
+        switch source {
+        case .plaud: return .plaud
+        case .imported: return .imported
+        default: return .phone
+        }
     }
 
     static func transcriptionStatus(_ dir: URL) -> TranscriptionStatus? {

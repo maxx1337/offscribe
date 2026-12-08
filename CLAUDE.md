@@ -45,7 +45,7 @@ Lies vor größeren Änderungen: `docs/architektur.md`, `docs/plaud-protokoll.md
 | `shared/src/commonTest/.../testing` | `FakePlaudDevice` (Geräte-Simulator), Testdaten-Erzeuger |
 | `shared/src/commonMain/kotlin/de/offscribe/core/diagnostics` | Auswertung von Scan- und GATT-Beobachtungen, Diagnosebericht |
 | `shared/.../core/speakers` | `SpeakerDatabase` (Sprecher, Einwilligung, Stimmabdrücke, Vorschläge nach dauerabhängiger Schwelle), `SpeakerDatabaseCodec` (Dateiformat), E-011; `Diarization.kt` (Einstellungen, Cluster-Embedding, Zusammenführen über 10-min-Stücke, Sprecher je Textabschnitt), E-013; `SpeakerReview.kt` (`sprecher.tsv` je Aufnahme, Vorschläge, Benennen, E-015) |
-| `shared/.../core/recording` | Aufnahme-Ablage für beide Apps: Ordner-Layout, IDs, `info.txt`, `transkript.tsv` (Codecs); `core/audio/Pcm16Wav` schreibt/repariert den WAV-Kopf, E-012; `TranscriptEdits` (Korrekturen, `transkript-original.tsv`), `TranscriptionStatus` (`transkription-status.txt`) |
+| `shared/.../core/recording` | Aufnahme-Ablage für beide Apps: Ordner-Layout, IDs, `info.txt`, `transkript.tsv` (Codecs); `AudioImport` (Titel, E-021); `core/audio/Pcm16Wav` schreibt/repariert den WAV-Kopf, E-012; `TranscriptEdits` (Korrekturen, `transkript-original.tsv`), `TranscriptionStatus` (`transkription-status.txt`) |
 | `shared/.../core/errors`, `core/search`, `core/security`, `core/export` | Nutzer-Meldungen und Speicherprüfung (`StorageCheck`, `UserMessages`); Volltextsuche (`TranscriptSearch`); App-Sperre (`AppLock`, E-017); TXT/SRT/VTT zum Teilen (`TranscriptExport`, E-018) |
 | `shared/.../core/asr` | `AsrModelSpec` (Modelldateien mit SHA-256, Vertrauensanker), `ModelInstaller` (Import aus ZIP oder Einzeldateien, in `jvmCommonMain`), `LongForm.kt` (VAD-Einstellungen, `SegmentPlanner`, `BundledModels`, E-009) |
 | `androidApp/` | Android-App (Jetpack Compose), minSdk 31. `ble/` Scanner und GATT-Probe, `diagnostics/` Diagnose-Bildschirm, `asr/` Spracherkennung mit sherpa-onnx (E-007), `recording/` Aufnahme mit dem Mikrofon und Aufnahmeliste (E-012) |
@@ -114,6 +114,9 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
   Plaud-Ogg über temporäre WAV), Transkript bearbeiten und Suche über alle Transkripte sind in beiden Apps.
   Export über das Teilen-Menü auf ausdrücklichen Tipp (E-018, `core/export`, Android `RecordingExport` mit
   FileProvider nur für `cache/export/`). Backup ist zurückgestellt.
+- Import (E-021): Audiodateien über „Importieren“ (Dateiauswahl) oder Teilen/„Öffnen mit“ in beiden Apps,
+  umgewandelt in `audio.wav` (16 kHz mono), Quelle `import`, danach Transkription (Warteschlange, wenn eine läuft).
+  Android `AudioImporter`, iOS `AudioImporter.swift`, Kern `core/recording/AudioImport`.
 - UI/UX (E-019): drei Reiter (Aufnahmen, Sprecher, Einstellungen), eigene Ansicht pro Aufnahme, leere Zustände,
   Türkis mit Dunkelmodus, App-Icon, Banner/Snackbar, Barrierefreiheit; Screenshot-Tests (`androidApp/screenshots/`,
   iOS-UI-Test). Prüfung am Gerät offen.
