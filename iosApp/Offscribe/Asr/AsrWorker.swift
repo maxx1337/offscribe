@@ -32,6 +32,8 @@ actor AsrWorker {
     private(set) var spec: ModelSpec
     private(set) var modelDir: URL
     private let fixedDir: Bool
+    /// Id of the model whose files were last checked and found complete (hashes are the trust anchor).
+    private var verifiedId: String?
     private var speechToText: SpeechToText?
     private var speakerDiarizer: SpeakerDiarizer?
 
@@ -52,6 +54,7 @@ actor AsrWorker {
         spec = newSpec
         if !fixedDir { modelDir = Self.defaultModelDir(for: newSpec) }
         speechToText = nil
+        verifiedId = nil
     }
 
     /// Ids of the models whose files are there (sizes only, no hashing), for the list of models.
@@ -84,11 +87,19 @@ actor AsrWorker {
     }
 
     func check() -> ModelCheck {
-        ModelInstaller.check(spec, dir: modelDir)
+        let result = ModelInstaller.check(spec, dir: modelDir)
+        verifiedId = result == .ready ? spec.id : nil
+        return result
+    }
+
+    /// True if the selected model is complete; hashes only once per selection.
+    func isReady() -> Bool {
+        verifiedId == spec.id || check() == .ready
     }
 
     func install(_ sources: [URL], progress: @escaping @Sendable (Double) -> Void) throws {
         speechToText = nil // the files underneath are about to be replaced
+        verifiedId = nil
         try ModelInstaller.install(spec, sources: sources, target: modelDir, progress: progress)
     }
 
@@ -101,6 +112,10 @@ actor AsrWorker {
         progress: @escaping @Sendable (Double) -> Void = { _ in },
         piece: @escaping @Sendable (TranscriptPiece) -> Void
     ) throws -> TranscriptionResult {
+        // The selection may have changed since the caller last checked (E-022): never load unchecked files.
+        guard isReady() else {
+            throw SpeechToTextError(message: "Das gewählte Sprachmodell fehlt oder ist unvollständig (Einstellungen → Sprachmodell)")
+        }
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
 

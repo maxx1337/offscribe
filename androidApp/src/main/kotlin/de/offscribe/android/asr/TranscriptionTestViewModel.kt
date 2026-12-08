@@ -111,16 +111,20 @@ class TranscriptionTestViewModel(application: Application) : AndroidViewModel(ap
         }
     }
 
-    /** Deletes the imported files of a model that is not selected (frees up to 1 GB). */
+    /** Deletes the imported files of a model that is not selected (frees up to 480 MB). */
     fun delete(spec: AsrModelSpec) {
         if (spec == _state.value.selected || TranscriptionJob.isRunning) return
         viewModelScope.launch {
-            TranscriptionJob.releaseRecognizer()
-            val ok = withContext(worker) { AsrModels.delete(getApplication(), spec) }
-            val installed = withContext(worker) { installedIds() }
-            _state.update {
-                it.copy(installed = installed, error = if (ok) null else "${spec.displayName} ließ sich nicht ganz löschen")
+            val app = getApplication<Application>()
+            val error = withContext(worker) {
+                when {
+                    AsrModels.internalDir(app, spec).exists() ->
+                        if (AsrModels.delete(app, spec)) null else "${spec.displayName} ließ sich nicht ganz löschen"
+                    else -> "${spec.displayName} wurde per adb kopiert; bitte dort löschen (${AsrModels.adbDir(app, spec).path})"
+                }
             }
+            val installed = withContext(worker) { installedIds() }
+            _state.update { it.copy(installed = installed, error = error) }
         }
     }
 
@@ -148,12 +152,10 @@ class TranscriptionTestViewModel(application: Application) : AndroidViewModel(ap
      */
     fun importModel(picked: List<Pair<Uri, String>>) {
         if (picked.isEmpty() || TranscriptionJob.isRunning || _state.value.model is ModelStatus.Importing) return
+        val previous = _state.value.selected
         val detected = picked.mapNotNull { (_, name) -> AsrModelSpec.forImportName(name) }.distinct().singleOrNull()
-        if (detected != null && detected != _state.value.selected) {
-            AsrModels.select(getApplication(), detected)
-            Recordings.model = null
-            _state.update { it.copy(selected = detected) }
-        }
+        // The list shows the detected model at once; the choice is only saved once its import succeeded.
+        if (detected != null && detected != previous) _state.update { it.copy(selected = detected) }
         val model = _state.value.selected
         val modelDir = AsrModels.internalDir(getApplication(), model)
         _state.update { it.copy(model = ModelStatus.Importing(0f), error = null, importedDownloads = emptyList()) }
@@ -180,11 +182,18 @@ class TranscriptionTestViewModel(application: Application) : AndroidViewModel(ap
                 _state.update { it.copy(error = "Import fehlgeschlagen: ${de.offscribe.android.errors.UserErrors.describe(e)}") }
             }
             val (status, installed) = withContext(worker) { currentStatus(model) to installedIds() }
-            _state.update { it.copy(model = status, installed = installed) }
-            // The recordings use the new model from now on (also when it replaced the old copy of the same one).
-            if (status is ModelStatus.Ready && AsrModels.selected(getApplication()) == model) {
+            if (status is ModelStatus.Ready) {
+                // Complete (new, or an earlier copy the failed import left in place): the app now uses it.
+                AsrModels.select(getApplication(), model)
+                _state.update { it.copy(model = status, installed = installed) }
                 Recordings.model = ReadyModel(model, status.dir)
                 withContext(Dispatchers.IO) { Recordings.startNextWaiting(getApplication()) }
+            } else if (model != previous) {
+                // A failed import must not leave the app on a model that is not there.
+                _state.update { it.copy(selected = previous, installed = installed) }
+                checkModel()
+            } else {
+                _state.update { it.copy(model = status, installed = installed) }
             }
         }
     }

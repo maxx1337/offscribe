@@ -55,10 +55,14 @@ final class TranscriptionTestModel {
     func checkModel() {
         status = .checking
         error = nil
+        let checking = spec
         Task {
-            spec = await worker.spec
-            status = Self.status(of: await worker.check())
-            installed = await worker.installedIds()
+            let result = Self.status(of: await worker.check())
+            let ids = await worker.installedIds()
+            // A tap on another model while the hashes were computed starts its own check: drop this one.
+            guard spec == checking else { return }
+            status = result
+            installed = ids
         }
     }
 
@@ -93,6 +97,7 @@ final class TranscriptionTestModel {
         status = .importing(0)
         error = nil
         importedDownloads = []
+        let previous = spec
         Task {
             if let target, target != spec {
                 await worker.select(target)
@@ -105,6 +110,11 @@ final class TranscriptionTestModel {
                 importedDownloads = urls.filter { !$0.hasDirectoryPath }
             } catch {
                 self.error = "Import fehlgeschlagen: \(UserErrors.describe(error))"
+                // A failed import must not leave the app on a model that is not there.
+                if spec != previous, await worker.check() != .ready {
+                    await worker.select(previous)
+                    spec = previous
+                }
             }
             status = Self.status(of: await worker.check())
             installed = await worker.installedIds()

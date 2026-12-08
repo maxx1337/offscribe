@@ -113,7 +113,7 @@ final class RecordingsModel {
     func refresh() {
         reload()
         Task {
-            modelReady = await worker.check() == .ready
+            modelReady = await worker.isReady()
             startNextWaiting()
         }
     }
@@ -314,7 +314,8 @@ final class RecordingsModel {
     /// in the list for "Transkribieren".
     func transcribeIfIdle(_ id: String) async {
         reload()
-        if modelReady != true { modelReady = await worker.check() == .ready }
+        // The model may have been switched in the settings since the last check (cheap when already checked).
+        modelReady = await worker.isReady()
         guard transcribeAfterRecording, modelReady == true, transcription == nil, !recorder.isRecording else { return }
         transcribe(id)
     }

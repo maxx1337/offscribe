@@ -110,6 +110,8 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             // Shares the job's worker: no hashing while an import replaces the files.
             val ready = withContext(TranscriptionJob.worker) { AsrModels.ready(getApplication()) }
+                // The user may have picked another model while the hashes were computed (E-022).
+                ?.takeIf { it.spec == AsrModels.selected(getApplication()) }
             Recordings.model = ready
             _state.update { it.copy(modelReady = ready != null) }
             // Imports that finished while the model was being checked (or before the app was unlocked).

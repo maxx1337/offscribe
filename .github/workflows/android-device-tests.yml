@@ -74,7 +74,8 @@ jobs:
           target: google_apis
           arch: x86_64
           ram-size: 4096M
-          disk-size: 4096M
+          # Test APK carries both speech models (~620 MB, E-022) and the tests copy them once more.
+          disk-size: 6144M
           cores: 4
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           disable-animations: true

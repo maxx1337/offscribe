@@ -33,7 +33,8 @@ adb push models/cohere-transcribe-2-nano-int4 /sdcard/Android/data/de.offscribe.
 Welches Modell transkribiert, stellt man unter Einstellungen → Sprachmodell ein (E-022).
 
 **iPhone:** gleicher Ablauf. Safari legt die ZIP unter *Dateien → Downloads* ab. Wählbar sind die ZIP selbst,
-der Ordner, den die Dateien-App beim Antippen der ZIP daraus entpackt, oder die vier Einzeldateien.
+der Ordner, den die Dateien-App beim Antippen der ZIP daraus entpackt, oder alle Einzeldateien des Modells
+(FastConformer vier, Cohere Nano fünf).
 Selbst gepackte, komprimierte ZIPs lehnt die iOS-App ab (siehe E-008). Danach bietet sie an, die ZIP zu löschen.
 Installation der App ohne bezahlten Apple-Account: `ios-altstore.md`.
 

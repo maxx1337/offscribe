@@ -382,6 +382,7 @@ class PlaudController private constructor(private val app: Application) {
         }
         if (Recordings.model == null) {
             Recordings.model = withContext(TranscriptionJob.worker) { AsrModels.ready(getApplication()) }
+                ?.takeIf { it.spec == AsrModels.selected(getApplication()) }
         }
         // One transcription at a time; the others wait in the list for "Transkribieren".
         if (Recordings.transcribeAfterRecording && !TranscriptionJob.isRunning) {
