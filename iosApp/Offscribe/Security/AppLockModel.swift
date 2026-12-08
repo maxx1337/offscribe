@@ -9,6 +9,7 @@ import SwiftUI
 @Observable
 final class AppLockModel {
     private static let enabledKey = "appLockEnabled"
+    private static let delayKey = "appLockDelay"
     private let lock: AppLock
     private var prompting = false
     /// Prompt by itself only after a cold start or a real trip to the background, not when the app's own
@@ -18,16 +19,22 @@ final class AppLockModel {
     private(set) var locked: Bool
     private(set) var enabled: Bool
     private(set) var deviceSecure: Bool
+    private(set) var delay: AppLockDelay
+    /// Error of the unlock prompt, shown on the lock screen.
     private(set) var message: String?
+    /// Error of the prompt that switches the lock on, shown in the settings.
+    private(set) var settingsMessage: String?
     /// The app is not active (app switcher, notification centre): hide the content if the lock is on.
     private(set) var obscured = false
 
     init() {
         let enabled = UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool ?? true
-        lock = AppLock(enabled: enabled, deviceSecure: Self.canAuthenticate(), graceMillis: AppLock.companion.DEFAULT_GRACE_MILLIS)
+        let delay = AppLockDelay.companion.fromCode(code: UserDefaults.standard.string(forKey: Self.delayKey))
+        lock = AppLock(enabled: enabled, deviceSecure: Self.canAuthenticate(), delay: delay)
         locked = lock.locked
         self.enabled = lock.enabled
         deviceSecure = lock.deviceSecure
+        self.delay = lock.delay
     }
 
     var biometryName: String {
@@ -41,10 +48,31 @@ final class AppLockModel {
         }
     }
 
-    func setEnabled(_ value: Bool) {
-        guard !locked else { return }
+    /// Switching on asks first: only a prompt that succeeded turns the lock on, so nobody locks themselves out.
+    /// Switching off needs no prompt; the switch is only reachable unlocked.
+    func setEnabled(_ value: Bool) async {
+        guard !locked, !prompting else { return }
+        settingsMessage = nil
+        if value {
+            guard lock.deviceSecure else { return }
+            prompting = true
+            let (success, error) = await Self.evaluate(reason: "App-Sperre einschalten: einmal prüfen, ob das Entsperren klappt")
+            prompting = false
+            guard success else {
+                settingsMessage = error
+                sync()
+                return
+            }
+        }
         lock.changeEnabled(value: value)
         UserDefaults.standard.set(value, forKey: Self.enabledKey)
+        sync()
+    }
+
+    func setDelay(_ value: AppLockDelay) {
+        guard !locked else { return }
+        lock.changeDelay(value: value)
+        UserDefaults.standard.set(value.code, forKey: Self.delayKey)
         sync()
     }
 
@@ -76,10 +104,21 @@ final class AppLockModel {
         prompting = true
         message = nil
         defer { prompting = false }
-        let result: (Bool, String?) = await withCheckedContinuation { continuation in
+        let (success, error) = await Self.evaluate(reason: "Aufnahmen und Transkripte sind geschützt")
+        if success {
+            lock.unlocked()
+        } else {
+            message = error
+        }
+        sync()
+    }
+
+    /// Face ID, Touch ID or the device code; the error is nil when the user cancelled.
+    private static func evaluate(reason: String) async -> (Bool, String?) {
+        await withCheckedContinuation { continuation in
             let context = LAContext()
             context.localizedCancelTitle = "Abbrechen"
-            context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Aufnahmen und Transkripte sind geschützt") { success, error in
+            context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { success, error in
                 let text: String?
                 if let error = error as? LAError, error.code == .userCancel || error.code == .systemCancel || error.code == .appCancel {
                     text = nil
@@ -89,12 +128,6 @@ final class AppLockModel {
                 continuation.resume(returning: (success, text))
             }
         }
-        if result.0 {
-            lock.unlocked()
-        } else {
-            message = result.1
-        }
-        sync()
     }
 
     /// Hide the app: locked, or not active while the lock is on.
@@ -104,6 +137,7 @@ final class AppLockModel {
         locked = lock.locked
         enabled = lock.enabled
         deviceSecure = lock.deviceSecure
+        delay = lock.delay
     }
 
     private static func canAuthenticate() -> Bool {
