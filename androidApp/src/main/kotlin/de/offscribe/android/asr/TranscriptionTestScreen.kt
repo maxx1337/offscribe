@@ -32,8 +32,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -48,7 +48,6 @@ import de.offscribe.core.asr.TranscriptFormat
 
 @Composable
 fun TranscriptionTestScreen(
-    onBack: () -> Unit,
     startImport: Boolean = false,
     onImportStarted: () -> Unit = {},
     viewModel: TranscriptionTestViewModel = viewModel(),
@@ -88,11 +87,6 @@ fun TranscriptionTestScreen(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("‹ Zurück") }
-            Spacer(Modifier.weight(1f))
-            Text("Transkription (Test)", style = MaterialTheme.typography.titleLarge)
-        }
         Text(
             "Transkribiert eine Audiodatei (WAV, MP3, M4A, Ogg Opus, …, beliebig lang) auf diesem Handy, ohne Netz. " +
                 "Dient zum Messen von Geschwindigkeit und Speicher. Aufnahmen vom Rekorder kommen später direkt hierher. " +

@@ -1,0 +1,97 @@
+package de.offscribe.android.settings
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import de.offscribe.android.ui.AppIcons
+
+/** The app lock switch. */
+class AppLockSetting(val enabled: Boolean, val available: Boolean, val onChange: (Boolean) -> Unit)
+
+/** Where an entry of the settings leads. */
+enum class SettingsTarget { PLAUD, SPEECH_MODEL, DIAGNOSTICS }
+
+/** Everything that is not used every day: app lock, recorder setup, speech model, diagnosis, privacy note. */
+@Composable
+fun SettingsScreen(appLock: AppLockSetting, onOpen: (SettingsTarget) -> Unit) {
+    val context = LocalContext.current
+    val version = remember {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Section("Sicherheit")
+        val lockOn = appLock.enabled && appLock.available
+        ListItem(
+            headlineContent = { Text("App-Sperre") },
+            supportingContent = {
+                Text(
+                    if (appLock.available) "Fingerabdruck, Gesicht oder Gerätecode nach jedem Wechsel in den Hintergrund"
+                    else "Braucht eine Displaysperre in den Android-Einstellungen",
+                )
+            },
+            trailingContent = { Switch(checked = lockOn, onCheckedChange = null, enabled = appLock.available) },
+            modifier = Modifier.toggleable(value = lockOn, enabled = appLock.available, role = Role.Switch, onValueChange = appLock.onChange),
+        )
+        HorizontalDivider()
+        Section("Aufnahmen")
+        Entry("Plaud-Rekorder", "Rekorder verbinden und Aufnahmen aufs Handy laden") { onOpen(SettingsTarget.PLAUD) }
+        Entry("Sprachmodell", "Modell einrichten und eine Audiodatei testweise transkribieren") { onOpen(SettingsTarget.SPEECH_MODEL) }
+        HorizontalDivider()
+        Section("Hilfe")
+        Entry("Gerätediagnose", "Bluetooth-Bericht, falls der Rekorder nicht gefunden wird") { onOpen(SettingsTarget.DIAGNOSTICS) }
+        HorizontalDivider()
+        Section("Datenschutz")
+        Text(
+            "Audio, Transkripte und Stimmabdrücke bleiben auf diesem Handy. Eine Aufnahme verlässt es nur, wenn du sie " +
+                "selbst über „Teilen“ weitergibst. Stimmabdrücke werden nie geteilt.",
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        version?.let {
+            Text(
+                "Version $it",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Section(title: String) {
+    Text(
+        title,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp).semantics { heading() },
+    )
+}
+
+@Composable
+private fun Entry(title: String, subtitle: String, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = { Text(subtitle) },
+        trailingContent = { Icon(AppIcons.ChevronRight, contentDescription = null) },
+        modifier = Modifier.clickable(onClick = onClick, role = Role.Button),
+    )
+}

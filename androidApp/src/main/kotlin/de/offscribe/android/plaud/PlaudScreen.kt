@@ -29,11 +29,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -50,7 +50,7 @@ private val PERMISSIONS = arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.p
 private fun Context.hasPermissions() = PERMISSIONS.all { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }
 
 @Composable
-fun PlaudScreen(onBack: () -> Unit, onOpenRecordings: () -> Unit, viewModel: PlaudViewModel = viewModel()) {
+fun PlaudScreen(onOpenRecordings: () -> Unit, viewModel: PlaudViewModel = viewModel()) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     var granted by remember { mutableStateOf(context.hasPermissions()) }
@@ -111,11 +111,6 @@ fun PlaudScreen(onBack: () -> Unit, onOpenRecordings: () -> Unit, viewModel: Pla
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onBack) { Text("‹ Zurück") }
-                Spacer(Modifier.weight(1f))
-                Text("Plaud-Rekorder", style = MaterialTheme.typography.titleLarge)
-            }
             Text(
                 "Lädt Aufnahmen per Bluetooth vom Rekorder aufs Handy und transkribiert sie hier. Offscribe löscht nichts " +
                     "auf dem Rekorder. Vorher die Plaud-App schließen und am Rekorder „Sync in idle“ ausschalten. " +

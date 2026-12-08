@@ -36,6 +36,8 @@ data class RecordingsState(
     val speakerDbNote: String? = null,
     /** Short note after a speaker decision, e.g. "Stimmabdruck ergänzt". */
     val info: String? = null,
+    /** The list has been read at least once (an empty list then really means no recordings). */
+    val loaded: Boolean = false,
 )
 
 class RecordingsViewModel(application: Application) : AndroidViewModel(application) {
@@ -78,7 +80,7 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
             val (list, db) = withContext(Dispatchers.IO) {
                 store.list(skipId = PhoneRecorder.state.value?.takeIf { it.running }?.id) to SpeakerStore.load(getApplication())
             }
-            _state.update { it.copy(recordings = list, speakerDb = db.first, speakerDbNote = db.second) }
+            _state.update { it.copy(recordings = list, speakerDb = db.first, speakerDbNote = db.second, loaded = true) }
         }
     }
 

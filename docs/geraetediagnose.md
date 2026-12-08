@@ -18,7 +18,7 @@ nichts gekoppelt, nichts gelöscht.
 
 1. Plaud-App auf allen Handys schließen; der Rekorder darf nicht mit einem anderen Gerät verbunden sein.
 2. Rekorder einschalten bzw. aufwecken und neben das Handy legen.
-3. Offscribe öffnen → **Gerätediagnose** → **Suche starten**, Bluetooth-Berechtigung erlauben.
+3. Offscribe öffnen → **Einstellungen** → **Gerätediagnose** → **Suche starten**, Bluetooth-Berechtigung erlauben.
    Auf dem iPhone fragt iOS beim ersten Start der Suche nach Bluetooth; die Suche beginnt nach der Zustimmung.
 4. Beim gefundenen Gerät **Dienste prüfen** tippen.
 5. **Bericht kopieren** und den Text weitergeben. Die Seriennummer ist darin auf die ersten 4 Stellen gekürzt.

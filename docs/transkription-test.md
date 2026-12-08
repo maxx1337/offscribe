@@ -1,6 +1,6 @@
 # Transkription auf dem Handy testen
 
-Der Bildschirm **Transkription testen** transkribiert eine Audiodatei (WAV, MP3, M4A, …) beliebiger Länge auf
+Der Bildschirm **Sprachmodell** (unter **Einstellungen**) transkribiert eine Audiodatei (WAV, MP3, M4A, …) beliebiger Länge auf
 dem Handy, ohne Netz. Lange Aufnahmen werden an Sprechpausen in Stücke von höchstens 20 s geteilt (E-009);
 der Text erscheint Stück für Stück mit Zeitstempel. Die Transkription läuft weiter, wenn du die App verlässt
 oder das Handy sperrst (E-010); „Abbrechen“ stoppt sie. Er dient
@@ -10,7 +10,7 @@ zum Messen von Geschwindigkeit und Speicher auf echten Geräten (Roadmap, Phase 
 
 Die App lädt nichts aus dem Internet. Das Modell kommt einmalig über den Browser:
 
-1. In der App **Transkription testen** → **Modell herunterladen**. Der Browser öffnet
+1. In der App **Einstellungen** → **Sprachmodell** → **Modell herunterladen**. Der Browser öffnet
    https://maxx1337.github.io/offscribe-models/.
 2. Dort **ZIP herunterladen** (137 MB), warten, dann **Offscribe öffnen**.
 3. Im Dateifenster unter *Downloads* die ZIP wählen. Die App prüft jede Datei und zeigt „Bereit“.

@@ -19,11 +19,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -114,7 +114,7 @@ class SpeakersViewModel(application: Application) : AndroidViewModel(application
 private enum class PersonDialog { RENAME, CONSENT, REVOKE, RESET, DELETE }
 
 @Composable
-fun SpeakersScreen(onBack: () -> Unit, viewModel: SpeakersViewModel = viewModel()) {
+fun SpeakersScreen(viewModel: SpeakersViewModel = viewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var dialog by remember { mutableStateOf<Pair<PersonDialog, SpeakerProfile>?>(null) }
     var deleteAll by remember { mutableStateOf(false) }
@@ -125,11 +125,6 @@ fun SpeakersScreen(onBack: () -> Unit, viewModel: SpeakersViewModel = viewModel(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("‹ Zurück") }
-            Spacer(Modifier.weight(1f))
-            Text("Sprecher", style = MaterialTheme.typography.titleLarge)
-        }
         Text(
             "Namen vergibst du unter „Aufnahmen“ beim Transkript. Ein Stimmabdruck wird nur mit Einwilligung der Person " +
                 "gespeichert und bleibt auf diesem Handy. Widerruf löscht ihn sofort.",
