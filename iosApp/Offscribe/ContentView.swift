@@ -1,10 +1,12 @@
 import Shared
 import SwiftUI
 
+/// Three tabs: recordings, speakers, settings. Plaud, speech model and diagnosis open from the settings.
 struct ContentView: View {
-    enum Screen: Hashable { case recordings, plaud, speakers, transcriptionTest, diagnostics }
+    enum MainTab: Hashable { case recordings, speakers, settings }
 
-    @State private var path: [Screen] = []
+    @State private var tab: MainTab = .recordings
+    @State private var settingsPath: [SettingsPage] = []
     @State private var recordings: RecordingsModel
     @State private var plaud: PlaudModel
     @State private var speakers = SpeakersModel()
@@ -21,59 +23,49 @@ struct ContentView: View {
     }
 
     var body: some View {
-        NavigationStack(path: $path) {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(Offscribe.shared.NAME)
-                    .font(.largeTitle.bold())
-                Text("Lokale Transkription. Keine Cloud.")
-                    .font(.body)
-                Button("Aufnahmen") { path.append(.recordings) }
-                    .buttonStyle(.borderedProminent)
-                    .padding(.top, 12)
-                Button("Plaud-Rekorder") { path.append(.plaud) }
-                    .buttonStyle(.bordered)
-                Button("Sprecher") { path.append(.speakers) }
-                    .buttonStyle(.bordered)
-                Button("Transkription testen") { path.append(.transcriptionTest) }
-                    .buttonStyle(.bordered)
-                Button("Gerätediagnose") { path.append(.diagnostics) }
-                    .buttonStyle(.bordered)
-                Toggle(isOn: Binding(get: { appLock.enabled && appLock.deviceSecure }, set: { appLock.setEnabled($0) })) {
-                    VStack(alignment: .leading) {
-                        Text("App-Sperre")
-                        Text(appLock.deviceSecure ? "\(appLock.biometryName) oder Gerätecode nach jedem Wechsel in den Hintergrund"
-                                                  : "Braucht einen Gerätecode in den iOS-Einstellungen")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
+        TabView(selection: $tab) {
+            Tab("Aufnahmen", systemImage: "waveform", value: MainTab.recordings) {
+                NavigationStack {
+                    RecordingsView(model: recordings,
+                                   onOpenModelSetup: { openSettings(.speechModel) },
+                                   onOpenPlaud: { openSettings(.plaud) })
                 }
-                .disabled(!appLock.deviceSecure)
-                .padding(.top, 12)
-                Spacer()
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(24)
-            .navigationDestination(for: Screen.self) { screen in
-                switch screen {
-                case .recordings:
-                    RecordingsView(model: recordings, onOpenModelSetup: { path.append(.transcriptionTest) })
-                case .plaud:
-                    PlaudView(model: plaud, onOpenRecordings: { path.append(.recordings) })
-                case .speakers:
+            Tab("Sprecher", systemImage: "person.2", value: MainTab.speakers) {
+                NavigationStack {
                     SpeakersView(model: speakers)
-                case .transcriptionTest:
-                    TranscriptionTestView(model: transcription, modelImportRequested: $modelImportRequested)
-                case .diagnostics:
-                    DiagnosticsView(model: diagnostics)
+                }
+            }
+            Tab("Einstellungen", systemImage: "gearshape", value: MainTab.settings) {
+                NavigationStack(path: $settingsPath) {
+                    SettingsView(appLock: appLock)
+                        .navigationDestination(for: SettingsPage.self) { page in
+                            switch page {
+                            case .plaud:
+                                PlaudView(model: plaud, onOpenRecordings: {
+                                    settingsPath = []
+                                    tab = .recordings
+                                })
+                            case .speechModel:
+                                TranscriptionTestView(model: transcription, modelImportRequested: $modelImportRequested)
+                            case .diagnostics:
+                                DiagnosticsView(model: diagnostics)
+                            }
+                        }
                 }
             }
         }
         .onOpenURL { url in
             // The link only opens the import screen and the file picker; it carries no data.
             guard DeepLink.isModelImport(url) else { return }
-            if path.last != .transcriptionTest { path = [.transcriptionTest] }
+            openSettings(.speechModel)
             modelImportRequested = true
         }
+    }
+
+    private func openSettings(_ page: SettingsPage) {
+        tab = .settings
+        if settingsPath.last != page { settingsPath = [page] }
     }
 }
 

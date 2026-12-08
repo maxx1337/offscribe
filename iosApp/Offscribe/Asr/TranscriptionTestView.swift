@@ -72,7 +72,7 @@ struct TranscriptionTestView: View {
             }
             .padding(20)
         }
-        .navigationTitle("Transkription (Test)")
+        .navigationTitle("Sprachmodell")
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(
             isPresented: $showPicker,

@@ -1,6 +1,28 @@
 package de.offscribe.android.recording
 
 import androidx.activity.compose.BackHandler
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.widget.Toast
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import de.offscribe.android.asr.TranscriptionJobState
+import de.offscribe.android.speakers.AssignSpeakerDialog
+import de.offscribe.android.speakers.SpeakerSection
+import de.offscribe.android.ui.AppIcons
+import de.offscribe.android.ui.NoticeBanner
+import androidx.compose.material3.SnackbarHostState
+import de.offscribe.android.ui.ScreenScaffold
+import de.offscribe.core.speakers.SpeakerRow
+import de.offscribe.core.speakers.SpeakerTranscript
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,14 +45,14 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -55,6 +77,7 @@ import java.io.File
  * One recording: play it and read along. The current piece is highlighted and kept in view while playing;
  * tapping a piece jumps there. [startAtPiece] opens at a piece (e.g. from the search).
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecordingDetail(
     recording: StoredRecording,
@@ -65,6 +88,8 @@ fun RecordingDetail(
     recordingNow: Boolean,
     /** Corrections; null while the recording is being transcribed (nothing to edit then). */
     editing: TranscriptEditing?,
+    /** Transcribe, speakers, copy, delete: the actions of the recording's menu. */
+    manage: RecordingManagement,
     startAtPiece: Int? = null,
 ) {
     BackHandler(onBack = onClose)
@@ -84,6 +109,8 @@ fun RecordingDetail(
     var choosingExport by remember { mutableStateOf(false) }
     var exportBusy by remember { mutableStateOf(false) }
     var exportError by remember { mutableStateOf<String?>(null) }
+    var menuOpen by remember { mutableStateOf(false) }
+    var showSpeakers by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val hasText = remember(pieces) { pieces.any { it.text.isNotBlank() } }
@@ -145,88 +172,162 @@ fun RecordingDetail(
         }
     }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onClose) { Text("‹ Aufnahmen") }
-            Spacer(Modifier.weight(1f))
-            if (canShare) TextButton(onClick = { choosingExport = true }, enabled = !exportBusy && !editMode) { Text("Teilen") }
-            if (editing != null) {
-                TextButton(onClick = { renaming = true }) { Text("Titel ändern") }
-                if (pieces.isNotEmpty()) {
-                    TextButton(onClick = { editMode = !editMode }) { Text(if (editMode) "Fertig" else "Bearbeiten") }
+    val transcribing = manage.transcription != null
+    ScreenScaffold(
+        title = recording.info.title,
+        onBack = onClose,
+        snackbar = manage.snackbar,
+        actions = {
+            if (canShare) {
+                IconButton(onClick = { exportError = null; choosingExport = true }, enabled = !exportBusy && !editMode) {
+                    Icon(AppIcons.Share, contentDescription = "Teilen")
                 }
             }
-        }
-        Text(recording.info.title, style = MaterialTheme.typography.titleLarge)
-        if (editMode) {
-            Text("Tippe auf einen Satz, um ihn zu korrigieren.", style = MaterialTheme.typography.bodySmall)
-        }
-        if (recording.edited && editing != null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Von dir korrigiert.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                TextButton(onClick = { confirmRestore = true }) { Text("Original wiederherstellen") }
-            }
-        }
-
-        playback.preparing?.let {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.width(20.dp), strokeWidth = 2.dp)
-                Text("  $it")
-            }
-        }
-        playback.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        if (exportBusy) Text("Datei zum Teilen wird vorbereitet …", style = MaterialTheme.typography.bodySmall)
-        exportError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-
-        if (recordingNow) {
-            Text("Während einer Aufnahme ist Abspielen nicht möglich.", style = MaterialTheme.typography.bodyMedium)
-        } else if (playback.ready) {
-            val duration = playback.durationSeconds.coerceAtLeast(0.001)
-            Slider(
-                value = dragging ?: (playback.positionSeconds / duration).toFloat().coerceIn(0f, 1f),
-                onValueChange = { dragging = it },
-                onValueChangeFinished = {
-                    dragging?.let { player.seekTo(it * duration, play = playback.playing) }
-                    dragging = null
-                },
-                modifier = Modifier.semantics { contentDescription = "Position in der Aufnahme" },
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(TranscriptFormat.timestamp(dragging?.let { it * duration } ?: playback.positionSeconds))
-                Spacer(Modifier.weight(1f))
-                Button(onClick = player::toggle) { Text(if (playback.playing) "Pause" else "Abspielen") }
-                Spacer(Modifier.weight(1f))
-                Text(TranscriptFormat.timestamp(playback.durationSeconds))
-            }
-        }
-
-        if (pieces.isEmpty()) {
-            Text("Noch kein Transkript. Zum Mitlesen erst transkribieren.", style = MaterialTheme.typography.bodyMedium)
-        }
-        LazyColumn(state = list, modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            itemsIndexed(pieces) { index, piece ->
-                val highlighted = index == current
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .background(if (highlighted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
-                        .clickable(enabled = editMode || (playback.ready && !recordingNow)) {
-                            if (editMode) editIndex = index else player.seekTo(follower.seekTarget(index), play = true)
+            Box {
+                IconButton(onClick = { menuOpen = true }) { Icon(AppIcons.More, contentDescription = "Weitere Aktionen") }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    if (editing != null) {
+                        DropdownMenuItem(text = { Text("Titel ändern") }, onClick = { menuOpen = false; renaming = true })
+                        if (pieces.isNotEmpty()) {
+                            DropdownMenuItem(
+                                text = { Text(if (editMode) "Korrigieren beenden" else "Text korrigieren") },
+                                onClick = { menuOpen = false; editMode = !editMode },
+                            )
                         }
-                        .padding(8.dp),
-                ) {
-                    val label = labels?.getOrNull(index)
-                    Text(
-                        TranscriptFormat.timestamp(piece.startSeconds) + (label?.let { " · $it" } ?: ""),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        piece.text,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                    )
+                    }
+                    if (hasText) {
+                        DropdownMenuItem(text = { Text("Text kopieren") }, onClick = { menuOpen = false; manage.onCopy() })
+                    }
+                    if (!transcribing && manage.audioReady) {
+                        DropdownMenuItem(
+                            text = { Text(if (recording.transcript == null) "Transkribieren" else "Neu transkribieren") },
+                            enabled = manage.canTranscribe,
+                            onClick = { menuOpen = false; manage.onTranscribe() },
+                        )
+                    }
+                    if (!transcribing) {
+                        DropdownMenuItem(
+                            text = { Text("Löschen", color = MaterialTheme.colorScheme.error) },
+                            onClick = { menuOpen = false; manage.onDelete() },
+                        )
+                    }
                 }
+            }
+        },
+    ) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                "${formatStart(recording.info.startedAtMillis)} · ${TranscriptFormat.timestamp(recording.durationSeconds)} · " +
+                    "${recordingSource(recording)} · ${recordingStatus(recording, transcribing)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            manage.error?.let { NoticeBanner(it, onDismiss = manage.onDismissError) }
+            manage.transcription?.let { RunningTranscription(it, manage.onCancelTranscription) }
+            recording.transcriptionStatus?.describe(jobRunning = transcribing)?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+            if (manage.modelMissing && recording.transcript == null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Zum Transkribieren fehlt das Sprachmodell.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    TextButton(onClick = manage.onOpenModelSetup) { Text("Einrichten") }
+                }
+            } else if (!transcribing && recording.transcript == null && manage.audioReady) {
+                OutlinedButton(onClick = manage.onTranscribe, enabled = manage.canTranscribe) { Text("Transkribieren") }
+            }
+            manage.speakerError?.let { Text("Sprecher: $it", style = MaterialTheme.typography.bodySmall) }
+            val speakerRows = remember(review) { review?.rows().orEmpty() }
+            if (speakerRows.isNotEmpty() && !transcribing) {
+                val open = speakerRows.count { it.confirmedName == null }
+                OutlinedButton(onClick = { showSpeakers = true }) {
+                    Text("Sprecher (${speakerRows.size})" + if (open > 0) " · $open offen" else "")
+                }
+            }
+            if (editMode) {
+                Text("Tippe auf einen Satz, um ihn zu korrigieren.", style = MaterialTheme.typography.bodySmall)
+            }
+            if (recording.edited && editing != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Von dir korrigiert.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { confirmRestore = true }) { Text("Original wiederherstellen") }
+                }
+            }
+
+            playback.preparing?.let {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.width(20.dp), strokeWidth = 2.dp)
+                    Text("  $it")
+                }
+            }
+            playback.error?.let { NoticeBanner(it) }
+            if (exportBusy) Text("Datei zum Teilen wird vorbereitet …", style = MaterialTheme.typography.bodySmall)
+            exportError?.let { NoticeBanner(it, onDismiss = { exportError = null }) }
+
+            if (recordingNow) {
+                Text("Während einer Aufnahme ist Abspielen nicht möglich.", style = MaterialTheme.typography.bodyMedium)
+            } else if (playback.ready) {
+                val duration = playback.durationSeconds.coerceAtLeast(0.001)
+                Slider(
+                    value = dragging ?: (playback.positionSeconds / duration).toFloat().coerceIn(0f, 1f),
+                    onValueChange = { dragging = it },
+                    onValueChangeFinished = {
+                        dragging?.let { player.seekTo(it * duration, play = playback.playing) }
+                        dragging = null
+                    },
+                    modifier = Modifier.semantics { contentDescription = "Position in der Aufnahme" },
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(TranscriptFormat.timestamp(dragging?.let { it * duration } ?: playback.positionSeconds))
+                    Spacer(Modifier.weight(1f))
+                    Button(onClick = player::toggle) {
+                        Icon(if (playback.playing) AppIcons.Pause else AppIcons.Play, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (playback.playing) "Pause" else "Abspielen")
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Text(TranscriptFormat.timestamp(playback.durationSeconds))
+                }
+            }
+
+            if (pieces.isEmpty()) {
+                Text("Noch kein Transkript. Zum Mitlesen erst transkribieren.", style = MaterialTheme.typography.bodyMedium)
+            }
+            LazyColumn(state = list, modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                itemsIndexed(pieces) { index, piece ->
+                    val highlighted = index == current
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .background(if (highlighted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
+                            .clickable(enabled = editMode || (playback.ready && !recordingNow)) {
+                                if (editMode) editIndex = index else player.seekTo(follower.seekTarget(index), play = true)
+                            }
+                            .padding(8.dp),
+                    ) {
+                        val label = labels?.getOrNull(index)
+                        Text(
+                            TranscriptFormat.timestamp(piece.startSeconds) + (label?.let { " · $it" } ?: ""),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            piece.text,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showSpeakers && review != null) {
+        ModalBottomSheet(onDismissRequest = { showSpeakers = false }) {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SpeakerSection(review, manage.onEditSpeaker, manage.onConfirmSuggestion)
             }
         }
     }
@@ -292,6 +393,141 @@ private fun ExportDialog(hasTranscript: Boolean, hasAudio: Boolean, onPick: (Exp
         confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
     )
+}
+
+/** Actions on a recording beyond playing and correcting; the route below fills them in from the view model. */
+class RecordingManagement(
+    /** The running transcription of this recording, null when none runs. */
+    val transcription: TranscriptionJobState?,
+    val audioReady: Boolean,
+    val canTranscribe: Boolean,
+    val modelMissing: Boolean,
+    /** Why the last transcription of this recording found no speakers (e.g. model missing). */
+    val speakerError: String?,
+    val onTranscribe: () -> Unit,
+    val onCancelTranscription: () -> Unit,
+    val onCopy: () -> Unit,
+    val onDelete: () -> Unit,
+    val onEditSpeaker: (SpeakerRow) -> Unit,
+    val onConfirmSuggestion: (SpeakerRow) -> Unit,
+    val onOpenModelSetup: () -> Unit,
+    /** An error of the last action on recordings (e.g. a speaker could not be saved). */
+    val error: String?,
+    val onDismissError: () -> Unit,
+    /** Short notes after an action. */
+    val snackbar: SnackbarHostState,
+)
+
+/**
+ * One recording as its own screen, from the shared recordings view model. Asks before deleting and before
+ * re-transcribing a corrected transcript; names speakers in a dialog.
+ */
+@Composable
+fun RecordingDetailRoute(
+    id: String,
+    startAtPiece: Int?,
+    onClose: () -> Unit,
+    onOpenModelSetup: () -> Unit,
+    viewModel: RecordingsViewModel = viewModel(),
+) {
+    val context = LocalContext.current
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val recorder by viewModel.recorder.collectAsStateWithLifecycle()
+    val job by viewModel.job.collectAsStateWithLifecycle()
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var confirmRetranscribe by rememberSaveable { mutableStateOf(false) }
+    var editSpeaker by remember { mutableStateOf<SpeakerRow?>(null) }
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(state.info) {
+        val info = state.info ?: return@LaunchedEffect
+        snackbar.showSnackbar(info)
+        viewModel.dismissInfo()
+    }
+    LaunchedEffect(Unit) {
+        // Opened after the app was restarted: read the list first.
+        if (!viewModel.state.value.loaded) {
+            viewModel.checkModel()
+            viewModel.refresh()
+        }
+    }
+    val open = state.recordings.firstOrNull { it.info.id == id }
+    if (open == null) {
+        // Deleted, or gone after a restart: back to the list.
+        if (state.loaded) LaunchedEffect(id) { onClose() }
+        return
+    }
+    val recordingNow = recorder?.running == true
+    // With an unusable database, names cannot be shown: no labels rather than wrong ones (the list says why).
+    val usable = state.speakerDb?.takeIf { state.speakerDbNote == null }
+    val review = remember(open.speakers, usable) { if (open.speakers != null && usable != null) SpeakerReview(open.speakers, usable) else null }
+    val transcription = job?.takeIf { it.running && it.recordingId == id }
+    val transcribe = { if (open.edited) confirmRetranscribe = true else viewModel.transcribe(id) }
+    RecordingDetail(
+        open, viewModel.audioFile(id), review, onClose = onClose, recordingNow = recordingNow,
+        startAtPiece = startAtPiece,
+        editing = if (transcription != null) null else TranscriptEditing(
+            editPiece = { index, text -> viewModel.editPiece(id, index, text) },
+            restoreOriginal = { viewModel.restoreOriginal(id) },
+            rename = { title -> viewModel.rename(id, title) },
+        ),
+        manage = RecordingManagement(
+            transcription = transcription,
+            audioReady = open.plaud == null || open.plaud == PlaudFileState.READY,
+            canTranscribe = state.modelReady == true && job?.running != true && !recordingNow,
+            modelMissing = state.modelReady == false,
+            speakerError = job?.takeIf { !it.running && it.recordingId == id }?.result?.speakerError,
+            onTranscribe = transcribe,
+            onCancelTranscription = viewModel::cancelTranscription,
+            onCopy = {
+                // Stays on the phone: the clipboard is local; the user decides where to paste it.
+                val text = SpeakerTranscript.text(open.transcript.orEmpty(), review)
+                context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(open.info.title, text))
+                Toast.makeText(context, "Text kopiert", Toast.LENGTH_SHORT).show()
+            },
+            onDelete = { confirmDelete = true },
+            onEditSpeaker = { editSpeaker = it },
+            onConfirmSuggestion = { row -> row.suggestedPersonId?.let { viewModel.assignSpeaker(id, row.index, it) } },
+            onOpenModelSetup = onOpenModelSetup,
+            error = state.error,
+            onDismissError = viewModel::dismissError,
+            snackbar = snackbar,
+        ),
+    )
+
+    editSpeaker?.let { row ->
+        AssignSpeakerDialog(
+            row = row,
+            people = state.speakerDb?.speakers.orEmpty(),
+            onDismiss = { editSpeaker = null },
+            onPick = { personId -> viewModel.assignSpeaker(id, row.index, personId); editSpeaker = null },
+            onNew = { name, consent -> viewModel.assignNewSpeaker(id, row.index, name, consent); editSpeaker = null },
+            onUnassign = { viewModel.unassignSpeaker(id, row.index); editSpeaker = null },
+        )
+    }
+    if (confirmRetranscribe) {
+        AlertDialog(
+            onDismissRequest = { confirmRetranscribe = false },
+            title = { Text("Neu transkribieren?") },
+            text = { Text("Du hast dieses Transkript korrigiert. Ein neues Transkript ersetzt deine Korrekturen und die Originalfassung.") },
+            confirmButton = {
+                TextButton(onClick = { viewModel.transcribe(id); confirmRetranscribe = false }) { Text("Neu transkribieren") }
+            },
+            dismissButton = { TextButton(onClick = { confirmRetranscribe = false }) { Text("Abbrechen") } },
+        )
+    }
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Aufnahme löschen?") },
+            text = { Text("Audio, Transkript und Sprecher der Aufnahme werden von diesem Handy gelöscht. Das lässt sich nicht rückgängig machen.") },
+            confirmButton = {
+                TextButton(onClick = { confirmDelete = false; viewModel.delete(id) }) {
+                    Text("Löschen", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Abbrechen") } },
+        )
+    }
 }
 
 /** What the detail screen may change; implemented by the recordings view model. */

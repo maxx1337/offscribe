@@ -2,6 +2,7 @@ import AVFoundation
 import Observation
 import Shared
 import SwiftUI
+import UIKit
 
 /// Plays a recording for reading along. WAV goes straight to AVAudioPlayer; Ogg Opus from Plaud cannot be played
 /// by the system, so it is decoded once with the app's reader into a temporary 16 kHz WAV, deleted on `close()`.
@@ -153,7 +154,16 @@ struct RecordingDetailView: View {
     let recordingNow: Bool
     /// Nil while the recording is being transcribed (nothing to edit then).
     let editing: RecordingsModel?
+    /// Transcribe, speakers, copy, delete.
+    let model: RecordingsModel
+    let onOpenModelSetup: () -> Void
     let startAtPiece: Int?
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var showSpeakers = false
+    @State private var speakerEdit: SpeakerEdit?
+    @State private var confirmDelete = false
+    @State private var confirmRetranscribe = false
 
     @State private var player = RecordingPlayer()
     @State private var dragging: Double?
@@ -174,12 +184,14 @@ struct RecordingDetailView: View {
     @State private var exportBusy = false
 
     init(recording: StoredRecording, audioURL: URL?, review: SpeakerReview?, recordingNow: Bool, editing: RecordingsModel?,
-         startAtPiece: Int? = nil) {
+         model: RecordingsModel, onOpenModelSetup: @escaping () -> Void, startAtPiece: Int? = nil) {
         self.recording = recording
         self.audioURL = audioURL
         self.review = review
         self.recordingNow = recordingNow
         self.editing = editing
+        self.model = model
+        self.onOpenModelSetup = onOpenModelSetup
         self.startAtPiece = startAtPiece
         let segments = (recording.transcript ?? []).map {
             TranscriptSegment(startSeconds: $0.startSeconds, endSeconds: $0.endSeconds, text: $0.text)
@@ -209,6 +221,60 @@ struct RecordingDetailView: View {
         }
     }
 
+    private var transcribing: Bool { model.transcribingId == recording.id }
+
+    /// Transcribing makes sense when the audio is there and nothing else uses the recognizer or the microphone.
+    private var canTranscribe: Bool {
+        recording.audioReady && model.modelReady == true && !model.isTranscribing && !model.recorder.isRecording
+    }
+
+    private func transcribe() {
+        if recording.edited { confirmRetranscribe = true } else { model.transcribe(recording.id) }
+    }
+
+    /// Date, length, source, status; progress of a running transcription; what is missing to transcribe.
+    @ViewBuilder private var header: some View {
+        if let error = model.error {
+            NoticeBanner(text: error, onDismiss: { model.error = nil })
+        } else if let info = model.info {
+            NoticeBanner(text: info, isError: false, onDismiss: { model.info = nil })
+        }
+        Text(RecordingText.meta(recording, transcribing: transcribing))
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        if transcribing, let stage = model.stage {
+            HStack(spacing: 8) {
+                ProgressView()
+                Text(stage).font(.footnote)
+                Spacer()
+                Button("Abbrechen", role: .cancel) { model.cancelTranscription() }
+            }
+        }
+        if !transcribing, let note = recording.transcriptionNote {
+            Text(note).font(.caption).foregroundStyle(.red)
+        }
+        if recording.transcript == nil && !transcribing {
+            if model.modelReady == false {
+                HStack {
+                    Text("Zum Transkribieren fehlt das Sprachmodell.").font(.callout)
+                    Spacer()
+                    Button("Einrichten", action: onOpenModelSetup)
+                }
+            } else if recording.audioReady {
+                Button("Transkribieren", action: transcribe).disabled(!canTranscribe)
+            }
+        }
+        if !transcribing, let speakerError = model.speakerErrors[recording.id] {
+            Text("Sprecher: \(speakerError)").font(.caption).foregroundStyle(.secondary)
+        }
+        if !transcribing, let review, !review.rows().isEmpty {
+            let rows = review.rows()
+            let open = rows.filter { $0.confirmedName == nil }.count
+            Button("Sprecher (\(rows.count))" + (open > 0 ? " · \(open) offen" : "")) { showSpeakers = true }
+                .buttonStyle(.bordered)
+        }
+    }
+
     /// Notes above the player: edit hints, preparation, errors.
     @ViewBuilder private var notices: some View {
         if editMode {
@@ -225,16 +291,16 @@ struct RecordingDetailView: View {
             HStack { ProgressView(); Text(preparing) }
         }
         if let error = player.error {
-            Text(error).foregroundStyle(.red)
+            NoticeBanner(text: error)
         }
         if audioURL == nil {
-            Text("Audiodatei nicht gefunden.").foregroundStyle(.red)
+            NoticeBanner(text: "Audiodatei nicht gefunden.")
         }
         if exportBusy {
             HStack { ProgressView(); Text("Datei zum Teilen wird vorbereitet …").font(.caption) }
         }
         if let exportError {
-            Text(exportError).foregroundStyle(.red)
+            NoticeBanner(text: exportError, onDismiss: { self.exportError = nil })
         }
     }
 
@@ -272,20 +338,41 @@ struct RecordingDetailView: View {
             }
             .disabled(editMode || exportBusy || availableExports.isEmpty)
         }
-        if editing != nil {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                Menu("Bearbeiten") {
-                    Button("Titel ändern") {
+        ToolbarItem(placement: .topBarTrailing) {
+            Menu {
+                if editing != nil {
+                    Button("Titel ändern", systemImage: "pencil") {
                         newTitle = recording.title
                         titleError = false
                         renaming = true
                     }
                     if recording.transcript?.isEmpty == false {
-                        Button(editMode ? "Korrigieren beenden" : "Text korrigieren") { editMode.toggle() }
+                        Button(editMode ? "Korrigieren beenden" : "Text korrigieren", systemImage: "text.cursor") { editMode.toggle() }
                     }
                 }
+                if let transcript = recording.transcript, !transcript.isEmpty {
+                    // The clipboard stays on the phone; the user decides where to paste it.
+                    Button("Text kopieren", systemImage: "doc.on.doc") { UIPasteboard.general.string = transcriptText(transcript) }
+                }
+                if !transcribing && recording.audioReady {
+                    Button(recording.transcript == nil ? "Transkribieren" : "Neu transkribieren", systemImage: "waveform") { transcribe() }
+                        .disabled(!canTranscribe)
+                }
+                if !transcribing {
+                    Button("Löschen", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                }
+            } label: {
+                Label("Weitere Aktionen", systemImage: "ellipsis.circle")
             }
         }
+    }
+
+    /// Transcript with a speaker label per piece when speakers were recognized (E-015).
+    private func transcriptText(_ transcript: [TranscriptPiece]) -> String {
+        guard let review else { return TranscriptPieces.withTimestamps(transcript) }
+        return review.format(segments: transcript.map {
+            TranscriptSegment(startSeconds: $0.startSeconds, endSeconds: $0.endSeconds, text: $0.text)
+        })
     }
 
     var body: some View {
@@ -294,6 +381,7 @@ struct RecordingDetailView: View {
         let current = Int(follower.indexAt(positionSeconds: player.position))
         ScrollViewReader { proxy in
             VStack(alignment: .leading, spacing: 12) {
+                header
                 notices
                 playerControls
                 if pieces.isEmpty {
@@ -392,6 +480,90 @@ struct RecordingDetailView: View {
             Text("Deine Korrekturen an diesem Transkript gehen verloren.")
         }
         .onDisappear { player.close() }
+        .modifier(RecordingManagementPresenter(recording: recording, review: review, model: model,
+                                               showSpeakers: $showSpeakers, speakerEdit: $speakerEdit,
+                                               confirmDelete: $confirmDelete, confirmRetranscribe: $confirmRetranscribe,
+                                               onDeleted: { dismiss() }))
+    }
+}
+
+/// Speakers sheet, naming a speaker, and the questions before deleting and re-transcribing; kept out of the
+/// detail view's body for the type checker.
+private struct RecordingManagementPresenter: ViewModifier {
+    let recording: StoredRecording
+    let review: SpeakerReview?
+    let model: RecordingsModel
+    @Binding var showSpeakers: Bool
+    @Binding var speakerEdit: SpeakerEdit?
+    @Binding var confirmDelete: Bool
+    @Binding var confirmRetranscribe: Bool
+    let onDeleted: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(isPresented: $showSpeakers) {
+                NavigationStack {
+                    List {
+                        if let review {
+                            ForEach(review.rows(), id: \.index) { row in
+                                speakerRow(row)
+                            }
+                        }
+                    }
+                    .navigationTitle("Sprecher")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) { Button("Fertig") { showSpeakers = false } }
+                    }
+                    .sheet(item: $speakerEdit) { edit in
+                        AssignSpeakerSheet(
+                            row: edit.row,
+                            people: model.speakerDb?.speakers ?? [],
+                            onPick: { personId in
+                                model.assignSpeaker(edit.recordingId, index: Int(edit.row.index), personId: personId)
+                            },
+                            onNew: { name, consentNote in
+                                model.assignNewSpeaker(edit.recordingId, index: Int(edit.row.index), name: name, consentNote: consentNote)
+                            },
+                            onUnassign: { model.unassignSpeaker(edit.recordingId, index: Int(edit.row.index)) }
+                        )
+                    }
+                }
+                .presentationDetents([.medium, .large])
+            }
+            .confirmationDialog("Neu transkribieren?", isPresented: $confirmRetranscribe, titleVisibility: .visible) {
+                Button("Neu transkribieren", role: .destructive) { model.transcribe(recording.id) }
+            } message: {
+                Text("Du hast dieses Transkript korrigiert. Ein neues Transkript ersetzt deine Korrekturen und die Originalfassung.")
+            }
+            .confirmationDialog("Aufnahme löschen?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Löschen", role: .destructive) {
+                    model.delete(recording.id)
+                    onDeleted()
+                }
+            } message: {
+                Text("Audio, Transkript und Sprecher der Aufnahme werden von diesem iPhone gelöscht. Das lässt sich nicht rückgängig machen.")
+            }
+    }
+
+    private func speakerRow(_ row: SpeakerRow) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(row.key)\(row.confirmedName.map { " · \($0)" } ?? "") · \(Int(row.speechSeconds)) s")
+                    .font(.callout)
+                Text(row.status).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            if let suggested = row.suggestedPersonId {
+                Button("Bestätigen") {
+                    model.assignSpeaker(recording.id, index: Int(row.index), personId: suggested.int64Value)
+                }
+            }
+            Button(row.confirmedName != nil || row.suggestedPersonId != nil ? "Ändern" : "Benennen") {
+                speakerEdit = SpeakerEdit(recordingId: recording.id, row: row)
+            }
+        }
+        .buttonStyle(.borderless)
     }
 }
 

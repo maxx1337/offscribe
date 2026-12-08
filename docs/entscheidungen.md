@@ -470,3 +470,26 @@ Entscheidungskarte in Phase 5: „Teilen-Menü auf ausdrücklichen Tipp“ (stat
 
 **Unbestätigt:** Ob andere Apps das Plaud-Ogg (Opus mit Zusatzstrom, siehe E-014) abspielen; Verhalten des
 Teilen-Menüs am echten Gerät.
+
+## E-019: Navigation mit drei Reitern, eigene Ansicht pro Aufnahme (2026-12-08)
+
+**Kontext:** Der Startbildschirm war eine Liste gleichrangiger Knöpfe (Aufnahmen, Plaud, Sprecher, Test, Diagnose)
+mit dem Schalter der App-Sperre. In der Aufnahmeliste klappte jede Karte mit ganzem Transkript, Sprechern und bis zu
+fünf Knöpfen auf. Der Nutzer hat am 2026-12-08 die UI/UX-Überarbeitung angestoßen und alle Vorschläge freigegeben.
+
+**Entscheidung:**
+- Beide Apps haben unten drei Reiter: **Aufnahmen** (Start), **Sprecher**, **Einstellungen**. App-Sperre,
+  Plaud-Rekorder, Sprachmodell (früher „Transkription testen“) und Gerätediagnose liegen unter Einstellungen,
+  dazu ein Datenschutz-Hinweis und die Version. „Plaud“ steht zusätzlich oben in der Aufnahmeliste.
+- Die Aufnahmeliste zeigt je Aufnahme nur Titel, Datum, Dauer, Quelle, Status und zwei Zeilen Vorschau. Antippen
+  öffnet die Aufnahme als eigene Ansicht: Abspielen und Mitlesen, Sprecher (als Blatt), Teilen und ein Menü mit
+  Titel ändern, Text korrigieren, Text kopieren, (Neu) transkribieren und Löschen.
+- Aufnehmen startet über einen festen Knopf (Android schwebender Knopf, iOS Leiste unten). Eine laufende Aufnahme
+  bleibt mit Zeit, Pegel und Stopp unten sichtbar, auch beim Suchen.
+- Android: echte Titelleisten mit Zurück-Pfeil (Material 3), Zurück auf einem anderen Reiter führt zu den
+  Aufnahmen. Keine Navigationsbibliothek: drei Reiter und eine Ebene darüber reichen. Icons als eigene
+  Vektorpfade (`ui/AppIcons.kt`) statt der Material-Icons-Bibliothek.
+- Deeplinks bleiben: `offscribe://modell-import` öffnet Einstellungen → Sprachmodell, die Plaud-Mitteilung
+  Einstellungen → Plaud-Rekorder.
+
+**Unbestätigt:** Bedienung am echten Gerät (Android und iPhone).

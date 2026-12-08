@@ -1,5 +1,6 @@
 package de.offscribe.android.diagnostics
 
+import de.offscribe.android.ui.NoticeBanner
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.content.ClipData
@@ -28,12 +29,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -54,7 +54,7 @@ private val PERMISSIONS = arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.p
 private fun Context.hasPermissions() = PERMISSIONS.all { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }
 
 @Composable
-fun DiagnosticsScreen(onBack: () -> Unit, viewModel: DiagnosticsViewModel = viewModel()) {
+fun DiagnosticsScreen(viewModel: DiagnosticsViewModel = viewModel()) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     var granted by remember { mutableStateOf(context.hasPermissions()) }
@@ -79,11 +79,6 @@ fun DiagnosticsScreen(onBack: () -> Unit, viewModel: DiagnosticsViewModel = view
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onBack) { Text("‹ Zurück") }
-                Spacer(Modifier.weight(1f))
-                Text("Gerätediagnose", style = MaterialTheme.typography.titleLarge)
-            }
             Text(
                 "Sucht per Bluetooth nach Plaud-Rekordern und zeigt, was sie senden. Die Diagnose liest nur und " +
                     "verändert nichts am Gerät. Rekorder vorher aufwecken und die Plaud-App schließen.",
@@ -105,7 +100,7 @@ fun DiagnosticsScreen(onBack: () -> Unit, viewModel: DiagnosticsViewModel = view
                 Switch(checked = state.showAllDevices, onCheckedChange = viewModel::setShowAll)
                 Text("  Alle Bluetooth-Geräte zeigen", style = MaterialTheme.typography.bodyMedium)
             }
-            state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            state.error?.let { NoticeBanner(it) }
             if (!state.scanning && state.visible.isEmpty() && state.devices.isNotEmpty()) {
                 Text("Kein Plaud-Gerät gefunden (${state.devices.size} andere Geräte in der Nähe).")
             }

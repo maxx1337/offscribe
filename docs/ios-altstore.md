@@ -28,7 +28,7 @@ nicht am Gerät geprüft.
 
 ## Modell laden
 
-Wie unter Android, siehe `transkription-test.md`: **Transkription testen** → **Modell herunterladen** →
+Wie unter Android, siehe `transkription-test.md`: **Einstellungen** → **Sprachmodell** → **Modell herunterladen** →
 in Safari **ZIP herunterladen** → **Offscribe öffnen** → die ZIP unter *Downloads* wählen.
 
 ## Selbst bauen (nur macOS)

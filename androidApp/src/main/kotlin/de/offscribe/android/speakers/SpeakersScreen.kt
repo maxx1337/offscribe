@@ -1,5 +1,6 @@
 package de.offscribe.android.speakers
 
+import de.offscribe.android.ui.NoticeBanner
 import android.app.Application
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,12 +20,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
@@ -114,7 +114,7 @@ class SpeakersViewModel(application: Application) : AndroidViewModel(application
 private enum class PersonDialog { RENAME, CONSENT, REVOKE, RESET, DELETE }
 
 @Composable
-fun SpeakersScreen(onBack: () -> Unit, viewModel: SpeakersViewModel = viewModel()) {
+fun SpeakersScreen(viewModel: SpeakersViewModel = viewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var dialog by remember { mutableStateOf<Pair<PersonDialog, SpeakerProfile>?>(null) }
     var deleteAll by remember { mutableStateOf(false) }
@@ -125,13 +125,8 @@ fun SpeakersScreen(onBack: () -> Unit, viewModel: SpeakersViewModel = viewModel(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("‹ Zurück") }
-            Spacer(Modifier.weight(1f))
-            Text("Sprecher", style = MaterialTheme.typography.titleLarge)
-        }
         Text(
-            "Namen vergibst du unter „Aufnahmen“ beim Transkript. Ein Stimmabdruck wird nur mit Einwilligung der Person " +
+            "Namen vergibst du in einer Aufnahme unter „Sprecher“. Ein Stimmabdruck wird nur mit Einwilligung der Person " +
                 "gespeichert und bleibt auf diesem Handy. Widerruf löscht ihn sofort.",
             style = MaterialTheme.typography.bodyMedium,
         )
@@ -140,7 +135,7 @@ fun SpeakersScreen(onBack: () -> Unit, viewModel: SpeakersViewModel = viewModel(
         state.note?.let { Text("$it. Änderungen sind erst nach dem Löschen wieder möglich.", color = MaterialTheme.colorScheme.error) }
 
         if (state.people.isEmpty() && state.note == null) {
-            Text("Noch keine Personen.", style = MaterialTheme.typography.bodyMedium)
+            Text("Noch keine Personen. Öffne eine transkribierte Aufnahme und tippe auf „Sprecher“, um Stimmen einen Namen zu geben.", style = MaterialTheme.typography.bodyMedium)
         }
         for (p in state.people) {
             PersonCard(p, onAction = { dialog = it to p })
@@ -188,14 +183,7 @@ fun SpeakersScreen(onBack: () -> Unit, viewModel: SpeakersViewModel = viewModel(
 
 @Composable
 private fun Message(text: String, error: Boolean, onDismiss: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text,
-            color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-        )
-        TextButton(onClick = onDismiss) { Text("OK") }
-    }
+    NoticeBanner(text, error = error, onDismiss = onDismiss)
 }
 
 @Composable
