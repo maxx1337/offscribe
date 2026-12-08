@@ -108,7 +108,12 @@ final class PlaudFilesTests: XCTestCase {
         XCTAssertNil(secrets.account())
         let account = try PlaudAccount(bindingToken: "u_test", publicKeyPem: "-----BEGIN PUBLIC KEY-----\nAA==\n-----END PUBLIC KEY-----\n",
                                        signatures: [serial: KotlinByteArray(data: Data(repeating: 5, count: 256))])
-        try secrets.save(account, privateKeyPem: pem)
+        do {
+            try secrets.save(account, privateKeyPem: pem)
+        } catch {
+            let ns = error as NSError
+            return XCTFail("save: \(ns.domain) \(ns.code) \(ns.userInfo[NSFilePathErrorKey] ?? "-") \(String(describing: ns.userInfo[NSUnderlyingErrorKey]))")
+        }
         XCTAssertEqual(secrets.account()?.bindingToken, "u_test")
         XCTAssertNotNil(secrets.account()?.identity(serial: serial))
 
