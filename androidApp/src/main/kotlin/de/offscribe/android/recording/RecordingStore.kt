@@ -8,6 +8,8 @@ import de.offscribe.core.recording.RecordingFiles
 import de.offscribe.core.recording.RecordingInfo
 import de.offscribe.core.recording.RecordingInfoCodec
 import de.offscribe.core.recording.TranscriptCodec
+import de.offscribe.core.recording.TranscriptionStatus
+import de.offscribe.core.recording.TranscriptionStatusCodec
 import de.offscribe.core.speakers.RecordingSpeakerData
 import java.io.File
 import java.io.RandomAccessFile
@@ -20,6 +22,8 @@ data class StoredRecording(
     val transcript: List<TranscriptSegment>?,
     /** Recognized speakers (E-015); null when not recognized (old transcript, model missing) or unreadable. */
     val speakers: RecordingSpeakerData? = null,
+    /** Set while a transcription runs or after it was cancelled, failed or interrupted. */
+    val transcriptionStatus: TranscriptionStatus? = null,
 )
 
 /**
@@ -66,7 +70,9 @@ class RecordingStore(context: Context) {
             ?.let { runCatching { TranscriptCodec.decode(it.readText()) }.getOrNull() }
         val seconds = if (audio.exists()) Pcm16Wav.durationSeconds(audio.length(), RecordingFiles.PHONE_SAMPLE_RATE) else 0.0
         val speakers = if (transcript != null) SpeakerStore.loadRecording(dir) else null
-        return StoredRecording(info, seconds, transcript, speakers)
+        val status = File(dir, RecordingFiles.TRANSCRIPTION_STATUS).takeIf { it.exists() }
+            ?.let { runCatching { TranscriptionStatusCodec.decode(it.readText()) }.getOrNull() }
+        return StoredRecording(info, seconds, transcript, speakers, status)
     }
 
     private fun repairHeader(audio: File) = runCatching {

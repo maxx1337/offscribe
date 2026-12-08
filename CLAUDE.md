@@ -38,7 +38,8 @@ Lies vor größeren Änderungen: `docs/architektur.md`, `docs/plaud-protokoll.md
 | `shared/src/commonTest/.../testing` | `FakePlaudDevice` (Geräte-Simulator), Testdaten-Erzeuger |
 | `shared/src/commonMain/kotlin/de/offscribe/core/diagnostics` | Auswertung von Scan- und GATT-Beobachtungen, Diagnosebericht |
 | `shared/.../core/speakers` | `SpeakerDatabase` (Sprecher, Einwilligung, Stimmabdrücke, Vorschläge nach dauerabhängiger Schwelle), `SpeakerDatabaseCodec` (Dateiformat), E-011; `Diarization.kt` (Einstellungen, Cluster-Embedding, Zusammenführen über 10-min-Stücke, Sprecher je Textabschnitt), E-013; `SpeakerReview.kt` (`sprecher.tsv` je Aufnahme, Vorschläge, Benennen, E-015) |
-| `shared/.../core/recording` | Aufnahme-Ablage für beide Apps: Ordner-Layout, IDs, `info.txt`, `transkript.tsv` (Codecs); `core/audio/Pcm16Wav` schreibt/repariert den WAV-Kopf, E-012 |
+| `shared/.../core/recording` | Aufnahme-Ablage für beide Apps: Ordner-Layout, IDs, `info.txt`, `transkript.tsv` (Codecs); `core/audio/Pcm16Wav` schreibt/repariert den WAV-Kopf, E-012; `Problems` (Fehlertexte), `StorageGuard` (freier Speicher), `transkription.txt` (Abbruch-Vermerk), E-017 |
+| `shared/.../core/security` | `AppLock`: Regeln der App-Sperre (E-017); Entsperren mit Biometrie/Gerätecode ist Plattformcode (`security/`) |
 | `shared/.../core/asr` | `AsrModelSpec` (Modelldateien mit SHA-256, Vertrauensanker), `ModelInstaller` (Import aus ZIP oder Einzeldateien, in `jvmCommonMain`), `LongForm.kt` (VAD-Einstellungen, `SegmentPlanner`, `BundledModels`, E-009) |
 | `androidApp/` | Android-App (Jetpack Compose), minSdk 31. `ble/` Scanner und GATT-Probe, `diagnostics/` Diagnose-Bildschirm, `asr/` Spracherkennung mit sherpa-onnx (E-007), `recording/` Aufnahme mit dem Mikrofon und Aufnahmeliste (E-012) |
 | `bench/` | Python-Benchmark der Sprach- und Sprechermodelle, Ergebnisse in `docs/benchmark.md` |

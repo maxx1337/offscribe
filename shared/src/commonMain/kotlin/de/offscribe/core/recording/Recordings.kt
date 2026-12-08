@@ -57,6 +57,7 @@ class RecordingInfo(
  *                /audio.ogg       Plaud: decrypted and checked Ogg Opus (PlaudAudioConverter)
  *                /transkript.tsv  TranscriptCodec, once transcribed
  *                /sprecher.tsv    RecordingSpeakersCodec, when speakers were recognized (E-015)
+ *                /transkription.txt  TranscriptionStatusCodec, while running or after it was cancelled or failed
  * ```
  *
  * Everything stays in the app container, excluded from backups (hard rule 1).
@@ -67,6 +68,7 @@ object RecordingFiles {
     const val AUDIO = "audio.wav"
     const val TRANSCRIPT = "transkript.tsv"
     const val SPEAKERS = "sprecher.tsv"
+    const val TRANSCRIPTION_STATUS = "transkription.txt"
     const val PLAUD_PARTIAL = "plaud.bin.part"
     const val PLAUD_ORIGINAL = "plaud.bin"
     const val PLAUD_AUDIO = "audio.ogg"

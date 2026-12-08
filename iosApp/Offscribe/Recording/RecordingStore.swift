@@ -14,6 +14,9 @@ struct StoredRecording: Identifiable, Equatable, Sendable {
     let transcript: [TranscriptPiece]?
     /// Recognized speakers as `sprecher.tsv` text (E-015), decoded by the screen; nil when none were recognized.
     var speakersText: String? = nil
+    /// `transkription.txt` (shared `TranscriptionStatusCodec`): set while a transcription runs or after it was
+    /// cancelled, failed or interrupted.
+    var transcriptionStatusText: String? = nil
 }
 
 /// The recording folder (layout and file formats from the shared `RecordingFiles`): phone recordings now,
@@ -71,6 +74,19 @@ struct RecordingStore: Sendable {
         try FileManager.default.removeItem(at: dir(id))
     }
 
+    /// Notes the state of a transcription next to the audio, so the list can explain it after the app was closed.
+    /// Failing here must not stop the transcription.
+    func writeTranscriptionStatus(_ state: TranscriptionState, reason: String?, for id: String) {
+        let status = TranscriptionStatus(state: state, atMillis: Int64(Date().timeIntervalSince1970 * 1000), reason: reason)
+        guard let url = try? dir(id).appendingPathComponent(RecordingFiles.shared.TRANSCRIPTION_STATUS) else { return }
+        try? Data(TranscriptionStatusCodec.shared.encode(status: status).utf8).write(to: url, options: .atomic)
+    }
+
+    func clearTranscriptionStatus(for id: String) {
+        guard let url = try? dir(id).appendingPathComponent(RecordingFiles.shared.TRANSCRIPTION_STATUS) else { return }
+        try? FileManager.default.removeItem(at: url)
+    }
+
     /// Writes the transcript (shared `TranscriptCodec`, keeps the times for the speaker assignment later).
     func saveTranscript(_ pieces: [TranscriptPiece], for id: String) throws {
         let segments = pieces.map { TranscriptSegment(startSeconds: $0.startSeconds, endSeconds: $0.endSeconds, text: $0.text) }
@@ -97,7 +113,10 @@ struct RecordingStore: Sendable {
             startedAt: Date(timeIntervalSince1970: Double(info.startedAtMillis) / 1000),
             durationSeconds: Pcm16Wav.shared.durationSeconds(fileSize: size, sampleRate: Self.sampleRate),
             transcript: transcript,
-            speakersText: transcript == nil ? nil : SpeakerStore.loadRecordingText(dir)
+            speakersText: transcript == nil ? nil : SpeakerStore.loadRecordingText(dir),
+            transcriptionStatusText: try? String(
+                contentsOf: dir.appendingPathComponent(RecordingFiles.shared.TRANSCRIPTION_STATUS), encoding: .utf8
+            )
         )
     }
 

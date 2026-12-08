@@ -14,6 +14,8 @@ final class PhoneRecorder {
     /// Id of the running recording; the list leaves it out.
     private(set) var currentId: String?
     var error: String?
+    /// Not an error: e.g. little space left at the start.
+    var notice: String?
 
     /// Called with the id when a recording with audio in it has ended.
     var onFinished: ((String) -> Void)?
@@ -21,6 +23,7 @@ final class PhoneRecorder {
     private let store: RecordingStore
     private var capture: MicrophoneCapture?
     private var interruptionObserver: NSObjectProtocol?
+    private var lastSpaceCheck: Double = 0
 
     init(store: RecordingStore = .app) {
         self.store = store
@@ -29,8 +32,14 @@ final class PhoneRecorder {
     func start() async {
         guard !isRecording, capture == nil else { return }
         error = nil
+        notice = nil
+        let free = ProblemText.freeBytes()
+        if StorageGuard.shared.beforeRecording(freeBytes: free) == .full {
+            error = StorageGuard.shared.startMessage(freeBytes: free)
+            return
+        }
         guard await AVAudioApplication.requestRecordPermission() else {
-            error = "Kein Zugriff aufs Mikrofon. Erlauben unter Einstellungen › Apps › Offscribe › Mikrofon."
+            error = Problems.shared.text(problem: .microphoneDenied)
             return
         }
         guard !isRecording, capture == nil else { return }
@@ -54,12 +63,14 @@ final class PhoneRecorder {
         } catch {
             try? store.delete(id)
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-            self.error = "Aufnahme ließ sich nicht starten: \(error.localizedDescription)"
+            self.error = "Aufnahme ließ sich nicht starten: \(ProblemText.of(error))"
             return
         }
         self.capture = capture
         currentId = id
         seconds = 0
+        lastSpaceCheck = 0
+        notice = StorageGuard.shared.startMessage(freeBytes: free)
         isRecording = true
         observeInterruptions()
     }
@@ -73,7 +84,7 @@ final class PhoneRecorder {
         do {
             recorded = try capture.stop()
         } catch {
-            self.error = "Aufnahme beendet mit Fehler: \(error.localizedDescription)"
+            self.error = "Aufnahme beendet mit Fehler: \(ProblemText.of(error))"
             recorded = store.get(id)?.durationSeconds ?? 0
         }
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
@@ -92,6 +103,14 @@ final class PhoneRecorder {
         guard isRecording else { return }
         seconds = update.seconds
         levelDb = update.levelDb
+        // Stop cleanly before writes fail; what was recorded stays usable.
+        if seconds - lastSpaceCheck >= 5 {
+            lastSpaceCheck = seconds
+            if StorageGuard.shared.mustStopRecording(freeBytes: ProblemText.freeBytes()) {
+                stop()
+                error = StorageGuard.shared.stopMessage()
+            }
+        }
     }
 
     /// A phone call or another app takes the microphone: keep what was recorded so far.

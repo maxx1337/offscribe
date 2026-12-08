@@ -265,6 +265,9 @@ private fun RecordingCard(
                 "${formatStart(recording.info.startedAtMillis)} · ${TranscriptFormat.timestamp(recording.durationSeconds)} · $source · $status",
                 style = MaterialTheme.typography.bodySmall,
             )
+            recording.transcriptionStatus?.message(runningNow = transcribing)?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
             if (expanded && transcript != null) {
                 val text = SpeakerTranscript.text(transcript, review)
                 SelectionContainer { Text(text.ifEmpty { "(kein Text erkannt)" }, style = MaterialTheme.typography.bodyMedium) }

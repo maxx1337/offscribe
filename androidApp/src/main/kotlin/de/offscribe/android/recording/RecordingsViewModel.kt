@@ -7,6 +7,10 @@ import de.offscribe.android.asr.AsrModels
 import de.offscribe.android.asr.TranscriptionJob
 import de.offscribe.android.asr.TranscriptionJobState
 import de.offscribe.android.speakers.SpeakerStore
+import de.offscribe.core.recording.Problem
+import de.offscribe.core.recording.Problems
+import de.offscribe.core.recording.StorageGuard
+import de.offscribe.core.recording.StorageVerdict
 import de.offscribe.core.speakers.Consent
 import de.offscribe.core.speakers.RecordingSpeakerData
 import de.offscribe.core.speakers.SpeakerAssignment
@@ -77,11 +81,16 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
     /** Call only with microphone permission granted, from the visible screen. */
     fun startRecording() {
         val app = getApplication<Application>()
+        val free = ProblemText.freeBytes(app)
+        if (StorageGuard.beforeRecording(free) == StorageVerdict.FULL) {
+            _state.update { it.copy(error = StorageGuard.startMessage(free)) }
+            return
+        }
         if (PhoneRecorder.start(app, store)) {
-            _state.update { it.copy(error = null) }
+            _state.update { it.copy(error = null, info = StorageGuard.startMessage(free)) }
             RecordingService.start(app)
         } else if (!PhoneRecorder.isRecording) {
-            _state.update { it.copy(error = "Ohne Mikrofon-Berechtigung kann Offscribe nicht aufnehmen") }
+            _state.update { it.copy(error = Problems.text(Problem.MICROPHONE_DENIED)) }
         }
     }
 
@@ -93,7 +102,7 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
             val started = withContext(Dispatchers.IO) { Recordings.transcribe(app, id) }
             if (!started) {
                 _state.update {
-                    it.copy(error = if (Recordings.modelDir == null) "Erst das Sprachmodell importieren" else "Es läuft schon eine Transkription")
+                    it.copy(error = if (Recordings.modelDir == null) Problems.text(Problem.MODEL_MISSING) else "Es läuft schon eine Transkription")
                 }
             }
         }
@@ -132,7 +141,7 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             val outcome = withContext(Dispatchers.IO) { runCatching { SpeakerStore.unassign(store.dir(id), index) } }
             outcome.onSuccess { _state.update { it.copy(info = null, error = null) } }
-                .onFailure { e -> _state.update { it.copy(error = e.message ?: e.toString()) } }
+                .onFailure { e -> _state.update { it.copy(error = ProblemText.of(e)) } }
             refresh()
         }
     }
@@ -146,7 +155,7 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             val outcome = withContext(Dispatchers.IO) { runCatching { SpeakerStore.updateRecording(app, store.dir(id), change) } }
             outcome.onSuccess { note -> _state.update { it.copy(info = note, error = null) } }
-                .onFailure { e -> _state.update { it.copy(error = e.message ?: e.toString()) } }
+                .onFailure { e -> _state.update { it.copy(error = ProblemText.of(e)) } }
             refresh()
         }
     }

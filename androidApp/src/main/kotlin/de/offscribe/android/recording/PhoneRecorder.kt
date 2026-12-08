@@ -15,6 +15,7 @@ import de.offscribe.core.recording.RecordingFiles
 import de.offscribe.core.recording.RecordingInfo
 import de.offscribe.core.recording.RecordingSource
 import de.offscribe.core.recording.RecordingTitles
+import de.offscribe.core.recording.StorageGuard
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -51,6 +52,9 @@ object PhoneRecorder {
 
     @Volatile private var stopRequested = false
 
+    /** Set when the recording stopped itself because space ran out. */
+    @Volatile private var stoppedForSpace = false
+
     /**
      * Called on the recording thread when a recording ended and its file is complete, before [state] reports the
      * end. Must return quickly.
@@ -67,6 +71,7 @@ object PhoneRecorder {
         synchronized(this) {
             if (isRecording) return false
             stopRequested = false
+            stoppedForSpace = false
             _state.value = RecorderState(id, title, running = true)
         }
         val thread = Thread({
@@ -74,9 +79,10 @@ object PhoneRecorder {
             var error: String? = null
             try {
                 store.create(RecordingInfo(id, RecordingSource.PHONE, title, System.currentTimeMillis()))
-                wrote = record(store.audioFile(id))
+                wrote = record(store.audioFile(id), app)
+                if (stoppedForSpace) error = StorageGuard.stopMessage()
             } catch (e: Exception) {
-                error = e.message ?: e.toString()
+                error = ProblemText.of(e)
             }
             if (wrote) {
                 // Still "running" here, so RecordingService is in the foreground while the follow-up starts.
@@ -98,7 +104,7 @@ object PhoneRecorder {
     }
 
     /** Returns false if nothing was recorded. */
-    private fun record(file: File): Boolean {
+    private fun record(file: File, context: Context): Boolean {
         val (record, inputRate) = openMicrophone()
         val resampler = if (inputRate != RATE) Resampler(inputRate, RATE) else null
         var dataBytes = 0L
@@ -130,7 +136,14 @@ object PhoneRecorder {
                     if (n < 0) throw IOException("Mikrofon-Fehler ($n)")
                     if (n == 0) continue
                     write(resampler?.process(buffer, n) ?: buffer.copyOf(n))
-                    if (dataBytes - headerAt >= HEADER_EVERY_BYTES) writeHeader()
+                    if (dataBytes - headerAt >= HEADER_EVERY_BYTES) {
+                        writeHeader()
+                        // Stop cleanly before writes fail; what was recorded stays usable.
+                        if (StorageGuard.mustStopRecording(ProblemText.freeBytes(context))) {
+                            stoppedForSpace = true
+                            stopRequested = true
+                        }
+                    }
                     val level = AudioLevel.peakDbfs(buffer, 0, n)
                     _state.update { it?.copy(seconds = dataBytes / 2.0 / RATE, levelDb = level) }
                 }

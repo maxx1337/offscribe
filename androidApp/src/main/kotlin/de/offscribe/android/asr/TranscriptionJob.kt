@@ -10,7 +10,12 @@ import de.offscribe.android.speakers.SpeakerModelLocator
 import de.offscribe.android.speakers.SpeakerStore
 import de.offscribe.core.asr.AsrModelSpec
 import de.offscribe.core.asr.TranscriptSegment
+import de.offscribe.android.recording.ProblemText
+import de.offscribe.core.recording.RecordingFiles
 import de.offscribe.core.recording.TranscriptCodec
+import de.offscribe.core.recording.TranscriptionState
+import de.offscribe.core.recording.TranscriptionStatus
+import de.offscribe.core.recording.TranscriptionStatusCodec
 import de.offscribe.core.speakers.DiarizationSettings
 import de.offscribe.core.speakers.RecordingSpeakerData
 import kotlinx.coroutines.CoroutineDispatcher
@@ -88,12 +93,15 @@ object TranscriptionJob {
             _state.value = TranscriptionJobState(fileName, running = true, stage = "Lese Audio …", recordingId = recordingId)
         }
         val app = context.applicationContext
+        val statusFile = transcriptFile?.let { File(it.parentFile, RecordingFiles.TRANSCRIPTION_STATUS) }
+        writeStatus(statusFile, TranscriptionState.RUNNING, null)
         scope.launch {
             try {
                 val result = withContext(worker) {
                     val result = run(app, model, modelDir, uri, fileName, recognizeSpeakers)
                     if (transcriptFile == null) return@withContext result
                     saveTranscript(transcriptFile, result.segments)
+                    statusFile?.delete()
                     // Speakers next to it, with earlier decisions carried over. Failing here must not cost the transcript.
                     val speakers = result.speakers?.diarization?.let { RecordingSpeakerData.of(it, DiarizationSettings.EMBEDDING_MODEL_ID) }
                     try {
@@ -105,12 +113,27 @@ object TranscriptionJob {
                 }
                 _state.update { it?.copy(running = false, stage = "Fertig", fraction = 1f, result = result, partial = emptyList()) }
             } catch (e: TranscriptionCancelledException) {
+                writeStatus(statusFile, TranscriptionState.CANCELLED, null)
                 _state.update { it?.copy(running = false, stage = "Abgebrochen", error = "Transkription abgebrochen") }
             } catch (e: Exception) {
-                _state.update { it?.copy(running = false, stage = "Fehler", error = e.message ?: e.toString()) }
+                failed(statusFile, e)
+            } catch (e: OutOfMemoryError) {
+                failed(statusFile, e)
             }
         }
         return true
+    }
+
+    private fun failed(statusFile: File?, e: Throwable) {
+        val text = ProblemText.of(e)
+        writeStatus(statusFile, TranscriptionState.FAILED, text)
+        _state.update { it?.copy(running = false, stage = "Fehler", error = text) }
+    }
+
+    /** Status next to the transcript, for the list after the app was closed. Failing here must not stop the job. */
+    private fun writeStatus(file: File?, state: TranscriptionState, reason: String?) {
+        file ?: return
+        runCatching { file.writeText(TranscriptionStatusCodec.encode(TranscriptionStatus(state, System.currentTimeMillis(), reason))) }
     }
 
     /** Stops the running transcription at the next piece of audio. */

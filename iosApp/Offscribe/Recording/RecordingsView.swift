@@ -32,7 +32,7 @@ struct RecordingsView: View {
 
                 if let error = model.error ?? model.recorder.error {
                     Text(error).foregroundStyle(.red)
-                } else if let info = model.info {
+                } else if let info = model.info ?? model.recorder.notice {
                     Text(info).font(.callout)
                 }
                 if let note = model.speakerDbNote {
@@ -192,6 +192,9 @@ struct RecordingsView: View {
                 }
                 .buttonStyle(.plain)
 
+                if let problem = model.transcriptionProblem(recording) {
+                    Text(problem).font(.caption).foregroundStyle(.red)
+                }
                 if let transcript = recording.transcript {
                     let text = isExpanded ? transcriptText(recording, transcript) : TranscriptPieces.plain(transcript)
                     Text(text.isEmpty ? "(kein Text erkannt)" : text)

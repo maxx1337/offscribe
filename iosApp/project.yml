@@ -39,6 +39,8 @@ targets:
         # In-app recording (E-012): microphone only after the user taps "Aufnahme starten"; audio keeps the
         # recording running with the screen locked.
         NSMicrophoneUsageDescription: "Offscribe nimmt mit dem Mikrofon auf, wenn du eine Aufnahme startest. Audio und Transkript bleiben auf diesem iPhone."
+        # App lock (E-017): Face ID with the device code as fallback.
+        NSFaceIDUsageDescription: "Mit Face ID entsperrst du Offscribe, wenn die App-Sperre eingeschaltet ist."
         UIBackgroundModes: [bluetooth-central, audio]
         # Long transcriptions continue in the background with the system's progress display (E-010).
         # The app registers one unique identifier per run under this prefix (ContinuedProcessing.swift).

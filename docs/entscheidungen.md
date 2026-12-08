@@ -406,3 +406,43 @@ Hintergrund (Android-Foreground-Service, iOS `bluetooth-central`) ist offen. Nur
 **Unbestätigt:** Alles am echten Rekorder: Login-Seite und Cookie, Antworten von `sn-sign`/`gen_key`, Durchsatz,
 Fortsetzen nach echtem Verbindungsabbruch, ob der Rekorder während einer Aufnahme wirklich den Handshake ablehnt
 (Status 2, dann wächst keine Aufnahme während des Ladens).
+
+## E-017: App-Sperre und klare Fehlerzustände (2026-12-08)
+
+**Anlass:** Der Nutzer hat am 2026-12-08 die Muss-Funktionen festgelegt (`roadmap.md`, Phase 5); App-Sperre und
+Fehlerzustände kommen zuerst.
+
+**App-Sperre:** Die Regeln stehen im Kern (`core/security/AppLock`, getestet): gesperrt beim Kaltstart, nach
+„Sofort“, „1 Minute“ (Standard) oder „5 Minuten“ im Hintergrund; eine rückwärts gestellte Uhr sperrt; das
+Entsperr-Fenster des Systems selbst zählt nicht als Verlassen. Entsperrt wird mit dem System: Android
+`BiometricPrompt` (Plattform-API, keine neue Bibliothek) mit `BIOMETRIC_WEAK | DEVICE_CREDENTIAL`, iOS
+`LAContext` mit `.deviceOwnerAuthentication`. Der Gerätecode ist immer Ausweichweg, so kann sich niemand
+aussperren. Eingeschaltet wird erst nach einer erfolgreichen Prüfung; ist die Displaysperre des Handys später aus,
+schaltet sich die App-Sperre mit Hinweis ab. Gespeichert wird nur die Einstellung (Android SharedPreferences,
+iOS UserDefaults). Standard ist **aus**, der Schalter steht auf dem Startbildschirm.
+
+Die App bleibt unter dem Sperrbildschirm geladen (Bildschirme behalten ihren Zustand) und ist für TalkBack und
+VoiceOver ausgeblendet; Aufnahme und Transkription laufen weiter. Im App-Umschalter ist bei eingeschalteter Sperre
+kein Inhalt zu sehen (Android 13+: `setRecentsScreenshotEnabled(false)`, Android 12: `FLAG_SECURE`; iOS:
+Abdeckung, solange die App nicht aktiv ist).
+
+**Dateischutz iOS bleibt beim Standard** („bis zum ersten Entsperren“): Aufnahme und Transkription laufen bei
+gesperrtem iPhone weiter und müssen dann Dateien öffnen; `.complete` würde das verhindern. Die App-Sperre schützt
+die Oberfläche, nicht die Dateien.
+
+**Fehlerzustände:** `core/recording/Problems` hat einen Text je Problem für beide Apps (Speicher voll,
+Arbeitsspeicher, Mikrofon verweigert oder belegt, Modell fehlt, Audiodatei unlesbar, Transkription unterbrochen,
+Rekorder getrennt). Die Plattformen erkennen Fehler am Typ (Android `ErrnoException`/`ENOSPC`, iOS
+`NSFileWriteOutOfSpaceError`/`ENOSPC`), sonst an der Meldung; eigene deutsche Meldungen bleiben.
+
+**Speicher:** `StorageGuard` hält 200 MB für System und andere Apps frei. Unter einer Minute Aufnahmezeit startet
+keine Aufnahme, unter 60 Minuten gibt es einen Hinweis; während der Aufnahme wird alle 5 s geprüft, und unter
+100 MB frei stoppt sie sauber (Aufgenommenes bleibt). Für den Plaud-Download gibt es `beforeDownload`
+(Original + Ogg ≈ doppelte Größe), angeschlossen wird es nach dem Merge der Plaud-Branches.
+
+**Abgebrochene Transkription:** `transkription.txt` je Aufnahme (`TranscriptionStatusCodec`): beim Start
+„laeuft“, bei Abbruch oder Fehler ersetzt (mit Grund), nach dem Speichern des Transkripts gelöscht. Steht dort
+„laeuft“, aber keine Transkription läuft, wurde die App beendet; die Liste zeigt dann „unterbrochen“.
+
+**Offen:** „Rekorder getrennt“ in den Plaud-Bildschirm einbauen (nach dem Merge der Plaud-Branches). Alles am
+echten Handy prüfen: Fingerabdruck/Face ID, Gerätecode, App-Umschalter, Speicher-voll-Stopp.

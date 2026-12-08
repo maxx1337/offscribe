@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -21,10 +22,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import de.offscribe.android.asr.TranscriptionTestScreen
 import de.offscribe.android.diagnostics.DiagnosticsScreen
 import de.offscribe.android.recording.RecordingsScreen
+import de.offscribe.android.security.AppLockController
+import de.offscribe.android.security.AppLockSettings
+import de.offscribe.android.security.LockScreen
 import de.offscribe.android.speakers.SpeakersScreen
 import de.offscribe.core.Offscribe
 
@@ -34,12 +39,35 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppLockController.init(this)
         if (savedInstanceState == null) handleDeepLink(intent)
         setContent {
             MaterialTheme {
-                App(modelImportRequested = modelImportRequested, onModelImportHandled = { modelImportRequested = false })
+                // The app stays composed under the lock screen, so screens keep their state; while locked it is
+                // hidden from accessibility services too.
+                Box(Modifier.fillMaxSize()) {
+                    Box(if (AppLockController.locked) Modifier.fillMaxSize().clearAndSetSemantics { } else Modifier.fillMaxSize()) {
+                        App(modelImportRequested = modelImportRequested, onModelImportHandled = { modelImportRequested = false })
+                    }
+                    if (AppLockController.locked) LockScreen()
+                }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        AppLockController.onStart(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        AppLockController.onResume(this)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        AppLockController.onStop(this)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -118,5 +146,6 @@ private fun HomeScreen(onRecordings: () -> Unit, onSpeakers: () -> Unit, onDiagn
         OutlinedButton(onClick = onSpeakers) { Text("Sprecher") }
         OutlinedButton(onClick = onTranscriptionTest) { Text("Transkription testen") }
         OutlinedButton(onClick = onDiagnostics) { Text("Gerätediagnose") }
+        AppLockSettings()
     }
 }

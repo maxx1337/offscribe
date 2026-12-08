@@ -2,6 +2,8 @@ import Shared
 import SwiftUI
 
 struct ContentView: View {
+    let lock: AppLockModel
+
     enum Screen: Hashable { case recordings, speakers, transcriptionTest, diagnostics }
 
     @State private var path: [Screen] = []
@@ -27,6 +29,8 @@ struct ContentView: View {
                     .buttonStyle(.bordered)
                 Button("Gerätediagnose") { path.append(.diagnostics) }
                     .buttonStyle(.bordered)
+                AppLockSettingsView(model: lock)
+                    .padding(.top, 12)
                 Spacer()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -63,5 +67,5 @@ enum DeepLink {
 }
 
 #Preview {
-    ContentView()
+    ContentView(lock: AppLockModel())
 }
