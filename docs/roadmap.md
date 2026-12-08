@@ -131,7 +131,7 @@ Vom Nutzer am 2026-12-08 angestoßen. Recherche (AI Edge Gallery, PocketPal): Em
 Plattformen, llama.cpp als Ausweichweg; Startmodell Gemma 4 E2B (Apache 2.0, 2,6 GB, ab 8 GB RAM). Alles offline,
 Modell über Download-Seite und Import wie bei ASR (harte Regel 1, kein Netzwerkcode).
 
-- [ ] **[wartet: Entscheidung des Nutzers]** Entscheidung „Lokales LLM für Zusammenfassungen“ (Runtime LiteRT-LM oder llama.cpp, Modell, Import)
+- [x] Entscheidung „Lokales LLM für Zusammenfassungen“: LiteRT-LM, llama.cpp nur als Ausweichweg (E-020)
 - [ ] **[frei]** Spike Android: Gemma 4 E2B mit `litertlm-android` laden, eine Zusammenfassung erzeugen, Zeit und Speicher messen
 - [ ] **[frei]** Spike iOS in der CI: LiteRT-LM (Swift-Paket oder C-API) bauen, gleiche Messung; Swift-API ist noch Vorschau
 - [ ] **[frei]** `bench/`: deutsche Zusammenfassungen von 2–3 kleinen Modellen vergleichen (fehlende Punkte, Erfundenes, Sprecher, Dauer)
