@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.offscribe.core.asr.TranscriptFollower
 import de.offscribe.core.asr.TranscriptFormat
+import de.offscribe.core.recording.TranscriptEdits
 import de.offscribe.core.speakers.SpeakerReview
 import kotlinx.coroutines.delay
 import java.io.File
@@ -53,6 +57,8 @@ fun RecordingDetail(
     onClose: () -> Unit,
     /** A phone recording runs: playing would end up in it through the microphone. */
     recordingNow: Boolean,
+    /** Corrections; null while the recording is being transcribed (nothing to edit then). */
+    editing: TranscriptEditing?,
     startAtPiece: Int? = null,
 ) {
     BackHandler(onBack = onClose)
@@ -65,6 +71,10 @@ fun RecordingDetail(
     val labels = remember(pieces, review) { review?.pieceLabels(pieces) }
     val list = rememberLazyListState()
     var dragging by remember { mutableStateOf<Float?>(null) }
+    var editMode by rememberSaveable { mutableStateOf(false) }
+    var editIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    var renaming by rememberSaveable { mutableStateOf(false) }
+    var confirmRestore by remember { mutableStateOf(false) }
 
     // Leaving the screen (also when the app lock hides it) ends playback; a rotation keeps it.
     DisposableEffect(playback0) {
@@ -99,8 +109,24 @@ fun RecordingDetail(
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onClose) { Text("‹ Aufnahmen") }
+            Spacer(Modifier.weight(1f))
+            if (editing != null) {
+                TextButton(onClick = { renaming = true }) { Text("Titel ändern") }
+                if (pieces.isNotEmpty()) {
+                    TextButton(onClick = { editMode = !editMode }) { Text(if (editMode) "Fertig" else "Bearbeiten") }
+                }
+            }
         }
         Text(recording.info.title, style = MaterialTheme.typography.titleLarge)
+        if (editMode) {
+            Text("Tippe auf einen Satz, um ihn zu korrigieren.", style = MaterialTheme.typography.bodySmall)
+        }
+        if (recording.edited && editing != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Von dir korrigiert.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                TextButton(onClick = { confirmRestore = true }) { Text("Original wiederherstellen") }
+            }
+        }
 
         playback.preparing?.let {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -142,7 +168,9 @@ fun RecordingDetail(
                     Modifier
                         .fillMaxWidth()
                         .background(if (highlighted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
-                        .clickable(enabled = playback.ready && !recordingNow) { player.seekTo(follower.seekTarget(index), play = true) }
+                        .clickable(enabled = editMode || (playback.ready && !recordingNow)) {
+                            if (editMode) editIndex = index else player.seekTo(follower.seekTarget(index), play = true)
+                        }
                         .padding(8.dp),
                 ) {
                     val label = labels?.getOrNull(index)
@@ -160,4 +188,68 @@ fun RecordingDetail(
             }
         }
     }
+
+    if (editing != null) {
+        editIndex?.takeIf { it in pieces.indices }?.let { index ->
+            TextEditDialog(
+                title = "Satz bei ${TranscriptFormat.timestamp(pieces[index].startSeconds)} korrigieren",
+                initial = pieces[index].text,
+                onDismiss = { editIndex = null },
+                onSave = { text -> editing.editPiece(index, text); editIndex = null; null },
+            )
+        }
+        if (renaming) {
+            TextEditDialog(
+                title = "Titel der Aufnahme",
+                initial = recording.info.title,
+                singleLine = true,
+                onDismiss = { renaming = false },
+                onSave = { text ->
+                    if (editing.rename(text)) { renaming = false; null } else "Bitte 1 bis ${TranscriptEdits.MAX_TITLE_LENGTH} Zeichen."
+                },
+            )
+        }
+        if (confirmRestore) {
+            AlertDialog(
+                onDismissRequest = { confirmRestore = false },
+                title = { Text("Original wiederherstellen?") },
+                text = { Text("Deine Korrekturen an diesem Transkript gehen verloren.") },
+                confirmButton = { TextButton(onClick = { editing.restoreOriginal(); confirmRestore = false }) { Text("Wiederherstellen") } },
+                dismissButton = { TextButton(onClick = { confirmRestore = false }) { Text("Abbrechen") } },
+            )
+        }
+    }
+}
+
+/** What the detail screen may change; implemented by the recordings view model. */
+class TranscriptEditing(
+    val editPiece: (index: Int, text: String) -> Unit,
+    val restoreOriginal: () -> Unit,
+    /** False for an empty or too long title. */
+    val rename: (title: String) -> Boolean,
+)
+
+/** [onSave] returns an error text to keep the dialog open, or null when done. */
+@Composable
+private fun TextEditDialog(
+    title: String,
+    initial: String,
+    onDismiss: () -> Unit,
+    onSave: (String) -> String?,
+    singleLine: Boolean = false,
+) {
+    var text by rememberSaveable { mutableStateOf(initial) }
+    var error by remember { mutableStateOf<String?>(null) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedTextField(value = text, onValueChange = { text = it; error = null }, singleLine = singleLine, modifier = Modifier.fillMaxWidth())
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = { TextButton(onClick = { error = onSave(text) }) { Text("Speichern") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+    )
 }

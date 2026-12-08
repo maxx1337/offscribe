@@ -55,7 +55,8 @@ class RecordingInfo(
  *                /plaud.bin.part  Plaud: download in progress, resumed at its length (PlaudSync)
  *                /plaud.bin       Plaud: the original "PLAUD.AI" file, kept as downloaded
  *                /audio.ogg       Plaud: decrypted and checked Ogg Opus (PlaudAudioConverter)
- *                /transkript.tsv  TranscriptCodec, once transcribed
+ *                /transkript.tsv  TranscriptCodec, once transcribed (with the user's corrections)
+ *                /transkript-original.tsv  the recognized version, kept at the first correction
  *                /sprecher.tsv    RecordingSpeakersCodec, when speakers were recognized (E-015)
  *                /transkription-status.txt  TranscriptionStatusCodec: running, failed or cancelled (gone on success)
  * ```
@@ -67,6 +68,7 @@ object RecordingFiles {
     const val INFO = "info.txt"
     const val AUDIO = "audio.wav"
     const val TRANSCRIPT = "transkript.tsv"
+    const val TRANSCRIPT_ORIGINAL = "transkript-original.tsv"
     const val SPEAKERS = "sprecher.tsv"
     const val PLAUD_PARTIAL = "plaud.bin.part"
     const val PLAUD_ORIGINAL = "plaud.bin"

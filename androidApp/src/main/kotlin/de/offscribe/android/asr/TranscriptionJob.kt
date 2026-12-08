@@ -1,5 +1,6 @@
 package de.offscribe.android.asr
 
+import de.offscribe.core.recording.RecordingFiles
 import de.offscribe.android.errors.UserErrors
 import de.offscribe.android.recording.TranscriptionStatusFile
 import de.offscribe.core.recording.TranscriptionOutcome
@@ -150,6 +151,8 @@ object TranscriptionJob {
             tmp.delete()
             throw java.io.IOException("Transkript konnte nicht gespeichert werden")
         }
+        // A new transcription replaces the user's corrections and the version they were made on.
+        File(file.parentFile, RecordingFiles.TRANSCRIPT_ORIGINAL).delete()
     }
 
     private fun stage(text: String, fraction: Float? = null) =

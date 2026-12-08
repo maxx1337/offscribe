@@ -1,5 +1,6 @@
 package de.offscribe.android.recording
 
+import de.offscribe.core.recording.withTitle
 import de.offscribe.core.recording.TranscriptionStatusCodec
 import de.offscribe.core.recording.TranscriptionStatus
 import android.content.Context
@@ -28,6 +29,8 @@ data class StoredRecording(
     val plaud: PlaudFileState? = null,
     /** How the last transcription ended when it did not produce a transcript (failed, cancelled, interrupted). */
     val transcriptionStatus: TranscriptionStatus? = null,
+    /** The user corrected the transcript; the recognized version is kept next to it. */
+    val edited: Boolean = false,
 )
 
 /** Where a Plaud recording stands on the phone (E-016). */
@@ -56,6 +59,40 @@ class RecordingStore(context: Context) {
     /** The audio to transcribe: `audio.ogg` of a Plaud recording, else the phone's `audio.wav`. */
     fun audioFile(id: String): File = File(dir(id), RecordingFiles.PLAUD_AUDIO).takeIf { it.isFile } ?: File(dir(id), RecordingFiles.AUDIO)
     fun transcriptFile(id: String) = File(dir(id), RecordingFiles.TRANSCRIPT)
+
+    /** Saves the user's corrections; the first one keeps the recognized version (TRANSCRIPT_ORIGINAL). */
+    fun saveEditedTranscript(id: String, segments: List<TranscriptSegment>) {
+        val dir = dir(id)
+        val current = File(dir, RecordingFiles.TRANSCRIPT)
+        val original = File(dir, RecordingFiles.TRANSCRIPT_ORIGINAL)
+        check(current.isFile) { "Kein Transkript zum Bearbeiten" }
+        if (!original.isFile) current.copyTo(original)
+        writeReplacing(current, TranscriptCodec.encode(segments))
+    }
+
+    /** Back to the recognized version; the corrections are dropped. */
+    fun restoreOriginalTranscript(id: String) {
+        val dir = dir(id)
+        val original = File(dir, RecordingFiles.TRANSCRIPT_ORIGINAL)
+        if (!original.isFile) return
+        check(original.renameTo(File(dir, RecordingFiles.TRANSCRIPT))) { "Originalfassung konnte nicht wiederhergestellt werden" }
+    }
+
+    /** New title in `info.txt` (written next to it and renamed, so a crash never leaves a broken file). */
+    fun rename(id: String, title: String) {
+        val file = File(dir(id), RecordingFiles.INFO)
+        val info = RecordingInfoCodec.decode(file.readText())
+        writeReplacing(file, RecordingInfoCodec.encode(info.withTitle(title)))
+    }
+
+    private fun writeReplacing(file: File, text: String) {
+        val tmp = File(file.parentFile, file.name + ".neu")
+        tmp.writeText(text)
+        if (!tmp.renameTo(file)) {
+            tmp.delete()
+            throw java.io.IOException("${file.name} konnte nicht gespeichert werden")
+        }
+    }
 
     /** Creates the folder and its info file; the recorder writes the audio. */
     fun create(info: RecordingInfo): File {
@@ -90,7 +127,10 @@ class RecordingStore(context: Context) {
             else -> 0.0
         }
         val speakers = if (transcript != null) SpeakerStore.loadRecording(dir) else null
-        return StoredRecording(info, seconds, transcript, speakers, plaud, TranscriptionStatusFile.read(dir))
+        return StoredRecording(
+            info, seconds, transcript, speakers, plaud, TranscriptionStatusFile.read(dir),
+            edited = transcript != null && File(dir, RecordingFiles.TRANSCRIPT_ORIGINAL).isFile,
+        )
     }
 
     private fun plaudState(dir: File): PlaudFileState = when {

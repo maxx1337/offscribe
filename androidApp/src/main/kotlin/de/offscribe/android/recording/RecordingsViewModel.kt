@@ -8,6 +8,7 @@ import de.offscribe.android.errors.UserErrors
 import de.offscribe.android.asr.TranscriptionJob
 import de.offscribe.android.asr.TranscriptionJobState
 import de.offscribe.android.speakers.SpeakerStore
+import de.offscribe.core.recording.TranscriptEdits
 import de.offscribe.core.speakers.Consent
 import de.offscribe.core.speakers.RecordingSpeakerData
 import de.offscribe.core.speakers.SpeakerAssignment
@@ -108,6 +109,34 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun cancelTranscription() = TranscriptionJob.cancel()
+
+    /** Correct the text of piece [index]; the recognized version is kept at the first correction. */
+    fun editPiece(id: String, index: Int, text: String) = changeFiles(id) {
+        val current = store.get(id)?.transcript ?: error("Kein Transkript")
+        val edited = TranscriptEdits.replaceText(current, index, text)
+        if (TranscriptEdits.differs(current, edited)) store.saveEditedTranscript(id, edited)
+    }
+
+    fun restoreOriginal(id: String) = changeFiles(id) { store.restoreOriginalTranscript(id) }
+
+    /** Returns false (and changes nothing) for an empty or too long title. */
+    fun rename(id: String, title: String): Boolean {
+        val clean = TranscriptEdits.normalizeTitle(title) ?: return false
+        changeFiles(id) { store.rename(id, clean) }
+        return true
+    }
+
+    private fun changeFiles(id: String, change: () -> Unit) {
+        if (TranscriptionJob.state.value?.let { it.running && it.recordingId == id } == true) {
+            _state.update { it.copy(error = "Die Aufnahme wird gerade transkribiert") }
+            return
+        }
+        viewModelScope.launch {
+            val outcome = withContext(Dispatchers.IO) { runCatching { change() } }
+            outcome.onFailure { e -> _state.update { it.copy(error = UserErrors.describe(e)) } }
+            refresh()
+        }
+    }
 
     fun delete(id: String) {
         if (TranscriptionJob.state.value?.let { it.running && it.recordingId == id } == true) {

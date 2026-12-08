@@ -69,6 +69,7 @@ fun RecordingsScreen(
     val job by viewModel.job.collectAsStateWithLifecycle()
     val recording = recorder?.running == true
     var deleteId by rememberSaveable { mutableStateOf<String?>(null) }
+    var retranscribeId by rememberSaveable { mutableStateOf<String?>(null) }
     var editSpeaker by remember { mutableStateOf<Pair<String, SpeakerRow>?>(null) }
 
     LaunchedEffect(Unit) {
@@ -98,7 +99,16 @@ fun RecordingsScreen(
     if (open != null) {
         val usable = state.speakerDb?.takeIf { state.speakerDbNote == null }
         val review = remember(open.speakers, usable) { if (open.speakers != null && usable != null) SpeakerReview(open.speakers, usable) else null }
-        RecordingDetail(open, viewModel.audioFile(open.info.id), review, onClose = { openId = null }, recordingNow = recording)
+        val id = open.info.id
+        val transcribingThis = job?.let { it.running && it.recordingId == id } == true
+        RecordingDetail(
+            open, viewModel.audioFile(id), review, onClose = { openId = null }, recordingNow = recording,
+            editing = if (transcribingThis) null else TranscriptEditing(
+                editPiece = { index, text -> viewModel.editPiece(id, index, text) },
+                restoreOriginal = { viewModel.restoreOriginal(id) },
+                rename = { title -> viewModel.rename(id, title) },
+            ),
+        )
         return
     }
 
@@ -162,7 +172,7 @@ fun RecordingsScreen(
                 onConfirmSuggestion = { row -> row.suggestedPersonId?.let { viewModel.assignSpeaker(r.info.id, row.index, it) } },
                 transcribing = transcribing,
                 canTranscribe = state.modelReady == true && job?.running != true && !recording,
-                onTranscribe = { viewModel.transcribe(r.info.id) },
+                onTranscribe = { if (r.edited) retranscribeId = r.info.id else viewModel.transcribe(r.info.id) },
                 onDelete = { deleteId = r.info.id },
                 onOpen = { openId = r.info.id },
                 context = context,
@@ -179,6 +189,18 @@ fun RecordingsScreen(
             onPick = { personId -> viewModel.assignSpeaker(id, row.index, personId); editSpeaker = null },
             onNew = { name, consent -> viewModel.assignNewSpeaker(id, row.index, name, consent); editSpeaker = null },
             onUnassign = { viewModel.unassignSpeaker(id, row.index); editSpeaker = null },
+        )
+    }
+
+    retranscribeId?.let { id ->
+        AlertDialog(
+            onDismissRequest = { retranscribeId = null },
+            title = { Text("Neu transkribieren?") },
+            text = { Text("Du hast dieses Transkript korrigiert. Ein neues Transkript ersetzt deine Korrekturen und die Originalfassung.") },
+            confirmButton = {
+                TextButton(onClick = { viewModel.transcribe(id); retranscribeId = null }) { Text("Neu transkribieren") }
+            },
+            dismissButton = { TextButton(onClick = { retranscribeId = null }) { Text("Abbrechen") } },
         )
     }
 
