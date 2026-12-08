@@ -89,7 +89,8 @@ Sprecher-Umbenennen teilweise vorhanden. Punkte 3–5 erst nach dem Merge der Pl
 - [x] Transkript bearbeiten: Text je Satz korrigieren, Originalfassung behalten, Warnung vor „Neu transkribieren“,
   Titel der Aufnahme ändern (Sprecher umbenennen gibt es schon, E-015). Kern `TranscriptEdits`, Original in
   `transkript-original.tsv`, Zeiten bleiben unverändert
-- [ ] Suche über alle Transkripte (Kern), Filter nach Sprecher und Datum, Treffer öffnet die Stelle
+- [x] Suche über alle Transkripte (Kern `core/search/TranscriptSearch`, im Speicher, ohne Index), Filter nach
+  Sprecher und Zeitraum (7 Tage, 30 Tage, 12 Monate), Treffer öffnet die Stelle
 - [ ] Export und Teilen: TXT, SRT, VTT (Kern), PDF und Audio je Plattform. Braucht vorher eine Entscheidung
   zu harter Regel 1 (Daten verlassen die App nur auf ausdrücklichen Tipp des Nutzers)
 - [ ] Später: verschlüsseltes Backup und Wiederherstellung (heute absichtlich von allen Backups ausgeschlossen;
