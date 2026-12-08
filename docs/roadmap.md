@@ -114,8 +114,9 @@ Sprecher-Umbenennen teilweise vorhanden. Punkte 3–5 erst nach dem Merge der Pl
   `transkript-original.tsv`, Zeiten bleiben unverändert
 - [x] Suche über alle Transkripte (Kern `core/search/TranscriptSearch`, im Speicher, ohne Index), Filter nach
   Sprecher und Zeitraum (7 Tage, 30 Tage, 12 Monate), Treffer öffnet die Stelle
-- [ ] **[in Arbeit: anderer Agent, 2026-12-08, feature/export]** Export und Teilen: TXT, SRT, VTT (Kern), PDF und Audio je Plattform, über das Teilen-Menü auf
+- [x] Export und Teilen: TXT, SRT, VTT (Kern `core/export`), PDF und Audio je Plattform, über das Teilen-Menü auf
   ausdrücklichen Tipp (E-018, Entscheidung des Nutzers vom 2026-12-08)
+- [ ] **[wartet: Nutzer am Gerät]** Teilen am Gerät prüfen (Teilen-Menü, PDF-Ansicht, Plaud-Ogg in anderen Apps)
 - [ ] **[wartet: Entscheidung des Nutzers]** Später: verschlüsseltes Backup und Wiederherstellung (heute absichtlich von allen Backups ausgeschlossen;
   braucht eine eigene Entscheidung, betrifft Krypto-Regel 5)
 

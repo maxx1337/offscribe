@@ -46,7 +46,7 @@ Lies vor größeren Änderungen: `docs/architektur.md`, `docs/plaud-protokoll.md
 | `shared/src/commonMain/kotlin/de/offscribe/core/diagnostics` | Auswertung von Scan- und GATT-Beobachtungen, Diagnosebericht |
 | `shared/.../core/speakers` | `SpeakerDatabase` (Sprecher, Einwilligung, Stimmabdrücke, Vorschläge nach dauerabhängiger Schwelle), `SpeakerDatabaseCodec` (Dateiformat), E-011; `Diarization.kt` (Einstellungen, Cluster-Embedding, Zusammenführen über 10-min-Stücke, Sprecher je Textabschnitt), E-013; `SpeakerReview.kt` (`sprecher.tsv` je Aufnahme, Vorschläge, Benennen, E-015) |
 | `shared/.../core/recording` | Aufnahme-Ablage für beide Apps: Ordner-Layout, IDs, `info.txt`, `transkript.tsv` (Codecs); `core/audio/Pcm16Wav` schreibt/repariert den WAV-Kopf, E-012; `TranscriptEdits` (Korrekturen, `transkript-original.tsv`), `TranscriptionStatus` (`transkription-status.txt`) |
-| `shared/.../core/errors`, `core/search`, `core/security` | Nutzer-Meldungen und Speicherprüfung (`StorageCheck`, `UserMessages`); Volltextsuche (`TranscriptSearch`); App-Sperre (`AppLock`, E-017) |
+| `shared/.../core/errors`, `core/search`, `core/security`, `core/export` | Nutzer-Meldungen und Speicherprüfung (`StorageCheck`, `UserMessages`); Volltextsuche (`TranscriptSearch`); App-Sperre (`AppLock`, E-017); TXT/SRT/VTT zum Teilen (`TranscriptExport`, E-018) |
 | `shared/.../core/asr` | `AsrModelSpec` (Modelldateien mit SHA-256, Vertrauensanker), `ModelInstaller` (Import aus ZIP oder Einzeldateien, in `jvmCommonMain`), `LongForm.kt` (VAD-Einstellungen, `SegmentPlanner`, `BundledModels`, E-009) |
 | `androidApp/` | Android-App (Jetpack Compose), minSdk 31. `ble/` Scanner und GATT-Probe, `diagnostics/` Diagnose-Bildschirm, `asr/` Spracherkennung mit sherpa-onnx (E-007), `recording/` Aufnahme mit dem Mikrofon und Aufnahmeliste (E-012) |
 | `bench/` | Python-Benchmark der Sprach- und Sprechermodelle, Ergebnisse in `docs/benchmark.md` |
@@ -111,8 +111,9 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
   iOS teilt eine Erkennung (`AsrWorker.shared`) zwischen Testbildschirm und Aufnahmen.
 - Phase 5 (Alltag): App-Sperre (E-017), klare Fehlerzustände, Abspielen und Mitlesen (`TranscriptFollower`,
   Plaud-Ogg über temporäre WAV), Transkript bearbeiten und Suche über alle Transkripte sind in beiden Apps.
-  Export wartet auf eine Entscheidung zu harter Regel 1; Backup und UI/UX-Überarbeitung sind zurückgestellt.
-- Nächste Schritte: siehe `docs/roadmap.md` (Prüfungen am Gerät, Plaud-Testgerät, Export).
+  Export über das Teilen-Menü auf ausdrücklichen Tipp (E-018, `core/export`, Android `RecordingExport` mit
+  FileProvider nur für `cache/export/`). Backup und UI/UX-Überarbeitung sind zurückgestellt.
+- Nächste Schritte: siehe `docs/roadmap.md` (Prüfungen am Gerät, Plaud-Testgerät).
 
 ## Umgebung und Stolpersteine
 
