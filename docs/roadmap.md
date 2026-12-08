@@ -120,6 +120,9 @@ Sprecher-Umbenennen teilweise vorhanden. Punkte 3–5 erst nach dem Merge der Pl
 - [x] Export und Teilen: TXT, SRT, VTT (Kern `core/export`), PDF und Audio je Plattform, über das Teilen-Menü auf
   ausdrücklichen Tipp (E-018, Entscheidung des Nutzers vom 2026-12-08)
 - [ ] **[wartet: Nutzer am Gerät]** Teilen am Gerät prüfen (Teilen-Menü, PDF-Ansicht, Plaud-Ogg in anderen Apps)
+- [ ] **[in Arbeit: Thread „Audio-Dateien importieren können“, 2026-12-08, claude/project-thread-fep9ii]** Audio-Dateien
+  importieren (Nutzer, 2026-12-08): Dateiauswahl neben „Aufnehmen“ und „Öffnen mit“/Teilen an Offscribe, beide Apps;
+  Kopie in die Ablage, danach transkribieren wie eine Aufnahme
 - [ ] **[wartet: Entscheidung des Nutzers]** Später: verschlüsseltes Backup und Wiederherstellung (heute absichtlich von allen Backups ausgeschlossen;
   braucht eine eigene Entscheidung, betrifft Krypto-Regel 5)
 
