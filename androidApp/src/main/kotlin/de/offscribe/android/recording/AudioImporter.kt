@@ -18,6 +18,7 @@ import de.offscribe.core.recording.RecordingInfoCodec
 import de.offscribe.core.recording.RecordingSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,13 +29,14 @@ import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
 import java.time.ZonedDateTime
+import java.util.UUID
 
-/** State of the running (or last) import. */
+/** State of the running (or a finished) import run. */
 data class ImportState(
     val running: Boolean,
-    /** Name of the file being imported (or the last one). */
+    /** Name of the file being converted (or the last one). */
     val fileName: String = "",
-    /** 1-based position of that file and the number of files in this import. */
+    /** 1-based position of that file and the number of files in this run. */
     val index: Int = 0,
     val count: Int = 0,
     /** Share of the current file converted, when its duration is known. */
@@ -45,6 +47,8 @@ data class ImportState(
     val lastTitle: String? = null,
     /** Files that failed, with the reason, shown after the run. */
     val errors: List<String> = emptyList(),
+    /** Files left out because one share or pick had more than [AudioImport.MAX_FILES]. */
+    val skipped: Int = 0,
     /** The user cancelled the run. */
     val cancelled: Boolean = false,
 )
@@ -56,104 +60,175 @@ private class ImportException(message: String) : IOException(message)
 
 /**
  * Imports audio files the user picked or shared to the app (E-021): decodes them with [AudioDecoder] (WAV, MP3,
- * M4A/AAC, Ogg Opus/Vorbis, FLAC, …) into 16 kHz mono PCM 16 bit, the format of phone recordings. Each file is
- * built in `cache/import/<id>/` and moved into the recordings when complete, so an interrupted import leaves no
- * half recording. Owned by the process, not by a screen; files added while one runs are queued.
+ * M4A/AAC, Ogg Opus/Vorbis, FLAC, …) into 16 kHz mono PCM 16 bit, the format of phone recordings. Owned by the
+ * process, not by a screen.
+ *
+ * Two steps: every file is first copied into `cache/import/` right away (the read grant of a shared file can end
+ * with the receiving screen), then converted one after the other. Each recording is built in
+ * `cache/import/<id>/` and moved into the recordings when complete, so an interrupted import leaves no half
+ * recording. Cancelling bumps a generation number; work of an older generation is dropped.
  *
  * Reads `content://` URIs from the file picker or the share sheet. Nothing goes over the network.
  */
 object AudioImporter {
     private const val TEMP_DIR = "import"
-    private const val SOURCE = "quelle"
     private const val RATE = RecordingFiles.PHONE_SAMPLE_RATE
     private const val SPACE_CHECK_BYTES = RATE * 2 * 30L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val copier = Dispatchers.IO.limitedParallelism(1)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val converter = Dispatchers.IO.limitedParallelism(1)
+
     private val _state = MutableStateFlow<ImportState?>(null)
+    /** The running run; null when nothing runs. Finished runs go to [finished]. */
     val state: StateFlow<ImportState?> = _state.asStateFlow()
 
-    val isRunning: Boolean get() = _state.value?.running == true
+    private val _finished = MutableStateFlow<List<ImportState>>(emptyList())
+    /** Finished runs not yet shown, oldest first; [takeFinished] empties it. */
+    val finished: StateFlow<List<ImportState>> = _finished.asStateFlow()
+
+    val isRunning: Boolean get() = _state.value != null
 
     /** Called on the import thread for each finished recording; must return quickly. */
     @Volatile var onImported: ((context: Context, id: String) -> Unit)? = null
 
-    private val queue = ArrayDeque<Uri>()
-    @Volatile private var cancelRequested = false
+    /** A copied file waiting to be converted, or the reason it could not be copied. */
+    private class Staged(val name: String?, val file: File?, val error: String?, val generation: Int)
+
+    // Guarded by `this`.
+    private var generation = 0
+    private var pending = 0
+    private val staged = ArrayDeque<Staged>()
+    private var converting = false
 
     /**
-     * Imports [uris] in order (at most [AudioImport.MAX_FILES] per call); while an import runs they are added to
-     * it. Returns how many were accepted.
+     * Imports [uris] in order (at most [AudioImport.MAX_FILES] per call; the rest is counted as skipped); while
+     * an import runs they join it. Returns how many were accepted.
      */
     fun import(context: Context, uris: List<Uri>): Int {
         val app = context.applicationContext
         // content:// from the picker and the share sheet (MainActivity admits nothing else); file:// for tests.
-        val accepted = uris.filter { it.scheme == "content" || it.scheme == "file" }.distinct().take(AudioImport.MAX_FILES)
+        val usable = uris.filter { it.scheme == "content" || it.scheme == "file" }.distinct()
+        val accepted = usable.take(AudioImport.MAX_FILES)
+        val skipped = usable.size - accepted.size
         if (accepted.isEmpty()) return 0
-        synchronized(this) {
-            queue.addAll(accepted)
+        val gen = synchronized(this) {
             val current = _state.value
-            if (current?.running == true) {
-                _state.value = current.copy(count = current.count + accepted.size)
-                return accepted.size
-            }
-            cancelRequested = false
-            _state.value = ImportState(running = true, count = accepted.size)
+            _state.value = current?.copy(count = current.count + accepted.size, skipped = current.skipped + skipped)
+                ?: ImportState(running = true, count = accepted.size, skipped = skipped)
+            pending += accepted.size
+            generation
         }
-        scope.launch { runQueue(app) }
+        for (uri in accepted) scope.launch(copier) { stage(app, uri, gen) }
         return accepted.size
     }
 
-    /** Stops the running import and drops the queued files; what was imported stays. */
+    /** Stops the running import and drops the files not converted yet; what was imported stays. */
     fun cancel() {
-        synchronized(this) {
+        val dropped = synchronized(this) {
             if (!isRunning) return
-            cancelRequested = true
-            queue.clear()
+            generation++
+            _state.update { it?.copy(cancelled = true) }
+            staged.toList().also { staged.clear() }
         }
+        dropped.forEach { it.file?.delete() }
+        repeat(dropped.size) { finishOne() }
     }
 
-    /** The finished run was shown; forget it. */
-    fun dismiss() = _state.update { if (it?.running == true) it else null }
+    /** Returns the finished runs not yet shown and forgets them. */
+    fun takeFinished(): List<ImportState> = synchronized(this) { _finished.value.also { _finished.value = emptyList() } }
 
     /** Leftovers of an import the process did not finish. Call when nothing runs, e.g. at app start. */
     fun clearTemp(context: Context) {
-        if (!isRunning) File(context.cacheDir, TEMP_DIR).deleteRecursively()
+        synchronized(this) { if (isRunning) return }
+        File(context.cacheDir, TEMP_DIR).deleteRecursively()
     }
 
-    private fun runQueue(context: Context) {
+    private fun cancelled(gen: Int) = synchronized(this) { gen != generation }
+
+    /** Step 1: a local copy, while the read grant holds. */
+    private fun stage(context: Context, uri: Uri, gen: Int) {
+        if (cancelled(gen)) return finishOne()
+        val name = displayName(context, uri)
+        val file = File(File(context.cacheDir, TEMP_DIR), "quelle-${UUID.randomUUID()}")
+        val item = try {
+            // The copy and the converted WAV need room at the same time.
+            val free = UserErrors.freeBytes(context) - (fileSize(context, uri) ?: 0L)
+            (StorageCheck.beforeImport(free, durationSeconds(context, uri)) as? StorageVerdict.Blocked)?.let {
+                throw ImportException(it.message)
+            }
+            file.parentFile?.mkdirs()
+            copy(context, uri, file, gen)
+            Staged(name, file, null, gen)
+        } catch (_: ImportCancelledException) {
+            file.delete()
+            return finishOne()
+        } catch (e: Exception) {
+            file.delete()
+            Staged(name, null, describe(e), gen)
+        }
+        val startConverter = synchronized(this) {
+            if (gen != generation) {
+                item.file?.delete()
+                null
+            } else {
+                staged.addLast(item)
+                (!converting).also { converting = true }
+            }
+        }
+        when (startConverter) {
+            null -> finishOne()
+            true -> scope.launch(converter) { convertAll(context) }
+            false -> Unit
+        }
+    }
+
+    /** Step 2: one file after the other. */
+    private fun convertAll(context: Context) {
         val store = RecordingStore(context)
-        var index = 0
         while (true) {
-            val uri = synchronized(this) {
-                queue.removeFirstOrNull() ?: run {
-                    _state.update { it?.copy(running = false, fraction = null) }
+            val item = synchronized(this) {
+                staged.removeFirstOrNull() ?: run {
+                    converting = false
                     null
                 }
             } ?: return
-            index++
-            val name = displayName(context, uri)
-            _state.update { it?.copy(fileName = name ?: "Audiodatei", index = index, fraction = null) }
+            val label = item.name ?: "Audiodatei"
+            _state.update { it?.copy(fileName = label, index = it.index + 1, fraction = null) }
             try {
-                val (id, title) = importOne(context, store, uri, name)
-                _state.update { it?.copy(imported = it.imported + 1, lastTitle = title) }
-                runCatching { onImported?.invoke(context, id) }
+                val file = item.file
+                if (file == null) {
+                    _state.update { it?.copy(errors = it.errors + "$label: ${item.error}") }
+                } else {
+                    val (id, title) = importOne(context, store, file, item.name, item.generation)
+                    _state.update { it?.copy(imported = it.imported + 1, lastTitle = title) }
+                    runCatching { onImported?.invoke(context, id) }
+                }
             } catch (_: ImportCancelledException) {
-                _state.update { it?.copy(cancelled = true) }
+                // Reported once as "cancelled" for the run.
             } catch (e: Exception) {
-                val reason = describe(e)
-                _state.update { it?.copy(errors = it.errors + "${name ?: "Datei"}: $reason") }
+                _state.update { it?.copy(errors = it.errors + "$label: ${describe(e)}") }
+            } finally {
+                item.file?.delete()
+                finishOne()
             }
+        }
+    }
+
+    /** One accepted file is done (imported, failed or dropped); the run ends with the last one. */
+    private fun finishOne() = synchronized(this) {
+        pending--
+        if (pending <= 0) {
+            pending = 0
+            _state.value?.let { _finished.value = _finished.value + it.copy(running = false, fraction = null) }
+            _state.value = null
         }
     }
 
     /** Returns id and title of the new recording. */
-    private fun importOne(context: Context, store: RecordingStore, uri: Uri, name: String?): Pair<String, String> {
-        val duration = durationSeconds(context, uri)
-        // The temporary copy of the original needs room too, until the WAV is written.
-        val free = UserErrors.freeBytes(context) - (fileSize(context, uri) ?: 0L)
-        (StorageCheck.beforeImport(free, duration) as? StorageVerdict.Blocked)?.let {
-            throw ImportException(it.message)
-        }
+    private fun importOne(context: Context, store: RecordingStore, source: File, name: String?, gen: Int): Pair<String, String> {
         val now = ZonedDateTime.now()
         val id = RecordingFiles.createId(now.year, now.monthValue, now.dayOfMonth, now.hour, now.minute, now.second)
         val title = AudioImport.title(name, now.year, now.monthValue, now.dayOfMonth, now.hour, now.minute)
@@ -161,15 +236,11 @@ object AudioImporter {
         try {
             work.deleteRecursively()
             if (!work.mkdirs()) throw ImportException("Import-Ordner ließ sich nicht anlegen")
-            // A local copy first: the read grant of a shared file can end when the sending app's screen closes,
-            // and a decoder reading a local file does not depend on the other app's provider.
-            val source = File(work, SOURCE)
-            copy(context, uri, source)
-            convert(context, Uri.fromFile(source), File(work, RecordingFiles.AUDIO))
-            source.delete()
+            convert(context, Uri.fromFile(source), File(work, RecordingFiles.AUDIO), gen)
             File(work, RecordingFiles.INFO).writeText(
                 RecordingInfoCodec.encode(RecordingInfo(id, RecordingSource.IMPORTED, title, System.currentTimeMillis())),
             )
+            if (cancelled(gen)) throw ImportCancelledException()
             store.adopt(id, work)
         } finally {
             work.deleteRecursively()
@@ -177,7 +248,7 @@ object AudioImporter {
         return id to title
     }
 
-    private fun copy(context: Context, uri: Uri, target: File) {
+    private fun copy(context: Context, uri: Uri, target: File, gen: Int) {
         val input = context.contentResolver.openInputStream(uri) ?: throw java.io.FileNotFoundException(uri.toString())
         input.use { from ->
             target.outputStream().use { to ->
@@ -185,7 +256,7 @@ object AudioImporter {
                 var copied = 0L
                 var checkedAt = 0L
                 while (true) {
-                    if (cancelRequested) throw ImportCancelledException()
+                    if (cancelled(gen)) throw ImportCancelledException()
                     val n = from.read(buffer)
                     if (n < 0) break
                     to.write(buffer, 0, n)
@@ -201,7 +272,7 @@ object AudioImporter {
         }
     }
 
-    private fun convert(context: Context, uri: Uri, target: File) {
+    private fun convert(context: Context, uri: Uri, target: File, gen: Int) {
         var dataBytes = 0L
         var spaceCheckedAt = 0L
         RandomAccessFile(target, "rw").use { out ->
@@ -218,7 +289,7 @@ object AudioImporter {
                 context, uri,
                 onProgress = { fraction -> _state.update { it?.copy(fraction = fraction.toFloat()) } },
             ) { samples, rate ->
-                if (cancelRequested) throw ImportCancelledException()
+                if (cancelled(gen)) throw ImportCancelledException()
                 val r = resampler?.takeIf { it.inputRate == rate } ?: run {
                     // A rate change in the middle of a file (rare): finish the old converter first.
                     resampler?.let { write(it.flush()) }
@@ -233,7 +304,7 @@ object AudioImporter {
                 }
             }
             resampler?.let { write(it.flush()) }
-            if (cancelRequested) throw ImportCancelledException()
+            if (cancelled(gen)) throw ImportCancelledException()
             if (dataBytes == 0L) throw ImportException("Die Datei enthält keinen Ton")
             out.seek(0)
             out.write(Pcm16Wav.header(RATE, dataBytes))

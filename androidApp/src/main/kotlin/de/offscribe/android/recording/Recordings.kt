@@ -47,9 +47,12 @@ object Recordings {
         }
     }
 
-    /** After an import: transcribe now, or after the running transcription. Nothing without a checked model. */
+    /**
+     * After an import: transcribe now, or after the running transcription. While the model is still being checked
+     * (cold start, app lock) the id waits; [startNextWaiting] runs again once the check is done.
+     */
     fun transcribeOrWait(context: Context, id: String) {
-        if (!transcribeAfterRecording || modelDir == null) return
+        if (!transcribeAfterRecording) return
         synchronized(waiting) { waiting.addLast(id) }
         startNextWaiting(context)
     }
@@ -60,10 +63,11 @@ object Recordings {
     /** Number of imports waiting to be transcribed. */
     val waitingCount: Int get() = synchronized(waiting) { waiting.size }
 
-    private fun startNextWaiting(context: Context) {
+    fun startNextWaiting(context: Context) {
         while (true) {
             val id = synchronized(waiting) {
-                if (TranscriptionJob.isRunning) return
+                // Without a checked model the ids keep waiting (the check sets modelDir and calls this again).
+                if (TranscriptionJob.isRunning || modelDir == null) return
                 waiting.removeFirstOrNull()
             } ?: return
             if (transcribe(context, id)) return

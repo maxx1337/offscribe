@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.core.content.IntentCompat
 import de.offscribe.android.recording.AudioImporter
+import de.offscribe.android.recording.Recordings
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -57,6 +58,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         lockGate = AppLockGate.get(this)
+        // Before any shared file is imported: the follow-up (transcription) must be wired even while locked.
+        Recordings.install(this)
         ThemeSettings.load(this)
         if (savedInstanceState == null) handleDeepLink(intent)
         setContent {
@@ -112,10 +115,11 @@ class MainActivity : ComponentActivity() {
 
     private fun handleDeepLink(intent: Intent?) {
         if (intent?.getBooleanExtra(EXTRA_OPEN_PLAUD, false) == true) plaudRequested = true
-        // From the recent apps the activity gets the old intent again: no second import.
-        if (intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        if (intent == null) return
         val shared = sharedAudio(intent)
         if (shared.isNotEmpty()) {
+            // From the recent apps the activity gets the old intent again: no second import.
+            if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
             // Runs without the screen (also while the app lock shows); the list shows progress after unlocking.
             AudioImporter.import(this, shared)
             recordingsRequested = true

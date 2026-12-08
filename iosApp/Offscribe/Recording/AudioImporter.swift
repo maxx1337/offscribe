@@ -56,20 +56,29 @@ final class AudioImporter {
     func cancel() {
         for file in queue where file.removeAfterwards { try? FileManager.default.removeItem(at: file.url) }
         queue.removeAll()
+        count = index
         task?.cancel()
     }
 
-    /// Leftovers of an import the app did not finish, and old files iOS left in the inbox ("Öffnen in" copies
-    /// there before the app starts). Call at app start; fresh inbox files are left for the import that follows.
+    /// Leftovers of an import the app did not finish, and old inbox files. Call at app start, before any import.
     nonisolated static func clearTemp() {
+        try? FileManager.default.removeItem(at: tempRoot)
+        clearOldInbox()
+    }
+
+    /// Files iOS copied into Documents/Inbox ("Öffnen in") more than 15 minutes ago and that were never imported.
+    /// By the date they were added (a copy keeps the original's modification date); fresh ones may still be on
+    /// their way to `onOpenURL`.
+    nonisolated static func clearOldInbox() {
         let files = FileManager.default
-        try? files.removeItem(at: tempRoot)
         guard let documents = files.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
         let inbox = documents.appendingPathComponent("Inbox", isDirectory: true)
+        let keys: [URLResourceKey] = [.addedToDirectoryDateKey, .creationDateKey]
         let old = Date().addingTimeInterval(-15 * 60)
-        for url in (try? files.contentsOfDirectory(at: inbox, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [] {
-            let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
-            if modified < old { try? files.removeItem(at: url) }
+        for url in (try? files.contentsOfDirectory(at: inbox, includingPropertiesForKeys: keys)) ?? [] {
+            let values = try? url.resourceValues(forKeys: Set(keys))
+            let added = values?.addedToDirectoryDate ?? values?.creationDate ?? .distantFuture
+            if added < old { try? files.removeItem(at: url) }
         }
     }
 
@@ -112,10 +121,19 @@ final class AudioImporter {
         }
         fileName = nil
         fraction = nil
-        count = 0
-        index = 0
         task = nil
         onFinished?(summary)
+        Self.clearOldInbox()
+        // Files added after "Abbrechen", while the cancelled run was winding down: a run of their own.
+        if !queue.isEmpty {
+            count = queue.count
+            index = 0
+            summary = ImportSummary()
+            task = Task { await run() }
+        } else {
+            count = 0
+            index = 0
+        }
     }
 
     /// Returns id and title of the new recording. Runs off the main thread.

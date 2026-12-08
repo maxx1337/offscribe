@@ -29,6 +29,7 @@ class AudioImporterTest {
 
     @Before
     fun setUp() {
+        AudioImporter.takeFinished()
         store = RecordingStore(context)
         store.allDirs().forEach { it.deleteRecursively() }
         scratch = File(context.cacheDir, "import-test").apply { deleteRecursively(); mkdirs() }
@@ -38,7 +39,7 @@ class AudioImporterTest {
     fun tearDown() {
         store.allDirs().forEach { it.deleteRecursively() }
         scratch.deleteRecursively()
-        AudioImporter.dismiss()
+        AudioImporter.takeFinished()
     }
 
     private fun asset(name: String, as_: String = name): File {
@@ -51,9 +52,8 @@ class AudioImporterTest {
         assertEquals(files.size, AudioImporter.import(context, files.map { Uri.fromFile(it) }))
         val deadline = System.currentTimeMillis() + 60_000
         while (AudioImporter.isRunning && System.currentTimeMillis() < deadline) Thread.sleep(50)
-        val state = AudioImporter.state.value!!
-        assertFalse("import did not end", state.running)
-        return state
+        assertFalse("import did not end", AudioImporter.isRunning)
+        return AudioImporter.takeFinished().single()
     }
 
     @Test

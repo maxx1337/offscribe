@@ -47,8 +47,9 @@ final class RecordingsModel {
         self.worker = worker
         recorder = PhoneRecorder(store: store)
         importer = AudioImporter(store: store)
-        // Half-built imports left behind when the app ended while importing.
-        Task.detached(priority: .utility) { AudioImporter.clearTemp() }
+        // Half-built imports left behind when the app ended while importing. Synchronous, before a file opened
+        // with the app can start an import.
+        AudioImporter.clearTemp()
         // Decoded copies for playback left behind when the app ended while playing.
         Task.detached(priority: .utility) { RecordingPlayer.clearCache() }
         // Files of earlier shares (E-018), once the receiving app has had a day to read them.
@@ -87,24 +88,22 @@ final class RecordingsModel {
         }
         if summary.imported > 0, let title = summary.lastTitle {
             info = AudioImport.shared.doneMessage(count: Int32(summary.imported), lastTitle: title,
-                                                  transcribing: transcribeAfterRecording && modelReady == true)
+                                                  transcribing: transcribeAfterRecording && modelReady != false)
         } else if summary.cancelled {
             info = "Import abgebrochen"
         }
         reload()
     }
 
-    /// After an import: transcribe now, or after the running transcription. Nothing without the model.
+    /// After an import: transcribe now, or after the running transcription. While the model is still being
+    /// checked (cold start) the id waits; the check calls `startNextWaiting` when it is done.
     private func transcribeOrWait(_ id: String) {
-        guard transcribeAfterRecording, modelReady == true else { return }
-        if transcription == nil {
-            transcribe(id)
-        } else if !waiting.contains(id) {
-            waiting.append(id)
-        }
+        guard transcribeAfterRecording else { return }
+        if !waiting.contains(id) { waiting.append(id) }
+        startNextWaiting()
     }
 
-    /// The next waiting import, once a transcription has ended.
+    /// The next waiting import, once a transcription has ended or the model check is done.
     private func startNextWaiting() {
         guard transcription == nil, modelReady == true, !waiting.isEmpty else { return }
         transcribe(waiting.removeFirst())
@@ -115,6 +114,7 @@ final class RecordingsModel {
         reload()
         Task {
             modelReady = await worker.check() == .ready
+            startNextWaiting()
         }
     }
 
