@@ -21,7 +21,11 @@ import de.offscribe.core.audio.Waveform
 import de.offscribe.core.audio.WaveformBuilder
 import de.offscribe.core.recording.RecordingFiles
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,6 +65,8 @@ class RecordingPlayer(context: Context) {
     private var opened = false
     /** Set by [release]; an [open] still running cleans up after itself. Main thread only. */
     private var released = false
+    /** Runs the waveform reading; it lives as long as the player, so a rotation does not cut it off. */
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val _state = MutableStateFlow(PlaybackState())
     val state: StateFlow<PlaybackState> = _state.asStateFlow()
 
@@ -113,13 +119,15 @@ class RecordingPlayer(context: Context) {
         }
         // The player works already; the waveform follows. Without it the bar stays flat but seeking still works.
         val playable = temp ?: audio
-        try {
-            val waveform = withContext(Dispatchers.IO) { readWaveform(playable) }
-            if (!released) _state.update { it.copy(waveform = waveform) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            // Unreadable header or the temp file is gone (screen closed): no waveform, nothing to report.
+        scope.launch {
+            try {
+                val waveform = withContext(Dispatchers.IO) { readWaveform(playable) }
+                if (!released) _state.update { it.copy(waveform = waveform) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Unreadable header or the temp file is gone (screen closed): no waveform, nothing to report.
+            }
         }
     }
 
@@ -181,8 +189,9 @@ class RecordingPlayer(context: Context) {
     /** Jumps [deltaSeconds] forward (or back, if negative), kept inside the recording. */
     fun skip(deltaSeconds: Double) {
         val mp = player ?: return
-        val duration = mp.duration / 1000.0
-        seekTo((mp.currentPosition / 1000.0 + deltaSeconds).coerceIn(0.0, duration), play = false)
+        val target = (mp.currentPosition / 1000.0 + deltaSeconds).coerceAtLeast(0.0)
+        // getDuration() is -1 when unknown.
+        seekTo(if (mp.duration > 0) target.coerceAtMost(mp.duration / 1000.0) else target, play = false)
     }
 
     /** Switches to the next of [PlaybackSpeed.steps]; takes effect at once while playing, else at the next start. */
@@ -191,7 +200,18 @@ class RecordingPlayer(context: Context) {
         _state.update { it.copy(speed = speed) }
         val mp = player ?: return
         // Setting the speed on a paused MediaPlayer would start it, so only while it plays.
-        if (mp.isPlaying) mp.playbackParams = mp.playbackParams.setSpeed(speed.toFloat())
+        if (mp.isPlaying) applySpeed(mp)
+    }
+
+    /** Sets the chosen speed; some devices or audio routes refuse it, then playback goes on at normal speed. */
+    private fun applySpeed(mp: MediaPlayer) {
+        val speed = _state.value.speed.toFloat()
+        if (speed == mp.playbackParams.speed) return
+        try {
+            mp.playbackParams = mp.playbackParams.setSpeed(speed)
+        } catch (e: RuntimeException) {
+            _state.update { it.copy(speed = 1.0, error = "Diese Geschwindigkeit unterstützt das Gerät hier nicht.") }
+        }
     }
 
     fun pause() {
@@ -211,8 +231,8 @@ class RecordingPlayer(context: Context) {
             noisyRegistered = true
         }
         if (mp.currentPosition >= mp.duration - 50) mp.seekTo(0)
-        // Starts playback at the chosen speed (setting the speed also starts a paused MediaPlayer).
-        mp.playbackParams = mp.playbackParams.setSpeed(_state.value.speed.toFloat())
+        // Before start: setting the speed also starts a paused MediaPlayer, so start() follows right away.
+        applySpeed(mp)
         mp.start()
         _state.update { it.copy(playing = true, error = null) }
     }
@@ -233,6 +253,7 @@ class RecordingPlayer(context: Context) {
 
     fun release() {
         released = true
+        scope.cancel()
         cleanUp()
     }
 

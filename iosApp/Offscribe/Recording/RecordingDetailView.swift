@@ -23,6 +23,8 @@ final class RecordingPlayer {
     private var player: AVAudioPlayer?
     private var temp: URL?
     private var ticker: Task<Void, Never>?
+    /// Reads the waveform levels; cancelled by `close()`.
+    private var levelsTask: Task<[Float]?, Never>?
     /// Set by `close()`; an `open()` still decoding cleans up after itself.
     private var closed = false
     /// Only a session this player activated is deactivated again (a phone recording may own it).
@@ -52,10 +54,14 @@ final class RecordingPlayer {
             duration = player.duration
             preparing = nil
             ready = true
-            // The player works already; the waveform follows. Without it the bar stays flat but seeking still works.
-            let levels = await Task.detached(priority: .utility) { Self.readLevels(playable) }.value
-            if !closed, let levels {
-                waveform = Waveform(binsPerSecond: Int32(Waveform.companion.DEFAULT_BINS_PER_SECOND), levels: Self.kotlinFloats(levels))
+            // The player works already; the waveform follows without holding up `open()` (e.g. the seek to a search
+            // hit). Without it the bar stays flat but seeking still works.
+            let reading = Task.detached(priority: .utility) { Self.readLevels(playable) }
+            levelsTask = reading
+            Task { [weak self] in
+                let levels = await reading.value
+                guard let self, !self.closed, let levels else { return }
+                self.waveform = Waveform(binsPerSecond: Int32(Waveform.companion.DEFAULT_BINS_PER_SECOND), levels: Self.kotlinFloats(levels))
             }
         } catch {
             preparing = nil
@@ -111,6 +117,7 @@ final class RecordingPlayer {
 
     func close() {
         closed = true
+        levelsTask?.cancel()
         ticker?.cancel()
         player?.stop()
         player = nil
@@ -164,6 +171,7 @@ final class RecordingPlayer {
         var inBin = 0
         do {
             try AudioFileReader.read(url, sampleRate: Double(rate)) { samples in
+                if Task.isCancelled { throw CancellationError() }
                 for s in samples {
                     sum += Double(s) * Double(s)
                     inBin += 1
@@ -222,8 +230,6 @@ struct RecordingDetailView: View {
     @State private var confirmRetranscribe = false
 
     @State private var player = RecordingPlayer()
-    /// The transcript as shared segments for the waveform.
-    @State private var segments: [TranscriptSegment]
     /// Built once when the screen opens, not on every position update.
     @State private var follower: TranscriptFollower
     @State private var labels: [String?]
@@ -254,7 +260,7 @@ struct RecordingDetailView: View {
             TranscriptSegment(startSeconds: $0.startSeconds, endSeconds: $0.endSeconds, text: $0.text)
         }
         _follower = State(initialValue: TranscriptFollower(segments: segments))
-        _segments = State(initialValue: segments)
+
         let raw = review?.pieceLabels(segments: segments) ?? []
         _labels = State(initialValue: raw.map { $0 as? String })
     }
@@ -368,6 +374,9 @@ struct RecordingDetailView: View {
         if recordingNow {
             Text("Während einer Aufnahme ist Abspielen nicht möglich.").font(.callout).foregroundStyle(.secondary)
         } else if player.ready {
+            let segments = (recording.transcript ?? []).map {
+                TranscriptSegment(startSeconds: $0.startSeconds, endSeconds: $0.endSeconds, text: $0.text)
+            }
             WaveformPlayerView(player: player, segments: segments, currentPiece: current)
         }
     }

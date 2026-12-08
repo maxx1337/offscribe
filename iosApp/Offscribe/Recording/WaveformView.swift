@@ -154,11 +154,17 @@ final class WaveformLayoutCache {
         var speech: [Bool] = []
     }
 
-    private var key: (ObjectIdentifier?, Int, Double)?
+    private var key: (ObjectIdentifier?, Int, Double, Int)?
     private var cached = Layout()
 
     func layout(waveform: Waveform?, segments: [TranscriptSegment], count: Int, duration: Double) -> Layout {
-        let newKey = (waveform.map { ObjectIdentifier($0) }, count, duration)
+        // The transcript can arrive or change while the view is open (transcription finished).
+        var hasher = Hasher()
+        for s in segments {
+            hasher.combine(s.startSeconds)
+            hasher.combine(s.endSeconds)
+        }
+        let newKey = (waveform.map { ObjectIdentifier($0) }, count, duration, hasher.finalize())
         if let key, key == newKey { return cached }
         var layout = Layout()
         if let waveform {
