@@ -66,7 +66,7 @@ class MainActivity : ComponentActivity() {
                             appLock = AppLockSetting(
                                 enabled = lockGate.enabled, available = lockGate.deviceSecure,
                                 onChange = { lockGate.setEnabled(this@MainActivity, it) },
-                                delay = lockGate.delay, onDelayChange = lockGate::setDelay,
+                                delay = lockGate.delay, onDelayChange = lockGate::changeDelay,
                                 message = lockGate.settingsMessage,
                             ),
                         )

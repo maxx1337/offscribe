@@ -78,7 +78,7 @@ class AppLockGate private constructor(context: Context) {
         }
     }
 
-    fun setDelay(value: AppLockDelay) {
+    fun changeDelay(value: AppLockDelay) {
         if (locked) return
         lock.changeDelay(value)
         prefs.edit().putString(KEY_DELAY, value.code).apply()
