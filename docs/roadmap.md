@@ -17,7 +17,8 @@
 - [ ] Schlüssel-Einrichtung (E-002), Ablage in Keystore/Keychain, RSA-Decryptor je Plattform
 - [ ] Transfer mit Fortsetzen nach Abbruch, Originaldatei behalten
 - [ ] Am Gerät prüfen: siehe Liste in `plaud-protokoll.md`
-- [ ] Falls Flow Edition Protokoll 30 spricht: ECDH-Variante implementieren
+- [ ] Falls Flow Edition Protokoll 30 spricht: ECDH-Variante implementieren (wartet auf das Testgerät,
+  Entscheidung des Nutzers 2026-12-08: nicht blind nach Quellen bauen)
 
 ## Phase 2: Transkription
 
@@ -55,4 +56,16 @@
 
 ## Phase 4: WLAN-Schnelltransfer
 
+Wartet auf das Testgerät (Entscheidung des Nutzers 2026-12-08). Der Bluetooth-Befehl zum Öffnen des Hotspots
+ist in keiner Quelle beschrieben und bräuchte eine Freigabe nach harter Regel 2.
+
 - [ ] Protokoll aus [PD] am Gerät nachvollziehen, Hotspot-Beitritt, WebSocket-Server
+
+## Später: UI/UX-Überarbeitung (auf Wunsch des Nutzers zurückgestellt)
+
+Erst angehen, wenn der Nutzer es anstößt. Mit dem UI/UX-Skill (`ui-ux-pro-max`):
+
+- [ ] Bestandsaufnahme: Screenshots aller Bildschirme aus Emulator (Android) und Simulator (iOS, CI)
+- [ ] Design-Vorschlag: Farben, Typografie, Navigation, Material 3 bzw. SwiftUI-Konventionen, Barrierefreiheit
+  (Kontrast, Schriftgröße, TalkBack/VoiceOver); Freigabe durch den Nutzer
+- [ ] Umsetzung in beiden Apps nach Freigabe
