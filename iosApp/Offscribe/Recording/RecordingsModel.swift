@@ -22,6 +22,10 @@ final class RecordingsModel {
     private(set) var reviews: [String: SpeakerReview] = [:]
     /// Snapshot of the speaker database for the "Wer ist S1?" sheet; never changed after it is put here.
     private(set) var speakerDb: SpeakerDatabase?
+    /// All transcripts for the search, rebuilt when the list is loaded.
+    private(set) var searchDocuments: [SearchDocument] = []
+    /// Counts rebuilds of `searchDocuments`, so a running search starts again.
+    private(set) var searchRevision = 0
     /// Why the stored speaker database cannot be used.
     private(set) var speakerDbNote: String?
     /// Why the last transcription of a recording found no speakers (e.g. model missing).
@@ -83,6 +87,15 @@ final class RecordingsModel {
             reviews[recording.id] = review
         }
         self.reviews = reviews
+        searchDocuments = recordings.compactMap { recording in
+            guard let transcript = recording.transcript else { return nil }
+            let info = RecordingInfo(id: recording.id, source: recording.source == .plaud ? .plaud : .phone, title: recording.title,
+                                     startedAtMillis: Int64(recording.startedAt.timeIntervalSince1970 * 1000))
+            let segments = transcript.map { TranscriptSegment(startSeconds: $0.startSeconds, endSeconds: $0.endSeconds, text: $0.text) }
+            let speakers = recording.speakersText.flatMap { try? RecordingSpeakersCodec.shared.decode(text: $0) }
+            return SearchDocument.Companion.shared.of(info: info, segments: segments, speakers: speakers)
+        }
+        searchRevision += 1
     }
 
     /// Speaker `index` of recording `id` is the known person `personId` (accepting or correcting a suggestion).

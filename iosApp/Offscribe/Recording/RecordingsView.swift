@@ -12,50 +12,42 @@ struct RecordingsView: View {
     @State private var editing: SpeakerEdit?
     /// Recording opened for playing and reading along.
     @State private var openId: String?
+    /// Piece to open at (search hit); nil opens at the start.
+    @State private var openPiece: Int?
+    /// Search over all transcripts.
+    @State private var query = ""
+    @State private var period: SearchPeriod = .all
+    @State private var personId: Int64?
+    @State private var searchResult: SearchResult?
     /// Re-transcribing a corrected transcript asks first.
     @State private var pendingRetranscribe: StoredRecording?
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                recorderSection
-
-                if model.modelReady == false {
-                    GroupBox {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Aufnehmen geht schon. Zum Transkribieren fehlt noch das Sprachmodell.")
-                            Button("Modell einrichten", action: onOpenModelSetup)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                if searching {
+                    TranscriptSearchResults(query: query, result: searchResult, period: $period, personId: $personId,
+                                            people: searchPeople) { hit in
+                        openPiece = hit.pieceIndex >= 0 ? Int(hit.pieceIndex) : nil
+                        openId = hit.recordingId
                     }
-                }
-
-                if let stage = model.stage {
-                    transcriptionSection(stage)
-                }
-
-                if let error = model.error ?? model.recorder.error {
-                    Text(error).foregroundStyle(.red)
-                } else if let info = model.info {
-                    Text(info).font(.callout)
-                }
-                if let note = model.recorder.note {
-                    Text(note).foregroundStyle(.red)
-                }
-                if let note = model.speakerDbNote {
-                    Text("\(note). Unter „Sprecher“ lässt sie sich löschen.").foregroundStyle(.red)
-                }
-
-                if model.recordings.isEmpty {
-                    Text("Noch keine Aufnahmen. Aufnahmen bleiben auf diesem iPhone; die Aufnahme läuft auch bei gesperrtem Bildschirm weiter.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-                ForEach(model.recordings) { recording in
-                    row(recording)
+                } else {
+                    listContent
                 }
             }
             .padding(20)
+        }
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "In Transkripten suchen")
+        .task(id: SearchKey(query: query, period: period, personId: activePersonId, revision: model.searchRevision)) {
+            searchResult = nil
+            guard !TranscriptSearch.shared.terms(query: query).isEmpty else { return }
+            try? await Task.sleep(for: .milliseconds(200))
+            guard !Task.isCancelled else { return }
+            let filter = SearchFilter(personId: activePersonId.map { KotlinLong(value: $0) },
+                                      fromMillis: period.fromMillis(nowMillis: Int64(Date().timeIntervalSince1970 * 1000)),
+                                      untilMillis: nil)
+            searchResult = TranscriptSearch.shared.search(documents: model.searchDocuments, query: query, filter: filter,
+                                                          limit: TranscriptSearch.shared.DEFAULT_LIMIT)
         }
         .navigationTitle("Aufnahmen")
         .confirmationDialog("Neu transkribieren?", isPresented: Binding(get: { pendingRetranscribe != nil },
@@ -72,7 +64,7 @@ struct RecordingsView: View {
             if let recording = model.recordings.first(where: { $0.id == id }) {
                 RecordingDetailView(recording: recording, audioURL: try? model.audioURL(id), review: model.reviews[id],
                                     recordingNow: model.recorder.isRecording,
-                                    editing: model.transcribingId == id ? nil : model)
+                                    editing: model.transcribingId == id ? nil : model, startAtPiece: openPiece)
             }
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -105,6 +97,58 @@ struct RecordingsView: View {
                 onUnassign: { model.unassignSpeaker(edit.recordingId, index: Int(edit.row.index)) }
             )
         }
+    }
+
+    private var searching: Bool { !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    /// Named people for the speaker filter (none while the speaker database is unusable).
+    private var searchPeople: [SpeakerProfile] {
+        guard model.speakerDbNote == nil else { return [] }
+        return (model.speakerDb?.speakers ?? []).sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    /// The filter's person, if still in the database.
+    private var activePersonId: Int64? {
+        personId.flatMap { id in searchPeople.contains { $0.id == id } ? id : nil }
+    }
+
+    @ViewBuilder private var listContent: some View {
+        recorderSection
+
+            if model.modelReady == false {
+                GroupBox {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Aufnehmen geht schon. Zum Transkribieren fehlt noch das Sprachmodell.")
+                        Button("Modell einrichten", action: onOpenModelSetup)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+
+            if let stage = model.stage {
+                transcriptionSection(stage)
+            }
+
+            if let error = model.error ?? model.recorder.error {
+                Text(error).foregroundStyle(.red)
+            } else if let info = model.info {
+                Text(info).font(.callout)
+            }
+            if let note = model.recorder.note {
+                Text(note).foregroundStyle(.red)
+            }
+            if let note = model.speakerDbNote {
+                Text("\(note). Unter „Sprecher“ lässt sie sich löschen.").foregroundStyle(.red)
+            }
+
+            if model.recordings.isEmpty {
+                Text("Noch keine Aufnahmen. Aufnahmen bleiben auf diesem iPhone; die Aufnahme läuft auch bei gesperrtem Bildschirm weiter.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(model.recordings) { recording in
+                row(recording)
+            }
     }
 
     /// Transcript with a speaker label per piece when speakers were recognized (E-015).
@@ -241,7 +285,10 @@ struct RecordingsView: View {
                     }
                 }
                 if !transcribing && recording.audioReady {
-                    Button(recording.transcript == nil ? "Abspielen" : "Abspielen und mitlesen") { openId = recording.id }
+                    Button(recording.transcript == nil ? "Abspielen" : "Abspielen und mitlesen") {
+                        openPiece = nil
+                        openId = recording.id
+                    }
                         .buttonStyle(.borderedProminent)
                         .font(.callout)
                 }
@@ -265,4 +312,12 @@ struct RecordingsView: View {
             }
         }
     }
+}
+
+/// What a search depends on; a new value restarts it.
+private struct SearchKey: Equatable {
+    let query: String
+    let period: SearchPeriod
+    let personId: Int64?
+    let revision: Int
 }

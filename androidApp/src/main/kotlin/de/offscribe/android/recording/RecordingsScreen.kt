@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -47,6 +48,14 @@ import de.offscribe.android.asr.TranscriptionJobState
 import de.offscribe.core.asr.TranscriptFormat
 import de.offscribe.core.audio.AudioLevel
 import de.offscribe.core.recording.RecordingSource
+import de.offscribe.core.search.SearchDocument
+import de.offscribe.core.search.SearchFilter
+import de.offscribe.core.search.SearchPeriod
+import de.offscribe.core.search.SearchResult
+import de.offscribe.core.search.TranscriptSearch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import de.offscribe.core.speakers.SpeakerReview
 import de.offscribe.core.speakers.SpeakerRow
 import de.offscribe.core.speakers.SpeakerTranscript
@@ -95,6 +104,7 @@ fun RecordingsScreen(
 
     // One recording open: play and read along (back returns to the list).
     var openId by rememberSaveable { mutableStateOf<String?>(null) }
+    var openPiece by rememberSaveable { mutableStateOf<Int?>(null) }
     val open = openId?.let { id -> state.recordings.firstOrNull { it.info.id == id } }
     if (open != null) {
         val usable = state.speakerDb?.takeIf { state.speakerDbNote == null }
@@ -102,7 +112,8 @@ fun RecordingsScreen(
         val id = open.info.id
         val transcribingThis = job?.let { it.running && it.recordingId == id } == true
         RecordingDetail(
-            open, viewModel.audioFile(id), review, onClose = { openId = null }, recordingNow = recording,
+            open, viewModel.audioFile(id), review, onClose = { openId = null; openPiece = null }, recordingNow = recording,
+            startAtPiece = openPiece,
             editing = if (transcribingThis) null else TranscriptEditing(
                 editPiece = { index, text -> viewModel.editPiece(id, index, text) },
                 restoreOriginal = { viewModel.restoreOriginal(id) },
@@ -111,6 +122,25 @@ fun RecordingsScreen(
         )
         return
     }
+
+    // Search over all transcripts: in memory, off the main thread, shortly after the last keystroke.
+    var query by rememberSaveable { mutableStateOf("") }
+    var periodName by rememberSaveable { mutableStateOf(SearchPeriod.ALL.name) }
+    var personId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val period = SearchPeriod.entries.firstOrNull { it.name == periodName } ?: SearchPeriod.ALL
+    val people = state.speakerDb?.takeIf { state.speakerDbNote == null }?.speakers.orEmpty()
+    val person = personId?.takeIf { id -> people.any { it.id == id } }
+    val documents = remember(state.recordings) {
+        state.recordings.mapNotNull { r -> r.transcript?.let { SearchDocument.of(r.info, it, r.speakers) } }
+    }
+    val searchResult by produceState<SearchResult?>(null, documents, query, period, person) {
+        value = null
+        if (TranscriptSearch.terms(query).isEmpty()) return@produceState
+        delay(200)
+        val filter = SearchFilter(personId = person, fromMillis = period.fromMillis(System.currentTimeMillis()))
+        value = withContext(Dispatchers.Default) { TranscriptSearch.search(documents, query, filter) }
+    }
+    val searching = query.isNotBlank()
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
@@ -122,63 +152,82 @@ fun RecordingsScreen(
             Text("Aufnahmen", style = MaterialTheme.typography.titleLarge)
         }
 
-        RecorderCard(recorder, onStart = startRecording, onStop = viewModel::stopRecording)
+        if (!searching) RecorderCard(recorder, onStart = startRecording, onStop = viewModel::stopRecording)
 
-        if (state.modelReady == false) {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Aufnehmen geht schon. Zum Transkribieren fehlt noch das Sprachmodell.")
-                    OutlinedButton(onClick = onOpenModelSetup) { Text("Modell einrichten") }
+        if (documents.isNotEmpty() || searching) {
+            TranscriptSearchBar(
+                query = query, onQuery = { query = it },
+                period = period, onPeriod = { periodName = it.name },
+                personId = person, onPerson = { personId = it },
+                people = people,
+            )
+        }
+        if (searching) {
+            TranscriptSearchResults(
+                query, searchResult,
+                onOpen = { hit -> openPiece = hit.pieceIndex.takeIf { it >= 0 }; openId = hit.recordingId },
+                formatStart = ::formatStart,
+            )
+            Spacer(Modifier.padding(16.dp))
+        }
+
+        if (!searching) {
+            if (state.modelReady == false) {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Aufnehmen geht schon. Zum Transkribieren fehlt noch das Sprachmodell.")
+                        OutlinedButton(onClick = onOpenModelSetup) { Text("Modell einrichten") }
+                    }
                 }
             }
-        }
 
-        job?.takeIf { it.running && it.recordingId != null }?.let { RunningTranscription(it, viewModel::cancelTranscription) }
+            job?.takeIf { it.running && it.recordingId != null }?.let { RunningTranscription(it, viewModel::cancelTranscription) }
 
-        state.error?.let { error ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
-                TextButton(onClick = viewModel::dismissError) { Text("OK") }
+            state.error?.let { error ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
+                    TextButton(onClick = viewModel::dismissError) { Text("OK") }
+                }
             }
-        }
-        state.info?.takeIf { state.error == null }?.let { info ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(info, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                TextButton(onClick = viewModel::dismissError) { Text("OK") }
+            state.info?.takeIf { state.error == null }?.let { info ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(info, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    TextButton(onClick = viewModel::dismissError) { Text("OK") }
+                }
             }
-        }
-        state.speakerDbNote?.let { Text("$it. Unter „Sprecher“ lässt sie sich löschen.", color = MaterialTheme.colorScheme.error) }
-        recorder?.error?.takeIf { !recording }?.let { Text("Aufnahme: $it", color = MaterialTheme.colorScheme.error) }
-        recorder?.note?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+            state.speakerDbNote?.let { Text("$it. Unter „Sprecher“ lässt sie sich löschen.", color = MaterialTheme.colorScheme.error) }
+            recorder?.error?.takeIf { !recording }?.let { Text("Aufnahme: $it", color = MaterialTheme.colorScheme.error) }
+            recorder?.note?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
 
-        if (state.recordings.isEmpty()) {
-            Text(
-                "Noch keine Aufnahmen. Aufnahmen bleiben auf diesem Handy; die Aufnahme läuft auch bei gesperrtem Bildschirm weiter.",
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            if (state.recordings.isEmpty()) {
+                Text(
+                    "Noch keine Aufnahmen. Aufnahmen bleiben auf diesem Handy; die Aufnahme läuft auch bei gesperrtem Bildschirm weiter.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            for (r in state.recordings) {
+                val transcribing = job?.let { it.running && it.recordingId == r.info.id } == true
+                val db = state.speakerDb
+                // With an unusable database, names cannot be shown: no labels rather than wrong ones (the note says why).
+                val usable = db?.takeIf { state.speakerDbNote == null }
+                val review = remember(r.speakers, usable) { if (r.speakers != null && usable != null) SpeakerReview(r.speakers, usable) else null }
+                RecordingCard(
+                    recording = r,
+                    review = review,
+                    // Why the last transcription of this recording found no speakers (e.g. model missing).
+                    speakerError = job?.takeIf { !it.running && it.recordingId == r.info.id }?.result?.speakerError,
+                    onEditSpeaker = { row -> editSpeaker = r.info.id to row },
+                    onConfirmSuggestion = { row -> row.suggestedPersonId?.let { viewModel.assignSpeaker(r.info.id, row.index, it) } },
+                    transcribing = transcribing,
+                    canTranscribe = state.modelReady == true && job?.running != true && !recording,
+                    onTranscribe = { if (r.edited) retranscribeId = r.info.id else viewModel.transcribe(r.info.id) },
+                    onDelete = { deleteId = r.info.id },
+                    onOpen = { openId = r.info.id },
+                    context = context,
+                )
+            }
+            Spacer(Modifier.padding(16.dp))
         }
-        for (r in state.recordings) {
-            val transcribing = job?.let { it.running && it.recordingId == r.info.id } == true
-            val db = state.speakerDb
-            // With an unusable database, names cannot be shown: no labels rather than wrong ones (the note says why).
-            val usable = db?.takeIf { state.speakerDbNote == null }
-            val review = remember(r.speakers, usable) { if (r.speakers != null && usable != null) SpeakerReview(r.speakers, usable) else null }
-            RecordingCard(
-                recording = r,
-                review = review,
-                // Why the last transcription of this recording found no speakers (e.g. model missing).
-                speakerError = job?.takeIf { !it.running && it.recordingId == r.info.id }?.result?.speakerError,
-                onEditSpeaker = { row -> editSpeaker = r.info.id to row },
-                onConfirmSuggestion = { row -> row.suggestedPersonId?.let { viewModel.assignSpeaker(r.info.id, row.index, it) } },
-                transcribing = transcribing,
-                canTranscribe = state.modelReady == true && job?.running != true && !recording,
-                onTranscribe = { if (r.edited) retranscribeId = r.info.id else viewModel.transcribe(r.info.id) },
-                onDelete = { deleteId = r.info.id },
-                onOpen = { openId = r.info.id },
-                context = context,
-            )
-        }
-        Spacer(Modifier.padding(16.dp))
     }
 
     editSpeaker?.let { (id, row) ->
