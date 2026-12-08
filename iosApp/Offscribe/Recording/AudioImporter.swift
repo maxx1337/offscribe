@@ -19,7 +19,7 @@ final class AudioImporter {
     /// Share of the current file read (0…1).
     private(set) var fraction: Double?
 
-    var isRunning: Bool { fileName != nil }
+    var isRunning: Bool { task != nil }
 
     /// Called for each finished recording with its id.
     var onImported: ((String) -> Void)?
