@@ -29,6 +29,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +55,11 @@ fun PlaudScreen(onBack: () -> Unit, onOpenRecordings: () -> Unit, viewModel: Pla
     val state by viewModel.state.collectAsStateWithLifecycle()
     var granted by remember { mutableStateOf(context.hasPermissions()) }
     var confirmForget by remember { mutableStateOf(false) }
+    DisposableEffect(viewModel) {
+        viewModel.screenShown()
+        // Rotation recreates the activity: that is not leaving the screen.
+        onDispose { if ((context as? android.app.Activity)?.isChangingConfigurations != true) viewModel.screenLeft() }
+    }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         granted = result.values.all { it }
         if (granted) viewModel.startScan()

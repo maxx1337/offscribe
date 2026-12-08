@@ -62,6 +62,8 @@ class PlaudViewModel(application: Application) : AndroidViewModel(application) {
     fun cancelLogin() = controller.cancelLogin()
     fun onToken(token: String) = controller.onToken(token)
     fun downloadAll() = controller.downloadAll(getApplication())
+    fun screenShown() = controller.screenShown()
+    fun screenLeft() = controller.screenLeft()
     fun cancel() = controller.cancel()
     fun disconnect() = controller.disconnect()
     fun forgetAccount() = controller.forgetAccount()
@@ -99,6 +101,10 @@ class PlaudController private constructor(private val app: Application) {
     private var scanJob: Job? = null
     private var work: Job? = null
     private var session: Pair<AndroidPlaudLink, PlaudClient>? = null
+    /** The Plaud screen is in the composition (it may still be in the background). */
+    private var screenOpen = false
+    /** Recordings downloaded while the app was in the background, not yet handed to the transcription. */
+    private var waitingForTranscription = 0
 
     val bluetoothEnabled: Boolean get() = scanner.isEnabled
 
@@ -190,17 +196,48 @@ class PlaudController private constructor(private val app: Application) {
         }
     }
 
+    fun screenShown() {
+        screenOpen = true
+    }
+
+    /**
+     * The user left the Plaud screen or closed the app. Without a running job, close the Bluetooth connection
+     * (otherwise the recorder stays tied to the phone) and start fresh next time.
+     */
+    fun screenLeft() {
+        screenOpen = false
+        if (_state.value.busy == null) closeIdleSession(clearMessages = true)
+    }
+
+    private fun closeIdleSession(clearMessages: Boolean) {
+        stopScan()
+        viewModelScope.launch {
+            disconnectNow()
+            _state.update {
+                it.copy(
+                    connected = null, rows = null, loginFor = null, recorders = emptyList(), progress = null,
+                    error = if (clearMessages) null else it.error, info = if (clearMessages) null else it.info,
+                )
+            }
+        }
+    }
+
     /**
      * Downloads every recording the phone does not have completely, decrypts it and starts transcribing.
-     * Call from the visible app ([activityContext]): the foreground service may only start from there.
+     * Call while the app is visible: Android only lets the foreground service start then.
      */
-    fun downloadAll(activityContext: android.content.Context) {
+    fun downloadAll(context: android.content.Context) {
         val recorder = _state.value.connected ?: return
         val (_, client) = session ?: return
         if (_state.value.busy != null) return
         val serial = recorder.advertisement.serial
         _state.update { it.copy(busy = "Lade …", error = null, info = null, progress = 0f) }
-        runCatching { PlaudTransferService.start(activityContext) }
+        waitingForTranscription = 0
+        val background = runCatching { PlaudTransferService.start(context) }
+        background.onFailure { e ->
+            android.util.Log.w("Offscribe", "Plaud transfer service not started", e)
+            _state.update { it.copy(info = "Laden im Hintergrund nicht möglich (${e.message ?: e}). Bitte die App offen lassen.") }
+        }
         work = viewModelScope.launch {
             try {
                 val rsa = withContext(Dispatchers.IO) { checkNotNull(secrets.decryptor()) }
@@ -228,7 +265,8 @@ class PlaudController private constructor(private val app: Application) {
                     }
                     is PlaudSync.Outcome.Failed -> failure = outcome.error.message ?: outcome.error.toString()
                 }
-                val info = if (pending.isEmpty()) "Alle Aufnahmen sind schon auf dem Handy." else "$done von ${pending.size} Aufnahmen geladen."
+                var info = if (pending.isEmpty()) "Alle Aufnahmen sind schon auf dem Handy." else "$done von ${pending.size} Aufnahmen geladen."
+                if (waitingForTranscription > 0) info += " Transkribieren bitte in der Aufnahmeliste starten (lief im Hintergrund)."
                 if (failure != null) {
                     // The session may still carry packets of the aborted transfer: reconnect for the next run.
                     disconnectNow()
@@ -241,6 +279,8 @@ class PlaudController private constructor(private val app: Application) {
                 } else {
                     val refreshed = runCatching { client.listRecordings() }.getOrNull() ?: listing
                     _state.update { it.copy(busy = null, progress = null, rows = rows(recorder, refreshed), info = info) }
+                    // Finished while nobody looks at the screen: do not keep the recorder tied to the phone.
+                    if (!screenOpen) closeIdleSession(clearMessages = false)
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 files.closeOutput()
@@ -321,8 +361,20 @@ class PlaudController private constructor(private val app: Application) {
         }
         // One transcription at a time; the others wait in the list for "Transkribieren".
         if (Recordings.transcribeAfterRecording && !TranscriptionJob.isRunning) {
+            // From the background Android refuses to start TranscriptionService (only the visible app may), and
+            // the transfer service stops right after: a long transcription would be killed. Leave it for the list.
+            if (!appInForeground()) {
+                waitingForTranscription++
+                return
+            }
             withContext(Dispatchers.IO) { Recordings.transcribe(getApplication(), dir.name) }
         }
+    }
+
+    private fun appInForeground(): Boolean {
+        val info = android.app.ActivityManager.RunningAppProcessInfo()
+        android.app.ActivityManager.getMyMemoryState(info)
+        return info.importance <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
     }
 
     private fun handshakeHint(e: PlaudHandshakeRejected): String = when (e.status) {

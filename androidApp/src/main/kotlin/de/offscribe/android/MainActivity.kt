@@ -32,13 +32,18 @@ import de.offscribe.core.Offscribe
 class MainActivity : ComponentActivity() {
     /** Set when the download page sends the user back (offscribe://modell-import). */
     private var modelImportRequested by mutableStateOf(false)
+    /** Set when the Plaud download notification is tapped. */
+    private var plaudRequested by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) handleDeepLink(intent)
         setContent {
             MaterialTheme {
-                App(modelImportRequested = modelImportRequested, onModelImportHandled = { modelImportRequested = false })
+                App(
+                    modelImportRequested = modelImportRequested, onModelImportHandled = { modelImportRequested = false },
+                    plaudRequested = plaudRequested, onPlaudHandled = { plaudRequested = false },
+                )
             }
         }
     }
@@ -49,6 +54,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleDeepLink(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_OPEN_PLAUD, false) == true) plaudRequested = true
         val uri = intent?.data ?: return
         // The link only opens a screen; it carries no data and triggers nothing without a further tap.
         if (intent.action == Intent.ACTION_VIEW && uri.scheme == DEEP_LINK_SCHEME && uri.host == DEEP_LINK_MODEL_IMPORT) {
@@ -59,16 +65,23 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val DEEP_LINK_SCHEME = "offscribe"
         const val DEEP_LINK_MODEL_IMPORT = "modell-import"
+        const val EXTRA_OPEN_PLAUD = "de.offscribe.android.OPEN_PLAUD"
     }
 }
 
 private enum class Screen { HOME, RECORDINGS, PLAUD, SPEAKERS, DIAGNOSTICS, TRANSCRIPTION_TEST }
 
 @Composable
-private fun App(modelImportRequested: Boolean, onModelImportHandled: () -> Unit) {
+private fun App(modelImportRequested: Boolean, onModelImportHandled: () -> Unit, plaudRequested: Boolean, onPlaudHandled: () -> Unit) {
     var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
     LaunchedEffect(modelImportRequested) {
         if (modelImportRequested) screen = Screen.TRANSCRIPTION_TEST
+    }
+    LaunchedEffect(plaudRequested) {
+        if (plaudRequested) {
+            screen = Screen.PLAUD
+            onPlaudHandled()
+        }
     }
     Scaffold { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
