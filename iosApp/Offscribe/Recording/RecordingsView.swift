@@ -35,6 +35,9 @@ struct RecordingsView: View {
                 } else if let info = model.info {
                     Text(info).font(.callout)
                 }
+                if let note = model.recorder.note {
+                    Text(note).foregroundStyle(.red)
+                }
                 if let note = model.speakerDbNote {
                     Text("\(note). Unter „Sprecher“ lässt sie sich löschen.").foregroundStyle(.red)
                 }
@@ -196,6 +199,10 @@ struct RecordingsView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+
+                if !transcribing, let note = recording.transcriptionNote {
+                    Text(note).font(.caption).foregroundStyle(.red)
+                }
 
                 if let transcript = recording.transcript {
                     let text = isExpanded ? transcriptText(recording, transcript) : TranscriptPieces.plain(transcript)

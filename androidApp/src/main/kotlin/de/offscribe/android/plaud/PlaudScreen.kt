@@ -136,6 +136,12 @@ fun PlaudScreen(onBack: () -> Unit, onOpenRecordings: () -> Unit, viewModel: Pla
             }
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             state.info?.let { Text(it) }
+            state.lost?.takeIf { state.busy == null && state.connected == null }?.let { lost ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = viewModel::reconnect) { Text("Erneut verbinden mit ${lost.name ?: "Plaud"}") }
+                    TextButton(onClick = viewModel::dismiss) { Text("OK") }
+                }
+            }
         }
         val connected = state.connected
         if (connected == null) {

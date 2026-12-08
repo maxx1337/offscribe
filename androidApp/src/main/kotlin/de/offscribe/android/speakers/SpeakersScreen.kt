@@ -91,7 +91,7 @@ class SpeakersViewModel(application: Application) : AndroidViewModel(application
                 runCatching { SpeakerStore.deleteAllVoiceData(app, RecordingStore(app).allDirs(), System.currentTimeMillis()) }
             }
             outcome.onSuccess { _state.update { it.copy(info = "Alle Stimmabdrücke und Stimmdaten der Aufnahmen gelöscht", error = null) } }
-                .onFailure { e -> _state.update { it.copy(error = e.message ?: e.toString()) } }
+                .onFailure { e -> _state.update { it.copy(error = de.offscribe.android.errors.UserErrors.describe(e)) } }
             refresh()
         }
     }
@@ -105,7 +105,7 @@ class SpeakersViewModel(application: Application) : AndroidViewModel(application
                 runCatching { SpeakerStore.update(app) { db -> action(db, System.currentTimeMillis()) } }
             }
             outcome.onSuccess { _state.update { it.copy(info = done, error = null) } }
-                .onFailure { e -> _state.update { it.copy(error = e.message ?: e.toString()) } }
+                .onFailure { e -> _state.update { it.copy(error = de.offscribe.android.errors.UserErrors.describe(e)) } }
             refresh()
         }
     }

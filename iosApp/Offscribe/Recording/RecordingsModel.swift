@@ -108,7 +108,7 @@ final class RecordingsModel {
             try SpeakerStore.unassign(try store.dir(id), index: index)
             info = nil
         } catch {
-            self.error = error.localizedDescription
+            self.error = UserErrors.describe(error)
         }
         reload()
     }
@@ -122,7 +122,7 @@ final class RecordingsModel {
             info = try SpeakerStore.updateRecording(try store.dir(id), change)
             error = nil
         } catch {
-            self.error = error.localizedDescription
+            self.error = UserErrors.describe(error)
         }
         reload()
     }
@@ -160,6 +160,8 @@ final class RecordingsModel {
         case .unavailable(let reason): backgroundNote = "Läuft nur, solange die App offen ist (\(reason))."
         }
         let store = store
+        // Kept next to the recording, so the list can say why a transcript is missing (also after the app was ended).
+        store.setTranscriptionStatus(.running, for: id)
         transcription = Task {
             var success = false
             do {
@@ -172,18 +174,22 @@ final class RecordingsModel {
                     Task { @MainActor in self.addPartial(piece) }
                 })
                 try store.saveTranscript(result.pieces, for: id)
+                store.setTranscriptionStatus(nil, for: id)
                 // Speakers next to it, with earlier decisions carried over. Failing here must not cost the transcript.
                 speakerErrors[id] = result.speakerError
                 do {
                     try SpeakerStore.saveAfterTranscription(result.speakers?.recordingFile, in: try store.dir(id))
                 } catch {
-                    speakerErrors[id] = "Sprecher nicht gespeichert: \(error.localizedDescription)"
+                    speakerErrors[id] = "Sprecher nicht gespeichert: \(UserErrors.describe(error))"
                 }
                 success = true
             } catch is CancellationError {
+                store.setTranscriptionStatus(.cancelled, for: id)
                 self.error = "Transkription abgebrochen"
             } catch {
-                self.error = error.localizedDescription
+                let message = UserErrors.describe(error)
+                store.setTranscriptionStatus(.failed, message: message, for: id)
+                self.error = message
             }
             background.end(success: success)
             transcribingId = nil
@@ -215,7 +221,7 @@ final class RecordingsModel {
         do {
             try store.delete(id)
         } catch {
-            self.error = "Löschen fehlgeschlagen: \(error.localizedDescription)"
+            self.error = "Löschen fehlgeschlagen: \(UserErrors.describe(error))"
         }
         reload()
     }

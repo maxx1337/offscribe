@@ -29,6 +29,8 @@ final class PlaudModel {
     private(set) var progress: Double?
     var error: String?
     var info: String?
+    /// The connection to this recorder was lost: offer "Erneut verbinden".
+    private(set) var lost: FoundRecorder?
 
     private let bluetooth = PlaudBluetooth()
     private let secrets: PlaudSecrets
@@ -117,7 +119,9 @@ final class PlaudModel {
                 connect(recorder)
             } catch {
                 busy = nil
-                self.error = "Einrichtung fehlgeschlagen: \(Self.message(error))"
+                let text = UserErrors.describe(error)
+                let isSetup = (error as NSError).userInfo["KotlinException"] is PlaudSetupException
+                self.error = isSetup ? text : "Einrichtung fehlgeschlagen: \(text)"
             }
         }
     }
@@ -125,6 +129,7 @@ final class PlaudModel {
     func connect(_ recorder: FoundRecorder) {
         busy = "Verbinde mit \(recorder.name ?? "Plaud") …"
         error = nil
+        lost = nil
         progress = nil
         work = Task {
             do {
@@ -150,6 +155,7 @@ final class PlaudModel {
                 // Cancelled by the user: no error message (cancel() resets the screen).
                 guard !Task.isCancelled, !(error is CancellationError) else { return }
                 busy = nil
+                lost = recorder
                 self.error = Self.connectHint(error)
             }
         }
@@ -166,7 +172,7 @@ final class PlaudModel {
             do {
                 guard let rsa = secrets.decryptor() else { throw SpeechToTextError(message: "Schlüssel fehlt") }
                 await convertLeftovers(serial: recorder.serial, rsa: rsa)
-                let result = try await downloader.downloadPending(progress: ProgressRelay { [weak self] index, count, received, total in
+                let result = try await downloader.downloadPending(freeBytes: UserErrors.freeBytes(), progress: ProgressRelay { [weak self] index, count, received, total in
                     self?.busy = "Lade Aufnahme \(index) von \(count) …"
                     self?.progress = total > 0 ? Double(received) / Double(total) : nil
                 })
@@ -178,9 +184,14 @@ final class PlaudModel {
                 }
                 let pending = Int(result.pendingCount)
                 info = pending == 0 ? "Alle Aufnahmen sind schon auf dem iPhone." : "\(result.downloaded.count) von \(pending) Aufnahmen geladen."
-                if let failure = result.failure {
-                    error = "Abgebrochen: \(failure). Beim nächsten Verbinden geht es an derselben Stelle weiter."
+                if let failure = result.failure, result.outOfSpace {
+                    // Nothing started: stay connected.
+                    info = nil
+                    error = failure
+                } else if let failure = result.failure {
+                    error = UserMessages.shared.withResumeHint(text: failure)
                     await closeDownloader()
+                    lost = recorder
                     connected = nil
                     rows = nil
                 } else if let listing = try? await downloader.list() {
@@ -191,7 +202,8 @@ final class PlaudModel {
                 await closeDownloader()
                 connected = nil
                 rows = nil
-                self.error = "Fehler: \(Self.message(error)). Beim nächsten Verbinden geht es an derselben Stelle weiter."
+                lost = recorder
+                self.error = UserMessages.shared.withResumeHint(text: UserErrors.describe(error))
             }
             busy = nil
             progress = nil
@@ -213,6 +225,19 @@ final class PlaudModel {
     }
 
     func disconnect() { cancel() }
+
+    /// After a lost connection: connect to the same recorder again; the next download continues where it stopped.
+    func reconnect() {
+        guard let recorder = lost, busy == nil else { return }
+        lost = nil
+        error = nil
+        select(recorder)
+    }
+
+    func dismissLost() {
+        lost = nil
+        error = nil
+    }
 
     /// Forget account, key and signatures (setup again with the Plaud login). Recordings stay.
     func forgetAccount() {
@@ -266,26 +291,22 @@ final class PlaudModel {
             // Off the main actor: decrypting an hour takes a few seconds.
             _ = try await Task.detached(priority: .userInitiated) { try PlaudRecordingFiles.convert(dir, rsa: rsa) }.value
         } catch {
-            self.error = "Aufnahme \(dir.lastPathComponent) nicht lesbar: \(Self.message(error)). Das Original bleibt erhalten."
+            if (error as NSError).userInfo["KotlinException"] is InvalidAudioException {
+                self.error = UserErrors.describe(error)
+            } else {
+                self.error = "Aufnahme \(dir.lastPathComponent) ließ sich nicht entschlüsseln: " +
+                    "\(UserMessages.shared.sentence(text: UserErrors.describe(error))) Das Original bleibt erhalten."
+            }
             return
         }
         await recordings.transcribeIfIdle(dir.lastPathComponent)
     }
 
-    /// The Kotlin exception's message when there is one (NSError from Kotlin carries it in localizedDescription).
-    private static func message(_ error: Error) -> String { error.localizedDescription }
-
     private static func connectHint(_ error: Error) -> String {
         if let rejected = (error as NSError).userInfo["KotlinException"] as? PlaudHandshakeRejected {
-            switch rejected.status {
-            case 1: return "Der Rekorder gehört zu einem anderen Plaud-Konto."
-            case 2: return "Der Rekorder nimmt gerade auf. Bitte die Aufnahme beenden."
-            case 3: return "Am Rekorder abgelehnt."
-            case 255: return "Der Rekorder ist nicht im Kopplungsmodus."
-            default: break
-            }
+            return UserMessages.shared.handshake(status: rejected.status)
         }
-        return "Verbindung fehlgeschlagen: \(message(error))"
+        return "Verbindung fehlgeschlagen: \(UserErrors.describe(error))"
     }
 }
 

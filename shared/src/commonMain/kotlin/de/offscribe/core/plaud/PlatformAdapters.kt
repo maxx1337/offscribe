@@ -1,5 +1,8 @@
 package de.offscribe.core.plaud
 
+import de.offscribe.core.errors.StorageCheck
+import de.offscribe.core.errors.StorageVerdict
+import de.offscribe.core.errors.UserMessages
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ClosedReceiveChannelException
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -115,8 +118,18 @@ class PlaudDownloader(
         fun update(index: Int, count: Int, received: Long, total: Long)
     }
 
-    /** Result of [downloadPending]: what arrived completely and why it stopped early (null if not). */
-    class Result(val downloaded: List<DeviceRecording>, val pendingCount: Int, val failure: String?)
+    /**
+     * Result of [downloadPending]: what arrived completely and why it stopped early (null if not), as a text for
+     * the user ([UserMessages]); [disconnected] when the recorder connection was lost, [outOfSpace] when nothing
+     * started for lack of space (the connection stays usable).
+     */
+    class Result(
+        val downloaded: List<DeviceRecording>,
+        val pendingCount: Int,
+        val failure: String?,
+        val disconnected: Boolean,
+        val outOfSpace: Boolean,
+    )
 
     @Throws(Exception::class)
     suspend fun unlock(): HandshakeInfo = client.unlock()
@@ -129,14 +142,24 @@ class PlaudDownloader(
     suspend fun onPhone(recording: DeviceRecording): Long =
         if (transferStore.isDownloaded(serial, recording)) recording.sizeBytes else transferStore.partialLength(serial, recording)
 
+    /**
+     * Downloads what is missing. [freeBytes]: free space on the phone; when it is not enough for the pending
+     * recordings ([StorageCheck.beforeDownload]) nothing is downloaded and [Result.failure] says why.
+     */
     @Throws(Exception::class)
-    suspend fun downloadPending(progress: Progress): Result {
+    suspend fun downloadPending(freeBytes: Long, progress: Progress): Result {
         val pending = sync.pending(client.listRecordings())
+        val missing = pending.sumOf { maxOf(0L, it.sizeBytes - transferStore.partialLength(serial, it)) }
+        val space = StorageCheck.beforeDownload(freeBytes, missing, pending.sumOf { it.sizeBytes })
+        if (space is StorageVerdict.Blocked) return Result(emptyList(), pending.size, space.message, disconnected = false, outOfSpace = true)
         val outcomes = sync.download(pending) { r, received, total -> progress.update(pending.indexOf(r) + 1, pending.size, received, total) }
+        val error = outcomes.filterIsInstance<PlaudSync.Outcome.Failed>().firstOrNull()?.error
         return Result(
             downloaded = outcomes.filterIsInstance<PlaudSync.Outcome.Downloaded>().map { it.recording },
             pendingCount = pending.size,
-            failure = outcomes.filterIsInstance<PlaudSync.Outcome.Failed>().firstOrNull()?.error?.let { it.message ?: it.toString() },
+            failure = error?.let { UserMessages.forCoreException(it) ?: UserMessages.unexpected(it.message) },
+            disconnected = error is PlaudLinkClosedException,
+            outOfSpace = false,
         )
     }
 

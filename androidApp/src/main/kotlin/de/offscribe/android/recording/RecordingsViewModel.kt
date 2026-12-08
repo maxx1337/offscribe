@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import de.offscribe.android.asr.AsrModels
+import de.offscribe.android.errors.UserErrors
 import de.offscribe.android.asr.TranscriptionJob
 import de.offscribe.android.asr.TranscriptionJobState
 import de.offscribe.android.speakers.SpeakerStore
@@ -77,11 +78,13 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
     /** Call only with microphone permission granted, from the visible screen. */
     fun startRecording() {
         val app = getApplication<Application>()
-        if (PhoneRecorder.start(app, store)) {
-            _state.update { it.copy(error = null) }
-            RecordingService.start(app)
-        } else if (!PhoneRecorder.isRecording) {
-            _state.update { it.copy(error = "Ohne Mikrofon-Berechtigung kann Offscribe nicht aufnehmen") }
+        when (val result = PhoneRecorder.start(app, store)) {
+            StartResult.Started -> {
+                _state.update { it.copy(error = null) }
+                RecordingService.start(app)
+            }
+            StartResult.AlreadyRunning -> Unit
+            is StartResult.Refused -> _state.update { it.copy(error = result.message) }
         }
     }
 
@@ -132,7 +135,7 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             val outcome = withContext(Dispatchers.IO) { runCatching { SpeakerStore.unassign(store.dir(id), index) } }
             outcome.onSuccess { _state.update { it.copy(info = null, error = null) } }
-                .onFailure { e -> _state.update { it.copy(error = e.message ?: e.toString()) } }
+                .onFailure { e -> _state.update { it.copy(error = UserErrors.describe(e)) } }
             refresh()
         }
     }
@@ -146,7 +149,7 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             val outcome = withContext(Dispatchers.IO) { runCatching { SpeakerStore.updateRecording(app, store.dir(id), change) } }
             outcome.onSuccess { note -> _state.update { it.copy(info = note, error = null) } }
-                .onFailure { e -> _state.update { it.copy(error = e.message ?: e.toString()) } }
+                .onFailure { e -> _state.update { it.copy(error = UserErrors.describe(e)) } }
             refresh()
         }
     }
