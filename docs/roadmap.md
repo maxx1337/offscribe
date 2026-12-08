@@ -75,12 +75,17 @@ Auswahl des Nutzers (2026-12-08), in dieser Reihenfolge. Stand vorher: keine fer
 Sprecher-Umbenennen teilweise vorhanden. Punkte 3–5 erst nach dem Merge der Plaud-Branches (gleiche Dateien:
 `RecordingStore`, Aufnahmeliste).
 
-- [ ] App-Sperre: Face ID / Fingerabdruck (Gerätecode als Ausweichweg), Sperre nach Wechsel in den Hintergrund,
-  Inhalt im App-Umschalter verdecken; iOS: Dateischutzklasse der Aufnahmen prüfen
-- [ ] Klare Fehlerzustände: verständliche Meldungen statt Exception-Texten, freien Speicher vor Aufnahme und
+- [x] App-Sperre: Face ID / Fingerabdruck (Gerätecode als Ausweichweg), Sperre nach Wechsel in den Hintergrund,
+  Inhalt im App-Umschalter verdeckt; Dateischutzklasse geprüft und begründet (E-017)
+- [ ] App-Sperre am Gerät prüfen (Face ID im AltStore-Build, Android-Gerätecode, App-Umschalter)
+- [x] Klare Fehlerzustände: verständliche Meldungen statt Exception-Texten, freien Speicher vor Aufnahme und
   Download prüfen, abgebrochene Transkription an der Aufnahme vermerken, Rekorder getrennt
-- [ ] Ansicht einer Aufnahme mit Abspielen und Mitlesen: Tippen auf einen Satz springt zur Stelle im Audio,
-  aktueller Satz hervorgehoben (iOS: Ogg-Opus-Wiedergabe unbestätigt, sonst über den vorhandenen Decoder)
+  (Kern `core/errors`, `transkription-status.txt`; „Erneut verbinden“ auf dem Plaud-Bildschirm)
+- [ ] Fehlerzustände am Gerät prüfen (voller Speicher, Rekorder während des Downloads ausschalten)
+- [x] Ansicht einer Aufnahme mit Abspielen und Mitlesen: Tippen auf einen Satz springt zur Stelle im Audio,
+  aktueller Satz hervorgehoben (Kern `TranscriptFollower`; Plaud-Ogg wird für die Wiedergabe in eine temporäre
+  WAV dekodiert, weil die Systemplayer den Zusatzstrom ablehnen)
+- [ ] Wiedergabe am Gerät prüfen (Plaud-Ogg, Kopfhörer abziehen, Anruf während der Wiedergabe)
 - [ ] Transkript bearbeiten: Text je Satz korrigieren, Originalfassung behalten, Warnung vor „Neu transkribieren“,
   Titel der Aufnahme ändern (Sprecher umbenennen gibt es schon, E-015)
 - [ ] Suche über alle Transkripte (Kern), Filter nach Sprecher und Datum, Treffer öffnet die Stelle
