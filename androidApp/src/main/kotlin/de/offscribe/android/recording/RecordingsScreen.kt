@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -295,7 +297,8 @@ private fun RecorderPanel(recorder: RecorderState, onStop: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
+                val time = TranscriptFormat.timestamp(recorder.seconds)
+                Column(Modifier.weight(1f).clearAndSetSemantics { contentDescription = "Aufnahme läuft, $time" }) {
                     Text("● Aufnahme läuft", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium)
                     Text(TranscriptFormat.timestamp(recorder.seconds), style = MaterialTheme.typography.headlineMedium)
                 }
@@ -310,7 +313,8 @@ private fun RecorderPanel(recorder: RecorderState, onStop: () -> Unit) {
             }
             LinearProgressIndicator(
                 progress = { AudioLevel.meterFraction(recorder.levelDb).toFloat() },
-                modifier = Modifier.fillMaxWidth(),
+                // The level changes many times a second: not read aloud.
+                modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
             )
         }
     }
@@ -325,6 +329,14 @@ internal fun recordingStatus(recording: StoredRecording, transcribing: Boolean):
     else -> "nicht transkribiert"
 }
 
+/** Date, length, source and status, separated by " · ". */
+internal fun recordingMeta(recording: StoredRecording, transcribing: Boolean): String =
+    "${formatStart(recording.info.startedAtMillis)} · ${TranscriptFormat.timestamp(recording.durationSeconds)} · " +
+        "${recordingSource(recording)} · ${recordingStatus(recording, transcribing)}"
+
+/** For screen readers: pauses instead of the middle dot, which TalkBack would read out. */
+internal fun spoken(text: String): String = text.replace(" · ", ", ").replace("●", "").trim()
+
 internal fun recordingSource(recording: StoredRecording): String = when (recording.info.source) {
     RecordingSource.PHONE -> "Handy"
     RecordingSource.PLAUD -> "Plaud"
@@ -334,14 +346,15 @@ internal fun recordingSource(recording: StoredRecording): String = when (recordi
 @Composable
 private fun RecordingRow(recording: StoredRecording, transcribing: Boolean, onOpen: () -> Unit) {
     val transcript = recording.transcript
-    Card(Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
+    Card(Modifier.fillMaxWidth().clickable(onClickLabel = "Aufnahme öffnen", onClick = onOpen)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(recording.info.title, style = MaterialTheme.typography.titleMedium)
+            val meta = recordingMeta(recording, transcribing)
             Text(
-                "${formatStart(recording.info.startedAtMillis)} · ${TranscriptFormat.timestamp(recording.durationSeconds)} · " +
-                    "${recordingSource(recording)} · ${recordingStatus(recording, transcribing)}",
+                meta,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.semantics { contentDescription = spoken(meta) },
             )
             recording.transcriptionStatus?.describe(jobRunning = transcribing)?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
