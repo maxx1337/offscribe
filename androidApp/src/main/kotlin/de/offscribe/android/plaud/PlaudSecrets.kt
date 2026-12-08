@@ -38,8 +38,11 @@ class PlaudSecrets(context: Context) {
     @Synchronized
     fun save(account: PlaudAccount, privateKeyPem: String?) {
         dir.mkdirs()
-        if (privateKeyPem != null) writeAtomically(keyFile, seal(privateKeyPem.encodeToByteArray()))
-        writeAtomically(accountFile, PlaudAccountCodec.encode(account).encodeToByteArray())
+        // Both files first as ".neu", then renamed: a failed write never pairs a key with another account.
+        val newKey = privateKeyPem?.let { stage(keyFile, seal(it.encodeToByteArray())) }
+        val newAccount = stage(accountFile, PlaudAccountCodec.encode(account).encodeToByteArray())
+        if (newKey != null) check(newKey.renameTo(keyFile)) { "Schlüssel konnte nicht gespeichert werden" }
+        check(newAccount.renameTo(accountFile)) { "Plaud-Konto konnte nicht gespeichert werden" }
     }
 
     /** RSA PKCS#1 v1.5 with the account key, or null before the setup. */
@@ -91,10 +94,10 @@ class PlaudSecrets(context: Context) {
         return generator.generateKey()
     }
 
-    private fun writeAtomically(target: File, bytes: ByteArray) {
+    private fun stage(target: File, bytes: ByteArray): File {
         val part = File(target.path + ".neu")
         part.outputStream().use { it.write(bytes); it.fd.sync() }
-        check(part.renameTo(target)) { "Datei ${target.name} konnte nicht gespeichert werden" }
+        return part
     }
 
     private companion object {

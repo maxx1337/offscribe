@@ -100,7 +100,13 @@ fun PlaudScreen(onBack: () -> Unit, onOpenRecordings: () -> Unit, viewModel: Pla
         AlertDialog(
             onDismissRequest = { confirmForget = false },
             title = { Text("Plaud-Zugang löschen?") },
-            text = { Text("Signaturen und Schlüssel werden vom Handy gelöscht. Danach ist eine neue Anmeldung bei Plaud nötig. Die Aufnahmen bleiben.") },
+            text = {
+                val pending = remember { viewModel.undecryptedOriginals() }
+                Text(
+                    "Signaturen und Schlüssel werden vom Handy gelöscht. Danach ist eine neue Anmeldung bei Plaud nötig. Die Aufnahmen bleiben." +
+                        if (pending > 0) " Achtung: $pending Aufnahmen sind noch nicht entschlüsselt und lassen sich danach nicht mehr öffnen." else "",
+                )
+            },
             confirmButton = { TextButton(onClick = { confirmForget = false; viewModel.forgetAccount() }) { Text("Löschen") } },
             dismissButton = { TextButton(onClick = { confirmForget = false }) { Text("Abbrechen") } },
         )

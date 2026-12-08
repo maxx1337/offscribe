@@ -63,7 +63,7 @@ class PlaudRecordingFiles(private val store: RecordingStore) : PlaudTransferStor
         check(part.length() == recording.sizeBytes) { "Teildatei hat ${part.length()} statt ${recording.sizeBytes} Byte" }
         check(part.renameTo(File(dir, RecordingFiles.PLAUD_ORIGINAL))) { "Original konnte nicht gespeichert werden" }
         // The check value's algorithm is unconfirmed (docs/plaud-protokoll.md); keep it for later comparison.
-        if (tailCheck != null) File(dir, PRUEFWERT).writeText("%04x\n".format(tailCheck))
+        if (tailCheck != null) File(dir, CHECK_VALUE_FILE).writeText("%04x\n".format(tailCheck))
     }
 
     /** Closes the open partial file (after a failed or cancelled run). */
@@ -82,7 +82,7 @@ class PlaudRecordingFiles(private val store: RecordingStore) : PlaudTransferStor
     }
 
     companion object {
-        const val PRUEFWERT = "plaud-pruefwert.txt"
+        const val CHECK_VALUE_FILE = "plaud-pruefwert.txt"
 
         /**
          * Decrypts `plaud.bin` in [dir] to `audio.ogg` and checks every Ogg page. The original stays; a failed

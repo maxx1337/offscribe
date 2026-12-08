@@ -15,7 +15,7 @@ import de.offscribe.core.plaud.PlaudLink
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 
 class PlaudLinkException(message: String) : Exception(message)
@@ -56,16 +56,22 @@ class AndroidPlaudLink private constructor(
         require(packet.size <= maxWriteLength) { "Packet of ${packet.size} bytes exceeds $maxWriteLength" }
         writeLock.withLock {
             if (closed) throw PlaudLinkException("Verbindung getrennt")
-            withTimeout(WRITE_TIMEOUT_MS) {
+            // Not withTimeout: its exception would look like a cancelled caller.
+            val written = withTimeoutOrNull(WRITE_TIMEOUT_MS) {
                 // The stack may be busy right after a notification burst; retry briefly.
                 var attempts = 0
                 while (!startWrite(packet)) {
                     if (++attempts > 20) throw PlaudLinkException("Schreiben an den Rekorder nicht möglich")
                     kotlinx.coroutines.delay(25)
                 }
-                val written = awaitEvent<Event.Written>()
-                if (written.status != BluetoothGatt.GATT_SUCCESS) throw PlaudLinkException("Schreiben fehlgeschlagen (Status ${written.status})")
+                awaitEvent<Event.Written>()
             }
+            if (written == null) {
+                // A late confirmation would be taken for the next packet's: the link is unusable now.
+                close()
+                throw PlaudLinkException("Rekorder bestätigt das Schreiben nicht")
+            }
+            if (written.status != BluetoothGatt.GATT_SUCCESS) throw PlaudLinkException("Schreiben fehlgeschlagen (Status ${written.status})")
         }
     }
 
@@ -156,7 +162,7 @@ class AndroidPlaudLink private constructor(
             val gatt = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
                 ?: throw PlaudLinkException("Verbindung konnte nicht gestartet werden")
             try {
-                return withTimeout(CONNECT_TIMEOUT_MS) {
+                return withTimeoutOrNull(CONNECT_TIMEOUT_MS) {
                     val connected = awaitEvent<Event.Connection>(events)
                     if (connected.status != BluetoothGatt.GATT_SUCCESS || connected.state != BluetoothProfile.STATE_CONNECTED) {
                         throw PlaudLinkException("Verbindung fehlgeschlagen (Status ${connected.status})")
@@ -175,7 +181,7 @@ class AndroidPlaudLink private constructor(
                     val write = service.getCharacteristic(WRITE) ?: throw PlaudLinkException("Plaud-Merkmal 0x2BB1 fehlt")
                     enableNotifications(gatt, notify, events)
                     AndroidPlaudLink(gatt, events, incoming, write, maxWriteLength = mtu - 3)
-                }
+                } ?: throw PlaudLinkException("Rekorder antwortet nicht (Zeitüberschreitung beim Verbinden)")
             } catch (e: Throwable) {
                 runCatching { gatt.disconnect() }
                 runCatching { gatt.close() }

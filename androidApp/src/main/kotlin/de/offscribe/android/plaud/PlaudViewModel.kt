@@ -115,7 +115,9 @@ class PlaudViewModel(application: Application) : AndroidViewModel(application) {
         val recorder = _state.value.loginFor ?: return
         _state.update { it.copy(loginFor = null, busy = "Hole Schlüssel von Plaud …") }
         work = viewModelScope.launch {
-            val result = runCatching { PlaudKeySetupRunner.run(secrets, token, recorder.advertisement.serial) }
+            val result = runCatching {
+                PlaudKeySetupRunner.run(secrets, token, recorder.advertisement.serial, undecryptedOriginals = withContext(Dispatchers.IO) { undecryptedOriginals() })
+            }
             result.onSuccess { account ->
                 _state.update { it.copy(busy = null, setUpSerials = account.signatures.keys, info = "Eingerichtet. Ab jetzt ohne Internet.") }
                 connect(recorder)
@@ -144,10 +146,11 @@ class PlaudViewModel(application: Application) : AndroidViewModel(application) {
                 _state.update { it.copy(busy = null, error = handshakeHint(e)) }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 disconnectNow()
+                _state.update { it.copy(busy = null, connected = null, rows = null) }
                 throw e
             } catch (e: Exception) {
                 disconnectNow()
-                _state.update { it.copy(busy = null, error = "Verbindung fehlgeschlagen: ${e.message ?: e}") }
+                _state.update { it.copy(busy = null, connected = null, rows = null, error = "Verbindung fehlgeschlagen: ${e.message ?: e}") }
             }
         }
     }
@@ -165,12 +168,15 @@ class PlaudViewModel(application: Application) : AndroidViewModel(application) {
                 convertLeftovers(serial)
                 val sync = PlaudSync(client, serial, files)
                 val listing = client.listRecordings()
-                val pending = sync.pending(listing)
+                val pending = withContext(Dispatchers.IO) { sync.pending(listing) }
                 var done = 0
-                val outcomes = sync.download(pending) { r, received, total ->
-                    val index = pending.indexOf(r) + 1
-                    _state.update {
-                        it.copy(busy = "Lade Aufnahme $index von ${pending.size} …", progress = if (total > 0) received.toFloat() / total else null)
+                // File writes per Bluetooth packet: off the main thread.
+                val outcomes = withContext(Dispatchers.IO) {
+                    sync.download(pending) { r, received, total ->
+                        val index = pending.indexOf(r) + 1
+                        _state.update {
+                            it.copy(busy = "Lade Aufnahme $index von ${pending.size} …", progress = if (total > 0) received.toFloat() / total else null)
+                        }
                     }
                 }
                 files.closeOutput()
@@ -183,24 +189,31 @@ class PlaudViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     is PlaudSync.Outcome.Failed -> failure = outcome.error.message ?: outcome.error.toString()
                 }
-                val refreshed = runCatching { client.listRecordings() }.getOrNull() ?: listing
-                _state.update {
-                    it.copy(
-                        busy = null, progress = null, rows = rows(recorder, refreshed),
-                        info = if (pending.isEmpty()) "Alle Aufnahmen sind schon auf dem Handy." else "$done von ${pending.size} Aufnahmen geladen.",
-                        error = failure?.let { f -> "Abgebrochen: $f. Beim nächsten Verbinden geht es an derselben Stelle weiter." },
-                    )
+                val info = if (pending.isEmpty()) "Alle Aufnahmen sind schon auf dem Handy." else "$done von ${pending.size} Aufnahmen geladen."
+                if (failure != null) {
+                    // The session may still carry packets of the aborted transfer: reconnect for the next run.
+                    disconnectNow()
+                    _state.update {
+                        it.copy(
+                            busy = null, progress = null, connected = null, rows = null, info = info,
+                            error = "Abgebrochen: $failure. Beim nächsten Verbinden geht es an derselben Stelle weiter.",
+                        )
+                    }
+                } else {
+                    val refreshed = runCatching { client.listRecordings() }.getOrNull() ?: listing
+                    _state.update { it.copy(busy = null, progress = null, rows = rows(recorder, refreshed), info = info) }
                 }
-                if (failure != null) disconnectNow()
             } catch (e: kotlinx.coroutines.CancellationException) {
                 files.closeOutput()
                 disconnectNow()
-                _state.update { it.copy(busy = null, progress = null, info = "Abgebrochen. Beim nächsten Mal geht es an derselben Stelle weiter.") }
+                _state.update {
+                    it.copy(busy = null, progress = null, connected = null, rows = null, info = "Abgebrochen. Beim nächsten Mal geht es an derselben Stelle weiter.")
+                }
                 throw e
             } catch (e: Exception) {
                 files.closeOutput()
                 disconnectNow()
-                _state.update { it.copy(busy = null, progress = null, error = "Fehler: ${e.message ?: e}") }
+                _state.update { it.copy(busy = null, progress = null, connected = null, rows = null, error = "Fehler: ${e.message ?: e}") }
             }
         }
     }
@@ -222,6 +235,11 @@ class PlaudViewModel(application: Application) : AndroidViewModel(application) {
         disconnect()
         secrets.clear()
         _state.update { it.copy(setUpSerials = emptySet(), info = "Plaud-Zugang gelöscht.") }
+    }
+
+    /** Downloaded originals without `audio.ogg`: they need the current key (forgetting it loses them). */
+    fun undecryptedOriginals(): Int = store.allPlaudInfos().count { (dir, _) ->
+        File(dir, RecordingFiles.PLAUD_ORIGINAL).isFile && !File(dir, RecordingFiles.PLAUD_AUDIO).isFile
     }
 
     fun dismiss() = _state.update { it.copy(error = null, info = null) }

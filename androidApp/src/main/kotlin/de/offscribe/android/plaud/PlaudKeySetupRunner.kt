@@ -18,11 +18,18 @@ object PlaudKeySetupRunner {
      * Fetches the signature for [serial] (and the key pair on the first setup) with the user token from the
      * login web view, and saves the result in [secrets].
      */
-    suspend fun run(secrets: PlaudSecrets, userToken: String, serial: String): PlaudAccount = withContext(Dispatchers.IO) {
+    suspend fun run(secrets: PlaudSecrets, userToken: String, serial: String, undecryptedOriginals: Int): PlaudAccount = withContext(Dispatchers.IO) {
         val existing = secrets.account()
         val setup = PlaudKeySetup(userToken, serial, needKeyPair = false)
         // A new key pair only when there is none yet or the user signed in with another Plaud account.
         val needKeys = existing == null || !secrets.hasPrivateKey || existing.bindingToken != setup.bindingToken
+        if (needKeys && secrets.hasPrivateKey && undecryptedOriginals > 0) {
+            // The old key is the only one that opens those originals; replacing it would lose them.
+            throw PlaudSetupException(
+                "Anderes Plaud-Konto: $undecryptedOriginals Aufnahmen sind noch nicht entschlüsselt und bräuchten den bisherigen " +
+                    "Schlüssel. Erst mit dem bisherigen Konto verbinden oder diese Aufnahmen löschen.",
+            )
+        }
         val flow = if (needKeys) PlaudKeySetup(userToken, serial, needKeyPair = true) else setup
         while (true) {
             val request = flow.nextRequest() ?: break

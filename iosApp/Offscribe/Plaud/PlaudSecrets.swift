@@ -32,13 +32,18 @@ struct PlaudSecrets: Sendable {
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try? folder.setResourceValues(values)
+        // Account file first as ".neu", key next, then the file is moved: a failed step never pairs a key with
+        // another account's file.
+        let staged = accountURL.appendingPathExtension("neu")
+        try Data(PlaudAccountCodec.shared.encode(account: account).utf8).write(to: staged, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         if let privateKeyPem {
             let pkcs8 = try Pem.shared.rsaPrivateKeyPkcs8(pem: privateKeyPem)
             let pkcs1 = try Pem.shared.unwrapPkcs8ToPkcs1(pkcs8: pkcs8).data
             _ = try Self.makeKey(pkcs1) // refuse a key Security.framework cannot use
             try writeKey(pkcs1)
         }
-        try Data(PlaudAccountCodec.shared.encode(account: account).utf8).write(to: accountURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        if FileManager.default.fileExists(atPath: accountURL.path) { try FileManager.default.removeItem(at: accountURL) }
+        try FileManager.default.moveItem(at: staged, to: accountURL)
     }
 
     /// RSA PKCS#1 v1.5 with the account key, or nil before the setup.

@@ -92,7 +92,9 @@ struct PlaudView: View {
             Button("Löschen", role: .destructive) { model.forgetAccount() }
             Button("Abbrechen", role: .cancel) {}
         } message: {
-            Text("Signaturen und Schlüssel werden vom iPhone gelöscht. Danach ist eine neue Anmeldung bei Plaud nötig. Die Aufnahmen bleiben.")
+            let pending = model.undecryptedOriginals()
+            Text("Signaturen und Schlüssel werden vom iPhone gelöscht. Danach ist eine neue Anmeldung bei Plaud nötig. Die Aufnahmen bleiben."
+                 + (pending > 0 ? " Achtung: \(pending) Aufnahmen sind noch nicht entschlüsselt und lassen sich danach nicht mehr öffnen." : ""))
         }
     }
 

@@ -37,6 +37,7 @@ final class PlaudModel {
     private let recordings: RecordingsModel
     private var downloader: PlaudDownloader?
     private var scanTask: Task<Void, Never>?
+    private var scanGeneration = 0
     private var work: Task<Void, Never>?
 
     init(recordings: RecordingsModel, store: RecordingStore = .app, secrets: PlaudSecrets = .app) {
@@ -54,6 +55,8 @@ final class PlaudModel {
     func startScan() {
         guard scanTask == nil, busy == nil else { return }
         error = nil
+        scanGeneration += 1
+        let generation = scanGeneration
         scanTask = Task {
             switch await bluetooth.waitUntilReady() {
             case .poweredOn:
@@ -68,6 +71,8 @@ final class PlaudModel {
             default:
                 error = "Bluetooth ist nicht verfügbar."
             }
+            // A newer scan may have started after this one was stopped.
+            guard generation == scanGeneration else { return }
             scanning = false
             scanTask = nil
         }
@@ -75,6 +80,7 @@ final class PlaudModel {
 
     func stopScan() {
         scanTask?.cancel()
+        scanTask = nil
         bluetooth.stopScan()
         scanning = false
     }
@@ -103,7 +109,8 @@ final class PlaudModel {
         busy = "Hole Schlüssel von Plaud …"
         work = Task {
             do {
-                let account = try await PlaudKeySetupRunner.run(secrets: secrets, userToken: token, serial: recorder.serial)
+                let account = try await PlaudKeySetupRunner.run(secrets: secrets, userToken: token, serial: recorder.serial,
+                                                                undecryptedOriginals: undecryptedOriginals())
                 setUpSerials = Set(account.signatures.keys)
                 info = "Eingerichtet. Ab jetzt ohne Internet."
                 busy = nil
@@ -126,17 +133,22 @@ final class PlaudModel {
                     throw SpeechToTextError(message: "Nicht eingerichtet")
                 }
                 let link = try await bluetooth.connect(recorder)
+                try Task.checkCancellation()
                 let downloader = PlaudDownloader(link: link, identity: identity, rsa: rsa, protocolVersion: Int32(recorder.protocolVersion),
                                                  serial: recorder.serial, store: files)
                 self.downloader = downloader
                 busy = "Entsperre …"
                 _ = try await downloader.unlock()
                 let listing = try await downloader.list()
-                rows = try await makeRows(downloader, listing)
+                let rows = try await makeRows(downloader, listing)
+                try Task.checkCancellation()
+                self.rows = rows
                 connected = recorder
                 busy = nil
             } catch {
                 await closeDownloader()
+                // Cancelled by the user: no error message (cancel() resets the screen).
+                guard !Task.isCancelled, !(error is CancellationError) else { return }
                 busy = nil
                 self.error = Self.connectHint(error)
             }
@@ -188,6 +200,8 @@ final class PlaudModel {
 
     func cancel() {
         work?.cancel()
+        // Also ends a connection attempt that has no downloader yet (resumes its continuation with an error).
+        bluetooth.disconnect()
         Task {
             files.closeOutput()
             await closeDownloader()
@@ -206,6 +220,15 @@ final class PlaudModel {
         secrets.clear()
         setUpSerials = []
         info = "Plaud-Zugang gelöscht."
+    }
+
+    /// Downloaded originals without `audio.ogg`: they need the current key (forgetting it loses them).
+    func undecryptedOriginals() -> Int {
+        let files = FileManager.default
+        return store.allPlaudInfos().filter { entry in
+            files.fileExists(atPath: entry.dir.appendingPathComponent(RecordingFiles.shared.PLAUD_ORIGINAL).path)
+                && !files.fileExists(atPath: entry.dir.appendingPathComponent(RecordingFiles.shared.PLAUD_AUDIO).path)
+        }.count
     }
 
     private func closeDownloader() async {

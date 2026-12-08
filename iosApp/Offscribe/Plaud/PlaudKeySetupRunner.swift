@@ -7,11 +7,15 @@ import Shared
 enum PlaudKeySetupRunner {
     /// Fetches the signature for `serial` (and the key pair on the first setup) with the user token from the
     /// login view, and saves the result in `secrets`.
-    static func run(secrets: PlaudSecrets, userToken: String, serial: String) async throws -> PlaudAccount {
+    static func run(secrets: PlaudSecrets, userToken: String, serial: String, undecryptedOriginals: Int) async throws -> PlaudAccount {
         let existing = secrets.account()
         let probe = try PlaudKeySetup(userToken: userToken, serial: serial, needKeyPair: false)
         // A new key pair only when there is none yet or another Plaud account signed in.
         let needKeys = existing == nil || !secrets.hasPrivateKey || existing?.bindingToken != probe.bindingToken
+        if needKeys && secrets.hasPrivateKey && undecryptedOriginals > 0 {
+            // The old key is the only one that opens those originals; replacing it would lose them.
+            throw SpeechToTextError(message: "Anderes Plaud-Konto: \(undecryptedOriginals) Aufnahmen sind noch nicht entschlüsselt und bräuchten den bisherigen Schlüssel. Erst mit dem bisherigen Konto verbinden oder diese Aufnahmen löschen.")
+        }
         let flow = needKeys ? try PlaudKeySetup(userToken: userToken, serial: serial, needKeyPair: true) : probe
         let session = URLSession(configuration: .ephemeral, delegate: NoRedirects(), delegateQueue: nil)
         defer { session.finishTasksAndInvalidate() }
