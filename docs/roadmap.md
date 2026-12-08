@@ -101,6 +101,11 @@ Sprecher-Umbenennen teilweise vorhanden. Punkte 3–5 erst nach dem Merge der Pl
 - [x] App-Sperre: Face ID / Fingerabdruck (Gerätecode als Ausweichweg), Sperre nach Wechsel in den Hintergrund,
   Inhalt im App-Umschalter verdeckt; Dateischutzklasse geprüft und begründet (E-017)
 - [ ] **[wartet: Nutzer am Gerät]** App-Sperre am Gerät prüfen (Face ID im AltStore-Build, Android-Gerätecode, App-Umschalter)
+- [ ] **[frei]** App-Sperre erweitern (Extras aus dem geschlossenen PR 1, gegen `main` abgeglichen; Nutzer, 2026-12-08):
+  wählbare Sperr-Verzögerung Sofort / 1 min / 5 min in beiden Apps (`AppLock` hat `graceMillis` schon, es fehlen
+  Einstellung und Speichern); Einschalten erst nach erfolgreicher Face-ID-/Fingerabdruck-Prüfung (heute schaltet
+  der Schalter ohne Prüfung); Android: App unter der Sperre geladen lassen statt aus der Komposition nehmen,
+  für TalkBack ausgeblendet (optional, wie iOS). Schon auf `main`: Drehen sperrt nicht, Speicher-Stopp bei Aufnahme
 - [x] Klare Fehlerzustände: verständliche Meldungen statt Exception-Texten, freien Speicher vor Aufnahme und
   Download prüfen, abgebrochene Transkription an der Aufnahme vermerken, Rekorder getrennt
   (Kern `core/errors`, `transkription-status.txt`; „Erneut verbinden“ auf dem Plaud-Bildschirm)
@@ -120,11 +125,11 @@ Sprecher-Umbenennen teilweise vorhanden. Punkte 3–5 erst nach dem Merge der Pl
 - [ ] **[wartet: Entscheidung des Nutzers]** Später: verschlüsseltes Backup und Wiederherstellung (heute absichtlich von allen Backups ausgeschlossen;
   braucht eine eigene Entscheidung, betrifft Krypto-Regel 5)
 
-## Später: UI/UX-Überarbeitung (auf Wunsch des Nutzers zurückgestellt)
+## UI/UX-Überarbeitung
 
-Erst angehen, wenn der Nutzer es anstößt. Mit dem UI/UX-Skill (`ui-ux-pro-max`):
+Vom Nutzer am 2026-12-08 angestoßen. Mit dem UI/UX-Skill (`ui-ux-pro-max`):
 
-- [ ] **[wartet: Anstoß durch den Nutzer]** Bestandsaufnahme: Screenshots aller Bildschirme aus Emulator (Android) und Simulator (iOS, CI)
-- [ ] **[wartet: Anstoß durch den Nutzer]** Design-Vorschlag: Farben, Typografie, Navigation, Material 3 bzw. SwiftUI-Konventionen, Barrierefreiheit
+- [ ] **[frei]** Bestandsaufnahme: Screenshots aller Bildschirme aus Emulator (Android) und Simulator (iOS, CI)
+- [ ] **[frei]** Design-Vorschlag: Farben, Typografie, Navigation, Material 3 bzw. SwiftUI-Konventionen, Barrierefreiheit
   (Kontrast, Schriftgröße, TalkBack/VoiceOver); Freigabe durch den Nutzer
-- [ ] **[wartet: Anstoß durch den Nutzer]** Umsetzung in beiden Apps nach Freigabe
+- [ ] **[wartet: Freigabe des Design-Vorschlags]** Umsetzung in beiden Apps nach Freigabe
