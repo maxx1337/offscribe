@@ -1,3 +1,4 @@
+import Shared
 import SwiftUI
 
 /// Pages that open from the settings.
@@ -11,19 +12,34 @@ struct SettingsView: View {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
     }
 
+    private var lockOn: Bool { appLock.enabled && appLock.deviceSecure }
+
     var body: some View {
         List {
             Section("Sicherheit") {
-                Toggle(isOn: Binding(get: { appLock.enabled && appLock.deviceSecure }, set: { appLock.setEnabled($0) })) {
+                // Switching on asks for Face ID first; the switch follows only once that succeeded.
+                Toggle(isOn: Binding(get: { lockOn }, set: { value in Task { await appLock.setEnabled(value) } })) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("App-Sperre")
-                        Text(appLock.deviceSecure ? "\(appLock.biometryName) oder Gerätecode nach jedem Wechsel in den Hintergrund"
+                        Text(appLock.deviceSecure ? "\(appLock.biometryName) oder Gerätecode, wenn du in die App zurückkehrst"
                                                   : "Braucht einen Gerätecode in den iOS-Einstellungen")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                 }
                 .disabled(!appLock.deviceSecure)
+                if let message = appLock.settingsMessage {
+                    Text("Nicht eingeschaltet: \(message)")
+                        .font(.callout)
+                        .foregroundStyle(.red)
+                }
+                if lockOn {
+                    Picker("Sperren nach Verlassen der App", selection: Binding(get: { appLock.delay }, set: { appLock.setDelay($0) })) {
+                        ForEach(AppLockDelay.companion.all, id: \.code) { option in
+                            Text(option.label).tag(option)
+                        }
+                    }
+                }
             }
             Section("Aufnahmen") {
                 NavigationLink(value: SettingsPage.plaud) {

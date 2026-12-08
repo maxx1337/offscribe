@@ -5,12 +5,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,9 +26,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import de.offscribe.android.ui.AppIcons
 import de.offscribe.android.ui.ThemeSettings
+import de.offscribe.core.security.AppLockDelay
 
-/** The app lock switch. */
-class AppLockSetting(val enabled: Boolean, val available: Boolean, val onChange: (Boolean) -> Unit)
+/** The app lock switch and its delay. [onChange] with true asks for fingerprint, face or code first. */
+class AppLockSetting(
+    val enabled: Boolean,
+    val available: Boolean,
+    val onChange: (Boolean) -> Unit,
+    val delay: AppLockDelay = AppLockDelay.DEFAULT,
+    val onDelayChange: (AppLockDelay) -> Unit = {},
+    /** The prompt for switching on failed. */
+    val message: String? = null,
+)
 
 /** Where an entry of the settings leads. */
 enum class SettingsTarget { PLAUD, SPEECH_MODEL, DIAGNOSTICS }
@@ -44,13 +56,41 @@ fun SettingsScreen(appLock: AppLockSetting, onOpen: (SettingsTarget) -> Unit) {
             headlineContent = { Text("App-Sperre") },
             supportingContent = {
                 Text(
-                    if (appLock.available) "Fingerabdruck, Gesicht oder Gerätecode nach jedem Wechsel in den Hintergrund"
+                    if (appLock.available) "Fingerabdruck, Gesicht oder Gerätecode, wenn du in die App zurückkehrst"
                     else "Braucht eine Displaysperre in den Android-Einstellungen",
                 )
             },
             trailingContent = { Switch(checked = lockOn, onCheckedChange = null, enabled = appLock.available) },
             modifier = Modifier.toggleable(value = lockOn, enabled = appLock.available, role = Role.Switch, onValueChange = appLock.onChange),
         )
+        appLock.message?.let {
+            Text(
+                "Nicht eingeschaltet: $it",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
+        if (lockOn) {
+            Text(
+                "Sperren nach Verlassen der App",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+            )
+            Column(Modifier.selectableGroup()) {
+                AppLockDelay.all.forEach { option ->
+                    ListItem(
+                        headlineContent = { Text(option.label) },
+                        leadingContent = { RadioButton(selected = option == appLock.delay, onClick = null) },
+                        modifier = Modifier.selectable(
+                            selected = option == appLock.delay, role = Role.RadioButton,
+                            onClick = { appLock.onDelayChange(option) },
+                        ),
+                    )
+                }
+            }
+        }
         HorizontalDivider()
         Section("Darstellung")
         ListItem(

@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.offscribe.core.security.AppLock
+import de.offscribe.core.security.AppLockDelay
 
 /**
  * App lock (E-017): fingerprint, face or device code via the system's BiometricPrompt, after every move to the
@@ -35,7 +36,11 @@ import de.offscribe.core.security.AppLock
 class AppLockGate private constructor(context: Context) {
     private val app = context.applicationContext
     private val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    private val lock = AppLock(enabled = prefs.getBoolean(KEY_ENABLED, true), deviceSecure = deviceSecure())
+    private val lock = AppLock(
+        enabled = prefs.getBoolean(KEY_ENABLED, true),
+        deviceSecure = deviceSecure(),
+        delay = AppLockDelay.fromCode(prefs.getString(KEY_DELAY, null)),
+    )
     private var prompting = false
     /** The app opens a picker of its own (Storage Access Framework): its onStop is not leaving the app. */
     private var expectingExternal = false
@@ -46,12 +51,41 @@ class AppLockGate private constructor(context: Context) {
         private set
     var deviceSecure by mutableStateOf(lock.deviceSecure)
         private set
+    var delay by mutableStateOf(lock.delay)
+        private set
+    /** Error of the unlock prompt, shown on the lock screen. */
     var message by mutableStateOf<String?>(null)
         private set
+    /** Error of the prompt that switches the lock on, shown in the settings. */
+    var settingsMessage by mutableStateOf<String?>(null)
+        private set
 
+    /**
+     * Switching on asks first: only a prompt that succeeded turns the lock on, so a screen lock that does not
+     * work cannot lock the user out. Switching off needs no prompt; the switch is only reachable unlocked.
+     */
     fun setEnabled(activity: Activity, value: Boolean) {
         // Only from the unlocked app (a keyboard could otherwise reach the switch under the lock screen).
+        if (locked || prompting) return
+        settingsMessage = null
+        if (value && !lock.deviceSecure) return
+        if (!value) {
+            store(activity, false)
+            return
+        }
+        authenticate(activity, "App-Sperre einschalten", "Einmal prüfen, ob das Entsperren klappt") { success, error ->
+            if (success) store(activity, true) else settingsMessage = error
+        }
+    }
+
+    fun changeDelay(value: AppLockDelay) {
         if (locked) return
+        lock.changeDelay(value)
+        prefs.edit().putString(KEY_DELAY, value.code).apply()
+        sync()
+    }
+
+    private fun store(activity: Activity, value: Boolean) {
         lock.changeEnabled(value)
         prefs.edit().putBoolean(KEY_ENABLED, value).apply()
         sync()
@@ -82,27 +116,36 @@ class AppLockGate private constructor(context: Context) {
     /** Shows the system prompt; called when the lock screen appears and from its button. */
     fun prompt(activity: Activity) {
         if (!locked || prompting) return
-        prompting = true
         message = null
+        authenticate(activity, "Offscribe entsperren", "Aufnahmen und Transkripte sind geschützt") { success, error ->
+            if (success) {
+                lock.unlocked()
+                sync()
+            } else {
+                message = error
+            }
+        }
+    }
+
+    /** System prompt with fingerprint, face or device code; [done] gets null as error when the user cancelled. */
+    private fun authenticate(activity: Activity, title: String, subtitle: String, done: (Boolean, String?) -> Unit) {
+        prompting = true
         val prompt = BiometricPrompt.Builder(activity)
-            .setTitle("Offscribe entsperren")
-            .setSubtitle("Aufnahmen und Transkripte sind geschützt")
+            .setTitle(title)
+            .setSubtitle(subtitle)
             .setAllowedAuthenticators(BIOMETRIC_STRONG or DEVICE_CREDENTIAL)
             .build()
         prompt.authenticate(CancellationSignal(), activity.mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                 prompting = false
-                lock.unlocked()
-                sync()
+                done(true, null)
             }
 
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                 prompting = false
-                message = if (errorCode == BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED || errorCode == BiometricPrompt.BIOMETRIC_ERROR_CANCELED) {
-                    null
-                } else {
-                    errString.toString()
-                }
+                val cancelled = errorCode == BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED ||
+                    errorCode == BiometricPrompt.BIOMETRIC_ERROR_CANCELED
+                done(false, if (cancelled) null else errString.toString())
             }
         })
     }
@@ -111,6 +154,7 @@ class AppLockGate private constructor(context: Context) {
         locked = lock.locked
         enabled = lock.enabled
         deviceSecure = lock.deviceSecure
+        delay = lock.delay
     }
 
     /**
@@ -132,6 +176,7 @@ class AppLockGate private constructor(context: Context) {
     companion object {
         private const val PREFS = "app-lock"
         private const val KEY_ENABLED = "enabled"
+        private const val KEY_DELAY = "delay"
 
         @Volatile private var instance: AppLockGate? = null
 
