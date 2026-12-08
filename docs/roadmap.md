@@ -125,6 +125,21 @@ Sprecher-Umbenennen teilweise vorhanden. Punkte 3–5 erst nach dem Merge der Pl
 - [ ] **[wartet: Entscheidung des Nutzers]** Später: verschlüsseltes Backup und Wiederherstellung (heute absichtlich von allen Backups ausgeschlossen;
   braucht eine eigene Entscheidung, betrifft Krypto-Regel 5)
 
+## Phase 6: Zusammenfassungen mit lokalem LLM
+
+Vom Nutzer am 2026-12-08 angestoßen. Recherche (AI Edge Gallery, PocketPal): Empfehlung LiteRT-LM auf beiden
+Plattformen, llama.cpp als Ausweichweg; Startmodell Gemma 4 E2B (Apache 2.0, 2,6 GB, ab 8 GB RAM). Alles offline,
+Modell über Download-Seite und Import wie bei ASR (harte Regel 1, kein Netzwerkcode).
+
+- [ ] **[wartet: Entscheidung des Nutzers]** Entscheidung „Lokales LLM für Zusammenfassungen“ (Runtime LiteRT-LM oder llama.cpp, Modell, Import)
+- [ ] **[frei]** Spike Android: Gemma 4 E2B mit `litertlm-android` laden, eine Zusammenfassung erzeugen, Zeit und Speicher messen
+- [ ] **[frei]** Spike iOS in der CI: LiteRT-LM (Swift-Paket oder C-API) bauen, gleiche Messung; Swift-API ist noch Vorschau
+- [ ] **[frei]** `bench/`: deutsche Zusammenfassungen von 2–3 kleinen Modellen vergleichen (fehlende Punkte, Erfundenes, Sprecher, Dauer)
+- [ ] **[frei]** Kern: Abschnittsplaner (an Sprecherwechseln, ~2.000–3.000 Tokens) und Prompt-Vorlagen (Kurzfassung,
+  Entscheidungen, Aufgaben mit Person), Zusammenfassen erst je Abschnitt, dann gesamt; Zwischenstände speichern
+- [ ] **[frei]** In beiden Apps: Zusammenfassung nach dem Transkribieren im Hintergrundjob (E-010), RAM-Prüfung vor dem
+  Laden, Modell danach entladen, Ausgabe live anzeigen, Abbrechen; Modelle vom iCloud-Backup ausnehmen
+
 ## UI/UX-Überarbeitung
 
 Vom Nutzer am 2026-12-08 angestoßen. Mit dem UI/UX-Skill (`ui-ux-pro-max`):
