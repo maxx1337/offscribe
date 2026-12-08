@@ -168,6 +168,9 @@ struct RecordingDetailView: View {
     @State private var titleError = false
     @State private var pendingTitleError = false
     @State private var confirmRestore = false
+    @State private var choosingExport = false
+    @State private var sharedFile: SharedFile?
+    @State private var exportError: String?
 
     init(recording: StoredRecording, audioURL: URL?, review: SpeakerReview?, recordingNow: Bool, editing: RecordingsModel?,
          startAtPiece: Int? = nil) {
@@ -183,6 +186,22 @@ struct RecordingDetailView: View {
         _follower = State(initialValue: TranscriptFollower(segments: segments))
         let raw = review?.pieceLabels(segments: segments) ?? []
         _labels = State(initialValue: raw.map { $0 as? String })
+    }
+
+    /// Formats that make sense for this recording: transcript formats need a transcript, audio a file.
+    private var availableExports: [ExportKind] {
+        let hasTranscript = recording.transcript?.isEmpty == false
+        let hasAudio = audioURL.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
+        return ExportKind.allCases.filter { $0.needsTranscript ? hasTranscript : hasAudio }
+    }
+
+    /// Only on the user's tap (E-018): write the file, then open the share sheet.
+    private func share(_ kind: ExportKind) {
+        do {
+            sharedFile = SharedFile(url: try RecordingExport.prepare(recording, review: review, audioURL: audioURL, kind: kind))
+        } catch {
+            exportError = "Teilen nicht möglich: " + UserErrors.describe(error)
+        }
     }
 
     var body: some View {
@@ -209,6 +228,9 @@ struct RecordingDetailView: View {
                 }
                 if audioURL == nil {
                     Text("Audiodatei nicht gefunden.").foregroundStyle(.red)
+                }
+                if let exportError {
+                    Text(exportError).foregroundStyle(.red)
                 }
                 if recordingNow {
                     Text("Während einer Aufnahme ist Abspielen nicht möglich.").font(.callout).foregroundStyle(.secondary)
@@ -297,6 +319,15 @@ struct RecordingDetailView: View {
         .navigationTitle(recording.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    exportError = nil
+                    choosingExport = true
+                } label: {
+                    Label("Teilen", systemImage: "square.and.arrow.up")
+                }
+                .disabled(editMode)
+            }
             if editing != nil {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Menu("Bearbeiten") {
@@ -311,6 +342,17 @@ struct RecordingDetailView: View {
                     }
                 }
             }
+        }
+        .confirmationDialog("Teilen", isPresented: $choosingExport, titleVisibility: .visible) {
+            ForEach(availableExports) { kind in
+                Button(kind.label) { share(kind) }
+            }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Die Datei verlässt Offscribe. Wohin, wählst du im nächsten Schritt; die Ziel-App kann sie behalten. Stimmabdrücke werden nie geteilt.")
+        }
+        .sheet(item: $sharedFile) { file in
+            ShareSheet(url: file.url).presentationDetents([.medium, .large])
         }
         .alert("Satz korrigieren", isPresented: Binding(get: { editIndex != nil }, set: { if !$0 { editIndex = nil } })) {
             TextField("Text", text: $editText, axis: .vertical)

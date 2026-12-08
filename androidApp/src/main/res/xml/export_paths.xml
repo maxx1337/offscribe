@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the export folder is shared, and only after the user tapped "Teilen" (E-018). -->
+<paths>
+    <cache-path name="export" path="export/" />
+</paths>

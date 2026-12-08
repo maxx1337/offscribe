@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,7 +43,10 @@ import de.offscribe.core.asr.TranscriptFollower
 import de.offscribe.core.asr.TranscriptFormat
 import de.offscribe.core.recording.TranscriptEdits
 import de.offscribe.core.speakers.SpeakerReview
+import de.offscribe.android.errors.UserErrors
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.io.File
 
 /**
@@ -75,6 +79,27 @@ fun RecordingDetail(
     var editIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var renaming by rememberSaveable { mutableStateOf(false) }
     var confirmRestore by remember { mutableStateOf(false) }
+    var choosingExport by remember { mutableStateOf(false) }
+    var exportBusy by remember { mutableStateOf(false) }
+    var exportError by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val export: (ExportKind) -> Unit = { kind ->
+        choosingExport = false
+        exportError = null
+        exportBusy = true
+        scope.launch {
+            try {
+                val prepared = RecordingExport.prepare(context, recording, review, audio, kind)
+                RecordingExport.share(context, prepared, recording.info.title)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                exportError = "Teilen nicht möglich: " + UserErrors.describe(e)
+            } finally {
+                exportBusy = false
+            }
+        }
+    }
     // Transcription started for this recording: nothing to edit any more.
     LaunchedEffect(editing == null) {
         if (editing == null) {
@@ -118,6 +143,7 @@ fun RecordingDetail(
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onClose) { Text("‹ Aufnahmen") }
             Spacer(Modifier.weight(1f))
+            TextButton(onClick = { choosingExport = true }, enabled = !exportBusy && !editMode) { Text("Teilen") }
             if (editing != null) {
                 TextButton(onClick = { renaming = true }) { Text("Titel ändern") }
                 if (pieces.isNotEmpty()) {
@@ -143,6 +169,8 @@ fun RecordingDetail(
             }
         }
         playback.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        if (exportBusy) Text("Datei zum Teilen wird vorbereitet …", style = MaterialTheme.typography.bodySmall)
+        exportError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
         if (recordingNow) {
             Text("Während einer Aufnahme ist Abspielen nicht möglich.", style = MaterialTheme.typography.bodyMedium)
@@ -197,6 +225,10 @@ fun RecordingDetail(
         }
     }
 
+    if (choosingExport) {
+        ExportDialog(hasTranscript = pieces.isNotEmpty(), hasAudio = audio.isFile, onPick = export, onDismiss = { choosingExport = false })
+    }
+
     if (editing != null) {
         editIndex?.takeIf { it in pieces.indices }?.let { index ->
             TextEditDialog(
@@ -227,6 +259,33 @@ fun RecordingDetail(
             )
         }
     }
+}
+
+/** Format choice for sharing; says that the file leaves Offscribe (E-018). */
+@Composable
+private fun ExportDialog(hasTranscript: Boolean, hasAudio: Boolean, onPick: (ExportKind) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Teilen") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    "Die Datei verlässt Offscribe. Wohin, wählst du im nächsten Schritt; die Ziel-App kann sie behalten. " +
+                        "Stimmabdrücke werden nie geteilt.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                for (kind in ExportKind.entries) {
+                    val available = if (kind.needsTranscript) hasTranscript else hasAudio
+                    TextButton(onClick = { onPick(kind) }, enabled = available, modifier = Modifier.fillMaxWidth()) {
+                        Text(kind.label, modifier = Modifier.fillMaxWidth())
+                    }
+                }
+                if (!hasTranscript) Text("Ohne Transkript lässt sich nur das Audio teilen.", style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+    )
 }
 
 /** What the detail screen may change; implemented by the recordings view model. */

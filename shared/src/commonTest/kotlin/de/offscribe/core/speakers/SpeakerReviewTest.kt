@@ -98,6 +98,9 @@ class SpeakerReviewTest {
         assertIs<Suggestion.Known>(review.suggestions[0])
         assertEquals("S1 (Anna?)", review.label(0))
         assertEquals("S2", review.label(1))
+        // Export never carries a suggestion (E-018).
+        val first = listOf(TranscriptSegment(1.0, 2.0, "Hallo."))
+        assertEquals(listOf("S1"), review.exportLabels(first))
         val rows = review.rows()
         assertEquals(a.id, rows[0].suggestedPersonId)
         assertTrue(rows[0].status.startsWith("Vorschlag: Anna (Ähnlichkeit 0,"), rows[0].status)
@@ -201,6 +204,7 @@ class SpeakerReviewTest {
         val review = SpeakerReview(r.data, db)
         assertEquals("[0:01] S1: Hallo.\n[0:11] Finn: Moin.\n[0:50] …", review.format(segments))
         assertEquals(listOf("S1", "Finn", null), review.pieceLabels(segments))
+        assertEquals(listOf("S1", "Finn", null), review.exportLabels(segments))
         val stripped = r.data.withoutEmbeddings()
         assertFalse(stripped.hasEmbeddings)
         assertTrue(r.data.hasEmbeddings)

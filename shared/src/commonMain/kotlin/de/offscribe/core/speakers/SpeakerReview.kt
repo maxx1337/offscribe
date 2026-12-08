@@ -296,6 +296,15 @@ class SpeakerReview @Throws(IllegalArgumentException::class) constructor(val dat
         return segments.map { s -> data.speakerOf(s.startSeconds, s.endSeconds)?.let { labels[it] } }
     }
 
+    /**
+     * Label per piece for export (E-018): only confirmed names, otherwise the neutral key ("S1"); suggestions are
+     * guesses and do not leave the app.
+     */
+    fun exportLabels(segments: List<TranscriptSegment>): List<String?> {
+        val names = data.speakers.map { personName(it.personId) ?: it.key }
+        return segments.map { s -> data.speakerOf(s.startSeconds, s.endSeconds)?.let { names[it] } }
+    }
+
     private fun decimal(v: Double): String {
         val hundredths = kotlin.math.round(v * 100).toLong()
         return "${hundredths / 100},${(hundredths % 100).toString().padStart(2, '0')}"
