@@ -1,0 +1,312 @@
+{
+ "dataset": "callhome_de",
+ "segmentation_model": "pyannote-3.0",
+ "embedding_model": "nemo-titanet-large",
+ "embedding_bytes": 101405493,
+ "segmentation_bytes": 1540506,
+ "recordings": [
+  {
+   "id": "callhome_de_4024",
+   "duration": 360.0,
+   "n_speakers": 2
+  },
+  {
+   "id": "callhome_de_4111",
+   "duration": 360.0,
+   "n_speakers": 2
+  },
+  {
+   "id": "callhome_de_4123",
+   "duration": 360.0,
+   "n_speakers": 2
+  },
+  {
+   "id": "callhome_de_4287",
+   "duration": 360.0,
+   "n_speakers": 2
+  },
+  {
+   "id": "callhome_de_4405",
+   "duration": 360.0,
+   "n_speakers": 2
+  },
+  {
+   "id": "callhome_de_4755",
+   "duration": 360.0,
+   "n_speakers": 2
+  },
+  {
+   "id": "callhome_de_4777",
+   "duration": 360.0,
+   "n_speakers": 2
+  },
+  {
+   "id": "callhome_de_4857",
+   "duration": 360.0,
+   "n_speakers": 2
+  }
+ ],
+ "thresholds": [
+  0.5,
+  0.6,
+  0.7,
+  0.8,
+  0.9,
+  0.95
+ ],
+ "chunk_seconds": 180.0,
+ "sweep": [
+  {
+   "threshold": 0.5,
+   "der": 0.3646533032905365,
+   "miss": 0.02983377263838109,
+   "false_alarm": 0.06353626392313579,
+   "confusion": 0.27128326672901965,
+   "der_nocollar": 0.4926627824755906,
+   "speaker_count_exact": 0.0,
+   "speaker_count_abs_err": 8.0,
+   "n_recordings": 8,
+   "ref_seconds": 1881.76
+  },
+  {
+   "threshold": 0.6,
+   "der": 0.2999107218773914,
+   "miss": 0.02958400646203554,
+   "false_alarm": 0.06255314173964799,
+   "confusion": 0.20777357367570787,
+   "der_nocollar": 0.42926762930209766,
+   "speaker_count_exact": 0.0,
+   "speaker_count_abs_err": 4.0,
+   "n_recordings": 8,
+   "ref_seconds": 1881.76
+  },
+  {
+   "threshold": 0.7,
+   "der": 0.16427705977382875,
+   "miss": 0.029371439503443588,
+   "false_alarm": 0.06122459824844827,
+   "confusion": 0.07368102202193691,
+   "der_nocollar": 0.28987679778415093,
+   "speaker_count_exact": 0.25,
+   "speaker_count_abs_err": 1.5,
+   "n_recordings": 8,
+   "ref_seconds": 1881.76
+  },
+  {
+   "threshold": 0.8,
+   "der": 0.14050675962928325,
+   "miss": 0.029435209591021173,
+   "false_alarm": 0.061054544681574695,
+   "confusion": 0.05001700535668735,
+   "der_nocollar": 0.26161885410239316,
+   "speaker_count_exact": 0.75,
+   "speaker_count_abs_err": 0.375,
+   "n_recordings": 8,
+   "ref_seconds": 1881.76
+  },
+  {
+   "threshold": 0.9,
+   "der": 0.13913038857240032,
+   "miss": 0.029435209591021173,
+   "false_alarm": 0.061054544681574695,
+   "confusion": 0.04864063429980444,
+   "der_nocollar": 0.26028331215566675,
+   "speaker_count_exact": 0.75,
+   "speaker_count_abs_err": 0.25,
+   "n_recordings": 8,
+   "ref_seconds": 1881.76
+  },
+  {
+   "threshold": 0.95,
+   "der": 0.15425984185018282,
+   "miss": 0.029467094634809968,
+   "false_alarm": 0.06136276677153303,
+   "confusion": 0.06342998044383981,
+   "der_nocollar": 0.2721822517253536,
+   "speaker_count_exact": 0.75,
+   "speaker_count_abs_err": 0.25,
+   "n_recordings": 8,
+   "ref_seconds": 1881.76
+  }
+ ],
+ "best": {
+  "threshold": 0.9,
+  "der": 0.13913038857240032,
+  "miss": 0.029435209591021173,
+  "false_alarm": 0.061054544681574695,
+  "confusion": 0.04864063429980444,
+  "der_nocollar": 0.26028331215566675,
+  "speaker_count_exact": 0.75,
+  "speaker_count_abs_err": 0.25,
+  "n_recordings": 8,
+  "ref_seconds": 1881.76
+ },
+ "cv": {
+  "thresholds": [
+   0.8,
+   0.95
+  ],
+  "der": 0.15720920840064623,
+  "miss": 0.029467094634809968,
+  "false_alarm": 0.061118314769152284,
+  "confusion": 0.06662379899668396,
+  "der_nocollar": 0.2760526579057367,
+  "speaker_count_exact": 0.625,
+  "speaker_count_abs_err": 0.5,
+  "n_recordings": 8,
+  "ref_seconds": 1881.76
+ },
+ "oracle_num_speakers": {
+  "der": 0.13253549868208486,
+  "miss": 0.029435209591021173,
+  "false_alarm": 0.06129899668395545,
+  "confusion": 0.04180129240710824,
+  "der_nocollar": 0.24971862624231236,
+  "speaker_count_exact": 1.0,
+  "speaker_count_abs_err": 0.0,
+  "n_recordings": 8,
+  "ref_seconds": 1881.76
+ },
+ "selected_threshold": 0.9,
+ "per_recording": [
+  {
+   "der": 0.07259803530069484,
+   "miss": 0.028911428799616643,
+   "false_alarm": 0.0430876128104784,
+   "confusion": 0.0005989936905997923,
+   "ref_seconds": 250.42000000000002,
+   "n_ref_speakers": 2,
+   "n_hyp_speakers": 2,
+   "der_nocollar": 0.1605812220566319,
+   "recording": "callhome_de_4024"
+  },
+  {
+   "der": 0.05669051944681324,
+   "miss": 0.010159059730821995,
+   "false_alarm": 0.03285009825367988,
+   "confusion": 0.013681361462311371,
+   "ref_seconds": 269.71,
+   "n_ref_speakers": 2,
+   "n_hyp_speakers": 2,
+   "der_nocollar": 0.13786850725315863,
+   "recording": "callhome_de_4111"
+  },
+  {
+   "der": 0.2353301669986211,
+   "miss": 0.04907818803942597,
+   "false_alarm": 0.13329247740156275,
+   "confusion": 0.0529595015576324,
+   "ref_seconds": 195.81,
+   "n_ref_speakers": 2,
+   "n_hyp_speakers": 2,
+   "der_nocollar": 0.41530476257277127,
+   "recording": "callhome_de_4123"
+  },
+  {
+   "der": 0.2020722819889941,
+   "miss": 0.0009915224827722969,
+   "false_alarm": 0.17222745525754796,
+   "confusion": 0.028853304248673838,
+   "ref_seconds": 201.71,
+   "n_ref_speakers": 2,
+   "n_hyp_speakers": 2,
+   "der_nocollar": 0.36463718525681554,
+   "recording": "callhome_de_4287"
+  },
+  {
+   "der": 0.19498441225013755,
+   "miss": 0.025398863011186504,
+   "false_alarm": 0.016550522648083623,
+   "confusion": 0.1530350265908674,
+   "ref_seconds": 218.12,
+   "n_ref_speakers": 2,
+   "n_hyp_speakers": 2,
+   "der_nocollar": 0.31951829840475443,
+   "recording": "callhome_de_4405"
+  },
+  {
+   "der": 0.16746100519930676,
+   "miss": 0.05602253032928943,
+   "false_alarm": 0.06624783362218371,
+   "confusion": 0.045190641247833625,
+   "ref_seconds": 230.8,
+   "n_ref_speakers": 2,
+   "n_hyp_speakers": 3,
+   "der_nocollar": 0.3118076195622805,
+   "recording": "callhome_de_4755"
+  },
+  {
+   "der": 0.0810537686866223,
+   "miss": 0.04596299264731505,
+   "false_alarm": 0.013346342823291633,
+   "confusion": 0.021744433216015612,
+   "ref_seconds": 286.97,
+   "n_ref_speakers": 2,
+   "n_hyp_speakers": 2,
+   "der_nocollar": 0.16373795858511794,
+   "recording": "callhome_de_4777"
+  },
+  {
+   "der": 0.16238717027429672,
+   "miss": 0.01726404346683025,
+   "false_alarm": 0.05113486986241346,
+   "confusion": 0.09398825694505301,
+   "ref_seconds": 228.22,
+   "n_ref_speakers": 2,
+   "n_hyp_speakers": 3,
+   "der_nocollar": 0.30179325540118734,
+   "recording": "callhome_de_4857"
+  }
+ ],
+ "chunked": {
+  "recordings": [
+   "callhome_de_4024",
+   "callhome_de_4111",
+   "callhome_de_4123",
+   "callhome_de_4287",
+   "callhome_de_4405",
+   "callhome_de_4755",
+   "callhome_de_4777",
+   "callhome_de_4857"
+  ],
+  "chunked": {
+   "der": 0.15736863361959016,
+   "miss": 0.03290536519003486,
+   "false_alarm": 0.059513434231783006,
+   "confusion": 0.0649498341977723,
+   "der_nocollar": 0.273173324137389,
+   "speaker_count_exact": 0.875,
+   "speaker_count_abs_err": 0.125,
+   "n_recordings": 8,
+   "ref_seconds": 1881.76
+  },
+  "whole": {
+   "der": 0.13913038857240032,
+   "miss": 0.029435209591021173,
+   "false_alarm": 0.061054544681574695,
+   "confusion": 0.04864063429980444,
+   "der_nocollar": 0.26028331215566675,
+   "speaker_count_exact": 0.75,
+   "speaker_count_abs_err": 0.25,
+   "n_recordings": 8,
+   "ref_seconds": 1881.76
+  }
+ },
+ "verification": {
+  "eer": 0.00789765071066847,
+  "eer_threshold": 0.3370479345321655,
+  "n_turns": 297,
+  "n_speakers": 16,
+  "n_target": 3417,
+  "n_nontarget": 40539
+ },
+ "speed": {
+  "rtf": 0.12610786394166604,
+  "audio_seconds": 360.0,
+  "load_seconds": 0.2780476469997666,
+  "baseline_rss_mb": 143.96484375,
+  "peak_rss_mb": 520.8671875,
+  "peak_rss_above_baseline_mb": 376.90234375,
+  "num_threads": 4
+ }
+}
