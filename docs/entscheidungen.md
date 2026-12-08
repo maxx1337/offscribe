@@ -457,12 +457,14 @@ Entscheidungskarte in Phase 5: „Teilen-Menü auf ausdrücklichen Tipp“ (stat
   Hintergrund, keinen Sammel-Export aller Aufnahmen und kein eingebautes Cloud-Ziel. Regel 1 gilt für alles andere
   unverändert, auch für Analytics, Crash-Reports und Backups.
 - Formate: Text (`.txt`, mit Zeitmarken und Sprechernamen), Untertitel (`.srt`, `.vtt`) aus dem Kern
-  (`core/export`), PDF je Plattform (Android `PdfDocument`, iOS `UIGraphicsPDFRenderer`) und das Audio, wie es
+  (`core/export`), PDF je Plattform (Android `PdfDocument`, iOS `UIPrintPageRenderer` mit
+  `UISimpleTextPrintFormatter`, der lange Texte auf Seiten verteilt) und das Audio, wie es
   gespeichert ist (Telefon `audio.wav`, Plaud `audio.ogg`).
 - Stimmabdrücke (Embeddings), die Sprecher-Datenbank, `sprecher.tsv` und das Plaud-Original `plaud.bin` werden nie
   exportiert. Sprechernamen stehen nur als Beschriftung im Text.
-- Die Exportdatei entsteht in einem eigenen Cache-Ordner (`export/`) und wird beim nächsten Start der Aufnahmeliste
-  gelöscht. Android gibt sie über einen `FileProvider` nur der gewählten App frei (Leserecht, kein Pfad nach außen).
+- Die Exportdatei entsteht in einem eigenen Cache-Ordner (`export/`). Beim App-Start werden Exporte gelöscht, die
+  älter als ein Tag sind, beim nächsten Export die, die älter als eine Stunde sind (Ziel-Apps wie Mail-Entwürfe
+  lesen die Datei manchmal erst später). Android gibt sie über einen `FileProvider` nur der gewählten App frei (Leserecht, kein Pfad nach außen).
 - Vor dem ersten Teilen steht im Format-Dialog, dass die Datei Offscribe verlässt und die Ziel-App sie behalten
   kann.
 

@@ -2,7 +2,8 @@
 
 Offscribe ist eine interne iOS- und Android-App. Sie lädt Aufnahmen direkt von einem Plaud-Rekorder
 (Bluetooth, später WLAN) aufs Handy und transkribiert sie dort, mit wiederkehrender Sprechererkennung.
-**Audio, Transkripte und Stimmabdrücke verlassen das Handy nie.**
+**Audio, Transkripte und Stimmabdrücke verlassen das Handy nie, außer der Nutzer teilt eine Aufnahme ausdrücklich
+über das Teilen-Menü (E-018). Stimmabdrücke nie.**
 
 Lies vor größeren Änderungen: `docs/architektur.md`, `docs/plaud-protokoll.md`, `docs/entscheidungen.md`.
 
