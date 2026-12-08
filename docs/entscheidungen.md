@@ -422,8 +422,9 @@ Auswahl des Nutzers in Phase 5 der Roadmap.
 **Entscheidung:**
 - Standardmäßig an, abschaltbar auf dem Startbildschirm. Ohne Displaysperre/Gerätecode greift sie nicht (das
   System könnte nicht prüfen); der Schalter sagt das.
-- Gesperrt nach jedem echten Wechsel in den Hintergrund, ohne Nachfrist (Android `onStop`, iOS Szenenphase
-  `background`). Systemdialoge über der App (Berechtigungen, Bluetooth einschalten, die eigene Abfrage) zählen
+- Gesperrt nach einem echten Wechsel in den Hintergrund (Android `onStop`, iOS Szenenphase `background`).
+  Verzögerung wählbar: Sofort (Standard), nach 1 Minute, nach 5 Minuten (`AppLockDelay`, Nutzer 2026-12-08).
+  Eine zurückgestellte Uhr sperrt sofort; ein Kaltstart sperrt immer. Systemdialoge über der App (Berechtigungen, Bluetooth einschalten, die eigene Abfrage) zählen
   nicht. Android: die eigenen Dateiauswahl-Dialoge (Modell-Import, Audio wählen) sperren auch nicht
   (`AppLockGate.expectExternalActivity`), sonst ginge das Ergebnis verloren.
 - Prüfung durch das System: Android `BiometricPrompt` mit `BIOMETRIC_STRONG` oder Gerätecode, iOS
@@ -433,6 +434,10 @@ Auswahl des Nutzers in Phase 5 der Roadmap.
   auch Screenshots in der App); iOS deckt ab, sobald die Szene nicht aktiv ist.
 - Gesperrt ist die App nicht bedienbar: Android nimmt die Oberfläche aus der Komposition (gespeicherter Zustand
   bleibt), iOS deckt sie ab und schaltet sie inaktiv. Der Schalter lässt sich nur entsperrt ändern.
+  Einschalten erst nach einer erfolgreichen Systemprüfung (Face ID/Fingerabdruck/Gerätecode), damit sich niemand mit
+  einer nicht funktionierenden Displaysperre aussperrt; Ausschalten ohne Prüfung (nur entsperrt erreichbar).
+  Android lässt die App unter der Sperre bewusst nicht geladen: sonst müssten Touch und Tastatur darunter eigens
+  blockiert werden.
 - Logik als reiner Zustandsautomat im Kern (`core/security/AppLock`, Tests in `commonTest`).
 - Dateischutz: Die Sperre ist eine Bedienschranke, keine Verschlüsselung. Die Dateien bleiben in der
   Standard-Schutzklasse (iOS „bis zur ersten Entsperrung“, Android geräteverschlüsselter Speicher nach erster
