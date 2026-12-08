@@ -56,6 +56,13 @@ struct ContentView: View {
             }
         }
         .onOpenURL { url in
+            // An audio file opened with or shared to Offscribe (E-021): import it like one from "Dateien".
+            // Copies iOS made in the app's inbox are deleted once read.
+            if url.isFileURL {
+                recordings.importFiles([url], removeAfterwards: DeepLink.isInboxCopy(url))
+                tab = .recordings
+                return
+            }
             // The link only opens the import screen and the file picker; it carries no data.
             guard DeepLink.isModelImport(url) else { return }
             openSettings(.speechModel)
@@ -75,6 +82,13 @@ enum DeepLink {
 
     static func isModelImport(_ url: URL) -> Bool {
         url.scheme?.lowercased() == scheme && url.host()?.lowercased() == modelImport
+    }
+
+    /// A file iOS copied into Documents/Inbox for the app (not opened in place in another app's folder).
+    static func isInboxCopy(_ url: URL) -> Bool {
+        guard let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return false }
+        let inbox = documents.appendingPathComponent("Inbox", isDirectory: true).standardizedFileURL.resolvingSymlinksInPath().path
+        return url.standardizedFileURL.resolvingSymlinksInPath().path.hasPrefix(inbox + "/")
     }
 }
 

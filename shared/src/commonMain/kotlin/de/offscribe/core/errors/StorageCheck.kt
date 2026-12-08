@@ -51,6 +51,24 @@ object StorageCheck {
         }
     }
 
+    /**
+     * Imports (E-021): the converted WAV of [durationSeconds] (null when the file does not say) plus the reserve.
+     * Without a duration only the reserve is checked; the import then stops like a recording when space runs out.
+     */
+    fun beforeImport(freeBytes: Long, durationSeconds: Double?): StorageVerdict {
+        val needed = (durationSeconds?.let { maxOf(0.0, it) * RECORDING_BYTES_PER_SECOND }?.toLong() ?: 0L) + RESERVE_BYTES
+        return if (freeBytes < needed) {
+            StorageVerdict.Blocked(
+                "Zu wenig freier Speicher für den Import: ${megabytes(needed)} nötig, ${megabytes(freeBytes)} frei. Bitte Platz schaffen.",
+            )
+        } else {
+            StorageVerdict.Ok(null)
+        }
+    }
+
+    /** A running import stops (and leaves nothing behind) before the reserve is used up. */
+    fun mustStopImport(freeBytes: Long): Boolean = mustStopRecording(freeBytes)
+
     fun megabytes(bytes: Long): String {
         val mb = maxOf(0L, bytes) / (1024 * 1024)
         return if (mb >= 10_000) "${mb / 1024} GB" else "$mb MB"

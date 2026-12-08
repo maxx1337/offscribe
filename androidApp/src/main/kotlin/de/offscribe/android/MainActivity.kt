@@ -1,6 +1,11 @@
 package de.offscribe.android
 
+import android.content.ContentResolver
 import android.content.Intent
+import android.net.Uri
+import androidx.core.content.IntentCompat
+import de.offscribe.android.recording.AudioImporter
+import de.offscribe.android.recording.Recordings
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -46,11 +51,15 @@ class MainActivity : ComponentActivity() {
     private var modelImportRequested by mutableStateOf(false)
     /** Set when the Plaud download notification is tapped. */
     private var plaudRequested by mutableStateOf(false)
+    /** Set when audio files were shared to the app: the recordings list shows the import. */
+    private var recordingsRequested by mutableStateOf(false)
     private lateinit var lockGate: AppLockGate
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         lockGate = AppLockGate.get(this)
+        // Before any shared file is imported: the follow-up (transcription) must be wired even while locked.
+        Recordings.install(this)
         ThemeSettings.load(this)
         if (savedInstanceState == null) handleDeepLink(intent)
         setContent {
@@ -63,6 +72,7 @@ class MainActivity : ComponentActivity() {
                         App(
                             modelImportRequested = modelImportRequested, onModelImportHandled = { modelImportRequested = false },
                             plaudRequested = plaudRequested, onPlaudHandled = { plaudRequested = false },
+                            recordingsRequested = recordingsRequested, onRecordingsHandled = { recordingsRequested = false },
                             appLock = AppLockSetting(
                                 enabled = lockGate.enabled, available = lockGate.deviceSecure,
                                 onChange = { lockGate.setEnabled(this@MainActivity, it) },
@@ -105,11 +115,36 @@ class MainActivity : ComponentActivity() {
 
     private fun handleDeepLink(intent: Intent?) {
         if (intent?.getBooleanExtra(EXTRA_OPEN_PLAUD, false) == true) plaudRequested = true
-        val uri = intent?.data ?: return
+        if (intent == null) return
+        val shared = sharedAudio(intent)
+        if (shared.isNotEmpty()) {
+            // From the recent apps the activity gets the old intent again: no second import.
+            if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+            // Runs without the screen (also while the app lock shows); the list shows progress after unlocking.
+            AudioImporter.import(this, shared)
+            recordingsRequested = true
+            return
+        }
+        val uri = intent.data ?: return
         // The link only opens a screen; it carries no data and triggers nothing without a further tap.
         if (intent.action == Intent.ACTION_VIEW && uri.scheme == DEEP_LINK_SCHEME && uri.host == DEEP_LINK_MODEL_IMPORT) {
             modelImportRequested = true
         }
+    }
+
+    /**
+     * Audio files shared to the app ("Teilen" → Offscribe) or opened with it ("Öffnen mit"), E-021. Only
+     * `content://` URIs; the import reads them once with the read grant that comes with the intent.
+     */
+    private fun sharedAudio(intent: Intent): List<Uri> {
+        val uris = when (intent.action) {
+            Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
+            Intent.ACTION_SEND_MULTIPLE ->
+                IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+            Intent.ACTION_VIEW -> listOfNotNull(intent.data?.takeIf { intent.type != null })
+            else -> emptyList()
+        }
+        return uris.filter { it.scheme == ContentResolver.SCHEME_CONTENT }
     }
 
     companion object {
@@ -142,6 +177,8 @@ internal fun App(
     plaudRequested: Boolean,
     onPlaudHandled: () -> Unit,
     appLock: AppLockSetting,
+    recordingsRequested: Boolean = false,
+    onRecordingsHandled: () -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.RECORDINGS) }
     var page by rememberSaveable { mutableStateOf<SettingsTarget?>(null) }
@@ -158,6 +195,14 @@ internal fun App(
             openId = null
             page = SettingsTarget.PLAUD
             onPlaudHandled()
+        }
+    }
+    LaunchedEffect(recordingsRequested) {
+        if (recordingsRequested) {
+            openId = null
+            page = null
+            tab = Tab.RECORDINGS
+            onRecordingsHandled()
         }
     }
     val showTabs = openId == null && page == null

@@ -50,6 +50,30 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: de.offscribe.ios
             CFBundleURLSchemes: [offscribe]
+        # Audio files can be shared to Offscribe or opened with it (E-021). The app imports them into its own
+        # folder (16 kHz WAV) and transcribes them on the iPhone. In place: files from "Dateien" are read where
+        # they are, nothing lands in Documents (which iCloud would back up); inbox copies are deleted after reading.
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Audio
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.audio]
+        LSSupportsOpeningDocumentsInPlace: true
+        # Ogg and Opus are not always known to iOS as audio; declared here so the picker offers them
+        # (a system declaration of the same identifier wins).
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: org.xiph.ogg-audio
+            UTTypeDescription: Ogg-Audio
+            UTTypeConformsTo: [public.audio]
+            UTTypeTagSpecification:
+              public.filename-extension: [ogg, oga]
+              public.mime-type: [audio/ogg]
+          - UTTypeIdentifier: org.xiph.opus
+            UTTypeDescription: Opus-Audio
+            UTTypeConformsTo: [public.audio]
+            UTTypeTagSpecification:
+              public.filename-extension: [opus]
+              public.mime-type: [audio/opus]
     dependencies:
       # Static libraries from scripts/fetch-sherpa-onnx-ios.sh (E-008): linked, not embedded.
       - framework: Vendor/sherpa-onnx.xcframework

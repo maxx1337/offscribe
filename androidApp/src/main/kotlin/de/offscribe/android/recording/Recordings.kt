@@ -5,6 +5,12 @@ import android.net.Uri
 import de.offscribe.android.asr.AsrModels
 import de.offscribe.android.asr.TranscriptionJob
 import de.offscribe.android.asr.TranscriptionService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import java.io.File
 
 /** Glue between the recorder, the recording folder and the transcription job. */
@@ -18,9 +24,58 @@ object Recordings {
     /** Transcribe each phone recording right after it ends, if the model is there and nothing else runs. */
     @Volatile var transcribeAfterRecording: Boolean = true
 
-    fun install() {
-        PhoneRecorder.onFinished = { context, id ->
-            if (transcribeAfterRecording) transcribe(context, id)
+    /** Imported recordings waiting for the running transcription to end (E-021), oldest first. */
+    private val waiting = ArrayDeque<String>()
+    private var installed = false
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    fun install(context: Context) {
+        val app = context.applicationContext
+        PhoneRecorder.onFinished = { ctx, id ->
+            if (transcribeAfterRecording) transcribe(ctx, id)
+        }
+        AudioImporter.onImported = { ctx, id -> transcribeOrWait(ctx, id) }
+        synchronized(waiting) {
+            if (installed) return
+            installed = true
+        }
+        // When a transcription ends, the next waiting import starts.
+        scope.launch {
+            TranscriptionJob.state.map { it?.running == true }.distinctUntilChanged().collect { running ->
+                if (!running) startNextWaiting(app)
+            }
+        }
+    }
+
+    /**
+     * After an import: transcribe now, or after the running transcription. While the model is still being checked
+     * (cold start, app lock) the id waits; [startNextWaiting] runs again once the check is done.
+     */
+    fun transcribeOrWait(context: Context, id: String) {
+        if (!transcribeAfterRecording) return
+        synchronized(waiting) { waiting.addLast(id) }
+        startNextWaiting(context)
+    }
+
+    /** Waiting transcriptions are dropped (the user cancelled); the recordings stay "nicht transkribiert". */
+    fun clearWaiting() = synchronized(waiting) { waiting.clear() }
+
+    /** Number of imports waiting to be transcribed. */
+    val waitingCount: Int get() = synchronized(waiting) { waiting.size }
+
+    fun startNextWaiting(context: Context) {
+        while (true) {
+            val id = synchronized(waiting) {
+                // Without a checked model the ids keep waiting (the check sets modelDir and calls this again).
+                if (TranscriptionJob.isRunning || modelDir == null) return
+                waiting.removeFirstOrNull()
+            } ?: return
+            if (transcribe(context, id)) return
+            // Lost a race against another start: try again when that one ends. Otherwise (deleted, no model) skip it.
+            if (TranscriptionJob.isRunning) {
+                synchronized(waiting) { waiting.addFirst(id) }
+                return
+            }
         }
     }
 

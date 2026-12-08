@@ -8,6 +8,7 @@ import de.offscribe.android.errors.UserErrors
 import de.offscribe.android.asr.TranscriptionJob
 import de.offscribe.android.asr.TranscriptionJobState
 import de.offscribe.android.speakers.SpeakerStore
+import de.offscribe.core.recording.AudioImport
 import de.offscribe.core.recording.TranscriptEdits
 import de.offscribe.core.speakers.Consent
 import de.offscribe.core.speakers.RecordingSpeakerData
@@ -48,9 +49,12 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
 
     val recorder: StateFlow<RecorderState?> = PhoneRecorder.state
     val job: StateFlow<TranscriptionJobState?> = TranscriptionJob.state
+    val importer: StateFlow<ImportState?> = AudioImporter.state
 
     init {
-        Recordings.install()
+        Recordings.install(application)
+        // Half-built imports left behind when the app ended while importing.
+        viewModelScope.launch(Dispatchers.IO) { AudioImporter.clearTemp(application) }
         // Decoded copies for playback left behind when the app ended while playing.
         viewModelScope.launch(Dispatchers.IO) { RecordingPlayer.clearCache(application) }
         // Files of earlier shares (E-018), once the receiving app has had a day to read them.
@@ -64,6 +68,42 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             TranscriptionJob.state.map { it?.running }.distinctUntilChanged().collect { if (it == false) refresh() }
         }
+        // Each imported file shows up in the list at once; each finished run is reported once.
+        viewModelScope.launch {
+            AudioImporter.state.map { it?.imported }.distinctUntilChanged().collect { if (it != null && it > 0) refresh() }
+        }
+        viewModelScope.launch {
+            AudioImporter.finished.collect { runs -> if (runs.isNotEmpty()) AudioImporter.takeFinished().forEach(::finishImport) }
+        }
+    }
+
+    /** Imports audio files picked in the system's file picker (E-021). */
+    fun importFiles(uris: List<android.net.Uri>) {
+        if (uris.isEmpty()) return
+        _state.update { it.copy(error = null) }
+        AudioImporter.import(getApplication(), uris)
+    }
+
+    fun cancelImport() = AudioImporter.cancel()
+
+    private fun finishImport(s: ImportState) {
+        if (s.errors.isNotEmpty()) {
+            val prefix = if (s.errors.size == 1) "Import fehlgeschlagen" else "${s.errors.size} Dateien nicht importiert"
+            _state.update { it.copy(error = "$prefix: ${s.errors.joinToString("; ")}") }
+        }
+        val title = s.lastTitle
+        val note = when {
+            s.imported > 0 && title != null -> {
+                // Waits for the model check if it is still running; without a model nothing is transcribed.
+                val transcribing = Recordings.transcribeAfterRecording && _state.value.modelReady != false
+                AudioImport.doneMessage(s.imported, title, transcribing)
+            }
+            s.cancelled -> "Import abgebrochen"
+            else -> null
+        }
+        val skipped = if (s.skipped > 0) "Höchstens ${AudioImport.MAX_FILES} Dateien auf einmal; ${s.skipped} ausgelassen." else null
+        listOfNotNull(note, skipped).joinToString(" ").takeIf { it.isNotEmpty() }?.let { text -> _state.update { it.copy(info = text) } }
+        refresh()
     }
 
     fun checkModel() {
@@ -72,6 +112,8 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
             val dir = withContext(TranscriptionJob.worker) { AsrModels.readyDir(getApplication()) }
             Recordings.modelDir = dir
             _state.update { it.copy(modelReady = dir != null) }
+            // Imports that finished while the model was being checked (or before the app was unlocked).
+            if (dir != null) withContext(Dispatchers.IO) { Recordings.startNextWaiting(getApplication()) }
         }
     }
 
@@ -114,7 +156,11 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun cancelTranscription() = TranscriptionJob.cancel()
+    fun cancelTranscription() {
+        // Cancelling also stops the imports waiting for their turn; they stay in the list, not transcribed.
+        Recordings.clearWaiting()
+        TranscriptionJob.cancel()
+    }
 
     /** Correct the text of piece [index]; the recognized version is kept at the first correction. */
     fun editPiece(id: String, index: Int, text: String) {
