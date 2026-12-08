@@ -113,7 +113,10 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
 - Phase 5 (Alltag): App-Sperre (E-017), klare Fehlerzustände, Abspielen und Mitlesen (`TranscriptFollower`,
   Plaud-Ogg über temporäre WAV), Transkript bearbeiten und Suche über alle Transkripte sind in beiden Apps.
   Export über das Teilen-Menü auf ausdrücklichen Tipp (E-018, `core/export`, Android `RecordingExport` mit
-  FileProvider nur für `cache/export/`). Backup und UI/UX-Überarbeitung sind zurückgestellt.
+  FileProvider nur für `cache/export/`). Backup ist zurückgestellt.
+- UI/UX (E-019): drei Reiter (Aufnahmen, Sprecher, Einstellungen), eigene Ansicht pro Aufnahme, leere Zustände,
+  Türkis mit Dunkelmodus, App-Icon, Banner/Snackbar, Barrierefreiheit; Screenshot-Tests (`androidApp/screenshots/`,
+  iOS-UI-Test). Prüfung am Gerät offen.
 - Nächste Schritte: siehe `docs/roadmap.md` (Prüfungen am Gerät, Plaud-Testgerät).
 
 ## Umgebung und Stolpersteine
