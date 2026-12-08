@@ -9,10 +9,11 @@ final class ScreenshotTests: XCTestCase {
 
     @MainActor
     func testMainScreens() {
-        let app = XCUIApplication()
+        let app = Self.unlockedApp()
         app.launch()
 
         XCTAssertTrue(app.tabBars.buttons["Aufnahmen"].waitForExistence(timeout: 30))
+        assertNotLocked(app)
         snap(app, "aufnahmen-leer")
 
         app.tabBars.buttons["Sprecher"].tap()
@@ -28,13 +29,31 @@ final class ScreenshotTests: XCTestCase {
 
     @MainActor
     func testDarkAndLargeText() {
-        let app = XCUIApplication()
+        let app = Self.unlockedApp()
         // Dark appearance and the largest accessibility text size, for checking contrast and layout.
         app.launchArguments += ["-UIUserInterfaceStyle", "Dark",
                                 "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Aufnahmen"].waitForExistence(timeout: 30))
+        assertNotLocked(app)
         snap(app, "aufnahmen-leer-dunkel-grosse-schrift")
+    }
+
+    /// The app with its lock switched off for this launch only: a launch argument `-appLockEnabled <false/>` lands in
+    /// the argument domain of `UserDefaults` and wins over the stored value, without a test switch in the app.
+    /// `<false/>` (XML property list) is a real Bool; a plain `NO` would arrive as a string, which `AppLockModel`
+    /// reads as "not set" and so as "on".
+    @MainActor
+    private static func unlockedApp() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments += ["-appLockEnabled", "<false/>"]
+        return app
+    }
+
+    /// Fails if the lock screen of `LockGate` is showing, so pictures of it never pass for the real screens.
+    @MainActor
+    private func assertNotLocked(_ app: XCUIApplication) {
+        XCTAssertFalse(app.buttons["Entsperren"].exists, "App lock is showing; the launch argument did not switch it off")
     }
 
     @MainActor
