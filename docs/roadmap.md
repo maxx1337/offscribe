@@ -142,3 +142,6 @@ Vom Nutzer am 2026-12-08 angestoßen. Mit dem UI/UX-Skill (`ui-ux-pro-max`):
   - [ ] **[in Arbeit: Projekt-Agent, 2026-12-08, claude/project-thread-nhkefg]** Barrierefreiheit: Beschreibungen für TalkBack/VoiceOver, Schriftgröße bis 200 %, Kontrast
   - [ ] **[in Arbeit: Projekt-Agent, 2026-12-08, claude/project-thread-nhkefg]** Screenshot-Tests Android ohne Emulator, iOS-Screenshots aus der CI
 - [ ] **[wartet: Nutzer am Gerät]** Neue Oberfläche am Gerät prüfen (Reiter, Aufnahme-Ansicht, Dunkelmodus, App-Icon, TalkBack/VoiceOver, große Schrift)
+- [ ] **[frei]** iOS-Screenshots zeigen überall die App-Sperre (Gerätecode-Abfrage im Simulator, Hinweis des Nutzers
+  2026-12-08): im UI-Test die Sperre über das Argument-Domain von `UserDefaults` abschalten (Launch-Argument mit dem
+  Schlüssel aus `AppLockModel.enabledKey`, Wert `NO`), ohne Testschalter im App-Code
