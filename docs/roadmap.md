@@ -82,8 +82,10 @@ Sprecher-Umbenennen teilweise vorhanden. Punkte 3–5 erst nach dem Merge der Pl
   Download prüfen, abgebrochene Transkription an der Aufnahme vermerken, Rekorder getrennt
   (Kern `core/errors`, `transkription-status.txt`; „Erneut verbinden“ auf dem Plaud-Bildschirm)
 - [ ] Fehlerzustände am Gerät prüfen (voller Speicher, Rekorder während des Downloads ausschalten)
-- [ ] Ansicht einer Aufnahme mit Abspielen und Mitlesen: Tippen auf einen Satz springt zur Stelle im Audio,
-  aktueller Satz hervorgehoben (iOS: Ogg-Opus-Wiedergabe unbestätigt, sonst über den vorhandenen Decoder)
+- [x] Ansicht einer Aufnahme mit Abspielen und Mitlesen: Tippen auf einen Satz springt zur Stelle im Audio,
+  aktueller Satz hervorgehoben (Kern `TranscriptFollower`; Plaud-Ogg wird für die Wiedergabe in eine temporäre
+  WAV dekodiert, weil die Systemplayer den Zusatzstrom ablehnen)
+- [ ] Wiedergabe am Gerät prüfen (Plaud-Ogg, Kopfhörer abziehen, Anruf während der Wiedergabe)
 - [ ] Transkript bearbeiten: Text je Satz korrigieren, Originalfassung behalten, Warnung vor „Neu transkribieren“,
   Titel der Aufnahme ändern (Sprecher umbenennen gibt es schon, E-015)
 - [ ] Suche über alle Transkripte (Kern), Filter nach Sprecher und Datum, Treffer öffnet die Stelle
