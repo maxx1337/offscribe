@@ -101,7 +101,7 @@ Sprecher-Umbenennen teilweise vorhanden. Punkte 3–5 erst nach dem Merge der Pl
 - [x] App-Sperre: Face ID / Fingerabdruck (Gerätecode als Ausweichweg), Sperre nach Wechsel in den Hintergrund,
   Inhalt im App-Umschalter verdeckt; Dateischutzklasse geprüft und begründet (E-017)
 - [ ] **[wartet: Nutzer am Gerät]** App-Sperre am Gerät prüfen (Face ID im AltStore-Build, Android-Gerätecode, App-Umschalter)
-- [ ] **[frei]** App-Sperre erweitern (Extras aus dem geschlossenen PR 1, gegen `main` abgeglichen; Nutzer, 2026-12-08):
+- [ ] **[in Arbeit: App-Sperre-Thread, 2026-12-08, claude/project-thread-uuziqm]** App-Sperre erweitern (Extras aus dem geschlossenen PR 1, gegen `main` abgeglichen; Nutzer, 2026-12-08):
   wählbare Sperr-Verzögerung Sofort / 1 min / 5 min in beiden Apps (`AppLock` hat `graceMillis` schon, es fehlen
   Einstellung und Speichern); Einschalten erst nach erfolgreicher Face-ID-/Fingerabdruck-Prüfung (heute schaltet
   der Schalter ohne Prüfung); Android: App unter der Sperre geladen lassen statt aus der Komposition nehmen,
