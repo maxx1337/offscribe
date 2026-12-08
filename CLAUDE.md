@@ -11,8 +11,9 @@ Lies vor größeren Änderungen: `docs/architektur.md`, `docs/plaud-protokoll.md
 1. **Keine Cloud für Nutzerdaten.** Kein Code darf Audio, Transkripte, Stimmabdrücke oder Metadaten
    an einen Server senden, auch nicht für Analytics, Crash-Reports oder Backups.
    Die einzige erlaubte Netzwerkverbindung ist die einmalige Schlüssel-Einrichtung bei Plaud
-   (`sn-sign`, `gen_key`), siehe `docs/entscheidungen.md` (E-002). Die Android-App hat bewusst keine
-   `INTERNET`-Berechtigung; wer sie hinzufügt, braucht eine neue Entscheidung in `docs/entscheidungen.md`.
+   (Login auf `web.plaud.ai`, dann `sn-sign`, `gen_key` an `*.plaud.ai`), siehe `docs/entscheidungen.md`
+   (E-002, E-016). Die Android-App hat `INTERNET` nur dafür; Netzwerkcode gibt es nur in
+   `PlaudKeySetupRunner` (je Plattform). Jede weitere Verbindung braucht eine neue Entscheidung.
 2. **Nur lesende Gerätebefehle.** Offscribe löscht, resettet, bindet und aktualisiert den Rekorder nie.
    `PlaudPackets.command` lässt nur Handshake (1), Liste (26) und Download (28) zu. Erweitere das nicht
    ohne ausdrückliche Freigabe des Nutzers.

@@ -25,7 +25,7 @@ Kontoschlüssel verschlüsselt. Einen Weg ohne Konto gibt es nach heutigem Stand
 Vom Nutzer am 2026-12-06 akzeptiert.
 
 **Offen:** Umsetzung (In-App-Webansicht vs. separates Einrichtungswerkzeug), damit die Haupt-App ohne
-Internetberechtigung auskommen kann. Die Option "Sync in idle" am Rekorder muss aus sein, sonst lädt das
+Internetberechtigung auskommen kann. *Entschieden in E-016: Login in der App, `INTERNET` nur dafür.* Die Option "Sync in idle" am Rekorder muss aus sein, sonst lädt das
 Gerät selbst per WLAN in die Plaud-Cloud.
 
 ## E-003: Kein offizielles Plaud-SDK (2026-12-06)
@@ -351,3 +351,58 @@ in den Aufnahmen ebenfalls zurückgesetzt werden (offen, gehört zum Modellwechs
 **Unbestätigt:** Bedienung und Wartezeit am echten Handy; die zusätzliche Zeit der Sprechererkennung bei langen
 Aufnahmen (E-013, Messung offen). Fehlt das Sprechermodell (Android-Debug ohne `adb push`), wird ohne Sprecher
 transkribiert, und die Liste nennt den Grund.
+
+## E-016: Plaud-Einrichtung mit Login in der App, Transfer mit Fortsetzen (2026-12-08)
+
+**Anlass:** E-002 ließ offen, wie Signatur (`sn-sign`) und Schlüsselpaar (`gen_key`) aufs Handy kommen. Der Nutzer hat
+am 2026-12-08 entschieden: **Plaud-Login direkt in der App** (statt Skript am PC und Datei-Import). Damit löst diese
+Entscheidung die Regel „Android ohne `INTERNET`“ aus E-002 und CLAUDE.md (harte Regel 1) für genau diesen Zweck ab.
+
+**Netz nur für die Einrichtung:** Die Android-App bekommt `INTERNET`. Netzwerkcode gibt es an genau einer Stelle je
+Plattform (`PlaudKeySetupRunner`), er schickt nur, was der gemeinsame Zustandsautomat `PlaudKeySetup` vorgibt: zwei
+POST-Anfragen an `*.plaud.ai` über HTTPS, keine Umleitungen außer der Regions-Umleitung im JSON (ebenfalls nur
+`*.plaud.ai`). Audio, Transkripte, Stimmabdrücke und Aufnahme-Metadaten werden nie übertragen. Die Anmeldung läuft
+in einer Webansicht auf Plauds eigener Seite `web.plaud.ai`; die App liest danach nur das Cookie `pld_ut`
+(Nutzer-Token) und löscht Cookies und Seitendaten wieder (iOS: nicht dauerhafter Datenspeicher). Die Webansicht
+bleibt auf plaud.ai und den Anmelde-Anbietern, die Plaud verlinkt (Google, Apple; Google lehnt eingebettete
+Ansichten oft ab, E-Mail-Login geht). Ablauf, Header, Fernet-Hülle und Regions-Umleitung nach [PA]
+(`PlaudAPI.swift`, `plaud_cloud_pull.py`); der Fernet-Schlüssel ist app-weit und dort veröffentlicht, kein
+Nutzergeheimnis.
+
+**Schlüsselpaar nur einmal:** `gen_key` wird nur beim ersten Einrichten (oder nach Kontowechsel) aufgerufen, weil
+unbekannt ist, ob es jedes Mal ein neues Paar liefert. Für jeden weiteren Rekorder wird nur die Signatur geholt.
+
+**Ablage:** `plaud/konto.txt` (`PlaudAccountCodec`: Bind-Token, öffentlicher Schlüssel, Signatur je Seriennummer),
+vom Backup ausgeschlossen. Der private Schlüssel: iOS im Schlüsselbund (PKCS#1, „nach erstem Entsperren, nur dieses
+Gerät“), Android verschlüsselt mit einem AES-256-GCM-Schlüssel aus dem Android-Keystore (`PlaudSecrets`). Ein
+RSA-Schlüssel lässt sich in den Android-Keystore nur mit Zertifikatskette importieren, deshalb wird er verpackt statt
+importiert; im Speicher liegt er nur, solange ein Rekorder entsperrt oder eine Aufnahme entschlüsselt wird.
+„Plaud-Zugang löschen“ entfernt alles davon.
+
+**Krypto für die Einrichtung:** SHA-256, HMAC-SHA256 und AES-128-CBC (für Fernet) in reinem Kotlin wie E-004, gegen
+FIPS-180-4-, RFC-4231-, FIPS-197- und Fernet-Spec-Vektoren und die JDK geprüft. Nur für die Antworten von Plaud,
+nie für Nutzerdaten. Dazu ein kleiner JSON-Leser (`core/json`), keine neue Bibliothek.
+
+**Transfer:** `PlaudSync` lädt fehlende Aufnahmen (älteste zuerst) in `recordings/<id>/plaud.bin.part` und setzt
+nach einem Abbruch an deren Länge fort (Befehl 28 mit Startoffset). Ein Fehler beendet den Lauf, die Verbindung
+wird getrennt und beim nächsten Mal neu aufgebaut, weil der Rekorder sonst noch Pakete des abgebrochenen Transfers
+schicken kann. [PA] stoppt einen laufenden Transfer stattdessen mit Befehl 29 als Anfrage; das ist nach harter
+Regel 2 nicht freigegeben. Fertige Dateien heißen `plaud.bin` und **bleiben erhalten** (das Original, ~14 MB pro
+Stunde); `PlaudAudioConverter` schreibt daneben die geprüfte `audio.ogg`, die dann wie jede Ogg-Datei
+transkribiert wird (E-014). Schlägt die Prüfung fehl, gibt es keine `audio.ogg`, das Original bleibt, und die
+Liste zeigt „nicht entschlüsselt“. Der Prüfwert aus Befehl 29 wird in `plaud-pruefwert.txt` abgelegt, bis sein
+Algorithmus bekannt ist. `info.txt` bekommt `plaud-geraet` und `plaud-sitzung`, damit eine Aufnahme wiedergefunden
+wird.
+
+**Swift und Koroutinen:** Swift kann Kotlin-`suspend`-Funktionen nicht implementieren. Für iOS gibt es deshalb im
+gemeinsamen Kern `CallbackPlaudLink` (CoreBluetooth reicht Pakete herein und bekommt Schreibaufträge mit
+Rückruf), `BlockingPlaudTransferStore` und `PlaudDownloader`; alles unter Linux gegen den Simulator getestet.
+
+**Bildschirm „Plaud-Rekorder“** (beide Apps): suchen, einmalig einrichten, verbinden, Liste mit Status (neu,
+teilweise, auf dem Handy), „Neue Aufnahmen laden“, danach entschlüsseln und transkribieren (eine Transkription
+zur Zeit, die übrigen warten in der Aufnahmeliste). Während der Übertragung bleibt der Bildschirm an; Laden im
+Hintergrund (Android-Foreground-Service, iOS `bluetooth-central`) ist offen. Nur Protokoll 20 wird angeboten.
+
+**Unbestätigt:** Alles am echten Rekorder: Login-Seite und Cookie, Antworten von `sn-sign`/`gen_key`, Durchsatz,
+Fortsetzen nach echtem Verbindungsabbruch, ob der Rekorder während einer Aufnahme wirklich den Handshake ablehnt
+(Status 2, dann wächst keine Aufnahme während des Ladens).
