@@ -145,14 +145,16 @@ object TranscriptionJob {
 
     /** Writes next to the target and renames, so a crash never leaves half a transcript. */
     private fun saveTranscript(file: File, segments: List<TranscriptSegment>) {
+        // A new transcription replaces the user's corrections and the version they were made on. Removed first,
+        // so a crash in between can never pair the new transcript with an old "original".
+        val original = File(file.parentFile, RecordingFiles.TRANSCRIPT_ORIGINAL)
+        if (original.exists() && !original.delete()) throw java.io.IOException("Alte Originalfassung ließ sich nicht entfernen")
         val tmp = File(file.parentFile, file.name + ".tmp")
         tmp.writeText(TranscriptCodec.encode(segments))
         if (!tmp.renameTo(file)) {
             tmp.delete()
             throw java.io.IOException("Transkript konnte nicht gespeichert werden")
         }
-        // A new transcription replaces the user's corrections and the version they were made on.
-        File(file.parentFile, RecordingFiles.TRANSCRIPT_ORIGINAL).delete()
     }
 
     private fun stage(text: String, fraction: Float? = null) =

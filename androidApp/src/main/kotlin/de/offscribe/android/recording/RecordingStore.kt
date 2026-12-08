@@ -66,7 +66,7 @@ class RecordingStore(context: Context) {
         val current = File(dir, RecordingFiles.TRANSCRIPT)
         val original = File(dir, RecordingFiles.TRANSCRIPT_ORIGINAL)
         check(current.isFile) { "Kein Transkript zum Bearbeiten" }
-        if (!original.isFile) current.copyTo(original)
+        if (!original.isFile) writeReplacing(original, current.readText())
         writeReplacing(current, TranscriptCodec.encode(segments))
     }
 

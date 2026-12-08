@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 data class RecordingsState(
@@ -111,10 +113,19 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
     fun cancelTranscription() = TranscriptionJob.cancel()
 
     /** Correct the text of piece [index]; the recognized version is kept at the first correction. */
-    fun editPiece(id: String, index: Int, text: String) = changeFiles(id) {
-        val current = store.get(id)?.transcript ?: error("Kein Transkript")
-        val edited = TranscriptEdits.replaceText(current, index, text)
-        if (TranscriptEdits.differs(current, edited)) store.saveEditedTranscript(id, edited)
+    fun editPiece(id: String, index: Int, text: String) {
+        // Shown at once, so reopening the piece shows the correction even before the file is written.
+        _state.update { s ->
+            s.copy(recordings = s.recordings.map { r ->
+                val t = r.transcript
+                if (r.info.id == id && t != null && index in t.indices) r.copy(transcript = TranscriptEdits.replaceText(t, index, text), edited = true) else r
+            })
+        }
+        changeFiles(id) {
+            val current = store.get(id)?.transcript ?: error("Kein Transkript")
+            val edited = TranscriptEdits.replaceText(current, index, text)
+            if (TranscriptEdits.differs(current, edited)) store.saveEditedTranscript(id, edited)
+        }
     }
 
     fun restoreOriginal(id: String) = changeFiles(id) { store.restoreOriginalTranscript(id) }
@@ -132,11 +143,14 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
             return
         }
         viewModelScope.launch {
-            val outcome = withContext(Dispatchers.IO) { runCatching { change() } }
+            // One change at a time: each reads the file the previous one wrote.
+            val outcome = fileChanges.withLock { withContext(Dispatchers.IO) { runCatching { change() } } }
             outcome.onFailure { e -> _state.update { it.copy(error = UserErrors.describe(e)) } }
             refresh()
         }
     }
+
+    private val fileChanges = Mutex()
 
     fun delete(id: String) {
         if (TranscriptionJob.state.value?.let { it.running && it.recordingId == id } == true) {

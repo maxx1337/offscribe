@@ -75,6 +75,14 @@ fun RecordingDetail(
     var editIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var renaming by rememberSaveable { mutableStateOf(false) }
     var confirmRestore by remember { mutableStateOf(false) }
+    // Transcription started for this recording: nothing to edit any more.
+    LaunchedEffect(editing == null) {
+        if (editing == null) {
+            editMode = false
+            editIndex = null
+            renaming = false
+        }
+    }
 
     // Leaving the screen (also when the app lock hides it) ends playback; a rotation keeps it.
     DisposableEffect(playback0) {

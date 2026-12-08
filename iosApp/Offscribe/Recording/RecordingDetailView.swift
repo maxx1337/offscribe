@@ -166,6 +166,7 @@ struct RecordingDetailView: View {
     @State private var renaming = false
     @State private var newTitle = ""
     @State private var titleError = false
+    @State private var pendingTitleError = false
     @State private var confirmRestore = false
 
     init(recording: StoredRecording, audioURL: URL?, review: SpeakerReview?, recordingNow: Bool, editing: RecordingsModel?,
@@ -272,6 +273,18 @@ struct RecordingDetailView: View {
                 if player.playing && index >= 0 { withAnimation { proxy.scrollTo(index, anchor: .center) } }
             }
             .onChange(of: recordingNow) { _, now in if now { player.close() } }
+            .onChange(of: editing == nil) { _, locked in
+                // Transcription started for this recording: nothing to edit any more.
+                if locked {
+                    editMode = false
+                    editIndex = nil
+                    renaming = false
+                }
+            }
+            .onChange(of: renaming) { _, open in
+                // Shown only after the title alert has closed (SwiftUI drops an alert presented during another's dismissal).
+                if !open && pendingTitleError { pendingTitleError = false; titleError = true }
+            }
             .task {
                 guard let audioURL, !recordingNow else { return }
                 await player.open(audioURL)
@@ -310,7 +323,7 @@ struct RecordingDetailView: View {
         .alert("Titel der Aufnahme", isPresented: $renaming) {
             TextField("Titel", text: $newTitle)
             Button("Speichern") {
-                if editing?.rename(recording.id, title: newTitle) == false { titleError = true }
+                if editing?.rename(recording.id, title: newTitle) == false { pendingTitleError = true }
             }
             Button("Abbrechen", role: .cancel) {}
         } message: {

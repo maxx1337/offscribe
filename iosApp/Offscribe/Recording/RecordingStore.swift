@@ -107,9 +107,11 @@ struct RecordingStore: Sendable {
     /// Writes the transcript (shared `TranscriptCodec`, keeps the times for the speaker assignment later).
     func saveTranscript(_ pieces: [TranscriptPiece], for id: String) throws {
         let segments = pieces.map { TranscriptSegment(startSeconds: $0.startSeconds, endSeconds: $0.endSeconds, text: $0.text) }
+        // A new transcription replaces the user's corrections and the version they were made on. Removed first,
+        // so a crash in between can never pair the new transcript with an old "original".
+        let original = try dir(id).appendingPathComponent(RecordingFiles.shared.TRANSCRIPT_ORIGINAL)
+        if FileManager.default.fileExists(atPath: original.path) { try FileManager.default.removeItem(at: original) }
         try Data(TranscriptCodec.shared.encode(segments: segments).utf8).write(to: transcriptURL(id), options: .atomic)
-        // A new transcription replaces the user's corrections and the version they were made on.
-        try? FileManager.default.removeItem(at: dir(id).appendingPathComponent(RecordingFiles.shared.TRANSCRIPT_ORIGINAL))
     }
 
     /// Saves the user's corrections; the first one keeps the recognized version (TRANSCRIPT_ORIGINAL).
@@ -118,7 +120,10 @@ struct RecordingStore: Sendable {
         let original = try dir(id).appendingPathComponent(RecordingFiles.shared.TRANSCRIPT_ORIGINAL)
         let files = FileManager.default
         guard files.fileExists(atPath: current.path) else { throw SpeechToTextError(message: "Kein Transkript zum Bearbeiten") }
-        if !files.fileExists(atPath: original.path) { try files.copyItem(at: current, to: original) }
+        if !files.fileExists(atPath: original.path) {
+            // Atomic, so a crash never leaves half an original that would be kept for good.
+            try Data(contentsOf: current).write(to: original, options: .atomic)
+        }
         try Data(TranscriptCodec.shared.encode(segments: segments).utf8).write(to: current, options: .atomic)
     }
 
