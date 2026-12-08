@@ -412,3 +412,32 @@ warten sie in der Aufnahmeliste. iOS: Laden im Hintergrund (`bluetooth-central`)
 **Unbestätigt:** Alles am echten Rekorder: Login-Seite und Cookie, Antworten von `sn-sign`/`gen_key`, Durchsatz,
 Fortsetzen nach echtem Verbindungsabbruch, ob der Rekorder während einer Aufnahme wirklich den Handshake ablehnt
 (Status 2, dann wächst keine Aufnahme während des Ladens).
+
+## E-017: App-Sperre mit Biometrie oder Gerätecode (2026-12-08)
+
+**Kontext:** Aufnahmen, Transkripte und Stimmabdrücke liegen nur auf dem Handy (harte Regel 1). Wer das
+entsperrte Handy in der Hand hat, sieht sie trotzdem. Stimmabdrücke sind biometrische Daten (Art. 9 DSGVO).
+Auswahl des Nutzers in Phase 5 der Roadmap.
+
+**Entscheidung:**
+- Standardmäßig an, abschaltbar auf dem Startbildschirm. Ohne Displaysperre/Gerätecode greift sie nicht (das
+  System könnte nicht prüfen); der Schalter sagt das.
+- Gesperrt nach jedem echten Wechsel in den Hintergrund, ohne Nachfrist (Android `onStop`, iOS Szenenphase
+  `background`). Systemdialoge über der App (Berechtigungen, Bluetooth einschalten, die eigene Abfrage) zählen
+  nicht. Android: die eigenen Dateiauswahl-Dialoge (Modell-Import, Audio wählen) sperren auch nicht
+  (`AppLockGate.expectExternalActivity`), sonst ginge das Ergebnis verloren.
+- Prüfung durch das System: Android `BiometricPrompt` mit `BIOMETRIC_STRONG` oder Gerätecode, iOS
+  `LAContext.deviceOwnerAuthentication` (Face ID/Touch ID, Gerätecode als Ausweichweg). Die App speichert nichts
+  Biometrisches.
+- Im App-Umschalter verdeckt: Android 13+ `setRecentsScreenshotEnabled(false)`, Android 12 `FLAG_SECURE` (sperrt dort
+  auch Screenshots in der App); iOS deckt ab, sobald die Szene nicht aktiv ist.
+- Gesperrt ist die App nicht bedienbar: Android nimmt die Oberfläche aus der Komposition (gespeicherter Zustand
+  bleibt), iOS deckt sie ab und schaltet sie inaktiv. Der Schalter lässt sich nur entsperrt ändern.
+- Logik als reiner Zustandsautomat im Kern (`core/security/AppLock`, Tests in `commonTest`).
+- Dateischutz: Die Sperre ist eine Bedienschranke, keine Verschlüsselung. Die Dateien bleiben in der
+  Standard-Schutzklasse (iOS „bis zur ersten Entsperrung“, Android geräteverschlüsselter Speicher nach erster
+  Entsperrung), weil Aufnahme, Download und Transkription bei gesperrtem Bildschirm weiterlaufen müssen. Eine
+  strengere Klasse (`complete`) würde das abbrechen.
+
+**Unbestätigt:** Verhalten am echten Gerät (Face ID im AltStore-Build, Gerätecode-Bildschirm auf Android als
+eigene Activity, App-Umschalter-Vorschau).
