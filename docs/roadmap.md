@@ -132,4 +132,12 @@ Vom Nutzer am 2026-12-08 angestoßen. Mit dem UI/UX-Skill (`ui-ux-pro-max`):
 - [ ] **[in Arbeit: Projekt-Agent, 2026-12-08, claude/project-thread-nhkefg]** Bestandsaufnahme: Screenshots aller Bildschirme aus Emulator (Android) und Simulator (iOS, CI)
 - [ ] **[in Arbeit: Projekt-Agent, 2026-12-08, claude/project-thread-nhkefg]** Design-Vorschlag: Farben, Typografie, Navigation, Material 3 bzw. SwiftUI-Konventionen, Barrierefreiheit
   (Kontrast, Schriftgröße, TalkBack/VoiceOver); Freigabe durch den Nutzer
-- [ ] **[wartet: Freigabe des Design-Vorschlags]** Umsetzung in beiden Apps nach Freigabe
+- [ ] Umsetzung in beiden Apps (Nutzer, 2026-12-08: alle fünf Vorschläge umsetzen, mehrere PRs):
+  - [ ] **[in Arbeit: Projekt-Agent, 2026-12-08, claude/project-thread-nhkefg]** Navigation: untere Leiste Aufnahmen / Sprecher / Einstellungen; App-Sperre, Sprachmodell,
+    Plaud, Diagnose und Test unter Einstellungen; Android mit Titelleisten. Eigene Ansicht pro Aufnahme
+    (Liste nur mit Titel, Datum, Dauer, Status, Vorschau; Aktionen im Menü der Aufnahme), Aufnahme-Knopf fest
+  - [ ] **[in Arbeit: Projekt-Agent, 2026-12-08, claude/project-thread-nhkefg]** Leere Zustände und erster Start (Modell einrichten, aufnehmen, Plaud verbinden)
+  - [ ] **[in Arbeit: Projekt-Agent, 2026-12-08, claude/project-thread-nhkefg]** Aussehen: eigene Farben, Dunkelmodus (Android auch dynamische Farben), App-Icon, Meldungen als
+    Snackbar/Banner, gleiche Begriffe auf beiden Plattformen
+  - [ ] **[in Arbeit: Projekt-Agent, 2026-12-08, claude/project-thread-nhkefg]** Barrierefreiheit: Beschreibungen für TalkBack/VoiceOver, Schriftgröße bis 200 %, Kontrast
+  - [ ] **[in Arbeit: Projekt-Agent, 2026-12-08, claude/project-thread-nhkefg]** Screenshot-Tests Android ohne Emulator, iOS-Screenshots aus der CI
