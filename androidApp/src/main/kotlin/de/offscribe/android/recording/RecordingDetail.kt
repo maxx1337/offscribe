@@ -18,6 +18,8 @@ import de.offscribe.android.asr.TranscriptionJobState
 import de.offscribe.android.speakers.AssignSpeakerDialog
 import de.offscribe.android.speakers.SpeakerSection
 import de.offscribe.android.ui.AppIcons
+import de.offscribe.android.ui.NoticeBanner
+import androidx.compose.material3.SnackbarHostState
 import de.offscribe.android.ui.ScreenScaffold
 import de.offscribe.core.speakers.SpeakerRow
 import de.offscribe.core.speakers.SpeakerTranscript
@@ -174,6 +176,7 @@ fun RecordingDetail(
     ScreenScaffold(
         title = recording.info.title,
         onBack = onClose,
+        snackbar = manage.snackbar,
         actions = {
             if (canShare) {
                 IconButton(onClick = { exportError = null; choosingExport = true }, enabled = !exportBusy && !editMode) {
@@ -219,6 +222,7 @@ fun RecordingDetail(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            manage.error?.let { NoticeBanner(it, onDismiss = manage.onDismissError) }
             manage.transcription?.let { RunningTranscription(it, manage.onCancelTranscription) }
             recording.transcriptionStatus?.describe(jobRunning = transcribing)?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -255,9 +259,9 @@ fun RecordingDetail(
                     Text("  $it")
                 }
             }
-            playback.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            playback.error?.let { NoticeBanner(it) }
             if (exportBusy) Text("Datei zum Teilen wird vorbereitet …", style = MaterialTheme.typography.bodySmall)
-            exportError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            exportError?.let { NoticeBanner(it, onDismiss = { exportError = null }) }
 
             if (recordingNow) {
                 Text("Während einer Aufnahme ist Abspielen nicht möglich.", style = MaterialTheme.typography.bodyMedium)
@@ -407,6 +411,11 @@ class RecordingManagement(
     val onEditSpeaker: (SpeakerRow) -> Unit,
     val onConfirmSuggestion: (SpeakerRow) -> Unit,
     val onOpenModelSetup: () -> Unit,
+    /** An error of the last action on recordings (e.g. a speaker could not be saved). */
+    val error: String?,
+    val onDismissError: () -> Unit,
+    /** Short notes after an action. */
+    val snackbar: SnackbarHostState,
 )
 
 /**
@@ -428,6 +437,12 @@ fun RecordingDetailRoute(
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var confirmRetranscribe by rememberSaveable { mutableStateOf(false) }
     var editSpeaker by remember { mutableStateOf<SpeakerRow?>(null) }
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(state.info) {
+        val info = state.info ?: return@LaunchedEffect
+        snackbar.showSnackbar(info)
+        viewModel.dismissInfo()
+    }
     LaunchedEffect(Unit) {
         // Opened after the app was restarted: read the list first.
         if (!viewModel.state.value.loaded) {
@@ -473,6 +488,9 @@ fun RecordingDetailRoute(
             onEditSpeaker = { editSpeaker = it },
             onConfirmSuggestion = { row -> row.suggestedPersonId?.let { viewModel.assignSpeaker(id, row.index, it) } },
             onOpenModelSetup = onOpenModelSetup,
+            error = state.error,
+            onDismissError = viewModel::dismissError,
+            snackbar = snackbar,
         ),
     )
 

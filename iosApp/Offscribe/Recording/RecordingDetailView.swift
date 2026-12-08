@@ -234,6 +234,11 @@ struct RecordingDetailView: View {
 
     /// Date, length, source, status; progress of a running transcription; what is missing to transcribe.
     @ViewBuilder private var header: some View {
+        if let error = model.error {
+            NoticeBanner(text: error, onDismiss: { model.error = nil })
+        } else if let info = model.info {
+            NoticeBanner(text: info, isError: false, onDismiss: { model.info = nil })
+        }
         Text(RecordingText.meta(recording, transcribing: transcribing))
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -286,16 +291,16 @@ struct RecordingDetailView: View {
             HStack { ProgressView(); Text(preparing) }
         }
         if let error = player.error {
-            Text(error).foregroundStyle(.red)
+            NoticeBanner(text: error)
         }
         if audioURL == nil {
-            Text("Audiodatei nicht gefunden.").foregroundStyle(.red)
+            NoticeBanner(text: "Audiodatei nicht gefunden.")
         }
         if exportBusy {
             HStack { ProgressView(); Text("Datei zum Teilen wird vorbereitet …").font(.caption) }
         }
         if let exportError {
-            Text(exportError).foregroundStyle(.red)
+            NoticeBanner(text: exportError, onDismiss: { self.exportError = nil })
         }
     }
 

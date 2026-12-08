@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import de.offscribe.android.ui.AppIcons
+import de.offscribe.android.ui.ThemeSettings
 
 /** The app lock switch. */
 class AppLockSetting(val enabled: Boolean, val available: Boolean, val onChange: (Boolean) -> Unit)
@@ -49,6 +50,17 @@ fun SettingsScreen(appLock: AppLockSetting, onOpen: (SettingsTarget) -> Unit) {
             },
             trailingContent = { Switch(checked = lockOn, onCheckedChange = null, enabled = appLock.available) },
             modifier = Modifier.toggleable(value = lockOn, enabled = appLock.available, role = Role.Switch, onValueChange = appLock.onChange),
+        )
+        HorizontalDivider()
+        Section("Darstellung")
+        ListItem(
+            headlineContent = { Text("Farben vom Hintergrundbild") },
+            supportingContent = { Text("Statt Offscribe-Türkis die Farben deines Hintergrundbilds verwenden. Dunkel oder hell folgt dem System.") },
+            trailingContent = { Switch(checked = ThemeSettings.dynamicColor, onCheckedChange = null) },
+            modifier = Modifier.toggleable(
+                value = ThemeSettings.dynamicColor, role = Role.Switch,
+                onValueChange = { ThemeSettings.setDynamicColor(context, it) },
+            ),
         )
         HorizontalDivider()
         Section("Aufnahmen")

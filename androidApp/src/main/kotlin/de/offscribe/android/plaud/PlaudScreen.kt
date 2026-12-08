@@ -1,5 +1,6 @@
 package de.offscribe.android.plaud
 
+import de.offscribe.android.ui.NoticeBanner
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.content.Context
@@ -129,7 +130,7 @@ fun PlaudScreen(onOpenRecordings: () -> Unit, viewModel: PlaudViewModel = viewMo
                     OutlinedButton(onClick = viewModel::cancel) { Text("Abbrechen") }
                 }
             }
-            state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            state.error?.let { NoticeBanner(it) }
             state.info?.let { Text(it) }
             state.lost?.takeIf { state.busy == null && state.connected == null }?.let { lost ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

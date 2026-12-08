@@ -31,6 +31,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.ui.text.style.TextOverflow
 import de.offscribe.android.ui.AppIcons
+import de.offscribe.android.ui.NoticeBanner
+import androidx.compose.material3.SnackbarHostState
 import de.offscribe.android.ui.ScreenScaffold
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -131,9 +133,17 @@ fun RecordingsScreen(
         searchResult = withContext(Dispatchers.Default) { TranscriptSearch.search(documents, query, filter) }
     }
     val searching = query.isNotBlank()
+    // Short notes after an action (e.g. "Stimmabdruck ergänzt") as a snackbar; errors stay as a banner.
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(state.info) {
+        val info = state.info ?: return@LaunchedEffect
+        snackbar.showSnackbar(info)
+        viewModel.dismissInfo()
+    }
 
     ScreenScaffold(
         title = "Aufnahmen",
+        snackbar = snackbar,
         actions = { TextButton(onClick = onOpenPlaud) { Text("Plaud") } },
         floatingActionButton = {
             if (!recording) {
@@ -162,21 +172,10 @@ fun RecordingsScreen(
 
             job?.takeIf { it.running && it.recordingId != null }?.let { RunningTranscription(it, viewModel::cancelTranscription) }
 
-            state.error?.let { error ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
-                    TextButton(onClick = viewModel::dismissError) { Text("OK") }
-                }
-            }
-            state.info?.takeIf { state.error == null }?.let { info ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(info, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    TextButton(onClick = viewModel::dismissError) { Text("OK") }
-                }
-            }
-            state.speakerDbNote?.let { Text("$it. Unter „Sprecher“ lässt sie sich löschen.", color = MaterialTheme.colorScheme.error) }
-            recorder?.error?.takeIf { !recording }?.let { Text("Aufnahme: $it", color = MaterialTheme.colorScheme.error) }
-            recorder?.note?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+            state.error?.let { NoticeBanner(it, onDismiss = viewModel::dismissError) }
+            state.speakerDbNote?.let { NoticeBanner("$it. Unter „Sprecher“ lässt sie sich löschen.") }
+            recorder?.error?.takeIf { !recording }?.let { NoticeBanner("Aufnahme: $it") }
+            recorder?.note?.let { NoticeBanner(it) }
 
             if (documents.isNotEmpty() || searching) {
                 TranscriptSearchBar(

@@ -1,5 +1,6 @@
 package de.offscribe.android.asr
 
+import de.offscribe.android.ui.NoticeBanner
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -32,6 +33,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -139,7 +141,7 @@ fun TranscriptionTestScreen(
             }
             current.result?.let { ResultCard(it, viewModel.deviceDescription, context) }
         }
-        state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        state.error?.let { NoticeBanner(it) }
         Spacer(Modifier.padding(16.dp))
     }
 }

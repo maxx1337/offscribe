@@ -102,16 +102,18 @@ struct RecordingsView: View {
         if let stage = model.stage {
             transcriptionSection(stage)
         }
-        if let error = model.error ?? model.recorder.error {
-            Text(error).foregroundStyle(.red)
+        if let error = model.error {
+            NoticeBanner(text: error, onDismiss: { model.error = nil })
+        } else if let error = model.recorder.error {
+            NoticeBanner(text: error)
         } else if let info = model.info {
-            Text(info).font(.callout)
+            NoticeBanner(text: info, isError: false, onDismiss: { model.info = nil })
         }
         if let note = model.recorder.note {
-            Text(note).foregroundStyle(.red)
+            NoticeBanner(text: note)
         }
         if let note = model.speakerDbNote {
-            Text("\(note). Unter „Sprecher“ lässt sie sich löschen.").foregroundStyle(.red)
+            NoticeBanner(text: "\(note). Unter „Sprecher“ lässt sie sich löschen.")
         }
     }
 

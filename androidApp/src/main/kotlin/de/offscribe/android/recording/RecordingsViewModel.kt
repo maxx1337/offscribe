@@ -169,6 +169,9 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
 
     fun dismissError() = _state.update { it.copy(error = null, info = null) }
 
+    /** The short note was shown (as a snackbar); an error stays. */
+    fun dismissInfo() = _state.update { it.copy(info = null) }
+
     /** Speaker [index] of recording [id] is the known person [personId] (accepting or correcting a suggestion). */
     fun assignSpeaker(id: String, index: Int, personId: Long) =
         changeSpeakers(id) { data, db -> SpeakerAssignment.assign(data, index, personId, db, System.currentTimeMillis()).let { it.data to it.note } }

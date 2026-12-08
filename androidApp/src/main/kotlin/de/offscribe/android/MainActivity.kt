@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -37,6 +36,8 @@ import de.offscribe.android.settings.SettingsScreen
 import de.offscribe.android.settings.SettingsTarget
 import de.offscribe.android.speakers.SpeakersScreen
 import de.offscribe.android.ui.AppIcons
+import de.offscribe.android.ui.OffscribeTheme
+import de.offscribe.android.ui.ThemeSettings
 import de.offscribe.android.ui.ScreenScaffold
 
 class MainActivity : ComponentActivity() {
@@ -49,9 +50,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         lockGate = AppLockGate.get(this)
+        ThemeSettings.load(this)
         if (savedInstanceState == null) handleDeepLink(intent)
         setContent {
-            MaterialTheme {
+            OffscribeTheme {
                 // While locked the app is not composed at all (nothing to tap, focus or read aloud); its saved
                 // state and the view models survive.
                 val saved = rememberSaveableStateHolder()

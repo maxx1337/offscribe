@@ -1,5 +1,6 @@
 package de.offscribe.android.speakers
 
+import de.offscribe.android.ui.NoticeBanner
 import android.app.Application
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
@@ -183,14 +183,7 @@ fun SpeakersScreen(viewModel: SpeakersViewModel = viewModel()) {
 
 @Composable
 private fun Message(text: String, error: Boolean, onDismiss: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text,
-            color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-        )
-        TextButton(onClick = onDismiss) { Text("OK") }
-    }
+    NoticeBanner(text, error = error, onDismiss = onDismiss)
 }
 
 @Composable

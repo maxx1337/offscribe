@@ -1,5 +1,6 @@
 package de.offscribe.android.diagnostics
 
+import de.offscribe.android.ui.NoticeBanner
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.content.ClipData
@@ -99,7 +100,7 @@ fun DiagnosticsScreen(viewModel: DiagnosticsViewModel = viewModel()) {
                 Switch(checked = state.showAllDevices, onCheckedChange = viewModel::setShowAll)
                 Text("  Alle Bluetooth-Geräte zeigen", style = MaterialTheme.typography.bodyMedium)
             }
-            state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            state.error?.let { NoticeBanner(it) }
             if (!state.scanning && state.visible.isEmpty() && state.devices.isNotEmpty()) {
                 Text("Kein Plaud-Gerät gefunden (${state.devices.size} andere Geräte in der Nähe).")
             }
