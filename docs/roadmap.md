@@ -64,9 +64,9 @@ Ablauf vor jeder Code-Arbeit:
 - [ ] **[wartet: Nutzer am Gerät]** `.ipa` per AltStore aufs iPhone, Transkription und Modell-Import am Gerät prüfen
 - [x] Vergleich deutscher ASR-Modelle auf öffentlichem Testaudio (WER, Laufzeit, Speicher), siehe `benchmark.md`
 - [ ] **[wartet: Nutzer am Gerät]** Favorit FastConformer DE (int8) auf echten Handys messen, Whisper large-v3-turbo als Gegenprobe
-- [ ] **[in Arbeit: Bessere Transkriptionsmodelle testen, 2026-12-08, claude/project-thread-o1rqhc]** Nutzer findet die
-  Transkripte nicht gut genug (2026-12-08): weitere Sprachmodelle auf echten Gesprächen vergleichen (CallHome-Transkripte,
-  neue Modelle 2025/26, Whisper-Varianten), mehrere Modelle über Download-Seite und Import in beiden Apps auswählbar machen
+- [x] Bessere Transkriptionsmodelle (2026-12-08): neun Modelle auf freier Rede und Besprechungsraum verglichen
+  (`benchmark.md`, zweite Runde); Cohere Transcribe 2 Nano (4 Bit) als zweites Modell in beiden Apps wählbar (E-022)
+- [ ] **[wartet: Nutzer am Gerät]** Cohere Nano am Handy prüfen: Qualität, Geschwindigkeit, Speicher (480 MB)
 - [x] Hintergrundverarbeitung: Android Foreground-Service, iOS `BGContinuedProcessingTask`, Abbrechen (E-010)
 - [ ] **[wartet: Nutzer am Gerät]** Hintergrundverarbeitung am Gerät prüfen (Android gesperrt, iOS mit AltStore-Bundle-ID)
 - [x] Aufnahme in der App: mit dem Handy-Mikrofon aufnehmen (16 kHz mono WAV, direkt im ASR-Format), danach automatisch
