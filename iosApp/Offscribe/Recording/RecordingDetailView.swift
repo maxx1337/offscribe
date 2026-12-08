@@ -171,6 +171,7 @@ struct RecordingDetailView: View {
     @State private var choosingExport = false
     @State private var sharedFile: SharedFile?
     @State private var exportError: String?
+    @State private var exportBusy = false
 
     init(recording: StoredRecording, audioURL: URL?, review: SpeakerReview?, recordingNow: Bool, editing: RecordingsModel?,
          startAtPiece: Int? = nil) {
@@ -188,19 +189,23 @@ struct RecordingDetailView: View {
         _labels = State(initialValue: raw.map { $0 as? String })
     }
 
-    /// Formats that make sense for this recording: transcript formats need a transcript, audio a file.
+    /// Formats that make sense for this recording: transcript formats need text, audio a file.
     private var availableExports: [ExportKind] {
-        let hasTranscript = recording.transcript?.isEmpty == false
+        let hasTranscript = recording.transcript?.contains { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } == true
         let hasAudio = audioURL.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
         return ExportKind.allCases.filter { $0.needsTranscript ? hasTranscript : hasAudio }
     }
 
     /// Only on the user's tap (E-018): write the file, then open the share sheet.
     private func share(_ kind: ExportKind) {
-        do {
-            sharedFile = SharedFile(url: try RecordingExport.prepare(recording, review: review, audioURL: audioURL, kind: kind))
-        } catch {
-            exportError = "Teilen nicht möglich: " + UserErrors.describe(error)
+        exportBusy = true
+        Task {
+            defer { exportBusy = false }
+            do {
+                sharedFile = SharedFile(url: try await RecordingExport.prepare(recording, review: review, audioURL: audioURL, kind: kind))
+            } catch {
+                exportError = "Teilen nicht möglich: " + UserErrors.describe(error)
+            }
         }
     }
 
@@ -228,6 +233,9 @@ struct RecordingDetailView: View {
                 }
                 if audioURL == nil {
                     Text("Audiodatei nicht gefunden.").foregroundStyle(.red)
+                }
+                if exportBusy {
+                    HStack { ProgressView(); Text("Datei zum Teilen wird vorbereitet …").font(.caption) }
                 }
                 if let exportError {
                     Text(exportError).foregroundStyle(.red)
@@ -326,7 +334,7 @@ struct RecordingDetailView: View {
                 } label: {
                     Label("Teilen", systemImage: "square.and.arrow.up")
                 }
-                .disabled(editMode)
+                .disabled(editMode || exportBusy || availableExports.isEmpty)
             }
             if editing != nil {
                 ToolbarItemGroup(placement: .topBarTrailing) {
@@ -352,7 +360,7 @@ struct RecordingDetailView: View {
             Text("Die Datei verlässt Offscribe. Wohin, wählst du im nächsten Schritt; die Ziel-App kann sie behalten. Stimmabdrücke werden nie geteilt.")
         }
         .sheet(item: $sharedFile) { file in
-            ShareSheet(url: file.url).presentationDetents([.medium, .large])
+            ShareSheet(url: file.url) { sharedFile = nil }.presentationDetents([.medium, .large])
         }
         .alert("Satz korrigieren", isPresented: Binding(get: { editIndex != nil }, set: { if !$0 { editIndex = nil } })) {
             TextField("Text", text: $editText, axis: .vertical)

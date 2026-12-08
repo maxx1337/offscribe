@@ -44,8 +44,8 @@ final class RecordingsModel {
         recorder = PhoneRecorder(store: store)
         // Decoded copies for playback left behind when the app ended while playing.
         Task.detached(priority: .utility) { RecordingPlayer.clearCache() }
-        // Files of earlier shares (E-018); the receiving app has copied them by now.
-        Task.detached(priority: .utility) { RecordingExport.clear() }
+        // Files of earlier shares (E-018), once the receiving app has had a day to read them.
+        Task.detached(priority: .utility) { RecordingExport.clear(keep: RecordingExport.keepAtStart) }
         recorder.onFinished = { [weak self] id in
             guard let self else { return }
             self.reload()

@@ -51,8 +51,8 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
         Recordings.install()
         // Decoded copies for playback left behind when the app ended while playing.
         viewModelScope.launch(Dispatchers.IO) { RecordingPlayer.clearCache(application) }
-        // Files of earlier shares (E-018); the receiving app has copied them by now.
-        viewModelScope.launch(Dispatchers.IO) { RecordingExport.clear(application) }
+        // Files of earlier shares (E-018), once the receiving app has had a day to read them.
+        viewModelScope.launch(Dispatchers.IO) { RecordingExport.clear(application, RecordingExport.KEEP_AT_START_MILLIS) }
         checkModel()
         refresh()
         // Reload when a recording or a transcription ends.

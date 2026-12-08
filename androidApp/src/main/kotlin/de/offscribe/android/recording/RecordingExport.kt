@@ -31,7 +31,8 @@ enum class ExportKind(val label: String, val needsTranscript: Boolean) {
 
 /**
  * Export through the system share sheet, only on the user's explicit tap (E-018). The file goes to `cache/export/`
- * and is handed out read-only to the chosen app through a FileProvider limited to that folder. Offscribe opens no
+ * (removed after a day, see [clear]) and is handed out read-only to the chosen app through a FileProvider limited
+ * to that folder. Offscribe opens no
  * connection; voice prints, the speaker database and the Plaud original are never exported.
  */
 object RecordingExport {
@@ -40,14 +41,20 @@ object RecordingExport {
 
     class Prepared(val file: File, val mimeType: String)
 
-    /** Removes files of earlier shares (called when the recording list opens). */
-    fun clear(context: Context) {
-        File(context.cacheDir, DIR).deleteRecursively()
+    /** Kept a day after sharing at app start (receivers such as mail drafts may read late), an hour once a new one is made. */
+    const val KEEP_AT_START_MILLIS = 24L * 60 * 60 * 1000
+    const val KEEP_ON_NEW_MILLIS = 60L * 60 * 1000
+
+    /** Removes files of shares older than [keepMillis]. */
+    fun clear(context: Context, keepMillis: Long) {
+        val limit = System.currentTimeMillis() - keepMillis
+        File(context.cacheDir, DIR).listFiles()?.filter { it.lastModified() < limit }?.forEach { it.deleteRecursively() }
     }
 
     /** Writes the file for [kind]; throws with a reason the caller shows (e.g. storage full). */
     suspend fun prepare(context: Context, recording: StoredRecording, review: SpeakerReview?, audio: File, kind: ExportKind): Prepared =
         withContext(Dispatchers.IO) {
+            clear(context, KEEP_ON_NEW_MILLIS)
             // One folder per share, so two exports of the same title do not overwrite each other.
             val dir = File(File(context.cacheDir, DIR), System.nanoTime().toString()).apply { mkdirs() }
             val title = recording.info.title

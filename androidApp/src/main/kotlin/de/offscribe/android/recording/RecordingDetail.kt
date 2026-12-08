@@ -44,6 +44,8 @@ import de.offscribe.core.asr.TranscriptFormat
 import de.offscribe.core.recording.TranscriptEdits
 import de.offscribe.core.speakers.SpeakerReview
 import de.offscribe.android.errors.UserErrors
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.withResumed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -83,6 +85,9 @@ fun RecordingDetail(
     var exportBusy by remember { mutableStateOf(false) }
     var exportError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val hasText = remember(pieces) { pieces.any { it.text.isNotBlank() } }
+    val canShare = hasText || audio.isFile
     val export: (ExportKind) -> Unit = { kind ->
         choosingExport = false
         exportError = null
@@ -90,7 +95,8 @@ fun RecordingDetail(
         scope.launch {
             try {
                 val prepared = RecordingExport.prepare(context, recording, review, audio, kind)
-                RecordingExport.share(context, prepared, recording.info.title)
+                // Android blocks starting the share sheet from the background: wait until the user is back.
+                lifecycle.withResumed { RecordingExport.share(context, prepared, recording.info.title) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -143,7 +149,7 @@ fun RecordingDetail(
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onClose) { Text("‹ Aufnahmen") }
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = { choosingExport = true }, enabled = !exportBusy && !editMode) { Text("Teilen") }
+            if (canShare) TextButton(onClick = { choosingExport = true }, enabled = !exportBusy && !editMode) { Text("Teilen") }
             if (editing != null) {
                 TextButton(onClick = { renaming = true }) { Text("Titel ändern") }
                 if (pieces.isNotEmpty()) {
@@ -226,7 +232,7 @@ fun RecordingDetail(
     }
 
     if (choosingExport) {
-        ExportDialog(hasTranscript = pieces.isNotEmpty(), hasAudio = audio.isFile, onPick = export, onDismiss = { choosingExport = false })
+        ExportDialog(hasTranscript = hasText, hasAudio = audio.isFile, onPick = export, onDismiss = { choosingExport = false })
     }
 
     if (editing != null) {
@@ -280,7 +286,7 @@ private fun ExportDialog(hasTranscript: Boolean, hasAudio: Boolean, onPick: (Exp
                         Text(kind.label, modifier = Modifier.fillMaxWidth())
                     }
                 }
-                if (!hasTranscript) Text("Ohne Transkript lässt sich nur das Audio teilen.", style = MaterialTheme.typography.bodySmall)
+                if (!hasTranscript && hasAudio) Text("Ohne Transkript lässt sich nur das Audio teilen.", style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = {},

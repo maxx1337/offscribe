@@ -5,10 +5,10 @@ import de.offscribe.core.asr.TranscriptSegment
 import de.offscribe.core.speakers.SpeakerReview
 
 /** Text formats the core writes (E-018); PDF and audio are written by the platforms. */
-enum class ExportFormat(val fileExtension: String, val mimeType: String, val label: String) {
-    TEXT("txt", "text/plain", "Text (.txt)"),
-    SRT("srt", "application/x-subrip", "Untertitel (.srt)"),
-    VTT("vtt", "text/vtt", "Untertitel (.vtt)"),
+enum class ExportFormat(val fileExtension: String, val mimeType: String) {
+    TEXT("txt", "text/plain"),
+    SRT("srt", "application/x-subrip"),
+    VTT("vtt", "text/vtt"),
 }
 
 /** One line of an exported transcript: start time ("1:05"), speaker label or null, text. */
@@ -28,6 +28,9 @@ class ExportDocument(
     init {
         require(speakers.isEmpty() || speakers.size == segments.size) { "One speaker entry per piece" }
     }
+
+    /** True if at least one piece has text (otherwise every text format would be empty). */
+    val hasText: Boolean get() = segments.any { it.text.isNotBlank() }
 
     /** Pieces with text, in order (silent pieces left out). */
     internal val spoken: List<IndexedValue<TranscriptSegment>>
