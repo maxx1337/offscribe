@@ -40,7 +40,7 @@ object PlaudAccountCodec {
         appendLine(HEADER)
         appendLine("nutzer=${account.bindingToken}")
         appendLine("oeffentlich=${Base64.encode(account.publicKeyPem.encodeToByteArray())}")
-        for ((serial, sig) in account.signatures.toSortedMap()) appendLine("signatur.$serial=${Base64.encode(sig)}")
+        for ((serial, sig) in account.signatures.entries.sortedBy { it.key }.map { it.key to it.value }) appendLine("signatur.$serial=${Base64.encode(sig)}")
     }
 
     @Throws(IllegalArgumentException::class)
