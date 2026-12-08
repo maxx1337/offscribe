@@ -2,7 +2,6 @@ package de.offscribe.android.plaud
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
 import de.offscribe.android.asr.AsrModels
 import de.offscribe.android.asr.TranscriptionJob
 import de.offscribe.android.ble.AndroidPlaudLink
@@ -15,7 +14,9 @@ import de.offscribe.core.plaud.PlaudClient
 import de.offscribe.core.plaud.PlaudHandshakeRejected
 import de.offscribe.core.plaud.PlaudSync
 import de.offscribe.core.recording.RecordingFiles
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -49,18 +50,52 @@ data class PlaudState(
     val info: String? = null,
 )
 
-/**
- * The Plaud screen: find recorders, set up once with the Plaud login (E-016), connect, list and download into the
- * recording folder, decrypt, then hand each recording to the transcription. Read-only towards the recorder
- * (hard rule 2): nothing is ever deleted there.
- */
+/** The Plaud screen's view model; the work lives in the process-wide [PlaudController]. */
 class PlaudViewModel(application: Application) : AndroidViewModel(application) {
-    private val scanner = BleScanner(application)
-    private val secrets = PlaudSecrets(application)
-    private val store = RecordingStore(application)
+    private val controller = PlaudController.get(application)
+    val state: StateFlow<PlaudState> = controller.state
+    val bluetoothEnabled: Boolean get() = controller.bluetoothEnabled
+
+    fun startScan() = controller.startScan()
+    fun stopScan() = controller.stopScan()
+    fun select(recorder: FoundRecorder) = controller.select(recorder)
+    fun cancelLogin() = controller.cancelLogin()
+    fun onToken(token: String) = controller.onToken(token)
+    fun downloadAll() = controller.downloadAll(getApplication())
+    fun cancel() = controller.cancel()
+    fun disconnect() = controller.disconnect()
+    fun forgetAccount() = controller.forgetAccount()
+    fun undecryptedOriginals() = controller.undecryptedOriginals()
+    fun dismiss() = controller.dismiss()
+}
+
+/**
+ * Find recorders, set up once with the Plaud login (E-016), connect, list and download into the recording folder,
+ * decrypt, then hand each recording to the transcription. Read-only towards the recorder (hard rule 2): nothing
+ * is ever deleted there. Owned by the process, not by a screen: a download keeps running when the user leaves
+ * the app, with [PlaudTransferService] keeping the process alive.
+ */
+class PlaudController private constructor(private val app: Application) {
+    private val viewModelScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val scanner = BleScanner(app)
+    private val secrets = PlaudSecrets(app)
+    private val store = RecordingStore(app)
     private val files = PlaudRecordingFiles(store)
     private val _state = MutableStateFlow(PlaudState(setUpSerials = secrets.account()?.signatures?.keys ?: emptySet()))
     val state: StateFlow<PlaudState> = _state.asStateFlow()
+
+    private fun getApplication(): Application = app
+
+    companion object {
+        @Volatile private var instance: PlaudController? = null
+
+        fun get(context: android.content.Context): PlaudController = instance ?: synchronized(this) {
+            instance ?: PlaudController(context.applicationContext as Application).also { instance = it }
+        }
+
+        /** The running instance, if any (for the service). */
+        fun current(): PlaudController? = instance
+    }
     private var scanJob: Job? = null
     private var work: Job? = null
     private var session: Pair<AndroidPlaudLink, PlaudClient>? = null
@@ -71,7 +106,7 @@ class PlaudViewModel(application: Application) : AndroidViewModel(application) {
         if (scanJob?.isActive == true || _state.value.busy != null) return
         _state.update { it.copy(scanning = true, error = null) }
         scanJob = viewModelScope.launch {
-            withTimeoutOrNull(SCAN_MS) {
+            withTimeoutOrNull(scanMillis) {
                 scanner.scan()
                     .catch { e -> _state.update { it.copy(error = e.message) } }
                     .collect { o ->
@@ -155,13 +190,17 @@ class PlaudViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Downloads every recording the phone does not have completely, decrypts it and starts transcribing. */
-    fun downloadAll() {
+    /**
+     * Downloads every recording the phone does not have completely, decrypts it and starts transcribing.
+     * Call from the visible app ([activityContext]): the foreground service may only start from there.
+     */
+    fun downloadAll(activityContext: android.content.Context) {
         val recorder = _state.value.connected ?: return
         val (_, client) = session ?: return
         if (_state.value.busy != null) return
         val serial = recorder.advertisement.serial
         _state.update { it.copy(busy = "Lade …", error = null, info = null, progress = 0f) }
+        runCatching { PlaudTransferService.start(activityContext) }
         work = viewModelScope.launch {
             try {
                 val rsa = withContext(Dispatchers.IO) { checkNotNull(secrets.decryptor()) }
@@ -294,13 +333,5 @@ class PlaudViewModel(application: Application) : AndroidViewModel(application) {
         else -> e.message ?: "Handshake abgelehnt"
     }
 
-    override fun onCleared() {
-        val current = session
-        session = null
-        if (current != null) kotlinx.coroutines.runBlocking { runCatching { current.second.close() } }
-    }
-
-    private companion object {
-        const val SCAN_MS = 20_000L
-    }
+    private val scanMillis = 20_000L
 }

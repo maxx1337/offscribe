@@ -29,7 +29,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -67,13 +65,6 @@ fun PlaudScreen(onBack: () -> Unit, onOpenRecordings: () -> Unit, viewModel: Pla
         !granted -> permissionLauncher.launch(PERMISSIONS)
         !viewModel.bluetoothEnabled -> enableLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
         else -> viewModel.startScan()
-    }
-
-    // A Bluetooth download stops when the phone sleeps with the app in front; keep the screen on meanwhile.
-    val view = LocalView.current
-    DisposableEffect(state.busy != null) {
-        view.keepScreenOn = state.busy != null
-        onDispose { view.keepScreenOn = false }
     }
 
     val loginFor = state.loginFor
@@ -121,7 +112,8 @@ fun PlaudScreen(onBack: () -> Unit, onOpenRecordings: () -> Unit, viewModel: Pla
             }
             Text(
                 "Lädt Aufnahmen per Bluetooth vom Rekorder aufs Handy und transkribiert sie hier. Offscribe löscht nichts " +
-                    "auf dem Rekorder. Vorher die Plaud-App schließen und am Rekorder „Sync in idle“ ausschalten.",
+                    "auf dem Rekorder. Vorher die Plaud-App schließen und am Rekorder „Sync in idle“ ausschalten. " +
+                    "Das Laden läuft auch weiter, wenn du die App verlässt.",
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
