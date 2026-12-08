@@ -14,6 +14,8 @@ Lies vor größeren Änderungen: `docs/architektur.md`, `docs/plaud-protokoll.md
    (Login auf `web.plaud.ai`, dann `sn-sign`, `gen_key` an `*.plaud.ai`), siehe `docs/entscheidungen.md`
    (E-002, E-016). Die Android-App hat `INTERNET` nur dafür; Netzwerkcode gibt es nur in
    `PlaudKeySetupRunner` (je Plattform). Jede weitere Verbindung braucht eine neue Entscheidung.
+   Einzige Ausnahme für Nutzerdaten: Export über das Teilen-Menü des Systems, nur auf ausdrücklichen Tipp
+   des Nutzers bei einer Aufnahme (E-018). Nie automatisch, nie im Hintergrund, nie Stimmabdrücke.
 2. **Nur lesende Gerätebefehle.** Offscribe löscht, resettet, bindet und aktualisiert den Rekorder nie.
    `PlaudPackets.command` lässt nur Handshake (1), Liste (26) und Download (28) zu. Erweitere das nicht
    ohne ausdrückliche Freigabe des Nutzers.

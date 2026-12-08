@@ -441,3 +441,30 @@ Auswahl des Nutzers in Phase 5 der Roadmap.
 
 **Unbestätigt:** Verhalten am echten Gerät (Face ID im AltStore-Build, Gerätecode-Bildschirm auf Android als
 eigene Activity, App-Umschalter-Vorschau).
+
+## E-018: Export und Teilen nur über das Teilen-Menü, auf ausdrücklichen Tipp (2026-12-08)
+
+**Kontext:** Harte Regel 1 sagt, dass Audio, Transkripte und Stimmabdrücke das Handy nie verlassen. Im Alltag
+braucht der Nutzer Transkripte trotzdem woanders (Protokoll, Untertitel, Weitergabe). Auswahl des Nutzers auf der
+Entscheidungskarte in Phase 5: „Teilen-Menü auf ausdrücklichen Tipp“ (statt „Nur als Datei speichern“ oder
+„Kein Export“).
+
+**Entscheidung:**
+- Daten verlassen Offscribe nur, wenn der Nutzer bei einer Aufnahme ausdrücklich auf „Teilen“ tippt und ein
+  Format wählt. Dann öffnet sich das Teilen-Menü des Systems (Android `ACTION_SEND`, iOS
+  `UIActivityViewController`/`ShareLink`). Wohin die Datei geht, wählt der Nutzer dort.
+- Offscribe selbst baut dafür keine Netzwerkverbindung auf. Es gibt keinen automatischen Export, keinen Export im
+  Hintergrund, keinen Sammel-Export aller Aufnahmen und kein eingebautes Cloud-Ziel. Regel 1 gilt für alles andere
+  unverändert, auch für Analytics, Crash-Reports und Backups.
+- Formate: Text (`.txt`, mit Zeitmarken und Sprechernamen), Untertitel (`.srt`, `.vtt`) aus dem Kern
+  (`core/export`), PDF je Plattform (Android `PdfDocument`, iOS `UIGraphicsPDFRenderer`) und das Audio, wie es
+  gespeichert ist (Telefon `audio.wav`, Plaud `audio.ogg`).
+- Stimmabdrücke (Embeddings), die Sprecher-Datenbank, `sprecher.tsv` und das Plaud-Original `plaud.bin` werden nie
+  exportiert. Sprechernamen stehen nur als Beschriftung im Text.
+- Die Exportdatei entsteht in einem eigenen Cache-Ordner (`export/`) und wird beim nächsten Start der Aufnahmeliste
+  gelöscht. Android gibt sie über einen `FileProvider` nur der gewählten App frei (Leserecht, kein Pfad nach außen).
+- Vor dem ersten Teilen steht im Format-Dialog, dass die Datei Offscribe verlässt und die Ziel-App sie behalten
+  kann.
+
+**Unbestätigt:** Ob andere Apps das Plaud-Ogg (Opus mit Zusatzstrom, siehe E-014) abspielen; Verhalten des
+Teilen-Menüs am echten Gerät.
