@@ -7,6 +7,11 @@ Stand: 2026-12-07. Alle Zahlen stammen aus Läufen mit `bench/run.py`; nichts is
 
 ## Kurzfassung
 
+**Update 2026-12-08 (zweite Runde, Abschnitt unten):** Auf freier Rede und mit Hall und Nebengeräuschen ist
+**Cohere Transcribe 2 Nano** (4 Bit, 480 MB, Apache-2.0, erschienen 2026-12-04) klar besser als FastConformer:
+8,0 % statt 13,0 % WER, im simulierten Besprechungsraum 7,3 % statt 15,4 %, bei RTF 0,076 statt 0,028. Die App bietet
+beide Modelle zur Auswahl an (E-022). Die Punkte darunter sind der Stand vom 2026-12-07.
+
 - **ASR zuerst ausprobieren: NVIDIA FastConformer Deutsch (`stt_de_fastconformer_hybrid_large_pc`, int8, 136 MB).**
   Gleiche Gesamt-WER wie Whisper large-v3-turbo (4,6 %), aber etwa 9× schneller, ein Achtel der Größe und ein Drittel
   des Speichers, nur Deutsch (keine Sprachverwechslung), mit Groß-/Kleinschreibung und Satzzeichen. Einschränkung:
@@ -29,6 +34,63 @@ Stand: 2026-12-07. Alle Zahlen stammen aus Läufen mit `bench/run.py`; nichts is
   Die Werte kommen von zu einfachen synthetischen Daten und müssen mit echten Aufnahmen neu kalibriert werden.
 - **Kontext um VAD-Segmente ist modellabhängig:** ±0,3 s Kontext senkt die Long-form-WER bei Canary (11,1 % → 7,2 %),
   FastConformer, Parakeet und Kroko, verschlechtert aber Whisper turbo (9,6 % → 11,2 %). Für FastConformer: mit Kontext.
+
+## Zweite Runde: freie Rede, Besprechungsraum, neue Modelle (2026-12-08)
+
+Anlass: Der Nutzer war mit den Transkripten von FastConformer unzufrieden. Das erste Testset ist vorgelesene Sprache
+nah am Mikrofon; eine Besprechung mit dem Rekorder auf dem Tisch sieht anders aus. Daher ein zweites Testset
+(`bench/offbench/conv.py`, `run.py prepare-conv`, Tabelle `bench/results/asr_conv/summary.md`):
+
+- **VoxPopuli** (facebook/voxpopuli, de test, Revision `42f01879`, CC0): 100 Äußerungen aus Reden im EU-Parlament
+  (15,6 min), überwiegend frei gesprochen mit Versprechern. Einschränkung: Die NeMo-Modelle (FastConformer, Canary)
+  nennen VoxPopuli in ihren Trainingsdaten (andere Aufnahmen), ihr Wert ist hier eher zu gut.
+- **FLEURS im Raum:** die 120 FLEURS-Sätze des ersten Sets mit synthetischem Raum (Nachhall RT60 ≈ 0,5 s,
+  frühe Reflexionen) und Hintergrund bei 15 dB SNR (rosa Rauschen wie eine Lüftung plus Gemurmel anderer MLS-Sprecher).
+  Synthetisch, nur zum Vergleich der Modelle untereinander. Ein erster Versuch mit 10 dB und nur Gemurmel war zu hart
+  (FastConformer 52 % WER, oft leere Ausgabe) und wurde verworfen.
+
+Neue Kandidaten (alle mit sherpa-onnx 2.0.3 gerechnet, int8 bzw. 4 Bit; Exporte von Dritten sind markiert):
+
+| Modell | Export | Lizenz | Größe |
+|---|---|---|---|
+| Cohere Transcribe 2 Nano (450 M, 2026-12-04) | Sporer/sherpa-onnx-cohere-transcribe-2.0-nano-int4 @ `3091c248` (Dritte, 4 Bit von whisperian) | Apache-2.0 | 480 MB |
+| Cohere Transcribe 03-2026 (2 B) | csukuangfj2/sherpa-onnx-cohere-transcribe-14-lang-int8-2026-04-01 @ `156a470c` | Apache-2.0 | 2888 MB |
+| Whisper large-v3-turbo Deutsch (primeline) | MolyProduction/whisper-large-v3-turbo-german-sherpa-onnx @ `bb2ccd30` (Dritte) | Apache-2.0 | 1037 MB |
+| NVIDIA Canary-1B-v2 | fussraider/canary-1b-v2-sherpa-onnx-int8 @ `4651944c` (Dritte) | CC-BY-4.0 | 1415 MB |
+| Qwen3-ASR 0.6B | csukuangfj2/sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25 @ `68818b23` | Apache-2.0 (nicht einzeln geprüft) | 987 MB |
+
+| Modell | Größe (MB) | WER | 95-%-KI | WER VoxPopuli | WER im Raum | RTF | Peak-RSS (MB) |
+|---|---|---|---|---|---|---|---|
+| Cohere Transcribe 03-2026 (2 B) | 2888 | 7,8 % | 6,7–8,9 | 7,9 % | 7,7 % | 0,158 | 3926 |
+| **Cohere Transcribe 2 Nano** | 480 | **8,0 %** | 7,0–9,1 | 8,9 % | **7,3 %** | 0,076 | 1353 |
+| Whisper large-v3-turbo Deutsch | 1037 | 11,0 % | 9,7–12,3 | 10,4 % | 11,6 % | 0,280 | 2035 |
+| Canary-180m-flash | 207 | 11,8 % | 10,4–13,3 | 9,6 % | 13,7 % | 0,114 | 931 |
+| Canary-1B-v2 | 1415 | 12,5 % | 10,8–14,3 | 9,9 % | 14,8 % | 0,340 | 2788 |
+| Whisper large-v3-turbo | 1037 | 13,0 % | 11,1–14,9 | 13,9 % | 12,1 % | 0,244 | 2487 |
+| FastConformer DE (bisher in der App) | 136 | 13,0 % | 11,5–14,6 | 10,3 % | 15,4 % | 0,028 | 788 |
+| Qwen3-ASR 0.6B | 987 | 20,2 % | 18,0–22,7 | 16,9 % | 23,1 % | 0,278 | 3241 |
+| Parakeet-TDT-0.6b-v3 | 671 | 21,3 % | 18,5–24,5 | 11,4 % | 29,9 % | 0,072 | 1465 |
+
+Cohere Transcribe 2 Nano auf dem ersten Set: 4,2 % WER (KI 3,5–4,9; FLEURS 4,5 %, MLS 3,9 %), long-form 6,9 % ohne
+und **5,8 % mit ±0,3 s Kontext** (FastConformer 6,0 %), RTF 0,084, Peak-RSS 1463 MB.
+
+Bewertung:
+
+- **Cohere Transcribe 2 Nano ist der neue Favorit.** Im Raum halbiert es die Fehler gegenüber FastConformer, auf
+  freier Rede und vorgelesener Sprache ist es mindestens gleich gut. Es ist ~3× langsamer als FastConformer, aber
+  ~4× schneller als Whisper turbo, und braucht ein Drittel des Speichers des großen Cohere-Modells bei fast gleicher WER.
+  Es schreibt „ß“ (57 bei 55 in der Referenz), Satzzeichen und Großschreibung, keine leeren Ausgaben.
+- **Einschränkungen:** Die 4-Bit-Gewichte stammen nicht von Cohere, sondern von Dritten (whisperian, neu veröffentlicht
+  von melser, für sherpa-onnx angeordnet von Sporer, laut NOTICE ohne Änderung der Gewichte); gemessen ist genau dieser
+  Export (Hashes fest). Es braucht sherpa-onnx mit `cohere_transcribe` und den onnxruntime-Operator `MatMulNBits`:
+  mit 1.13.4 (Python) geprüft, nicht mit 1.12.21. Am Handy unbestätigt (Zeit, Speicher, iOS-onnxruntime).
+- **Whisper turbo Deutsch** ist zweitbestes kleines Modell, aber doppelt so groß und ~4× langsamer als Nano und
+  schreibt fast immer „ss“ statt „ß“ (7 von 55). Nicht in die App übernommen.
+- **Canary-1B-v2** bringt gegenüber Canary-180m nichts und läuft erst ab sherpa-onnx 1.13.x. **Qwen3-ASR** und
+  **Parakeet v3** (eigene Spracherkennung, mischt Englisch ein) fallen deutlich ab.
+- Nicht gemessen: NVIDIA Nemotron 3.5 ASR Streaming (laut einer Community-Seite ~10 % WER auf FLEURS de, unbestätigt),
+  Cohere Transcribe 2 (groß, 2026-12-04; nur das Vorgängermodell gerechnet).
+- Weiterhin offen: echte eigene Aufnahmen mit dem Plaud. VoxPopuli und der synthetische Raum sind nur Näherungen.
 
 ## Aufbau
 

@@ -24,6 +24,9 @@ python3 -m venv .venv
 .venv/bin/python run.py download       # Datensätze + Modelle, feste HF-Commits (config.py)
 .venv/bin/python run.py prepare-data   # Test-Teilmenge + synthetische Meetings erzeugen
 .venv/bin/python run.py asr            # alle ASR-Modelle (je Modell ein Unterprozess)
+.venv/bin/python run.py prepare-conv   # zweites Set: VoxPopuli + FLEURS im synthetischen Raum (offbench/conv.py)
+.venv/bin/python run.py asr --set conv --models cohere-transcribe-2-nano-int4 fastconformer-de-large-int8
+.venv/bin/python run.py report-conv    # -> results/asr_conv/summary.md
 .venv/bin/python run.py diarize        # Diarisierung + Wiedererkennung, alle Embedding-Modelle
 .venv/bin/python run.py report         # results/summary.md + results/summary.json
 ```
@@ -64,6 +67,7 @@ Während eines Laufs keine anderen rechenintensiven Prozesse starten, sonst sind
 | `offbench/download.py` | Download über `huggingface_hub` mit festen Commits nach `.cache/` |
 | `offbench/data.py` | ASR-Teilmenge (FLEURS + MLS) und synthetische Meetings (MLS) mit RTTM |
 | `offbench/asr.py` | WER/CER, RTF, Peak-RSS, Long-form-Transkription mit Silero-VAD |
+| `offbench/conv.py`, `offbench/report_conv.py` | Zweites ASR-Set (freie Rede, synthetischer Raum) und seine Tabelle, `docs/benchmark.md` zweite Runde |
 | `offbench/diarize.py` | DER, Sprecherverifikation (EER), Wiedererkennung über Meetings |
 | `offbench/metrics.py` | Text-Normalisierung, WER (jiwer), DER (eigene Implementierung, gegen pyannote.metrics geprüft) |
 | `offbench/report.py` | Zusammenfassung als Markdown und JSON |

@@ -8,6 +8,7 @@ import resource
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 import numpy as np
 import soundfile as sf
@@ -18,6 +19,7 @@ from .download import asr_model_paths, files_size, vad_path
 from .metrics import normalize_de, wer_cer
 
 ASR_RESULTS = C.RESULTS_DIR / "asr"
+CONV_RESULTS = C.RESULTS_DIR / "asr_conv"  # second set: free speech and room (conv.py)
 LONGFORM_MEETINGS = 4  # first N synthetic meetings are also transcribed long-form (VAD + ASR)
 
 
@@ -57,6 +59,15 @@ class Recognizer:
             self.rec = so.OfflineRecognizer.from_nemo_canary(
                 encoder=p["encoder"], decoder=p["decoder"], tokens=p["tokens"],
                 src_lang="de", tgt_lang="de", num_threads=num_threads)
+        elif self.kind == "qwen3":
+            # Qwen3-ASR has no fixed language in sherpa-onnx: it detects the language itself.
+            self.rec = so.OfflineRecognizer.from_qwen3_asr(
+                conv_frontend=p["conv_frontend"], encoder=p["encoder"], decoder=p["decoder"],
+                tokenizer=str(Path(p["vocab"]).parent), num_threads=num_threads)
+        elif self.kind == "cohere":
+            self.rec = so.OfflineRecognizer.from_cohere_transcribe(
+                encoder=p["encoder"], decoder=p["decoder"], tokens=p["tokens"], language="de",
+                num_threads=num_threads)
         elif self.kind == "online_transducer":
             self.rec = so.OnlineRecognizer.from_transducer(
                 tokens=p["tokens"], encoder=p["encoder"], decoder=p["decoder"], joiner=p["joiner"],
@@ -105,11 +116,13 @@ def _vad_segments(x: np.ndarray, num_threads: int) -> list[tuple[float, np.ndarr
     return out
 
 
-def worker(name: str, num_threads: int, limit: int | None, longform: int) -> dict:
+def worker(name: str, num_threads: int, limit: int | None, longform: int, test_set: str = "base") -> dict:
     """Runs inside the subprocess."""
     import sherpa_onnx as so
 
-    items = load_asr_manifest()
+    from .conv import load_conv_manifest
+
+    items = load_conv_manifest() if test_set == "conv" else load_asr_manifest()
     if limit:
         items = items[:limit]
     rss0 = _rss_mb()
@@ -183,12 +196,14 @@ def worker(name: str, num_threads: int, limit: int | None, longform: int) -> dic
     return result
 
 
-def run(models: list[str], num_threads: int, limit: int | None, longform: int) -> None:
-    ASR_RESULTS.mkdir(parents=True, exist_ok=True)
+def run(models: list[str], num_threads: int, limit: int | None, longform: int, test_set: str = "base") -> None:
+    results = CONV_RESULTS if test_set == "conv" else ASR_RESULTS
+    results.mkdir(parents=True, exist_ok=True)
     for name in models:
-        out = ASR_RESULTS / f"{name}.json"
+        out = results / f"{name}.json"
         cmd = [sys.executable, "-I", str(C.BENCH_DIR / "run.py"), "asr-worker", "--model", name,
-               "--threads", str(num_threads), "--longform", str(longform), "--out", str(out)]
+               "--threads", str(num_threads), "--longform", str(longform), "--out", str(out),
+               "--set", test_set]
         if limit:
             cmd += ["--limit", str(limit)]
         print(">>", " ".join(cmd), flush=True)
@@ -200,8 +215,8 @@ def run(models: list[str], num_threads: int, limit: int | None, longform: int) -
                 json.dump({"model": name, "returncode": r.returncode}, f)
 
 
-def worker_main(name, threads, limit, longform, out) -> None:
-    res = worker(name, threads, limit, longform)
+def worker_main(name, threads, limit, longform, out, test_set="base") -> None:
+    res = worker(name, threads, limit, longform, test_set)
     with open(out, "w", encoding="utf-8") as f:
         json.dump(res, f, ensure_ascii=False, indent=1)
     o = res["overall"]

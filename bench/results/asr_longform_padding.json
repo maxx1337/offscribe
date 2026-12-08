@@ -98,5 +98,25 @@
    "cer": 0.03485633537447009,
    "decode_sec": 82.23606331501287
   }
+ },
+ "cohere-transcribe-2-nano-int4": {
+  "0.0": {
+   "wer": 0.06943866943866944,
+   "substitutions": 122,
+   "deletions": 29,
+   "insertions": 16,
+   "ref_words": 2405,
+   "cer": 0.02415718996029877,
+   "decode_sec": 82.72794334098853
+  },
+  "0.3": {
+   "wer": 0.058212058212058215,
+   "substitutions": 107,
+   "deletions": 20,
+   "insertions": 13,
+   "ref_words": 2405,
+   "cer": 0.016755265459928673,
+   "decode_sec": 81.98208569399958
+  }
  }
 }

@@ -28,12 +28,15 @@ def main() -> None:
 
     sub.add_parser("download")
     sub.add_parser("prepare-data")
+    sub.add_parser("prepare-conv", help="second ASR set: VoxPopuli + FLEURS in a synthetic room")
 
     a = sub.add_parser("asr")
     a.add_argument("--models", nargs="*", default=list(C.ASR_MODELS), choices=list(C.ASR_MODELS))
     a.add_argument("--threads", type=int, default=C.NUM_THREADS)
     a.add_argument("--limit", type=int, default=None, help="only the first N utterances (smoke test)")
     a.add_argument("--longform", type=int, default=None, help="number of meetings for long-form ASR")
+    a.add_argument("--set", dest="test_set", choices=["base", "conv"], default="base",
+                   help="base: FLEURS + MLS (+ long-form); conv: VoxPopuli + FLEURS im Raum (prepare-conv)")
 
     w = sub.add_parser("asr-worker")  # internal
     w.add_argument("--model", required=True)
@@ -41,6 +44,7 @@ def main() -> None:
     w.add_argument("--limit", type=int, default=None)
     w.add_argument("--longform", type=int, default=0)
     w.add_argument("--out", required=True)
+    w.add_argument("--set", dest="test_set", choices=["base", "conv"], default="base")
 
     d = sub.add_parser("diarize")
     d.add_argument("--embeddings", nargs="*", default=list(C.EMBEDDING_BASELINE),
@@ -68,6 +72,7 @@ def main() -> None:
     rr.add_argument("--data", required=True)
 
     sub.add_parser("report")
+    sub.add_parser("report-conv", help="table for the second ASR set (results/asr_conv/summary.md)")
     sub.add_parser("all")
 
     args = ap.parse_args()
@@ -79,16 +84,20 @@ def main() -> None:
     if args.cmd in ("prepare-data", "all"):
         from offbench import data
         data.prepare()
+    if args.cmd == "prepare-conv":
+        from offbench import conv
+        conv.prepare_conv()
     if args.cmd in ("asr", "all"):
         from offbench import asr
         models = getattr(args, "models", list(C.ASR_MODELS))
         threads = getattr(args, "threads", C.NUM_THREADS)
         lf = getattr(args, "longform", None)
+        test_set = getattr(args, "test_set", "base")
         asr.run(models, threads, getattr(args, "limit", None),
-                asr.LONGFORM_MEETINGS if lf is None else lf)
+                0 if test_set == "conv" else (asr.LONGFORM_MEETINGS if lf is None else lf), test_set)
     if args.cmd == "asr-worker":
         from offbench import asr
-        asr.worker_main(args.model, args.threads, args.limit, args.longform, args.out)
+        asr.worker_main(args.model, args.threads, args.limit, args.longform, args.out, args.test_set)
     if args.cmd in ("diarize", "all"):
         from offbench import diarize
         diarize.run(getattr(args, "embeddings", list(C.EMBEDDING_BASELINE)),
@@ -104,6 +113,9 @@ def main() -> None:
     if args.cmd == "report-real":
         from offbench import report_real
         report_real.write(args.data)
+    if args.cmd == "report-conv":
+        from offbench import report_conv
+        report_conv.write()
     if args.cmd in ("report", "all"):
         from offbench import report
         report.write()

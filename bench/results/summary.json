@@ -1,7 +1,7 @@
 {
  "environment": {
   "python": "3.13.18",
-  "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+  "platform": "Linux-6.18.44-fc-v1362-x86_64-with-glibc2.39",
   "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
   "sherpa_onnx": "2.0.3",
   "onnxruntime": "1.28.2",
@@ -762,6 +762,707 @@
     "rtf": 0.1470943372795852
    },
    "peak_rss_mb": 972.69140625
+  },
+  "cohere-transcribe-2-nano-int4": {
+   "model": "cohere-transcribe-2-nano-int4",
+   "num_threads": 4,
+   "sherpa_onnx_version": "2.0.3",
+   "model_bytes": 479912093,
+   "load_sec": 4.726911477999238,
+   "rss_before_load_mb": 170.1796875,
+   "rss_after_load_mb": 614.58984375,
+   "overall": {
+    "wer": 0.04176630001594134,
+    "substitutions": 173,
+    "deletions": 59,
+    "insertions": 30,
+    "ref_words": 6273,
+    "cer": 0.01720059142434697,
+    "n": 220,
+    "audio_sec": 3055.18,
+    "decode_sec": 256.61304538199875,
+    "rtf": 0.08399277469150714,
+    "wer_ci95": [
+     0.03467914919656872,
+     0.048684773621808244
+    ]
+   },
+   "by_corpus": {
+    "fleurs": {
+     "wer": 0.04549082202713488,
+     "substitutions": 77,
+     "deletions": 25,
+     "insertions": 12,
+     "ref_words": 2506,
+     "cer": 0.015993647912885663,
+     "n": 120,
+     "audio_sec": 1468.8,
+     "decode_sec": 134.22414953699354,
+     "rtf": 0.09138354407475051
+    },
+    "mls": {
+     "wer": 0.03928855853464295,
+     "substitutions": 96,
+     "deletions": 34,
+     "insertions": 18,
+     "ref_words": 3767,
+     "cer": 0.018127941432804603,
+     "n": 100,
+     "audio_sec": 1586.3799999999999,
+     "decode_sec": 122.38889584500521,
+     "rtf": 0.07714979755481362
+    }
+   },
+   "longform": {
+    "meetings": [
+     {
+      "wer": 0.0864,
+      "substitutions": 41,
+      "deletions": 7,
+      "insertions": 6,
+      "ref_words": 625,
+      "cer": 0.023237391074729337,
+      "meeting": "meeting_01",
+      "audio_sec": 286.952,
+      "decode_sec": 24.216135441000006,
+      "vad_sec": 2.297542883999995,
+      "n_vad_segments": 29,
+      "rtf": 0.08439089269633948,
+      "segments": [
+       {
+        "start": 1.54,
+        "dur": 3.62,
+        "hyp": "Nach langer Zeit, als Heidi einsah, dass alle Anstrengungen nichts half"
+       },
+       {
+        "start": 5.61,
+        "dur": 1.18,
+        "hyp": "Gab es seinen Plan auf?"
+       },
+       {
+        "start": 7.21,
+        "dur": 7.74,
+        "hyp": "Und überdachte nun, wie es wäre, wenn es vor das Haus hinausginge und hinten herum, bis es auf den Grasboden käme."
+       },
+       {
+        "start": 15.24,
+        "dur": 4.61,
+        "hyp": "Denn es erinnerte sich, dass es gestern Abend vorne am Haus nur über Steine gekommen war."
+       },
+       {
+        "start": 21.67,
+        "dur": 10.78,
+        "hyp": "Ewig lebt die Wahrheit von Frederike Kempner aufgenommen für LibbyVox.org von Algy Pug Perth Western Australia"
+       },
+       {
+        "start": 32.97,
+        "dur": 2.56,
+        "hyp": "Ewig lebt die Wahrheit."
+       },
+       {
+        "start": 36.39,
+        "dur": 5.57,
+        "hyp": "Ich heiße gar nicht Mamsell, sagte nun Heidi seinerseits ein wenig geärgert. Ich heiße Heidi."
+       },
+       {
+        "start": 42.21,
+        "dur": 6.5,
+        "hyp": "Ist schon recht. Die gleiche Dame hat aber befohlen, dass ich Mamsell sage, erklärte Sebastian. Hat sie?"
+       },
+       {
+        "start": 49.35,
+        "dur": 4.26,
+        "hyp": "„Herr rein!“, rief der Professor, sich erhebend."
+       },
+       {
+        "start": 53.89,
+        "dur": 9.15,
+        "hyp": "Die Türe öffnete sich, und es erschien ein örtlicher, doch frisch und blühend aussehender Mann von stattlicher Leibesfülle."
+       },
+       {
+        "start": 63.75,
+        "dur": 4.13,
+        "hyp": "Nein, aber die Clara, sie hat eine so große Freude, wenn die Kätzchen kommen."
+       },
+       {
+        "start": 68.23,
+        "dur": 10.62,
+        "hyp": "Der Türmer wollte nun weitergehen, aber Heidi konnte sich von dem unterhaltenden Schauspiel fast nicht trennen. Wenn ich nur schon eins oder zwei mitnehmen könnte, eins für mich und eins für Clara, kann ich nicht?"
+       },
+       {
+        "start": 79.56,
+        "dur": 11.01,
+        "hyp": "Dreimal vier und zwanzig Stunden ohne Rast geflohen bietet wir uns unsere Schwerter euch an voll Vertrauen"
+       },
+       {
+        "start": 90.89,
+        "dur": 18.34,
+        "hyp": "Aber wir wollen die niedlichen Tierchen behalten und sie immer hervorholen sobald wir allein sind wo kann man sie hintun? Das will ich schon besorgen Fräulein Klara entgegnete Sebastian bereitwillig ich mache ein schönes Bettchen in einem Korb und stelle den an einen Ort wo mir die furchtsame Dame nicht dahinter kommt verlassen Sie sich auf mich"
+       },
+       {
+        "start": 110.31,
+        "dur": 13.38,
+        "hyp": "Ging es etwa in Afrika und Australien und wo wir sonst noch forschten nicht auf den Tod und Leben? Hatten wir im Voraus die Gefahren denen wir entgegengingen?"
+       },
+       {
+        "start": 124.55,
+        "dur": 8.1,
+        "hyp": "Der Herr Kandidat entfernte sich, denn der weitere Unterricht mußte nun aufgegeben werden. Zum Gehen war heute gar keine Zeit gewesen."
+       },
+       {
+        "start": 133.41,
+        "dur": 9.34,
+        "hyp": "Am Nachmittag mußte Clara immer eine Zeitlang ruhen, und Heidi hatte alsdann seine Beschäftigung selbst zu wählen. So hatte Fräulein Rottenmeier ihm am Morgen erklärt."
+       },
+       {
+        "start": 144.68,
+        "dur": 16.58,
+        "hyp": "Wie heißt das Wort, das in der halben Welt man gleichbedeutend mit dem Gelde hält, doch mit dem Geld, das stets im Säckel bleibt und schon von selbst die besten Zinsen treibt?"
+       },
+       {
+        "start": 161.96,
+        "dur": 11.58,
+        "hyp": "Willst du eins haben? fragte der Türmer, der Heidis Freudensprüngen vergnügt zuschaute. Selbst für mich? Für immer? fragte Heidi gespannt und konnte das große Glück fast nicht glauben."
+       },
+       {
+        "start": 173.89,
+        "dur": 23.22,
+        "hyp": "Kapitän Münchhausen rief Schulze und eilte überrascht und erfreut auf den Mann zu ihm beide Hände entgegenstreckend welche günstige Munzen führt Sie von Australien nach Berlin und just in dieser Stunde? Ich bin starr das wäre für Herrn Sesemann ein triftiger Grund die Sache rückgängig zu machen"
+       },
+       {
+        "start": 197.48,
+        "dur": 5.92,
+        "hyp": "Und so würde er zugeben, dass das Kind gleich wieder dahin zurückgeschickt würde, woher es gekommen war."
+       },
+       {
+        "start": 204.29,
+        "dur": 6.05,
+        "hyp": "Ohne seine Zustimmung aber dürfte sie das nicht unternehmen, nun der Hausherr wisse, daß das Kind angekommen sei."
+       },
+       {
+        "start": 211.72,
+        "dur": 10.72,
+        "hyp": "dumpf gemurmel vom Kartelle Freundschaft ungeschwächte und man liefert unsre Helden an kosaken Knechte"
+       },
+       {
+        "start": 223.59,
+        "dur": 7.39,
+        "hyp": "Clara hielt die Kätzchen auf ihrem Schoß, Heidi kniete neben ihr und beide spielten mit großer Wonne mit den zwei winzigen, gra"
+       },
+       {
+        "start": 231.46,
+        "dur": 21.59,
+        "hyp": "Sebastian sagte Clara zu dem Eintretenden sie müssen uns helfen sie müssen ein Nest finden für die Kätzchen wovon ein Rottenmeier sie nicht sieht denn sie fürchtet sich so vor ihnen und will sie forth haben wenn sie vieles hätten geben sie es dem zar kauften sich Gattschina schön und wunderbar säulengroß und mächtig"
+       },
+       {
+        "start": 253.13,
+        "dur": 7.55,
+        "hyp": "Lapis Lasuli dunkelblau und prächtig sie erkaufen's nie"
+       },
+       {
+        "start": 261.0,
+        "dur": 3.04,
+        "hyp": "Heidi sprang nun von seinem Bett herunter und machte sich fert"
+       },
+       {
+        "start": 264.45,
+        "dur": 10.14,
+        "hyp": "Dann ging es an ein Fenster und dann an das andere. Es mußte den Himmel sehen und die Erde draußen. Es fühlte sich wie im Käfig, hinter den großen Vorhängen."
+       },
+       {
+        "start": 276.33,
+        "dur": 10.14,
+        "hyp": "Wir Türkassien freie Söhne in der Sklavenferne hörten ruhmend eure Freiheit, dienten Freien gerne."
+       }
+      ],
+      "ref_norm": "nach langer zeit als heidi einsah dass alle anstrengungen nichts halfen gab es seinen plan auf und überdachte nun wie es wäre wenn es vor das haus hinausginge und hintenherum bis es auf den grasboden käme denn es erinnerte sich dass es gestern abend vorn am haus nur über steine gekommen war ewig lebt die wahrheit von friedrich kemptner aufgenommen für librivox punkt org von al jipak perth western australia ewig lebt die wahrheit ich heisse gar nicht mamsell sagte nun heidi seinerseits ein wenig geärgert ich heisse heidi ist schon recht die gleiche dame hat aber befohlen dass ich mamsell sage erklärte sebastian hat sie herein rief der professor sich erhebend die türe öffnete sich und es erschien ein ältlicher doch frisch und blühend aussehender mann von stattlicher leibesfülle nein aber die klara sie hat eine so grosse freude wenn die kätzchen kommen der türmer wollte nun weitergehen aber heidi konnte sich von dem unterhaltenden schauspiel fast nicht trennen wenn ich nur schon eins oder zwei mitnehmen könnte eins für mich und eins für klara kann ich nicht dreimal vierundzwanzig stunden ohne rast geflohen bietet wir uns unsere schwerter euch an voll vertrauen aber wir wollen die niedlichen tierchen behalten und sie immer hervorholen sobald wir allein sind wo kann man sie hintun das will ich schon besorgen fräulein klara entgegnete sebastian bereitwillig ich mache ein schönes bettchen in einem korb und stelle den an einen ort wo mir die furchtsame dame nicht dahinter kommt verlassen sie sich auf mich hing es etwa in afrika und australien und wo wir sonst noch forschten nicht auf den tod und leben ahnten wir im voraus die gefahren denen wir entgegen gingen der herr kandidat entfernte sich denn der weitere unterricht musste nun aufgegeben werden zum gähnen war heute gar keine zeit gewesen am nachmittag musste klara immer eine zeit lang ruhen und heidi hatte alsdann seine beschäftigung selbst zu wählen so hatte fräulein rottenmeier ihm am morgen erklärt wie heisst das wort das in der halben welt man gleichbedeutend mit dem gelde hält doch mit dem geld das stets im säckel bleibt und schon von selbst die besten zinsen treibt willst du eins haben fragte der türmer der heidis freudensprüngen vergnügt zuschaute selbst für mich für immer fragte heidi gespannt und konnte das grosse glück fast nicht glauben kapitän münchhausen rief schultze und eilte überrascht und erfreut auf den mann zu ihm beide hände entgegenstreckend welcher günstige monsun führt sie von australien nach berlin und just in dieser stunde ich bin starr das wäre für herrn sesemann ein triftiger grund die sache rückgängig zu machen und so würde er zugeben dass das kind gleich wieder dahin zurückgeschickt würde woher es gekommen war ohne seine zustimmung aber dürfte sie das nicht unternehmen nun der hausherr wisse dass das kind angekommen sei dumpf gemurmel vom kartelle freundschaft ungeschwächte und man liefert unsere helden an kosakenknechte klara hielt die kätzchen auf ihrem schoss heidi kniete neben ihr und beide spielten mit grosser wonne mit den zwei winzigen graziösen tierchen sebastian sagte klara zu dem eintretenden sie müssen uns helfen sie müssen ein nest finden für die kätzchen wo fräulein rottenmeier sie nicht sieht denn sie fürchtet sich so vor ihnen und will sie forthaben wenn sie vieles hätten gäben sie s dem zar kauften sich gatschina schön und wunderbar säulen gross und mächtig lapis lazuli dunkelblau und prächtig sie erkaufen s nie heidi sprang nun von seinem bett herunter und machte sich fertig dann ging es an ein fenster und dann an das andere es musste den himmel sehen und die erde draussen es fühlte sich wie im käfig hinter den grossen vorhängen wie der kassern freien söhne in der sklaven ferne hörten rühmend eure freiheit dienten freien gerne",
+      "hyp_norm": "nach langer zeit als heidi einsah dass alle anstrengungen nichts half gab es seinen plan auf und überdachte nun wie es wäre wenn es vor das haus hinausginge und hinten herum bis es auf den grasboden käme denn es erinnerte sich dass es gestern abend vorne am haus nur über steine gekommen war ewig lebt die wahrheit von frederike kempner aufgenommen für libbyvox org von algy pug perth western australia ewig lebt die wahrheit ich heisse gar nicht mamsell sagte nun heidi seinerseits ein wenig geärgert ich heisse heidi ist schon recht die gleiche dame hat aber befohlen dass ich mamsell sage erklärte sebastian hat sie herr rein rief der professor sich erhebend die türe öffnete sich und es erschien ein örtlicher doch frisch und blühend aussehender mann von stattlicher leibesfülle nein aber die clara sie hat eine so grosse freude wenn die kätzchen kommen der türmer wollte nun weitergehen aber heidi konnte sich von dem unterhaltenden schauspiel fast nicht trennen wenn ich nur schon eins oder zwei mitnehmen könnte eins für mich und eins für clara kann ich nicht dreimal vier und zwanzig stunden ohne rast geflohen bietet wir uns unsere schwerter euch an voll vertrauen aber wir wollen die niedlichen tierchen behalten und sie immer hervorholen sobald wir allein sind wo kann man sie hintun das will ich schon besorgen fräulein klara entgegnete sebastian bereitwillig ich mache ein schönes bettchen in einem korb und stelle den an einen ort wo mir die furchtsame dame nicht dahinter kommt verlassen sie sich auf mich ging es etwa in afrika und australien und wo wir sonst noch forschten nicht auf den tod und leben hatten wir im voraus die gefahren denen wir entgegengingen der herr kandidat entfernte sich denn der weitere unterricht musste nun aufgegeben werden zum gehen war heute gar keine zeit gewesen am nachmittag musste clara immer eine zeitlang ruhen und heidi hatte alsdann seine beschäftigung selbst zu wählen so hatte fräulein rottenmeier ihm am morgen erklärt wie heisst das wort das in der halben welt man gleichbedeutend mit dem gelde hält doch mit dem geld das stets im säckel bleibt und schon von selbst die besten zinsen treibt willst du eins haben fragte der türmer der heidis freudensprüngen vergnügt zuschaute selbst für mich für immer fragte heidi gespannt und konnte das grosse glück fast nicht glauben kapitän münchhausen rief schulze und eilte überrascht und erfreut auf den mann zu ihm beide hände entgegenstreckend welche günstige munzen führt sie von australien nach berlin und just in dieser stunde ich bin starr das wäre für herrn sesemann ein triftiger grund die sache rückgängig zu machen und so würde er zugeben dass das kind gleich wieder dahin zurückgeschickt würde woher es gekommen war ohne seine zustimmung aber dürfte sie das nicht unternehmen nun der hausherr wisse dass das kind angekommen sei dumpf gemurmel vom kartelle freundschaft ungeschwächte und man liefert unsre helden an kosaken knechte clara hielt die kätzchen auf ihrem schoss heidi kniete neben ihr und beide spielten mit grosser wonne mit den zwei winzigen gra sebastian sagte clara zu dem eintretenden sie müssen uns helfen sie müssen ein nest finden für die kätzchen wovon ein rottenmeier sie nicht sieht denn sie fürchtet sich so vor ihnen und will sie forth haben wenn sie vieles hätten geben sie es dem zar kauften sich gattschina schön und wunderbar säulengross und mächtig lapis lasuli dunkelblau und prächtig sie erkaufen s nie heidi sprang nun von seinem bett herunter und machte sich fert dann ging es an ein fenster und dann an das andere es musste den himmel sehen und die erde draussen es fühlte sich wie im käfig hinter den grossen vorhängen wir türkassien freie söhne in der sklavenferne hörten ruhmend eure freiheit dienten freien gerne"
+     },
+     {
+      "wer": 0.022328548644338118,
+      "substitutions": 10,
+      "deletions": 1,
+      "insertions": 3,
+      "ref_words": 627,
+      "cer": 0.007684426229508197,
+      "meeting": "meeting_02",
+      "audio_sec": 288.426,
+      "decode_sec": 22.179814506000184,
+      "vad_sec": 2.12619020800048,
+      "n_vad_segments": 27,
+      "rtf": 0.07689949763890976,
+      "segments": [
+       {
+        "start": 0.97,
+        "dur": 1.98,
+        "hyp": "Nicht allein ein Satz wie dieser."
+       },
+       {
+        "start": 3.56,
+        "dur": 1.98,
+        "hyp": "Gott ist nicht gut. Ich bin gut."
+       },
+       {
+        "start": 6.09,
+        "dur": 2.43,
+        "hyp": "Der den guten Vincentius so erschreckte"
+       },
+       {
+        "start": 9.0,
+        "dur": 3.49,
+        "hyp": "Dass das Moralische nur auf irdischem Gebiete Geltung habe?"
+       },
+       {
+        "start": 13.48,
+        "dur": 4.61,
+        "hyp": "Er geht seinen eigenen Weg, hat alle Verbindungen mit mir abgebrochen."
+       },
+       {
+        "start": 18.34,
+        "dur": 5.82,
+        "hyp": "Und wird gewiss mit seinem harten Schädel, seinem kleinen athletischen Körper."
+       },
+       {
+        "start": 25.13,
+        "dur": 14.11,
+        "hyp": "Ob er ein so erfahrener Arzt in seiner Arzneitasche nicht einen Trank habe der ihm schnell den Tod bringen und ihm die langen nutzlosen Qualen ersparen könne und er bat und flehte ihm davon zu geben"
+       },
+       {
+        "start": 40.39,
+        "dur": 22.29,
+        "hyp": "Und fügte sie hinzu ich bin Ihnen außerordentlich verbunden für Ihre außerordentlichen Dienste und Ihr diskretes Verhalten es ist freilich ein großer Unterschied ob man mit Ihnen lebt oder mit Georgina engländer mit seinen beiden Taschen in der einen gedankenloser Glauben in der anderen ideenlose Wissenschaft sorgfältig getrennt und leicht mitzunehmen"
+       },
+       {
+        "start": 63.4,
+        "dur": 3.97,
+        "hyp": "In ihm sieht er so recht das Gegenbild des deutschen Genius."
+       },
+       {
+        "start": 67.62,
+        "dur": 4.58,
+        "hyp": "Der in dem großen Mystiker so tief gedacht, geschaut und gefühlt hat."
+       },
+       {
+        "start": 73.93,
+        "dur": 17.09,
+        "hyp": "Meine Hütte ist sauber und wetterfest meine Möbeln sind bequem und hinreichend alles was ich sehe hat mich dankbar gemacht nicht traurig ich bin nicht ganz solch eine Törin daß ich das Fehlen eines Teppichs eines Sofas eines silbernen Bestecks beklagen und beweinen könnte"
+       },
+       {
+        "start": 91.88,
+        "dur": 11.36,
+        "hyp": "Die nicht sich selber noch ihre Befriedigung und Lust sucht so wie unser Herr Jesus Christus der von einer jungen Frau geboren ward und im Gleichnis eines Menschen befunden wurde?"
+       },
+       {
+        "start": 104.13,
+        "dur": 14.34,
+        "hyp": "Einige Gefühlssachen Herzensangelegenheiten vernichtet ein letzter Kampf mit menschlicher Schwäche in dem ich weiß daß ich siegen werde weil ich geschworen habe daß ich siegen will so verlasse ich Europa für immer und ziehe gen Osten"
+       },
+       {
+        "start": 119.14,
+        "dur": 16.96,
+        "hyp": "Ein Schmerz war es ihm schon damals und ist es noch jetzt daß dieser Gegner längst gestorben war er hatte jedoch gelehrte Anhänger genug hinterlassen die seine Sache verteidigen würden daß freilich Ockham ebenso wohl wie Eggehardt verketzert war"
+       },
+       {
+        "start": 137.09,
+        "dur": 14.94,
+        "hyp": "Da der Weg unter seinem abspringenden Fuß weiter raste, schwankte er und fiel gerade vor dem Grabhügel ins Knie. Zwei Männer standen hinter dem Grab und hielten zwischen sich einen Grabstein in die Luft."
+       },
+       {
+        "start": 152.45,
+        "dur": 10.78,
+        "hyp": "Noch von einem anderen Doktor der Gottesgeladheit und werdet euch so wenig darum kümmern wie einer der auf seinen gesunden Beinen läuft sich nach einem Stelzbein umsieht"
+       },
+       {
+        "start": 164.58,
+        "dur": 4.26,
+        "hyp": "Kaum drei Fuß von ihm entfernt stand eine weiß gekleidete Gestalt."
+       },
+       {
+        "start": 169.06,
+        "dur": 13.66,
+        "hyp": "Eine jugendliche anmutige Figur voll doch von zarten Konturen und als sie nachdem sie sich niedergebeugt um Carlo zu liebkosen sich wieder emporrichtete und einen langen Schleier zurückwarf"
+       },
+       {
+        "start": 183.62,
+        "dur": 11.17,
+        "hyp": "Während er den Blick noch in die Ferne gerichtet hatte, sah er plötzlich den gleichen Grabhügel neben sich am Weg, ja fast schon hinter sich. Er sprang eilig ins Gras."
+       },
+       {
+        "start": 195.59,
+        "dur": 22.23,
+        "hyp": "Aber bald machte ein leises Geräusch an der Pforte, welche meinen kleinen Garten von der davorliegenden Wiese abschloß, mich wieder aufblickend. Ein Hund, der alte Carlo, Mr. Rivers Vorstehhund, wie ich auf den ersten Blick sah. Dort aber, statt zu springen, setzt sich plötzlich der Nachahmer und hebt entschuldigend die Arme."
+       },
+       {
+        "start": 218.79,
+        "dur": 9.98,
+        "hyp": "Und trotzdem allen, ich sollte doch eigentlich glückselig sein über ein solches Kind, ist mein Verhältnis zu ihm nicht ungetrübt."
+       },
+       {
+        "start": 230.09,
+        "dur": 8.03,
+        "hyp": "Nun, wenn Sie so eigensinnig sind, will ich Sie verlassen, denn ich darf nicht länger ausbleiben. Der Tau beginnt schon zu fallen. Gute Nacht."
+       },
+       {
+        "start": 238.82,
+        "dur": 3.84,
+        "hyp": "Sie streckte ihm ihre Hand entgegen. Er berührte sie leicht."
+       },
+       {
+        "start": 243.81,
+        "dur": 17.47,
+        "hyp": "Alles schien vorbereitet nur zum Scheinen war eine dünne Erdkruste aufgerichtet gleich hinter ihr öffnete sich mit abschüssigen Wänden ein großes Loch in das k von einer sanften Strömung auf den Rücken gedreht"
+       },
+       {
+        "start": 261.64,
+        "dur": 1.12,
+        "hyp": "versank."
+       },
+       {
+        "start": 263.85,
+        "dur": 11.2,
+        "hyp": "Dort werde ich ruhig und ungestört leben ich werde mich für einige Zeit der Prüfung des römisch-katholischen Dogmas widmen und sorgfältig die Werke über das System dieser Lehre prüfen"
+       },
+       {
+        "start": 275.94,
+        "dur": 11.71,
+        "hyp": "Nun ihm mit einem Mal aus den schwarzen Buchstaben Menschen und Dinge entgegentraten und Leben gewannen und zu herzbewegenden Geschichten wurden."
+       }
+      ],
+      "ref_norm": "nicht allein ein satz wie dieser gott ist nicht gut ich bin gut der den guten vincentius so erschreckte dass das moralische nur auf irdischem gebiete geltung habe er geht seinen eigenen weg hat alle verbindungen mit mir abgebrochen und wird gewiss mit seinem harten schädel seinem kleinen athletischen körper ob er ein so erfahrener arzt in seiner arzeneitasche nicht einen trank habe der ihm schnell den tod bringen und ihm die langen nutzlosen qualen ersparen könne und er bat und flehte ihm davon zu geben und fügte sie hinzu ich bin ihnen ausserordentlich verbunden für ihre ausserordentlichen dienste und ihr diskretes verhalten es ist freilich ein grosser unterschied ob man mit ihnen lebt oder mit engländer mit seinen beiden taschen in der einen gedankenloser glauben in der anderen ideenlose wissenschaft sorgfältig getrennt und leicht mitzunehmen in ihm sieht er so recht das gegenbild des deutschen genius der in dem grossen mystiker so tief gedacht geschaut und gefühlt hat meine hütte ist sauber und wetterfest meine möbeln sind bequem und hinreichend alles was ich sehe hat mich dankbar gemacht nicht traurig ich bin nicht ganz solch eine törin dass ich das fehlen eines teppichs eines sofas eines silbernen bestecks beklagen und beweinen könnte die nicht sich selber noch ihre befriedigung und lust sucht so wie unser herr jesus christus der von einer jungfrau geboren ward und im gleichnis eines menschen befunden wurde einige gefühlssachen herzensangelegenheiten vernichtet ein letzter kampf mit menschlicher schwäche in dem ich weiss dass ich siegen werde weil ich geschworen habe dass ich siegen will so verlasse ich europa für immer und ziehe gen osten ein schmerz war es ihm schon damals und ist es noch jetzt dass dieser gegner längst gestorben war er hatte jedoch gelehrte anhänger genug hinterlassen die seine sache verteidigen würden dass freilich occam ebenso wohl wie eckehart verketzert war da der weg unter seinem abspringenden fuss weiter raste schwankte er und fiel gerade vor dem grabhügel ins knie zwei männer standen hinter dem grab und hielten zwischen sich einen grabstein in die luft noch von einem anderen doktor der gottesgelahrtheit und werdet euch so wenig darum kümmern wie einer der auf seinen gesunden beinen läuft sich nach einem stelzbein umsieht kaum drei fuss von ihm entfernt stand eine weissgekleidete gestalt eine jugendliche anmutige figur voll doch von zarten konturen und als sie nachdem sie sich niedergebeugt um carlo zu liebkosen sich wieder emporrichtete und einen langen schleier zurückwarf während er den blick noch in die ferne gerichtet hatte sah er plötzlich den gleichen grabhügel neben sich am weg ja fast schon hinter sich er sprang eilig ins gras aber bald machte ein leises geräusch an der pforte welche meinen kleinen garten von der davorliegenden wiese abschloss mich wieder aufblicken ein hund der alte carlo mister rivers vorstehhund wie ich auf den ersten blick sah dort aber statt zu springen setzt sich plötzlich der nachahmer und hebt entschuldigend die arme und trotz dem allen ich sollte doch eigentlich glückselig sein über ein solches kind ist mein verhältnis zu ihm nicht ungetrübt nun wenn sie so eigensinnig sind will ich sie verlassen denn ich darf nicht länger ausbleiben der tau beginnt schon zu fallen gute nacht sie streckte ihm ihre hand entgegen er berührte sie leicht alles schien vorbereitet nur zum schein war eine dünne erdkruste aufgerichtet gleich hinter ihr öffnete sich mit abschüssigen wänden ein grosses loch in das k von einer sanften strömung auf den rücken gedreht versank dort werde ich ruhig und ungestört leben ich werde mich für einige zeit der prüfung des römisch katholischen dogmas widmen und sorgfältig die werke über das system dieser lehre prüfen nun ihm mit einem mal aus den schwarzen buchstaben menschen und dinge entgegentraten und leben gewannen und zu herzbewegenden geschichten wurden",
+      "hyp_norm": "nicht allein ein satz wie dieser gott ist nicht gut ich bin gut der den guten vincentius so erschreckte dass das moralische nur auf irdischem gebiete geltung habe er geht seinen eigenen weg hat alle verbindungen mit mir abgebrochen und wird gewiss mit seinem harten schädel seinem kleinen athletischen körper ob er ein so erfahrener arzt in seiner arzneitasche nicht einen trank habe der ihm schnell den tod bringen und ihm die langen nutzlosen qualen ersparen könne und er bat und flehte ihm davon zu geben und fügte sie hinzu ich bin ihnen ausserordentlich verbunden für ihre ausserordentlichen dienste und ihr diskretes verhalten es ist freilich ein grosser unterschied ob man mit ihnen lebt oder mit georgina engländer mit seinen beiden taschen in der einen gedankenloser glauben in der anderen ideenlose wissenschaft sorgfältig getrennt und leicht mitzunehmen in ihm sieht er so recht das gegenbild des deutschen genius der in dem grossen mystiker so tief gedacht geschaut und gefühlt hat meine hütte ist sauber und wetterfest meine möbeln sind bequem und hinreichend alles was ich sehe hat mich dankbar gemacht nicht traurig ich bin nicht ganz solch eine törin dass ich das fehlen eines teppichs eines sofas eines silbernen bestecks beklagen und beweinen könnte die nicht sich selber noch ihre befriedigung und lust sucht so wie unser herr jesus christus der von einer jungen frau geboren ward und im gleichnis eines menschen befunden wurde einige gefühlssachen herzensangelegenheiten vernichtet ein letzter kampf mit menschlicher schwäche in dem ich weiss dass ich siegen werde weil ich geschworen habe dass ich siegen will so verlasse ich europa für immer und ziehe gen osten ein schmerz war es ihm schon damals und ist es noch jetzt dass dieser gegner längst gestorben war er hatte jedoch gelehrte anhänger genug hinterlassen die seine sache verteidigen würden dass freilich ockham ebenso wohl wie eggehardt verketzert war da der weg unter seinem abspringenden fuss weiter raste schwankte er und fiel gerade vor dem grabhügel ins knie zwei männer standen hinter dem grab und hielten zwischen sich einen grabstein in die luft noch von einem anderen doktor der gottesgeladheit und werdet euch so wenig darum kümmern wie einer der auf seinen gesunden beinen läuft sich nach einem stelzbein umsieht kaum drei fuss von ihm entfernt stand eine weiss gekleidete gestalt eine jugendliche anmutige figur voll doch von zarten konturen und als sie nachdem sie sich niedergebeugt um carlo zu liebkosen sich wieder emporrichtete und einen langen schleier zurückwarf während er den blick noch in die ferne gerichtet hatte sah er plötzlich den gleichen grabhügel neben sich am weg ja fast schon hinter sich er sprang eilig ins gras aber bald machte ein leises geräusch an der pforte welche meinen kleinen garten von der davorliegenden wiese abschloss mich wieder aufblickend ein hund der alte carlo mr rivers vorstehhund wie ich auf den ersten blick sah dort aber statt zu springen setzt sich plötzlich der nachahmer und hebt entschuldigend die arme und trotzdem allen ich sollte doch eigentlich glückselig sein über ein solches kind ist mein verhältnis zu ihm nicht ungetrübt nun wenn sie so eigensinnig sind will ich sie verlassen denn ich darf nicht länger ausbleiben der tau beginnt schon zu fallen gute nacht sie streckte ihm ihre hand entgegen er berührte sie leicht alles schien vorbereitet nur zum scheinen war eine dünne erdkruste aufgerichtet gleich hinter ihr öffnete sich mit abschüssigen wänden ein grosses loch in das k von einer sanften strömung auf den rücken gedreht versank dort werde ich ruhig und ungestört leben ich werde mich für einige zeit der prüfung des römisch katholischen dogmas widmen und sorgfältig die werke über das system dieser lehre prüfen nun ihm mit einem mal aus den schwarzen buchstaben menschen und dinge entgegentraten und leben gewannen und zu herzbewegenden geschichten wurden"
+     },
+     {
+      "wer": 0.11324376199616124,
+      "substitutions": 42,
+      "deletions": 12,
+      "insertions": 5,
+      "ref_words": 521,
+      "cer": 0.0433046683046683,
+      "meeting": "meeting_03",
+      "audio_sec": 268.948,
+      "decode_sec": 21.813679971000056,
+      "vad_sec": 2.0960505080001894,
+      "n_vad_segments": 32,
+      "rtf": 0.08110742586299231,
+      "segments": [
+       {
+        "start": 1.83,
+        "dur": 23.0,
+        "hyp": "Denken Sie, soeben weilten meine Gedanken bei Ihnen in Adelaide, und ich wünschte mir, Sie herzaubern zu können. Nun, der Zauber ist gelungen, lachte Münchhausen. Da bin ich, und was mich herführt? Und niemand ohne ausdrückliche Erlaubnis des Kapitäns das Recht haben, ihn anzurühren."
+       },
+       {
+        "start": 25.73,
+        "dur": 3.58,
+        "hyp": "Das Leben an Bord ist in folgender Weise geregelt."
+       },
+       {
+        "start": 29.61,
+        "dur": 5.25,
+        "hyp": "Fünf Unzen Fleisch und fünf Unzen Schiffszwieback täglich für den Mann."
+       },
+       {
+        "start": 35.14,
+        "dur": 2.78,
+        "hyp": "Solange unsere Kameraden sich darauf befinden."
+       },
+       {
+        "start": 39.43,
+        "dur": 15.49,
+        "hyp": "Er rief nun durch das Sprachrohr hinab, daß ich das Luftschiff in einiger Entfernung niederlassen werde. Auf demselben befinde sich einer der höchsten Beamten des Mars, der nicht daran denke, sich zuerst dem Kapitän vorzustellen. Der Kapitän möge daher entweder zu ihm an Bord kommen."
+       },
+       {
+        "start": 56.39,
+        "dur": 16.38,
+        "hyp": "Als Bettler ward ich nicht geboren ein Bettler wird man erst als dann lehrt sanft der Greis den Taubenohren wenn man sich nicht mehr helfen kann das ist seine Pflicht und sein Recht"
+       },
+       {
+        "start": 73.29,
+        "dur": 8.19,
+        "hyp": "Man fühlt es mit, daß ihm fast das Herz bricht, da er den Chancellor, den er liebt und befehligt, aufzugeben, gezwungen ist."
+       },
+       {
+        "start": 82.25,
+        "dur": 3.81,
+        "hyp": "Der Ihre ist im Mastkörper des Besanenmastes geblieben"
+       },
+       {
+        "start": 87.69,
+        "dur": 13.38,
+        "hyp": "aus Gebüsch und Blütenflor tönet hervor ein lustiger Chor meinest du etwa das Menschengeschlecht ewig unmenschlich und ungerecht?"
+       },
+       {
+        "start": 101.45,
+        "dur": 6.21,
+        "hyp": "In welchem das Geschoss das Luftschiff treffen konnte, mussten fast zwei Sekunden vergehen. Es genügte ihm."
+       },
+       {
+        "start": 108.42,
+        "dur": 1.73,
+        "hyp": "Jetzt blitzt der Rüben der Sch"
+       },
+       {
+        "start": 110.95,
+        "dur": 1.89,
+        "hyp": "Das vernichtende Geschoss von ins Hand."
+       },
+       {
+        "start": 113.51,
+        "dur": 4.86,
+        "hyp": "Er fühlte, wie sie ihm die Kehle zusammenschnürte, aber vertraute auf die Kraft"
+       },
+       {
+        "start": 119.3,
+        "dur": 18.62,
+        "hyp": "antithisemiten höret meinen Rat heilet eure Lebe gehet nach kalsbad bad und Reisekosten zahlet sicher der der euch sonst bezahlet doch ich weiß nicht fair"
+       },
+       {
+        "start": 139.56,
+        "dur": 14.14,
+        "hyp": "Dennoch hat Kapitän Curtis die größtmögliche Menge Segel beibehalten lassen denn er weiß zu gut daß der Rumpf des Chancellor nicht lange aushalten kann und er große Eile hat irgendein Land zu erreichen"
+       },
+       {
+        "start": 155.01,
+        "dur": 8.9,
+        "hyp": "Auch das jetzige Unglück ist gegen meine Absicht geschehen. Wir hatten bei der Plötzlichkeit des Überfalls nicht länger Zeit, unseren Schuss abzuwägen. Die Menschen sind wahnsinnig"
+       },
+       {
+        "start": 165.03,
+        "dur": 1.41,
+        "hyp": "Er schwand lange nach."
+       },
+       {
+        "start": 167.27,
+        "dur": 6.43,
+        "hyp": "Mich erwege, sagte er dann, ob ich es gegen unsere Genossen verantworten kann, wenn ich jetzt nachgiebend das Schiff entlasse."
+       },
+       {
+        "start": 174.57,
+        "dur": 11.62,
+        "hyp": "Und nun ladet er mich ein, ihn auf seiner ersten Fahrt zu begleiten. Was halten Sie davon? Sollte er nicht doch ein wenig übel geschnappt sein?"
+       },
+       {
+        "start": 187.46,
+        "dur": 2.34,
+        "hyp": "Scheint, antworte ich aufmerksam laus"
+       },
+       {
+        "start": 190.25,
+        "dur": 3.71,
+        "hyp": "Als hörte ich jenes fortwährende Rollen, von dem sie sprechen."
+       },
+       {
+        "start": 194.76,
+        "dur": 1.89,
+        "hyp": "Ich auch, sagt Robert Curtis."
+       },
+       {
+        "start": 197.09,
+        "dur": 7.52,
+        "hyp": "Jetzt ist das aber das erste Grollen des Gewitters, das binnen zwei Stunden in größter Heftigkeit wüten wird."
+       },
+       {
+        "start": 205.8,
+        "dur": 1.31,
+        "hyp": "Nicht mal sein an."
+       },
+       {
+        "start": 208.04,
+        "dur": 4.48,
+        "hyp": "Dann schlug sie die Hände vor das Gesicht und ließ sie endlich langsam herabsink"
+       },
+       {
+        "start": 214.63,
+        "dur": 2.4,
+        "hyp": "Wir können nicht zurück."
+       },
+       {
+        "start": 217.61,
+        "dur": 2.66,
+        "hyp": "Es ist unmöglich in diesem Jahr."
+       },
+       {
+        "start": 221.99,
+        "dur": 12.96,
+        "hyp": "Frankreich glücklich, voll des Räumen von des reines Blütenbäumen, würde Kampf und Krieg nicht Ruh, und das Opfer, das fährst du."
+       },
+       {
+        "start": 235.65,
+        "dur": 4.19,
+        "hyp": "Kapitel 34 von Der Chancellor"
+       },
+       {
+        "start": 240.17,
+        "dur": 3.97,
+        "hyp": "Gelesen für LibriVox.org von Dirk Eichhardt."
+       },
+       {
+        "start": 244.97,
+        "dur": 8.13,
+        "hyp": "Am 21. Dezember. Jener Zwischenfall hat, wenigstens bis heute, weitere Folgen noch nicht gehabt."
+       },
+       {
+        "start": 255.78,
+        "dur": 12.26,
+        "hyp": "Am Horizont zeigte sich eine Rauchwolke, die sich vergrößerte. Das Dampfschiff nach Süden steuern und das nach Norden fliegende Luftschiff, das seine Geschwindigkeit zugleich steigerte und die Flügel verkürzte, n"
+       }
+      ],
+      "ref_norm": "denken sie soeben weilten meine gedanken bei ihnen in adelaide und ich wünschte mir sie herzaubern zu können nun der zauber ist gelungen lachte münchhausen da bin ich und was mich herführt und niemand ohne ausdrückliche erlaubnis des kapitäns das recht haben ihn anzurühren das leben an bord ist in folgender weise geregelt fünf unzen fleisch und fünf unzen schiffszwieback täglich für den mann solange unsere kameraden sich darauf befinden ell rief nun durch das sprachrohr hinab dass sich das luftschiff in einiger entfernung niederlassen werde auf demselben befinde sich einer der höchsten beamten des mars der nicht daran denke sich zuerst dem kapitän vorzustellen der kapitän möge daher entweder zu ihm an bord kommen als bettler ward ich nicht geboren ein bettler wird man erst alsdann lehrt sanft der greis den tauben ohren wenn man sich nicht mehr helfen kann das ist seine pflicht und sein recht man fühlt es mit dass ihm fast das herz bricht da er den chancellor den er liebt und befehligt aufzugeben gezwungen ist der ire ist im mastkorbe des besanmastes geblieben horch aus gebüsch und blütenflor tönet hervor ein lustiger chor meinest du etwa das menschengeschlecht ewig unmenschlich und ungerecht in welchem das geschoss das luftschiff treffen konnte mussten fast zwei sekunden vergehen das genügte ihm jetzt blitzte drüben der schuss auf das vernichtende geschoss war entsandt ell fühlte wie sich ihm die kehle zusammenschnürte aber vertraute auf die kraft der nume anti die semiten höret meinen rat heilet eure leber gehet nach karlsbad bad und reisekosten zahlet sicher der der euch sonst bezahlet doch ich weiss nicht wer dennoch hat kapitän kurtis die grösstmögliche menge segel beibehalten lassen denn er weiss zu gut dass der rumpf des chancellor nicht lange aushalten kann und er grosse eile hat irgendein land zu erreichen auch das jetzige unglück ist gegen meine absicht geschehen wir hatten bei der plötzlichkeit des überfalls nicht länger zeit unsern schuss abzuwägen die menschen sind wahnsinnig er sann lange nach ich erwäge sagte er dann ob ich es gegen unsere genossen verantworten kann wenn ich jetzt nachgebe und das schiff entlasse und nun ladet er mich ein ihn auf seiner ersten fahrt zu begleiten was halten sie davon sollte er nicht doch ein wenig übergeschnappt sein mir scheint antworte ich aufmerksam lauschend als hörte ich jenes fortwährende rollen von dem sie sprechen ich auch sagt robert kurtis jetzt ist das aber das erste grollen des gewitters das binnen zwei stunden in grösster heftigkeit wüten wird isma sah ihn an dann schlug sie die hände vor das gesicht und liess sie endlich langsam herabsinken wir können nicht zurück es ist unmöglich in diesem jahr frankreich glücklich wollte träumen von des rheines blütenbäumen wollte kampf und krieg nicht ruh und das opfer das warst du kapitel vierunddreissig von der chancellor gelesen für librivox punkt org von dirk eichhorn am einundzwanzigsten dezember jener zwischenfall hat wenigstens bis heute weitere folgen noch nicht gehabt am horizont zeigte sich eine rauchwolke die sich vergrösserte das dampfschiff nach süden steuernd und das nach norden fliegende luftschiff das seine geschwindigkeit sogleich steigerte und die flügel verkürzte näherten sich rasch",
+      "hyp_norm": "denken sie soeben weilten meine gedanken bei ihnen in adelaide und ich wünschte mir sie herzaubern zu können nun der zauber ist gelungen lachte münchhausen da bin ich und was mich herführt und niemand ohne ausdrückliche erlaubnis des kapitäns das recht haben ihn anzurühren das leben an bord ist in folgender weise geregelt fünf unzen fleisch und fünf unzen schiffszwieback täglich für den mann solange unsere kameraden sich darauf befinden er rief nun durch das sprachrohr hinab dass ich das luftschiff in einiger entfernung niederlassen werde auf demselben befinde sich einer der höchsten beamten des mars der nicht daran denke sich zuerst dem kapitän vorzustellen der kapitän möge daher entweder zu ihm an bord kommen als bettler ward ich nicht geboren ein bettler wird man erst als dann lehrt sanft der greis den taubenohren wenn man sich nicht mehr helfen kann das ist seine pflicht und sein recht man fühlt es mit dass ihm fast das herz bricht da er den chancellor den er liebt und befehligt aufzugeben gezwungen ist der ihre ist im mastkörper des besanenmastes geblieben aus gebüsch und blütenflor tönet hervor ein lustiger chor meinest du etwa das menschengeschlecht ewig unmenschlich und ungerecht in welchem das geschoss das luftschiff treffen konnte mussten fast zwei sekunden vergehen es genügte ihm jetzt blitzt der rüben der sch das vernichtende geschoss von ins hand er fühlte wie sie ihm die kehle zusammenschnürte aber vertraute auf die kraft antithisemiten höret meinen rat heilet eure lebe gehet nach kalsbad bad und reisekosten zahlet sicher der der euch sonst bezahlet doch ich weiss nicht fair dennoch hat kapitän curtis die grösstmögliche menge segel beibehalten lassen denn er weiss zu gut dass der rumpf des chancellor nicht lange aushalten kann und er grosse eile hat irgendein land zu erreichen auch das jetzige unglück ist gegen meine absicht geschehen wir hatten bei der plötzlichkeit des überfalls nicht länger zeit unseren schuss abzuwägen die menschen sind wahnsinnig er schwand lange nach mich erwege sagte er dann ob ich es gegen unsere genossen verantworten kann wenn ich jetzt nachgiebend das schiff entlasse und nun ladet er mich ein ihn auf seiner ersten fahrt zu begleiten was halten sie davon sollte er nicht doch ein wenig übel geschnappt sein scheint antworte ich aufmerksam laus als hörte ich jenes fortwährende rollen von dem sie sprechen ich auch sagt robert curtis jetzt ist das aber das erste grollen des gewitters das binnen zwei stunden in grösster heftigkeit wüten wird nicht mal sein an dann schlug sie die hände vor das gesicht und liess sie endlich langsam herabsink wir können nicht zurück es ist unmöglich in diesem jahr frankreich glücklich voll des räumen von des reines blütenbäumen würde kampf und krieg nicht ruh und das opfer das fährst du kapitel vierunddreissig von der chancellor gelesen für librivox org von dirk eichhardt am einundzwanzig dezember jener zwischenfall hat wenigstens bis heute weitere folgen noch nicht gehabt am horizont zeigte sich eine rauchwolke die sich vergrösserte das dampfschiff nach süden steuern und das nach norden fliegende luftschiff das seine geschwindigkeit zugleich steigerte und die flügel verkürzte n"
+     },
+     {
+      "wer": 0.06329113924050633,
+      "substitutions": 29,
+      "deletions": 9,
+      "insertions": 2,
+      "ref_words": 632,
+      "cer": 0.025549310168625446,
+      "meeting": "meeting_04",
+      "audio_sec": 296.588,
+      "decode_sec": 24.827255528000023,
+      "vad_sec": 2.476443618000303,
+      "n_vad_segments": 26,
+      "rtf": 0.0837095753300876,
+      "segments": [
+       {
+        "start": 1.57,
+        "dur": 5.54,
+        "hyp": "Oh, die netten Tierlein, die schönen Kätzchen, rief es einmal ums andere und sprang hin und her um"
+       },
+       {
+        "start": 7.37,
+        "dur": 3.01,
+        "hyp": "Um auch recht alle komischen Gebärden und Sprünge zu sehen."
+       },
+       {
+        "start": 10.6,
+        "dur": 4.74,
+        "hyp": "Welche die sieben oder acht jungen Kätzchen vollführten, die in dem Korb rastlos ü"
+       },
+       {
+        "start": 15.59,
+        "dur": 2.3,
+        "hyp": "krabbelten, sprangen, fielen."
+       },
+       {
+        "start": 18.41,
+        "dur": 12.8,
+        "hyp": "Sie waren allein miteinander. Der Doktor küßte seiner jungen Frau zärtlich Stirn, Mund und Hand und schloß dann einen Schub auf, dem er ein Schriftstück entnahm."
+       },
+       {
+        "start": 31.72,
+        "dur": 15.94,
+        "hyp": "Allerdings, und er hat sich zum tüchtigen Mechaniker ausgebildet, wie ihn Flitmore als eifriger Automobilsfahrer braucht. Ähnlich will noch mein junger Freund Heinz Friedung sich uns anschließen."
+       },
+       {
+        "start": 48.81,
+        "dur": 23.22,
+        "hyp": "Unterdessen war der Herr Kandidat angekommen, aber Fräulein Rottenmeier führte ihn nicht wie gewöhnlich ins Studierzimmer, denn sie mußte sich erst aussprechen und geleitete ihn zu diesem Zweck ins Esszimmer. Was treibt denn unser Heinz seither und wo weilt er? Er hat sich auf die Sprachwissenschaften geworfen und lebt hier in Berlin als Privatdozent."
+       },
+       {
+        "start": 72.55,
+        "dur": 7.2,
+        "hyp": "Er beginnt, sich einen Namen zu machen und hat, wie er mir anvertraute,"
+       },
+       {
+        "start": 80.01,
+        "dur": 17.28,
+        "hyp": "Aber der Herr Kandidat war behutsam und niemals einseitig im Urteilen. Er tröstete Fräulein Rottenmeier mit vielen Worten und der Ansicht, wenn die junge Tochter auf der einen Seite so zurück sei, so möchte sie auf der anderen um so geförderter sein, was bei einem geregelten Unterricht bald ins Gleichgewicht kommen würde."
+       },
+       {
+        "start": 99.3,
+        "dur": 7.3,
+        "hyp": "Freundlich schien die Sonne durch die bunten Kirchenfenster und vergoldete Christelsgrünen Brautkranz."
+       },
+       {
+        "start": 106.85,
+        "dur": 9.25,
+        "hyp": "Der Doktor stand stattlich neben ihr. Hüte dich wohl, sag ich dir. Ich mache, fing Heidi an, miau, miau."
+       },
+       {
+        "start": 116.49,
+        "dur": 11.01,
+        "hyp": "Sebastian warf fast seine Schüssel auf den Tisch und stürzte hinaus es ist genug wollte Fräulein Rottenmeier rufen aber vor Aufregung tönte ihre Stimme gar nicht mehr steh auf und verlaß das Zimmer"
+       },
+       {
+        "start": 127.85,
+        "dur": 5.02,
+        "hyp": "Und lasse diesmal ihnen vorn die Grenzen sehen."
+       },
+       {
+        "start": 133.09,
+        "dur": 11.46,
+        "hyp": "Da öffnet sich der Schlagbaum und am Brükenkopfe nicht hindurch die hohle Öffnung russen mit dem Kopfe"
+       },
+       {
+        "start": 145.61,
+        "dur": 11.62,
+        "hyp": "Als die beiden Kinder allein waren sagte Heidi sogleich wie kann man hinausehen hier und ganz hinunter auf den Boden? Man macht ein Fenster auf und guckt hinaus antwortete klara belustigt"
+       },
+       {
+        "start": 158.28,
+        "dur": 13.41,
+        "hyp": "Drum soll am Arbien vor der Hochzeit ein Polterarbien sein denn heißt es wo viel Licht und Freude wagt sich kein Geist hinein"
+       },
+       {
+        "start": 172.81,
+        "dur": 14.5,
+        "hyp": "Jetzt lachte Sebastian so laut auf, dass Heidi ihn ganz verwundert ansehen musste. Es hatte nichts Lustiges bemerkt. Aber Sebastian hatte auf einmal begriffen, was Fräulein Rottenmeier befohlen hatte, und sagte nun sehr erlustigt: Schon recht, so fahre die Mamsell nur"
+       },
+       {
+        "start": 187.78,
+        "dur": 20.05,
+        "hyp": "So lehnt er an dem Erkenfenste im hotzeichlichen Schmuck was stirbst du Ritter in die Tiefe? Das Irrlicht zeigt nur Trug tut Laura nicht im stillen Grabe? Kein Schatten kehrt zurück adleid ich werde nachher mit dir sprechen"
+       },
+       {
+        "start": 207.91,
+        "dur": 11.84,
+        "hyp": "Jetzt nur so viel, du hast dich sehr ungezogen, wirklich strafbar benommen, dass du das Haus verläßt, ohne zu fragen, ohne dass jemand ein Wort davon wusste, und herumstreist bis zum späten Abend."
+       },
+       {
+        "start": 220.33,
+        "dur": 1.09,
+        "hyp": "Wieder richtig."
+       },
+       {
+        "start": 222.44,
+        "dur": 11.94,
+        "hyp": "Ich bitte dich Wilhelm es ist die Mutter natürlich na Frau Hartmann ich tu Ihnen doch auch nichts ich verstehe bloß nicht wie Sie sich so ereifern können"
+       },
+       {
+        "start": 235.3,
+        "dur": 11.68,
+        "hyp": "Herr Sesemann hatte geantwortet er erfülle gern den Wunsch seiner Tochter doch mit der Bedingung daß eine solche Gespielen in allem ganz gehalten werde wie jene er wolle keine Kinderquälerei in seinem Hause"
+       },
+       {
+        "start": 247.37,
+        "dur": 6.82,
+        "hyp": "Was freilich eine sehr unnütze Bemerkung von dem Herrn war, setzte Fräulein Rottenmeier hinzu. Denn wer wollte Kinder qu"
+       },
+       {
+        "start": 254.98,
+        "dur": 15.74,
+        "hyp": "Hoch zwei preußische Squadronen die Tscherkessen mitten ziehen auf dem dunklen Boden hin mit festen Schritten wieder sieht man durch die Gegend Rosseshofe sprühen"
+       },
+       {
+        "start": 272.36,
+        "dur": 11.74,
+        "hyp": "Sie konnte aber nicht lange ungestört überlegen, denn auf einmal ertönte drinnen im Studierzimmer ein erschreckliches Gekrachen fallender Gegenstände und dann ein Hilferuf nach Sebastian. Sie stürzte hinein."
+       },
+       {
+        "start": 285.29,
+        "dur": 10.62,
+        "hyp": "Dreimal kam die Nacht gezogen dreimal sah man's Tagen und noch immer Rosses Hufe samt den Herzen schlagen"
+       }
+      ],
+      "ref_norm": "oh die netten tierlein die schönen kätzchen rief es ein mal ums andere und sprang hin und her um den korb herum um auch recht alle komischen gebärden und sprünge zu sehen welche die sieben oder acht jungen kätzchen vollführten die in dem korb rastlos übereinander hin krabbelten sprangen fielen sie waren allein miteinander der doktor küsste seiner jungen frau zärtlich stirn mund und hand und schloss dann einen schub auf dem er ein schriftstück entnahm allerdings und er hat sich zum tüchtigen mechaniker ausgebildet wie ihn flitmore als eifriger automobilfahrer braucht endlich will noch mein junger freund heinz friedung sich uns anschliessen unterdessen war der herr kandidat angekommen aber fräulein rottenmeier führte ihn nicht wie gewöhnlich ins studierzimmer denn sie musste sich erst aussprechen und geleitete ihn zu diesem zweck ins esszimmer was treibt denn unser heinz seither und wo weilt er er hat sich auf die sprachwissenschaften geworfen und lebt hier in berlin als privatdozent er beginnt sich einen namen zu machen und hat wie er mir anvertraute aber der herr kandidat war behutsam und niemals einseitig im urteilen er tröstete fräulein rottenmeier mit vielen worten und der ansicht wenn die junge tochter auf der einen seite so zurück sei so möchte sie auf der anderen umso geförderter sein was bei einem geregelten unterricht bald ins gleichgewicht kommen würde freundlich schien die sonne durch die bunten kirchenfenster und vergoldete christels grünen brautkranz der doktor stand stattlich neben ihr hüte dich wohl sag ich dir ich mache fing heidi an miau miau sebastian warf fast seine schüssel auf den tisch und stürzte hinaus es ist genug wollte fräulein rottenmeier rufen aber vor aufregung tönte ihre stimme gar nicht mehr steh auf und verlass das zimmer brück und wasser diesmal ihnen vorn die grenze ziehen horch da öffnet sich der schlagbaum und am brückenkopfe nicken durch die hohle öffnung russen mit dem kopfe als die beiden kinder allein waren sagte heidi sogleich wie kann man hinaussehen hier und ganz hinunter auf den boden man macht ein fenster auf und guckt hinaus antwortete klara belustigt drum soll am abend vor der hochzeit ein polterabend sein denn heisst es wo viel licht und freude wagt sich kein geist hinein jetzt lachte sebastian so laut auf dass heidi ihn ganz verwundert ansehen musste es hatte nichts lustiges bemerkt aber sebastian hatte auf einmal begriffen was fräulein rottenmeier befohlen hatte und sagte nun sehr erlustigt schon recht so fahre die mamsell nur zu so lehnt er an dem erkerfenster im hochzeitlichen schmuck was stierst du ritter in die tiefe das irrlicht zeigt nur trug ruht laura nicht im stillen grabe kein schatten kehrt zurück adelheid ich werde nachher mit dir sprechen jetzt nur so viel du hast dich sehr ungezogen wirklich strafbar benommen dass du das haus verlässt ohne zu fragen ohne dass jemand ein wort davon wusste und herumstreichst bis zum späten abend wieder richtig ich bitte dich wilhelm es is die mutter natürlich na frau hartmann ich tu ihnen doch auch nichts ich verstehe bloss nicht wie sie sich so ereifern können herr sesemann hatte geantwortet er erfülle gern den wunsch seiner tochter doch mit der bedingung dass eine solche gespielin in allem ganz gehalten werde wie jene er wolle keine kinderquälerei in seinem hause was freilich eine sehr unnütze bemerkung von dem herrn war setzte fräulein rottenmeier hinzu denn wer wollte kinder quälen hoch zwei preussische schwadronen die tscherkessen mitten ziehen auf dem dunklen boden hin mit festen tritten wieder sieht man durch die gegend rosseshufe sprühen sie konnte aber nicht lange ungestört überlegen denn auf einmal ertönte drinnen im studierzimmer ein erschreckliches gekrache fallender gegenstände und dann ein hilferuf nach sebastian sie stürzte hinein dreimal kam die nacht gezogen dreimal sah mans tagen und noch immer rosses hufe samt den herzen schlagen",
+      "hyp_norm": "oh die netten tierlein die schönen kätzchen rief es einmal ums andere und sprang hin und her um um auch recht alle komischen gebärden und sprünge zu sehen welche die sieben oder acht jungen kätzchen vollführten die in dem korb rastlos ü krabbelten sprangen fielen sie waren allein miteinander der doktor küsste seiner jungen frau zärtlich stirn mund und hand und schloss dann einen schub auf dem er ein schriftstück entnahm allerdings und er hat sich zum tüchtigen mechaniker ausgebildet wie ihn flitmore als eifriger automobilsfahrer braucht ähnlich will noch mein junger freund heinz friedung sich uns anschliessen unterdessen war der herr kandidat angekommen aber fräulein rottenmeier führte ihn nicht wie gewöhnlich ins studierzimmer denn sie musste sich erst aussprechen und geleitete ihn zu diesem zweck ins esszimmer was treibt denn unser heinz seither und wo weilt er er hat sich auf die sprachwissenschaften geworfen und lebt hier in berlin als privatdozent er beginnt sich einen namen zu machen und hat wie er mir anvertraute aber der herr kandidat war behutsam und niemals einseitig im urteilen er tröstete fräulein rottenmeier mit vielen worten und der ansicht wenn die junge tochter auf der einen seite so zurück sei so möchte sie auf der anderen um so geförderter sein was bei einem geregelten unterricht bald ins gleichgewicht kommen würde freundlich schien die sonne durch die bunten kirchenfenster und vergoldete christelsgrünen brautkranz der doktor stand stattlich neben ihr hüte dich wohl sag ich dir ich mache fing heidi an miau miau sebastian warf fast seine schüssel auf den tisch und stürzte hinaus es ist genug wollte fräulein rottenmeier rufen aber vor aufregung tönte ihre stimme gar nicht mehr steh auf und verlass das zimmer und lasse diesmal ihnen vorn die grenzen sehen da öffnet sich der schlagbaum und am brükenkopfe nicht hindurch die hohle öffnung russen mit dem kopfe als die beiden kinder allein waren sagte heidi sogleich wie kann man hinausehen hier und ganz hinunter auf den boden man macht ein fenster auf und guckt hinaus antwortete klara belustigt drum soll am arbien vor der hochzeit ein polterarbien sein denn heisst es wo viel licht und freude wagt sich kein geist hinein jetzt lachte sebastian so laut auf dass heidi ihn ganz verwundert ansehen musste es hatte nichts lustiges bemerkt aber sebastian hatte auf einmal begriffen was fräulein rottenmeier befohlen hatte und sagte nun sehr erlustigt schon recht so fahre die mamsell nur so lehnt er an dem erkenfenste im hotzeichlichen schmuck was stirbst du ritter in die tiefe das irrlicht zeigt nur trug tut laura nicht im stillen grabe kein schatten kehrt zurück adleid ich werde nachher mit dir sprechen jetzt nur so viel du hast dich sehr ungezogen wirklich strafbar benommen dass du das haus verlässt ohne zu fragen ohne dass jemand ein wort davon wusste und herumstreist bis zum späten abend wieder richtig ich bitte dich wilhelm es ist die mutter natürlich na frau hartmann ich tu ihnen doch auch nichts ich verstehe bloss nicht wie sie sich so ereifern können herr sesemann hatte geantwortet er erfülle gern den wunsch seiner tochter doch mit der bedingung dass eine solche gespielen in allem ganz gehalten werde wie jene er wolle keine kinderquälerei in seinem hause was freilich eine sehr unnütze bemerkung von dem herrn war setzte fräulein rottenmeier hinzu denn wer wollte kinder qu hoch zwei preussische squadronen die tscherkessen mitten ziehen auf dem dunklen boden hin mit festen schritten wieder sieht man durch die gegend rosseshofe sprühen sie konnte aber nicht lange ungestört überlegen denn auf einmal ertönte drinnen im studierzimmer ein erschreckliches gekrachen fallender gegenstände und dann ein hilferuf nach sebastian sie stürzte hinein dreimal kam die nacht gezogen dreimal sah man s tagen und noch immer rosses hufe samt den herzen schlagen"
+     }
+    ],
+    "wer": 0.06943866943866944,
+    "audio_sec": 1140.914,
+    "rtf": 0.0815459232212071
+   },
+   "peak_rss_mb": 1462.56640625
   },
   "fastconformer-de-large-int8": {
    "model": "fastconformer-de-large-int8",

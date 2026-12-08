@@ -38,6 +38,14 @@ DATASETS = {
         "license": "CC-BY-4.0",
         "split": "german / test",
     },
+    # Second ASR set (conv.py): free speech
+    "voxpopuli": {
+        "repo": "facebook/voxpopuli",
+        "revision": "42f01879c780b4a2e90ec0b4f616c2ece526e4f1",
+        "files": ["de/test-00000-of-00001.parquet"],
+        "license": "CC0-1.0 (Transkripte und Audio laut Datensatzkarte)",
+        "split": "de / test",
+    },
 }
 
 # ASR subset sizes (seeded random sample, see data.py)
@@ -51,7 +59,7 @@ MEETING_COUNT = 14
 # ---------------------------------------------------------------------------
 # Models
 # ---------------------------------------------------------------------------
-# kind: transducer | whisper | canary | online_transducer
+# kind: transducer | whisper | canary | online_transducer | qwen3 | cohere
 ASR_MODELS = {
     "parakeet-tdt-0.6b-v3-int8": {
         "repo": "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8",
@@ -120,6 +128,64 @@ ASR_MODELS = {
         "license": "CC-BY-4.0",
         "license_source": "nvidia/canary-180m-flash (HF)",
         "upstream": "nvidia/canary-180m-flash",
+    },
+    # --- Second round (2026-12-08): newer and German fine-tuned models, see docs/benchmark.md ------------------
+    "whisper-large-v3-turbo-german-int8": {
+        "repo": "MolyProduction/whisper-large-v3-turbo-german-sherpa-onnx",
+        "revision": "bb2ccd30b11bf0a90cc676920d04da6552a84eb8",
+        "kind": "whisper",
+        "files": {"encoder": "large-v3-turbo-encoder.int8.onnx", "decoder": "large-v3-turbo-decoder.int8.onnx",
+                  "tokens": "large-v3-turbo-tokens.txt"},
+        "params": "0.8 B",
+        "license": "Apache-2.0 (primeline), Export-Repo: MIT",
+        "license_source": "primeline/whisper-large-v3-turbo-german (HF-Karte); Community-Export, nicht vom sherpa-onnx-Projekt",
+        "upstream": "primeline/whisper-large-v3-turbo-german",
+    },
+    "canary-1b-v2-int8": {
+        "repo": "fussraider/canary-1b-v2-sherpa-onnx-int8",
+        "revision": "4651944c4e30d708a566cd561867925ea0dccfa9",
+        "kind": "canary",
+        "files": {"encoder": "encoder.int8.onnx", "decoder": "decoder.int8.onnx", "tokens": "tokens.txt"},
+        "params": "0.98 B",
+        "license": "CC-BY-4.0",
+        "license_source": "nvidia/canary-1b-v2 (HF); Community-Export mit Skript im Repo",
+        "upstream": "nvidia/canary-1b-v2",
+    },
+    "qwen3-asr-0.6b-int8": {
+        "repo": "csukuangfj2/sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25",
+        "revision": "68818b2313fe77bd06f6a7c5068ff3ef59d02b8a",
+        "kind": "qwen3",
+        "files": {"conv_frontend": "conv_frontend.onnx", "encoder": "encoder.int8.onnx",
+                  "decoder": "decoder.int8.onnx", "merges": "tokenizer/merges.txt",
+                  "vocab": "tokenizer/vocab.json", "tokenizer_config": "tokenizer/tokenizer_config.json"},
+        "params": "0.6 B",
+        "license": "Apache-2.0",
+        "license_source": "Qwen/Qwen3-ASR-0.6B (HF-Karte, nicht einzeln geprüft)",
+        "upstream": "Qwen/Qwen3-ASR-0.6B",
+    },
+    "cohere-transcribe-int8": {
+        "repo": "csukuangfj2/sherpa-onnx-cohere-transcribe-14-lang-int8-2026-04-01",
+        "revision": "156a470cf08eefe706a0004f3c52d9ee567ca7a0",
+        "kind": "cohere",
+        "files": {"encoder": "encoder.int8.onnx", "encoder_data": "encoder.int8.onnx.data",
+                  "decoder": "decoder.int8.onnx", "tokens": "tokens.txt"},
+        "params": "2 B",
+        "license": "Apache-2.0",
+        "license_source": "CohereLabs/cohere-transcribe-03-2026 (HF-Blog), nur als Obergrenze: zu groß fürs Handy",
+        "upstream": "CohereLabs/cohere-transcribe-03-2026",
+    },
+    # Cohere Transcribe 2 Nano (released 2026-12-04), 4-bit export of a third party, created 2026-12-08.
+    "cohere-transcribe-2-nano-int4": {
+        "repo": "Sporer/sherpa-onnx-cohere-transcribe-2.0-nano-int4",
+        "revision": "3091c248d38d4a3f4b139c8d08e51c542cc09525",
+        "kind": "cohere",
+        "files": {"encoder": "encoder.onnx", "encoder_data": "encoder.onnx.data",
+                  "decoder": "decoder.onnx", "decoder_data": "decoder.onnx.data", "tokens": "tokens.txt"},
+        "params": "0.45 B",
+        "license": "Apache-2.0",
+        "license_source": "CohereLabs/cohere-transcribe-2.0-nano (HF-Metadaten); Export Sporer (HF), Gewichte von "
+                          "whisperian/melser (int4, nicht neu quantisiert)",
+        "upstream": "CohereLabs/cohere-transcribe-2.0-nano",
     },
     "zipformer-de-kroko-streaming": {
         "repo": "csukuangfj/sherpa-onnx-streaming-zipformer-de-kroko-2025-08-06",

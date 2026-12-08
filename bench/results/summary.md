@@ -15,6 +15,7 @@ WER/CER nach gemeinsamer Normalisierung (Kleinschreibung, ohne Satzzeichen, Zahl
 
 | Modell | Parameter | Größe (MB) | n | WER gesamt | 95 %-KI | WER FLEURS | WER MLS | CER | WER long-form | RTF | RTF long-form | Ladezeit (s) | Peak-RSS (MB) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| cohere-transcribe-2-nano-int4 | 0.45 B | 480 | 220 | 4.2 % | 3.5–4.9 | 4.5 % | 3.9 % | 1.7 % | 6.9 % | 0.084 | 0.082 | 4.7 | 1463 |
 | whisper-large-v3-turbo-int8 | 0.8 B | 1037 | 220 | 4.6 % | 3.9–5.3 | 5.1 % | 4.2 % | 1.7 % | 9.6 % | 0.339 | 0.344 | 3.0 | 2536 |
 | fastconformer-de-large-int8 | 0.11 B | 136 | 220 | 4.6 % | 3.8–5.5 | 6.9 % | 3.1 % | 1.7 % | 6.8 % | 0.037 | 0.046 | 1.2 | 873 |
 | whisper-medium-int8 | 0.77 B | 946 | 40 | 4.9 % | 3.0–7.2 | 4.9 % | – | 0.9 % | – | 1.794 | – | 10.3 | 3291 |
@@ -23,7 +24,7 @@ WER/CER nach gemeinsamer Normalisierung (Kleinschreibung, ohne Satzzeichen, Zahl
 | parakeet-tdt-0.6b-v3-int8 | 0.6 B | 671 | 220 | 8.5 % | 7.1–10.1 | 6.8 % | 9.7 % | 2.8 % | 14.1 % | 0.091 | 0.109 | 6.4 | 1483 |
 | whisper-small-int8 | 0.24 B | 375 | 220 | 10.3 % | 9.1–11.4 | 9.3 % | 10.9 % | 3.1 % | 18.0 % | 0.449 | 0.430 | 1.9 | 1608 |
 
-whisper-medium-int8 lief nur auf 40 Äußerungen (Rechenzeit). WER aller Modelle auf genau dieser Teilmenge: whisper-large-v3-turbo-int8 4.5 %, whisper-medium-int8 4.9 %, fastconformer-de-large-int8 5.1 %, parakeet-tdt-0.6b-v3-int8 5.2 %, canary-180m-flash-int8 5.9 %, zipformer-de-kroko-streaming 6.8 %, whisper-small-int8 9.8 %
+whisper-medium-int8 lief nur auf 40 Äußerungen (Rechenzeit). WER aller Modelle auf genau dieser Teilmenge: cohere-transcribe-2-nano-int4 3.9 %, whisper-large-v3-turbo-int8 4.5 %, whisper-medium-int8 4.9 %, fastconformer-de-large-int8 5.1 %, parakeet-tdt-0.6b-v3-int8 5.2 %, canary-180m-flash-int8 5.9 %, zipformer-de-kroko-streaming 6.8 %, whisper-small-int8 9.8 %
 
 Long-form mit Kontext um die VAD-Segmente (`tools/longform_padding.py`), WER (Löschungen):
 
@@ -32,6 +33,7 @@ Long-form mit Kontext um die VAD-Segmente (`tools/longform_padding.py`), WER (L�
 - parakeet-tdt-0.6b-v3-int8: ±0.0 s → 14.1 % (D=85), ±0.3 s → 12.3 % (D=64)
 - whisper-large-v3-turbo-int8: ±0.0 s → 9.6 % (D=46), ±0.3 s → 11.2 % (D=31)
 - zipformer-de-kroko-streaming: ±0.0 s → 11.2 % (D=60), ±0.3 s → 10.8 % (D=35)
+- cohere-transcribe-2-nano-int4: ±0.0 s → 6.9 % (D=29), ±0.3 s → 5.8 % (D=20)
 
 ## Diarisierung
 

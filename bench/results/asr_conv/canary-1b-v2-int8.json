@@ -1,0 +1,2250 @@
+{
+ "model": "canary-1b-v2-int8",
+ "num_threads": 4,
+ "sherpa_onnx_version": "2.0.3",
+ "model_bytes": 1414844165,
+ "load_sec": 6.07895444199994,
+ "rss_before_load_mb": 170.109375,
+ "rss_after_load_mb": 2339.87109375,
+ "overall": {
+  "wer": 0.12532133676092544,
+  "substitutions": 370,
+  "deletions": 122,
+  "insertions": 93,
+  "ref_words": 4668,
+  "cer": 0.05817029654238957,
+  "n": 220,
+  "audio_sec": 2403.1079375,
+  "decode_sec": 815.9394936949982,
+  "rtf": 0.33953509992723674
+ },
+ "by_corpus": {
+  "fleurs_room": {
+   "wer": 0.1484437350359138,
+   "substitutions": 273,
+   "deletions": 65,
+   "insertions": 34,
+   "ref_words": 2506,
+   "cer": 0.0648820326678766,
+   "n": 120,
+   "audio_sec": 1468.8,
+   "decode_sec": 460.5156960800002,
+   "rtf": 0.3135319281590416
+  },
+  "voxpopuli": {
+   "wer": 0.09851988899167438,
+   "substitutions": 97,
+   "deletions": 57,
+   "insertions": 59,
+   "ref_words": 2162,
+   "cer": 0.050215111589136864,
+   "n": 100,
+   "audio_sec": 934.3079375,
+   "decode_sec": 355.42379761499797,
+   "rtf": 0.3804139763235159
+  }
+ },
+ "peak_rss_mb": 2787.828125,
+ "per_utterance": [
+  {
+   "id": "voxpopuli_20090202-0900-PLENARY-13-de_20090202-22:12:47_9",
+   "corpus": "voxpopuli",
+   "duration": 9.559625,
+   "decode_sec": 3.1724002159999145,
+   "ref": "Es geht darum, die Bereiche Handel und Entwicklung, das heißt Handels und Entwicklungspolitik, miteinander zu verknüpfen.",
+   "hyp": "Es geht darum, die Bereiche Handel und Entwicklung, das heißt Handelspolitik und Entwicklungspolitik miteinander zu verknüpfen.",
+   "ref_norm": "es geht darum die bereiche handel und entwicklung das heisst handels und entwicklungspolitik miteinander zu verknüpfen",
+   "hyp_norm": "es geht darum die bereiche handel und entwicklung das heisst handelspolitik und entwicklungspolitik miteinander zu verknüpfen"
+  },
+  {
+   "id": "voxpopuli_20090203-0900-PLENARY-9-de_20090203-15:29:06_12",
+   "corpus": "voxpopuli",
+   "duration": 6.6199375,
+   "decode_sec": 1.8263527860001432,
+   "ref": "Folter gibt es bedauerlicherweise und wir geißeln das immer wieder überall in der Welt.",
+   "hyp": "Folter gibt es bedauerlicherweise und wir geißeln das immer wieder überall in der Welt.",
+   "ref_norm": "folter gibt es bedauerlicherweise und wir geisseln das immer wieder überall in der welt",
+   "hyp_norm": "folter gibt es bedauerlicherweise und wir geisseln das immer wieder überall in der welt"
+  },
+  {
+   "id": "voxpopuli_20090203-0900-PLENARY-9-de_20090203-15:29:06_15",
+   "corpus": "voxpopuli",
+   "duration": 5.6799375,
+   "decode_sec": 1.9834578039999542,
+   "ref": "Sondern wir haben daneben das Sicherheitsbedürfnis in der Europäischen Union gewichtet.",
+   "hyp": "sondern wir haben daneben das Sicherheitsbedürfnis in der Europäischen Union gewichtet.",
+   "ref_norm": "sondern wir haben daneben das sicherheitsbedürfnis in der europäischen union gewichtet",
+   "hyp_norm": "sondern wir haben daneben das sicherheitsbedürfnis in der europäischen union gewichtet"
+  },
+  {
+   "id": "voxpopuli_20090203-0900-PLENARY-9-de_20090203-15:29:06_3",
+   "corpus": "voxpopuli",
+   "duration": 6.4199375,
+   "decode_sec": 2.3623249370000394,
+   "ref": "Die Antwort muss davon abhängen, von welchen Erwägungen wir uns dabei leiten lassen.",
+   "hyp": "Die Antwort muss davon abhängen, von welchen Erwägungen wir uns dabei leiten lassen.",
+   "ref_norm": "die antwort muss davon abhängen von welchen erwägungen wir uns dabei leiten lassen",
+   "hyp_norm": "die antwort muss davon abhängen von welchen erwägungen wir uns dabei leiten lassen"
+  },
+  {
+   "id": "voxpopuli_20090204-0900-PLENARY-13-de_20090204-18:03:39_4",
+   "corpus": "voxpopuli",
+   "duration": 12.4399375,
+   "decode_sec": 5.121027083000172,
+   "ref": "Ich habe das im Fall des deutschen Konsuls erlebt, der dann in der Nacht herumgefahren ist, um Kollegen einzusammeln, ohne Sicherheitsschutz, mit seinem Fahrer, unterwegs auf Straßen, die absolut unsicher waren.",
+   "hyp": "Ich habe das im Fall des deutschen Konsulars erlebt, der in der Nacht dann rumgefahren ist, um Kollegen einzusammeln, ohne Sicherheitsschutz mit seinem Fahrrad unterwegs in Straßen, die absolut unsicher waren.",
+   "ref_norm": "ich habe das im fall des deutschen konsuls erlebt der dann in der nacht herumgefahren ist um kollegen einzusammeln ohne sicherheitsschutz mit seinem fahrer unterwegs auf strassen die absolut unsicher waren",
+   "hyp_norm": "ich habe das im fall des deutschen konsulars erlebt der in der nacht dann rumgefahren ist um kollegen einzusammeln ohne sicherheitsschutz mit seinem fahrrad unterwegs in strassen die absolut unsicher waren"
+  },
+  {
+   "id": "voxpopuli_20090205-0900-PLENARY-11-de_20090205-15:03:59_12",
+   "corpus": "voxpopuli",
+   "duration": 11.039,
+   "decode_sec": 3.494414884999969,
+   "ref": "Das darf nicht sein, und die Europäische Union hat dann eine Mitschuld, wenn sie nicht sehr viel klarer sagt Ende der Unterstützung für die Regierung von Sri Lanka.",
+   "hyp": "Das darf nicht sein, und die Europäische Union hat dann eine Mitschuld, wenn sie nicht sehr viel klarer sagt Ende der Unterstützung für Sri Lanka.",
+   "ref_norm": "das darf nicht sein und die europäische union hat dann eine mitschuld wenn sie nicht sehr viel klarer sagt ende der unterstützung für die regierung von sri lanka",
+   "hyp_norm": "das darf nicht sein und die europäische union hat dann eine mitschuld wenn sie nicht sehr viel klarer sagt ende der unterstützung für sri lanka"
+  },
+  {
+   "id": "voxpopuli_20090205-0900-PLENARY-3-de_20090205-10:59:32_11",
+   "corpus": "voxpopuli",
+   "duration": 2.8199375,
+   "decode_sec": 1.3260668259999875,
+   "ref": "Auch hier hat es ja Auseinandersetzungen gegeben.",
+   "hyp": "Auch hier hat es ja Auseinandersetzungen gegeben.",
+   "ref_norm": "auch hier hat es ja auseinandersetzungen gegeben",
+   "hyp_norm": "auch hier hat es ja auseinandersetzungen gegeben"
+  },
+  {
+   "id": "voxpopuli_20090205-0900-PLENARY-3-de_20090205-10:59:32_12",
+   "corpus": "voxpopuli",
+   "duration": 3.0598125,
+   "decode_sec": 1.4065236889998687,
+   "ref": "Wir haben nun einmal unterschiedliche Meinungen hier im Parlament.",
+   "hyp": "Wir haben nun mal unterschiedliche Meinungen hier im Parlament.",
+   "ref_norm": "wir haben nun einmal unterschiedliche meinungen hier im parlament",
+   "hyp_norm": "wir haben nun mal unterschiedliche meinungen hier im parlament"
+  },
+  {
+   "id": "voxpopuli_20090218-0900-PLENARY-13-de_20090218-16:31:49_13",
+   "corpus": "voxpopuli",
+   "duration": 24.7399375,
+   "decode_sec": 10.53334374200017,
+   "ref": "Der Schutz der Bürger nach innen und nach außen, Friede in unserer Nachbarschaft, der Schutz der Außengrenzen, der Schutz der kritischen Infrastrukturen, die sichere Energieversorgung, die Sicherheit unserer Handelswege, die Sicherheit unserer „Assets im Weltraum und viele andere Dinge, die tatsächlich eigene Sicherheitsinteressen und gemeinsame Sicherheitsinteressen der Europäischen Union sind.",
+   "hyp": "Bürger nach innen und nach außen Friede in unserer Nachbarschaft, der Schutz der Außengrenzen, der Schutz der kritischen Infrastrukturen, die sichere Energieversorgung, die Sicherheit unserer Handelswege, die Sicherheit unserer Assets im Weltraum und viele andere Dinge, die tatsächlich eigene Interessen, Sicherheitsinteressen und gemeinsame Sicherheitsinteressen der Europäischen Union sind.",
+   "ref_norm": "der schutz der bürger nach innen und nach aussen friede in unserer nachbarschaft der schutz der aussengrenzen der schutz der kritischen infrastrukturen die sichere energieversorgung die sicherheit unserer handelswege die sicherheit unserer assets im weltraum und viele andere dinge die tatsächlich eigene sicherheitsinteressen und gemeinsame sicherheitsinteressen der europäischen union sind",
+   "hyp_norm": "bürger nach innen und nach aussen friede in unserer nachbarschaft der schutz der aussengrenzen der schutz der kritischen infrastrukturen die sichere energieversorgung die sicherheit unserer handelswege die sicherheit unserer assets im weltraum und viele andere dinge die tatsächlich eigene interessen sicherheitsinteressen und gemeinsame sicherheitsinteressen der europäischen union sind"
+  },
+  {
+   "id": "voxpopuli_20090218-0900-PLENARY-13-de_20090218-17:09:14_7",
+   "corpus": "voxpopuli",
+   "duration": 12.519125,
+   "decode_sec": 4.375592386000108,
+   "ref": "Der zweite Punkt, auf den ich als Sozialdemokrat eingehen möchte, betrifft etwas, für das weder die Europäische Union noch die NATO verantwortlich ist, was uns aber als Europäer alle betrifft.",
+   "hyp": "Der zweite Punkt, auf den ich als Sozialdemokrat eingehen möchte, betrifft etwas, für das weder die Europäische Union noch die NATO verantwortlich ist, was uns aber alle als Europäer betrifft.",
+   "ref_norm": "der zweite punkt auf den ich als sozialdemokrat eingehen möchte betrifft etwas für das weder die europäische union noch die nato verantwortlich ist was uns aber als europäer alle betrifft",
+   "hyp_norm": "der zweite punkt auf den ich als sozialdemokrat eingehen möchte betrifft etwas für das weder die europäische union noch die nato verantwortlich ist was uns aber alle als europäer betrifft"
+  },
+  {
+   "id": "voxpopuli_20090218-0900-PLENARY-13-de_20090218-17:18:27_1",
+   "corpus": "voxpopuli",
+   "duration": 4.0599375,
+   "decode_sec": 1.546223055999917,
+   "ref": "Die Berichte fordern dass die EU eine Militärmacht werden soll.",
+   "hyp": "Die Berichte fordern de facto, dass die EU eine Militärmacht werden soll.",
+   "ref_norm": "die berichte fordern dass die eu eine militärmacht werden soll",
+   "hyp_norm": "die berichte fordern de facto dass die eu eine militärmacht werden soll"
+  },
+  {
+   "id": "voxpopuli_20090218-0900-PLENARY-19-de_20090218-21:04:21_4",
+   "corpus": "voxpopuli",
+   "duration": 11.279,
+   "decode_sec": 3.926084777999904,
+   "ref": "Um die Wirksamkeit dieses Instruments überprüfen zu können, müssen für alle Aktionspläne im Rahmen der europäischen Nachbarschaftspolitik klare, konkrete und messbare Ziele definiert werden.",
+   "hyp": "Um die Wirksamkeit dieses Instrumentes überprüfen zu können, müssen für alle Aktionspläne im Rahmen der europäischen Nachbarschaftspolitik klare, konkrete und messbare Ziele definiert werden.",
+   "ref_norm": "um die wirksamkeit dieses instruments überprüfen zu können müssen für alle aktionspläne im rahmen der europäischen nachbarschaftspolitik klare konkrete und messbare ziele definiert werden",
+   "hyp_norm": "um die wirksamkeit dieses instrumentes überprüfen zu können müssen für alle aktionspläne im rahmen der europäischen nachbarschaftspolitik klare konkrete und messbare ziele definiert werden"
+  },
+  {
+   "id": "voxpopuli_20090310-0900-PLENARY-15-de_20090310-17:25:11_3",
+   "corpus": "voxpopuli",
+   "duration": 10.42,
+   "decode_sec": 3.6687479480001457,
+   "ref": "Für uns Verkehrspolitiker bedeutet es einen Quantensprung, dass jetzt auch Luftverschmutzung, Lärm und Stau in die Mautgebühren einbezogen werden können.",
+   "hyp": "Für uns Verkehrspolitiker bedeutet es einen Quantensprung, dass jetzt auch Luftverschmutzung, Lärm und Stau in die Mautgebühren einbezogen werden können.",
+   "ref_norm": "für uns verkehrspolitiker bedeutet es einen quantensprung dass jetzt auch luftverschmutzung lärm und stau in die mautgebühren einbezogen werden können",
+   "hyp_norm": "für uns verkehrspolitiker bedeutet es einen quantensprung dass jetzt auch luftverschmutzung lärm und stau in die mautgebühren einbezogen werden können"
+  },
+  {
+   "id": "voxpopuli_20090310-0900-PLENARY-15-de_20090310-17:25:11_5",
+   "corpus": "voxpopuli",
+   "duration": 6.8199375,
+   "decode_sec": 2.3209277149999252,
+   "ref": "Das Verursacherprinzip verhindert, dass Gewinne privatisiert und Schäden sozialisiert werden.",
+   "hyp": "Das Verursacherprinzip verhindert aber, dass Gewinne privatisiert und Schäden sozialisiert werden.",
+   "ref_norm": "das verursacherprinzip verhindert dass gewinne privatisiert und schäden sozialisiert werden",
+   "hyp_norm": "das verursacherprinzip verhindert aber dass gewinne privatisiert und schäden sozialisiert werden"
+  },
+  {
+   "id": "voxpopuli_20090310-0900-PLENARY-5-de_20090310-09:36:48_10",
+   "corpus": "voxpopuli",
+   "duration": 8.8389375,
+   "decode_sec": 2.5389064690000396,
+   "ref": "Das Parlament hatte für diesen Fall eine Übergangsfrist von 12 Monaten vorgesehen, die wäre hier notwendig gewesen.",
+   "hyp": "Das Parlament hatte für diesen Fall eine Übergangsfrist von zwölf Monaten vorgesehen, und hier wäre es notwendig gewesen.",
+   "ref_norm": "das parlament hatte für diesen fall eine übergangsfrist von zwölf monaten vorgesehen die wäre hier notwendig gewesen",
+   "hyp_norm": "das parlament hatte für diesen fall eine übergangsfrist von zwölf monaten vorgesehen und hier wäre es notwendig gewesen"
+  },
+  {
+   "id": "voxpopuli_20090312-0900-PLENARY-4-de_20090312-10:13:55_7",
+   "corpus": "voxpopuli",
+   "duration": 3.299625,
+   "decode_sec": 1.4910660969999299,
+   "ref": "Ich wäre Ihnen sehr dankbar und der Ausschuss auch wenn wir das einmal lösen könnten.",
+   "hyp": "Ich wäre sehr dankbar, und der Ausschuss auch, wenn wir das mal lösen könnten.",
+   "ref_norm": "ich wäre ihnen sehr dankbar und der ausschuss auch wenn wir das einmal lösen könnten",
+   "hyp_norm": "ich wäre sehr dankbar und der ausschuss auch wenn wir das mal lösen könnten"
+  },
+  {
+   "id": "voxpopuli_20090324-0900-PLENARY-3-de_20090324-10:10:47_13",
+   "corpus": "voxpopuli",
+   "duration": 7.3399375,
+   "decode_sec": 2.673623590000034,
+   "ref": "Mir ist bisher noch nicht aufgegangen, wieso es für solche Schritte erst einer Krise bedurfte, aber es macht ja Hoffnung.",
+   "hyp": "Mir ist bisher noch nicht aufgegangen, wieso es für solche Schritte erst einer Krise bedurfte, aber es macht ja Hoffnung.",
+   "ref_norm": "mir ist bisher noch nicht aufgegangen wieso es für solche schritte erst einer krise bedurfte aber es macht ja hoffnung",
+   "hyp_norm": "mir ist bisher noch nicht aufgegangen wieso es für solche schritte erst einer krise bedurfte aber es macht ja hoffnung"
+  },
+  {
+   "id": "voxpopuli_20090325-0900-PLENARY-11-de_20090325-19:34:20_8",
+   "corpus": "voxpopuli",
+   "duration": 9.52,
+   "decode_sec": 3.036943514000086,
+   "ref": "Europa darf daher nicht tatenlos bleiben! Ich begrüße sehr, dass wir diesem Thema nunmehr eine europäische Plattform geben.",
+   "hyp": "Europa darf daher nicht tatenlos bleiben. Ich begrüße sehr, dass wir diesem Thema nunmehr eine europäische Plattform geben.",
+   "ref_norm": "europa darf daher nicht tatenlos bleiben ich begrüsse sehr dass wir diesem thema nunmehr eine europäische plattform geben",
+   "hyp_norm": "europa darf daher nicht tatenlos bleiben ich begrüsse sehr dass wir diesem thema nunmehr eine europäische plattform geben"
+  },
+  {
+   "id": "voxpopuli_20090326-0900-PLENARY-3-de_20090326-10:20:31_2",
+   "corpus": "voxpopuli",
+   "duration": 6.86,
+   "decode_sec": 2.933092380000062,
+   "ref": "Deshalb möchte ich auch gleich zu Beginn deutlich machen, dass es nicht einfach war, eine gemeinsame Linie innerhalb unserer Fraktion zu finden.",
+   "hyp": "Deshalb möchte ich auch gleich zu Beginn deutlich machen, dass es nicht einfach war, eine gemeinsame Linie innerhalb unserer Fraktion zu finden.",
+   "ref_norm": "deshalb möchte ich auch gleich zu beginn deutlich machen dass es nicht einfach war eine gemeinsame linie innerhalb unserer fraktion zu finden",
+   "hyp_norm": "deshalb möchte ich auch gleich zu beginn deutlich machen dass es nicht einfach war eine gemeinsame linie innerhalb unserer fraktion zu finden"
+  },
+  {
+   "id": "voxpopuli_20090401-0900-PLENARY-11-de_20090401-15:23:05_47",
+   "corpus": "voxpopuli",
+   "duration": 17.439,
+   "decode_sec": 5.805479507999962,
+   "ref": "Ein guter Vertrag wird die Beziehungen EU Russland so hoffe ich auf eine solide und berechenbare Grundlage für die absehbare Zukunft stellen und damit wohl einen wichtigen Beitrag zur Sicherheit und zur Stabilität auf unserem Kontinent leisten!",
+   "hyp": "Ein guter Vertrag wird die EU Russland Beziehungen hoffe ich auf eine solide und berechenbare Grundlage für die absehbare Zukunft stellen und damit wohl einen wichtigen Beitrag zur Sicherheit und zur Stabilität auf unserem Kontinent leisten.",
+   "ref_norm": "ein guter vertrag wird die beziehungen eu russland so hoffe ich auf eine solide und berechenbare grundlage für die absehbare zukunft stellen und damit wohl einen wichtigen beitrag zur sicherheit und zur stabilität auf unserem kontinent leisten",
+   "hyp_norm": "ein guter vertrag wird die eu russland beziehungen hoffe ich auf eine solide und berechenbare grundlage für die absehbare zukunft stellen und damit wohl einen wichtigen beitrag zur sicherheit und zur stabilität auf unserem kontinent leisten"
+  },
+  {
+   "id": "voxpopuli_20090401-0900-PLENARY-11-de_20090401-15:23:05_8",
+   "corpus": "voxpopuli",
+   "duration": 12.92,
+   "decode_sec": 4.417030366000063,
+   "ref": "Was Handel und Energie betrifft, sind wir wohl gegenseitig voneinander abhängig oder ich würde besser sagen wir sind jeder für den anderen ein unentbehrlicher Partner geworden.",
+   "hyp": "Was Handel und Energie betrifft, sind wir wohl gegenseitig voneinander abhängig, oder ich würde besser sagen, wir sind jeder für den anderen ein unentbehrlicher Partner geworden.",
+   "ref_norm": "was handel und energie betrifft sind wir wohl gegenseitig voneinander abhängig oder ich würde besser sagen wir sind jeder für den anderen ein unentbehrlicher partner geworden",
+   "hyp_norm": "was handel und energie betrifft sind wir wohl gegenseitig voneinander abhängig oder ich würde besser sagen wir sind jeder für den anderen ein unentbehrlicher partner geworden"
+  },
+  {
+   "id": "voxpopuli_20090401-0900-PLENARY-13-de_20090401-17:43:22_8",
+   "corpus": "voxpopuli",
+   "duration": 5.8993125,
+   "decode_sec": 2.5233706129999973,
+   "ref": "Wenn jetzt deutsche Konservative und Liberale die Richtlinie gänzlich ablehnen, dann reißen sie sich die Maske vom Gesicht.",
+   "hyp": "Wenn deutsche Konservative und Liberale die Richtlinie gänzlich ablehnen, dann reißen sie sich die Maske vom Gesicht.",
+   "ref_norm": "wenn jetzt deutsche konservative und liberale die richtlinie gänzlich ablehnen dann reissen sie sich die maske vom gesicht",
+   "hyp_norm": "wenn deutsche konservative und liberale die richtlinie gänzlich ablehnen dann reissen sie sich die maske vom gesicht"
+  },
+  {
+   "id": "voxpopuli_20090401-0900-PLENARY-14-de_20090401-19:13:13_9",
+   "corpus": "voxpopuli",
+   "duration": 13.4395625,
+   "decode_sec": 4.9967607410001165,
+   "ref": "Monatelange Antragsverfahren und schwierige Abrechnungsmodalitäten, die bis hin zu Belegen der einzelnen Bus und Straßenbahnfahrkarten der Maßnahmeteilnehmer gingen, haben nun ein Ende.",
+   "hyp": "Monatelange Antragsverfahren und schwierige Abrechnungsmodalitäten, die ich sage mal bis hin zu belegen der einzelnen Bus und Straßenbahnfahrkarten der Maßnahmeteilnehmer gingen, haben nun ein Ende.",
+   "ref_norm": "monatelange antragsverfahren und schwierige abrechnungsmodalitäten die bis hin zu belegen der einzelnen bus und strassenbahnfahrkarten der massnahmeteilnehmer gingen haben nun ein ende",
+   "hyp_norm": "monatelange antragsverfahren und schwierige abrechnungsmodalitäten die ich sage mal bis hin zu belegen der einzelnen bus und strassenbahnfahrkarten der massnahmeteilnehmer gingen haben nun ein ende"
+  },
+  {
+   "id": "voxpopuli_20090401-0900-PLENARY-17-de_20090401-21:41:39_6",
+   "corpus": "voxpopuli",
+   "duration": 11.8191875,
+   "decode_sec": 4.83241364599985,
+   "ref": "So werden wir all jenen gerecht, die aus beruflichen Gründen in die EU einreisen, aber außerdem werden die Urlauber aus aller Welt die weitaus größte Gruppe der Einreisenden davon profitieren.",
+   "hyp": "So werden wir all jenen gerecht, die aus beruflichen Gründen in die EU einreisen, aber außerdem werden die Urlauber aus aller Welt, die weitaus größte Gruppe der Einreisenden, davon profitieren.",
+   "ref_norm": "so werden wir all jenen gerecht die aus beruflichen gründen in die eu einreisen aber ausserdem werden die urlauber aus aller welt die weitaus grösste gruppe der einreisenden davon profitieren",
+   "hyp_norm": "so werden wir all jenen gerecht die aus beruflichen gründen in die eu einreisen aber ausserdem werden die urlauber aus aller welt die weitaus grösste gruppe der einreisenden davon profitieren"
+  },
+  {
+   "id": "voxpopuli_20090421-0900-PLENARY-14-de_20090421-21:02:53_18",
+   "corpus": "voxpopuli",
+   "duration": 15.7789375,
+   "decode_sec": 5.958435085000019,
+   "ref": "Ich bin all denjenigen sehr dankbar, die den Versuchungen des kommenden Wahlkampfes widerstanden haben und gesagt haben Wir bleiben bei den Fakten, wir sind auch bereit, diese Fakten den Kolleginnen und Kollegen und auch den Wählerinnen und Wählern zu erklären.",
+   "hyp": "Ich bin all denjenigen sehr dankbar, die den Versuchungen des kommenden Wahlkampfes widerstehen sind und gesagt haben Wir bleiben bei den Fakten. Wir sind auch bereit, diese Fakten den Kolleginnen und Kollegen und auch den Wählerinnen und Wählern zu erklären.",
+   "ref_norm": "ich bin all denjenigen sehr dankbar die den versuchungen des kommenden wahlkampfes widerstanden haben und gesagt haben wir bleiben bei den fakten wir sind auch bereit diese fakten den kolleginnen und kollegen und auch den wählerinnen und wählern zu erklären",
+   "hyp_norm": "ich bin all denjenigen sehr dankbar die den versuchungen des kommenden wahlkampfes widerstehen sind und gesagt haben wir bleiben bei den fakten wir sind auch bereit diese fakten den kolleginnen und kollegen und auch den wählerinnen und wählern zu erklären"
+  },
+  {
+   "id": "voxpopuli_20090422-0900-PLENARY-11-de_20090422-15:53:43_3",
+   "corpus": "voxpopuli",
+   "duration": 5.939875,
+   "decode_sec": 1.928757135000069,
+   "ref": "Die Mitgliedstaaten machen hier Dinge, die sie sich zu Hause nicht zu tun trauen würden.",
+   "hyp": "Die Mitgliedstaaten machen hier Dinge, die sie zu Hause nicht trauen würden zu tun.",
+   "ref_norm": "die mitgliedstaaten machen hier dinge die sie sich zu hause nicht zu tun trauen würden",
+   "hyp_norm": "die mitgliedstaaten machen hier dinge die sie zu hause nicht trauen würden zu tun"
+  },
+  {
+   "id": "voxpopuli_20090422-0900-PLENARY-21-de_20090422-23:09:03_6",
+   "corpus": "voxpopuli",
+   "duration": 16.0593125,
+   "decode_sec": 6.668827856999997,
+   "ref": "Zweitens, weil Bahn und Binnenschifffahrt noch nicht ausreichend als europäische Dienstleister aufgestellt sind, und drittens, weil die umweltfreundlichen Verkehrsträger natürlich grundsätzlich keine Haus zu Haus Anlieferung anbieten können.",
+   "hyp": "Zweitens, weil Bahn und Binnenschifffahrt noch nicht ausreichend als europäische Dienstleister aufgestellt sind, und drittens, weil die umweltfreundlichen Verkehrsträger natürlich grundsätzlich keine Haus zu Haus Lieferungen anbieten können.",
+   "ref_norm": "zweitens weil bahn und binnenschifffahrt noch nicht ausreichend als europäische dienstleister aufgestellt sind und drittens weil die umweltfreundlichen verkehrsträger natürlich grundsätzlich keine haus zu haus anlieferung anbieten können",
+   "hyp_norm": "zweitens weil bahn und binnenschifffahrt noch nicht ausreichend als europäische dienstleister aufgestellt sind und drittens weil die umweltfreundlichen verkehrsträger natürlich grundsätzlich keine haus zu haus lieferungen anbieten können"
+  },
+  {
+   "id": "voxpopuli_20090422-0900-PLENARY-3-de_20090422-09:29:26_3",
+   "corpus": "voxpopuli",
+   "duration": 9.0195625,
+   "decode_sec": 2.972790304,
+   "ref": "Ich glaube, dass wir hier auch herausgearbeitet haben, wo die kritischen Punkte sind das ist ja schon gesagt worden nämlich bei der Gruppenaufsicht.",
+   "hyp": "Ich glaube, dass wir hier auch herausgearbeitet haben, wo die kritischen Punkte sind das ist ja schon gesagt worden bei der Gruppenaufsicht.",
+   "ref_norm": "ich glaube dass wir hier auch herausgearbeitet haben wo die kritischen punkte sind das ist ja schon gesagt worden nämlich bei der gruppenaufsicht",
+   "hyp_norm": "ich glaube dass wir hier auch herausgearbeitet haben wo die kritischen punkte sind das ist ja schon gesagt worden bei der gruppenaufsicht"
+  },
+  {
+   "id": "voxpopuli_20090422-0900-PLENARY-3-de_20090422-09:43:16_14",
+   "corpus": "voxpopuli",
+   "duration": 2.1399375,
+   "decode_sec": 1.0585314610000296,
+   "ref": "Ich persönlich zweifle daran.",
+   "hyp": "Ich persönlich zweifle daran.",
+   "ref_norm": "ich persönlich zweifle daran",
+   "hyp_norm": "ich persönlich zweifle daran"
+  },
+  {
+   "id": "voxpopuli_20090422-0900-PLENARY-3-de_20090422-09:43:16_19",
+   "corpus": "voxpopuli",
+   "duration": 5.339,
+   "decode_sec": 2.015340735999871,
+   "ref": "Längerfristig sollte die gesamte Finanzbranche ohnehin in die öffentliche Hand überführt werden.",
+   "hyp": "Längerfristig sollte die gesamte Finanzbranche ohnehin in öffentliche Hand überführt werden.",
+   "ref_norm": "längerfristig sollte die gesamte finanzbranche ohnehin in die öffentliche hand überführt werden",
+   "hyp_norm": "längerfristig sollte die gesamte finanzbranche ohnehin in öffentliche hand überführt werden"
+  },
+  {
+   "id": "voxpopuli_20090504-0900-PLENARY-11-de_20090504-20:02:37_1",
+   "corpus": "voxpopuli",
+   "duration": 19.4385,
+   "decode_sec": 7.128140354999914,
+   "ref": "Ich möchte zunächst im Namen der PPE DE Fraktion feststellen, dass es nicht den Interessen der europäischen Arbeitnehmerinnen und Arbeitnehmer dient, dass die Vermittlung für ein neues Arbeitszeitrecht in Europa gescheitert ist und damit das alte Arbeitszeitrecht weiter gilt.",
+   "hyp": "Ich möchte zunächst im Namen der EVP EDF Fraktion feststellen, dass es nicht den Interessen der europäischen Arbeitnehmerinnen und Arbeitnehmer dient, dass die Vermittlung für ein neues Arbeitszeitrecht in Europa gescheitert ist und damit das alte Arbeitszeitrecht weitergeht.",
+   "ref_norm": "ich möchte zunächst im namen der ppe de fraktion feststellen dass es nicht den interessen der europäischen arbeitnehmerinnen und arbeitnehmer dient dass die vermittlung für ein neues arbeitszeitrecht in europa gescheitert ist und damit das alte arbeitszeitrecht weiter gilt",
+   "hyp_norm": "ich möchte zunächst im namen der evp edf fraktion feststellen dass es nicht den interessen der europäischen arbeitnehmerinnen und arbeitnehmer dient dass die vermittlung für ein neues arbeitszeitrecht in europa gescheitert ist und damit das alte arbeitszeitrecht weitergeht"
+  },
+  {
+   "id": "voxpopuli_20090504-0900-PLENARY-11-de_20090504-20:02:37_3",
+   "corpus": "voxpopuli",
+   "duration": 18.1185625,
+   "decode_sec": 5.5957242199999655,
+   "ref": "In der Tat hat der Rat in der Frage des opt out nicht gewankt und ist nicht gewichen, aber die Mehrheit des Parlaments hat genau so starr daran festgehalten, dass eine Lösung nur über die Streichung des opt out möglich sei.",
+   "hyp": "In der Tat hat der Rat in seiner Frage zum Opt Out nicht gewankt und ist nicht gewichen, aber das Parlament seine Mehrheit hat genauso starr daran festgehalten, dass eine Lösung nur über die Streichung des Opt Out möglich sei.",
+   "ref_norm": "in der tat hat der rat in der frage des opt out nicht gewankt und ist nicht gewichen aber die mehrheit des parlaments hat genau so starr daran festgehalten dass eine lösung nur über die streichung des opt out möglich sei",
+   "hyp_norm": "in der tat hat der rat in seiner frage zum opt out nicht gewankt und ist nicht gewichen aber das parlament seine mehrheit hat genauso starr daran festgehalten dass eine lösung nur über die streichung des opt out möglich sei"
+  },
+  {
+   "id": "voxpopuli_20090505-0900-PLENARY-16-de_20090505-22:04:00_14",
+   "corpus": "voxpopuli",
+   "duration": 14.68,
+   "decode_sec": 6.266060682999978,
+   "ref": "Statt dieses eindeutige Wählervotum als das zu verstehen, was es ist, und zwar als eindeutige Botschaft der Kurden, eine Lösung innerhalb des Systems zu finden, versucht man diesen politischen Erfolg notfalls auch mit Polizeigewalt zurückzudrängen.",
+   "hyp": "Statt dieses eindeutige Wählervotum als das zu verstehen, was es ist, und zwar als eindeutige Botschaft der Kurden, eine Lösung innerhalb des Systems zu finden, versucht man diesen politischen Erfolg notfalls auch mit Polizeigewalt zurückdrängen zu wollen.",
+   "ref_norm": "statt dieses eindeutige wählervotum als das zu verstehen was es ist und zwar als eindeutige botschaft der kurden eine lösung innerhalb des systems zu finden versucht man diesen politischen erfolg notfalls auch mit polizeigewalt zurückzudrängen",
+   "hyp_norm": "statt dieses eindeutige wählervotum als das zu verstehen was es ist und zwar als eindeutige botschaft der kurden eine lösung innerhalb des systems zu finden versucht man diesen politischen erfolg notfalls auch mit polizeigewalt zurückdrängen zu wollen"
+  },
+  {
+   "id": "voxpopuli_20090506-0900-PLENARY-11-de_20090506-16:11:31_6",
+   "corpus": "voxpopuli",
+   "duration": 8.1999375,
+   "decode_sec": 2.4819925939998484,
+   "ref": "Weiterhin möchte ich noch einmal dafür eintreten, dass der Unterausschuss für Menschenrechte zu einem Hauptausschuss wird.",
+   "hyp": "Weiterhin möchte ich noch einmal dafür eintreten, dass der Unterausschuss für Menschenrechte zu einem Hauptausschuss wird.",
+   "ref_norm": "weiterhin möchte ich noch einmal dafür eintreten dass der unterausschuss für menschenrechte zu einem hauptausschuss wird",
+   "hyp_norm": "weiterhin möchte ich noch einmal dafür eintreten dass der unterausschuss für menschenrechte zu einem hauptausschuss wird"
+  },
+  {
+   "id": "voxpopuli_20090506-0900-PLENARY-4-de_20090506-10:54:34_13",
+   "corpus": "voxpopuli",
+   "duration": 22.2800625,
+   "decode_sec": 9.356083568000031,
+   "ref": "Am Ende der Verhandlungen sind wir jedoch bei knapp 40 Millionen EUR über die vier Jahre gelandet 500 EUR für die Level 3 Ausschüsse bereits für das Jahr 2009, und von 2010 bis 2013 weitere 38,7 Millionen, wovon 13,5 Millionen für diese Ausschüsse vorgesehen sind.",
+   "hyp": "Am Ende der Verhandlungen sind wir jedoch bei knapp vierzig Millionen Euro über die vier Jahre gelandet, fünf hundert für die Level drei Ausschüsse bereits für das Jahr zwei tausend neun und von zwei tausend zehn bis zwei tausend dreizehn weitere acht und dreißig sieben Millionen Euro, wovon dreizehn fünf Millionen Euro für diese Ausschüsse vorgesehen sind.",
+   "ref_norm": "am ende der verhandlungen sind wir jedoch bei knapp vierzig millionen eur über die vier jahre gelandet fünfhundert eur für die level drei ausschüsse bereits für das jahr zweitausendneun und von zweitausendzehn bis zweitausenddreizehn weitere achtunddreissig komma sieben millionen wovon dreizehn komma fünf millionen für diese ausschüsse vorgesehen sind",
+   "hyp_norm": "am ende der verhandlungen sind wir jedoch bei knapp vierzig millionen euro über die vier jahre gelandet fünf hundert für die level drei ausschüsse bereits für das jahr zwei tausend neun und von zwei tausend zehn bis zwei tausend dreizehn weitere acht und dreissig sieben millionen euro wovon dreizehn fünf millionen euro für diese ausschüsse vorgesehen sind"
+  },
+  {
+   "id": "voxpopuli_20090506-0900-PLENARY-4-de_20090506-10:54:34_24",
+   "corpus": "voxpopuli",
+   "duration": 10.7,
+   "decode_sec": 3.0327100849999624,
+   "ref": "Wir haben hier eine Vorlage, der wir heute zustimmen können, und ich bin sicher, dass die großen Fraktionen in diesem Parlament auch diesen Vorschlägen zustimmen werden.",
+   "hyp": "Wir haben eine Vorlage, der wir heute zustimmen können, und ich bin sicher, dass die großen Gruppen in diesem Parlament auch diesen Vorschlägen zustimmen werden.",
+   "ref_norm": "wir haben hier eine vorlage der wir heute zustimmen können und ich bin sicher dass die grossen fraktionen in diesem parlament auch diesen vorschlägen zustimmen werden",
+   "hyp_norm": "wir haben eine vorlage der wir heute zustimmen können und ich bin sicher dass die grossen gruppen in diesem parlament auch diesen vorschlägen zustimmen werden"
+  },
+  {
+   "id": "voxpopuli_20090507-0900-PLENARY-5-de_20090507-09:06:16_11",
+   "corpus": "voxpopuli",
+   "duration": 5.0999375,
+   "decode_sec": 1.6864434930000698,
+   "ref": "Es stellen sich neue Chancen, aber auch neue Herausforderungen.",
+   "hyp": "Es stellen sich neue Chancen, aber auch neue Herausforderungen.",
+   "ref_norm": "es stellen sich neue chancen aber auch neue herausforderungen",
+   "hyp_norm": "es stellen sich neue chancen aber auch neue herausforderungen"
+  },
+  {
+   "id": "voxpopuli_20090914-0900-PLENARY-14-de_20090914-18:27:39_11",
+   "corpus": "voxpopuli",
+   "duration": 9.34,
+   "decode_sec": 3.0417943429999923,
+   "ref": "In diesen Treffen wurden gemeinsame politische Verabredungen im Kreis der 27 getroffen und auch publik gemacht.",
+   "hyp": "In diesem Treffen wurden gemeinsame politische Verabredungen im Kreis der sieben und zwanzig getroffen und auch öffentlich gemacht.",
+   "ref_norm": "in diesen treffen wurden gemeinsame politische verabredungen im kreis der siebenundzwanzig getroffen und auch publik gemacht",
+   "hyp_norm": "in diesem treffen wurden gemeinsame politische verabredungen im kreis der sieben und zwanzig getroffen und auch öffentlich gemacht"
+  },
+  {
+   "id": "voxpopuli_20101215-0900-PLENARY-3-de_20101215-09:53:42_3",
+   "corpus": "voxpopuli",
+   "duration": 5.68,
+   "decode_sec": 2.381757478000054,
+   "ref": "Solidarität sei eine Einbahnstraße geworden. Die EU ist dabei, genau das Gleiche zu tun.",
+   "hyp": "Solidarität ist eine Einbahnstraße geworden. Die EU ist dabei, genau das Gleiche zu tun.",
+   "ref_norm": "solidarität sei eine einbahnstrasse geworden die eu ist dabei genau das gleiche zu tun",
+   "hyp_norm": "solidarität ist eine einbahnstrasse geworden die eu ist dabei genau das gleiche zu tun"
+  },
+  {
+   "id": "voxpopuli_20101215-0900-PLENARY-3-de_20101215-09:53:42_9",
+   "corpus": "voxpopuli",
+   "duration": 10.88,
+   "decode_sec": 4.188596234000215,
+   "ref": "Wenn wir so weiter machen, ist die EU innerhalb einiger Jahre in der gleichen Lage wie Belgien jetzt eine Transfergemeinschaft, deren politische Grundlage abbröckelt.",
+   "hyp": "Wenn wir so weitermachen, ist die EU innerhalb einigen Jahren in der gleichen Lage wie Belgien jetzt eine Transfergemeinschaft, deren politische Grundlage abröckelt.",
+   "ref_norm": "wenn wir so weiter machen ist die eu innerhalb einiger jahre in der gleichen lage wie belgien jetzt eine transfergemeinschaft deren politische grundlage abbröckelt",
+   "hyp_norm": "wenn wir so weitermachen ist die eu innerhalb einigen jahren in der gleichen lage wie belgien jetzt eine transfergemeinschaft deren politische grundlage abröckelt"
+  },
+  {
+   "id": "voxpopuli_20110324-0900-PLENARY-3-de_20110324-09:31:36_2",
+   "corpus": "voxpopuli",
+   "duration": 5.0799375,
+   "decode_sec": 2.273445785999911,
+   "ref": "Ich möchte aber die Gelegenheit vor allem auch dazu benutzen, um noch einmal auf die Rahmenvereinbarung vom",
+   "hyp": "Ich möchte aber die Gelegenheit vor allem auch dazu benutzen, noch einmal auf die Rahmenvereinbarung von",
+   "ref_norm": "ich möchte aber die gelegenheit vor allem auch dazu benutzen um noch einmal auf die rahmenvereinbarung vom",
+   "hyp_norm": "ich möchte aber die gelegenheit vor allem auch dazu benutzen noch einmal auf die rahmenvereinbarung von"
+  },
+  {
+   "id": "voxpopuli_20110706-0900-PLENARY-10-de_20110706-16:35:55_1",
+   "corpus": "voxpopuli",
+   "duration": 18.4599375,
+   "decode_sec": 6.220805045999896,
+   "ref": "Das Problem bzw. die Beziehung zwischen Israel und Palästina hat eine Bedeutung, die weit über die Region dort hinausgeht, weil dies auch die Frage berührt, wie wir als Zivilisation in der Welt zusammenleben.",
+   "hyp": "Das Problem oder die Beziehungen zwischen Israel und Palästina haben eine Bedeutung, die weit über die Region dort hinausgeht, weil es auch die Frage berührt, wie wir als Zivilisation in der Welt zusammenleben.",
+   "ref_norm": "das problem bzw die beziehung zwischen israel und palästina hat eine bedeutung die weit über die region dort hinausgeht weil dies auch die frage berührt wie wir als zivilisation in der welt zusammenleben",
+   "hyp_norm": "das problem oder die beziehungen zwischen israel und palästina haben eine bedeutung die weit über die region dort hinausgeht weil es auch die frage berührt wie wir als zivilisation in der welt zusammenleben"
+  },
+  {
+   "id": "voxpopuli_20111024-0900-PLENARY-10-de_20111024-17:46:08_0",
+   "corpus": "voxpopuli",
+   "duration": 3.1199375,
+   "decode_sec": 1.1692756219999865,
+   "ref": "Herr Präsident, liebe Kolleginnen, liebe Kollegen!",
+   "hyp": "Frau Elisabeth Schroeder, die Grünen.",
+   "ref_norm": "herr präsident liebe kolleginnen liebe kollegen",
+   "hyp_norm": "frau elisabeth schroeder die grünen"
+  },
+  {
+   "id": "voxpopuli_20111024-0900-PLENARY-10-de_20111024-17:46:08_13",
+   "corpus": "voxpopuli",
+   "duration": 7.1,
+   "decode_sec": 2.137772365000046,
+   "ref": "Es ist klar Unterstützende Angebote im Regelsystem das wollen wir, da wollen wir umsatteln.",
+   "hyp": "Und es ist klar, unterstützende Angebote im Regelsystem, das wollen wir umsatteln.",
+   "ref_norm": "es ist klar unterstützende angebote im regelsystem das wollen wir da wollen wir umsatteln",
+   "hyp_norm": "und es ist klar unterstützende angebote im regelsystem das wollen wir umsatteln"
+  },
+  {
+   "id": "voxpopuli_20111115-0900-PLENARY-10-de_20111115-15:44:14_1",
+   "corpus": "voxpopuli",
+   "duration": 14.07875,
+   "decode_sec": 5.846820484999853,
+   "ref": "Ich muss offen sagen, ich bin zunehmend enttäuscht von der Arbeit der Kommission und auch des Kommissionspräsidenten, weil angesichts der schwierigen Situation, in der wir uns befinden, mir immer noch die europäische Überzeugung und wirklich die Initiative für neue Ideen vollkommen fehlt.",
+   "hyp": "Ich bin zunehmend enttäuscht von der Arbeit der Kommission und auch des Kommissionspräsidenten, weil angesichts der schwierigen Situation, in der wir uns befinden, mir immer noch die europäische Überzeugung und die Initiative für neue Ideen vollkommen fehlt.",
+   "ref_norm": "ich muss offen sagen ich bin zunehmend enttäuscht von der arbeit der kommission und auch des kommissionspräsidenten weil angesichts der schwierigen situation in der wir uns befinden mir immer noch die europäische überzeugung und wirklich die initiative für neue ideen vollkommen fehlt",
+   "hyp_norm": "ich bin zunehmend enttäuscht von der arbeit der kommission und auch des kommissionspräsidenten weil angesichts der schwierigen situation in der wir uns befinden mir immer noch die europäische überzeugung und die initiative für neue ideen vollkommen fehlt"
+  },
+  {
+   "id": "voxpopuli_20111115-0900-PLENARY-10-de_20111115-15:44:14_17",
+   "corpus": "voxpopuli",
+   "duration": 5.0995,
+   "decode_sec": 2.093579378999948,
+   "ref": "über den Euro diskutieren, warum hat noch niemand Schweden aufgefordert, endlich den Euro einzuführen?",
+   "hyp": "über den Euro diskutieren, warum hat noch niemand Schweden aufgefordert, endlich den Euro einzuführen?",
+   "ref_norm": "über den euro diskutieren warum hat noch niemand schweden aufgefordert endlich den euro einzuführen",
+   "hyp_norm": "über den euro diskutieren warum hat noch niemand schweden aufgefordert endlich den euro einzuführen"
+  },
+  {
+   "id": "voxpopuli_20120216-0900-PLENARY-5-de_20120216-11:09:18_12",
+   "corpus": "voxpopuli",
+   "duration": 11.7,
+   "decode_sec": 5.376478984999949,
+   "ref": "Trotz der derzeitigen angespannten Haushaltslage vieler Mitgliedstaaten muss GMES in den Haushalt und über die Finanzielle Vorausschau ausreichend finanziert werden. Sie, Herr Kommissar Barnier, haben uns vor kurzem einen Brief geschrieben.",
+   "hyp": "Trotz der derzeitigen angespannten Haushaltslage vieler Mitgliedstaaten muss GMS in den Haushalt und über die finanzielle Vorausschau ausreichend finanziert werden. Sie, Herr Kommissar Barnier, haben uns vor kurzem einen Brief geschrieben.",
+   "ref_norm": "trotz der derzeitigen angespannten haushaltslage vieler mitgliedstaaten muss gmes in den haushalt und über die finanzielle vorausschau ausreichend finanziert werden sie herr kommissar barnier haben uns vor kurzem einen brief geschrieben",
+   "hyp_norm": "trotz der derzeitigen angespannten haushaltslage vieler mitgliedstaaten muss gms in den haushalt und über die finanzielle vorausschau ausreichend finanziert werden sie herr kommissar barnier haben uns vor kurzem einen brief geschrieben"
+  },
+  {
+   "id": "voxpopuli_20120216-0900-PLENARY-5-de_20120216-11:09:18_4",
+   "corpus": "voxpopuli",
+   "duration": 3.9199375,
+   "decode_sec": 2.0763451259999783,
+   "ref": "Herr Kommissar, vielen Dank für die Beantwortung der Fragen, die uns auf den Nägeln brennen.",
+   "hyp": "Herr Kommissar, vielen Dank für die Beantwortung der Fragen, die uns auf den Nägeln brennen.",
+   "ref_norm": "herr kommissar vielen dank für die beantwortung der fragen die uns auf den nägeln brennen",
+   "hyp_norm": "herr kommissar vielen dank für die beantwortung der fragen die uns auf den nägeln brennen"
+  },
+  {
+   "id": "voxpopuli_20120216-0900-PLENARY-5-de_20120216-11:09:18_9",
+   "corpus": "voxpopuli",
+   "duration": 6.9199375,
+   "decode_sec": 2.6687355499998375,
+   "ref": "Das Programm und die damit verbundene Bereitstellung von Daten könnten vorübergehend ausgesetzt oder gar eingestellt werden.",
+   "hyp": "Das Programm und die damit verbundene Bereitstellung von Daten könnte vorübergehend ausgesetzt oder gar eingestellt werden.",
+   "ref_norm": "das programm und die damit verbundene bereitstellung von daten könnten vorübergehend ausgesetzt oder gar eingestellt werden",
+   "hyp_norm": "das programm und die damit verbundene bereitstellung von daten könnte vorübergehend ausgesetzt oder gar eingestellt werden"
+  },
+  {
+   "id": "voxpopuli_20120522-0900-PLENARY-12-de_20120522-21:03:44_2",
+   "corpus": "voxpopuli",
+   "duration": 9.5393125,
+   "decode_sec": 4.081617603999803,
+   "ref": "Bei allen Problemen, die es sicherlich heute noch in einigen Ländern gibt, vor allem auch in Kolumbien, sollten wir alle nicht vergessen, wie die Situation noch vor wenigen Jahren in diesem Land war.",
+   "hyp": "Bei allen Problemen, die sicherlich heute noch in einigen der Länder sind, vor allem auch in Kolumbien, sollten wir wirklich alle nicht vergessen, wie die Situation noch vor wenigen Jahren in diesem Land war.",
+   "ref_norm": "bei allen problemen die es sicherlich heute noch in einigen ländern gibt vor allem auch in kolumbien sollten wir alle nicht vergessen wie die situation noch vor wenigen jahren in diesem land war",
+   "hyp_norm": "bei allen problemen die sicherlich heute noch in einigen der länder sind vor allem auch in kolumbien sollten wir wirklich alle nicht vergessen wie die situation noch vor wenigen jahren in diesem land war"
+  },
+  {
+   "id": "voxpopuli_20131021-0900-PLENARY-11-de_20131021-19:41:04_12",
+   "corpus": "voxpopuli",
+   "duration": 11.8800625,
+   "decode_sec": 5.438519729000063,
+   "ref": "Wir haben die Modernisierungspartnerschaften, die sich bewährt haben. Aber auch politische Maßnahmen sind wichtig, etwa Beschleunigung beim visafreien Verkehr, damit sich die Menschen ein Bild machen können davon, was sie in der EU erwartet.",
+   "hyp": "Wir haben die Modernisierungspartnerschaften, die sich bewährt haben, aber auch politische Maßnahmen sind wichtig, also Beschleunigung beim visafreien Verkehr, damit sich die Menschen ein Bild machen können, was sie in der EU erwartet.",
+   "ref_norm": "wir haben die modernisierungspartnerschaften die sich bewährt haben aber auch politische massnahmen sind wichtig etwa beschleunigung beim visafreien verkehr damit sich die menschen ein bild machen können davon was sie in der eu erwartet",
+   "hyp_norm": "wir haben die modernisierungspartnerschaften die sich bewährt haben aber auch politische massnahmen sind wichtig also beschleunigung beim visafreien verkehr damit sich die menschen ein bild machen können was sie in der eu erwartet"
+  },
+  {
+   "id": "voxpopuli_20131022-0900-PLENARY-15-de_20131022-17:27:46_0",
+   "corpus": "voxpopuli",
+   "duration": 13.3178125,
+   "decode_sec": 6.01092219599991,
+   "ref": "Herr Präsident! Dass der intelligente Einsatz der elektronischen Technologien sicherlich eine Möglichkeit darstellt, Kosten zu sparen, gerade bei geringfügigen Forderungen, steht außer Zweifel, und das nicht nur im grenzüberschreitenden Bereich.",
+   "hyp": "Dass der intelligente Einsatz der elektronischen Technologien sicherlich eine Möglichkeit darstellt, Kosten zu sparen, gerade bei geringfügigen Forderungen, steht außer Zweifel, und das nicht nur im grenzüberschreitenden Bereich.",
+   "ref_norm": "herr präsident dass der intelligente einsatz der elektronischen technologien sicherlich eine möglichkeit darstellt kosten zu sparen gerade bei geringfügigen forderungen steht ausser zweifel und das nicht nur im grenzüberschreitenden bereich",
+   "hyp_norm": "dass der intelligente einsatz der elektronischen technologien sicherlich eine möglichkeit darstellt kosten zu sparen gerade bei geringfügigen forderungen steht ausser zweifel und das nicht nur im grenzüberschreitenden bereich"
+  },
+  {
+   "id": "voxpopuli_20131022-0900-PLENARY-15-de_20131022-17:27:46_6",
+   "corpus": "voxpopuli",
+   "duration": 10.0183125,
+   "decode_sec": 4.632232241999873,
+   "ref": "Zum anderen muss gerade angesichts des jüngsten NSE Skandals durch entsprechende Sicherheitsmaßnahmen gewährleistet sein, dass sensible Daten nicht in die falschen Hände gelangen.",
+   "hyp": "Zum anderen muss, gerade angesichts des jüngsten NSA Skandals, durch entsprechende Sicherheitsmaßnahmen gewährleistet sein, dass sensible Daten nicht in die falschen Hände gelangen.",
+   "ref_norm": "zum anderen muss gerade angesichts des jüngsten nse skandals durch entsprechende sicherheitsmassnahmen gewährleistet sein dass sensible daten nicht in die falschen hände gelangen",
+   "hyp_norm": "zum anderen muss gerade angesichts des jüngsten nsa skandals durch entsprechende sicherheitsmassnahmen gewährleistet sein dass sensible daten nicht in die falschen hände gelangen"
+  },
+  {
+   "id": "voxpopuli_20131022-0900-PLENARY-18-de_20131022-18:30:52_5",
+   "corpus": "voxpopuli",
+   "duration": 8.48,
+   "decode_sec": 2.8849814070001685,
+   "ref": "Und damit ist auch belegt, dass es das von Minister Friedrich heraufbeschworene Phänomen des Sozialhilfetourismus nicht gibt.",
+   "hyp": "Und damit ist auch belegt, dass es von Minister Friedrich heraufbeschworene Phänomen des Sozialhilfetourismus nicht gibt.",
+   "ref_norm": "und damit ist auch belegt dass es das von minister friedrich heraufbeschworene phänomen des sozialhilfetourismus nicht gibt",
+   "hyp_norm": "und damit ist auch belegt dass es von minister friedrich heraufbeschworene phänomen des sozialhilfetourismus nicht gibt"
+  },
+  {
+   "id": "voxpopuli_20131022-0900-PLENARY-19-de_20131022-19:44:17_1",
+   "corpus": "voxpopuli",
+   "duration": 17.1588125,
+   "decode_sec": 6.265980078999974,
+   "ref": "Die Europäische Union ist und bleibt eine Wirtschafts und Wertegemeinschaft, und alle Staaten, die bisher der EU beigetreten sind oder partnerschaftlich kooperieren, haben dies mit Gewinn für ihre demokratische Entwicklung und den Lebensstandard ihres Landes nachhaltig erlebt.",
+   "hyp": "Die Europäische Union ist und bleibt eine Wirtschafts und Wertegemeinschaft, und alle Staaten, die bisher der EU beigetreten sind oder partnerschaftlich kooperieren, haben dies mit Gewinn für ihre demokratische Entwicklung und den Lebensstandard ihres Landes nachhaltig erlebt.",
+   "ref_norm": "die europäische union ist und bleibt eine wirtschafts und wertegemeinschaft und alle staaten die bisher der eu beigetreten sind oder partnerschaftlich kooperieren haben dies mit gewinn für ihre demokratische entwicklung und den lebensstandard ihres landes nachhaltig erlebt",
+   "hyp_norm": "die europäische union ist und bleibt eine wirtschafts und wertegemeinschaft und alle staaten die bisher der eu beigetreten sind oder partnerschaftlich kooperieren haben dies mit gewinn für ihre demokratische entwicklung und den lebensstandard ihres landes nachhaltig erlebt"
+  },
+  {
+   "id": "voxpopuli_20131022-0900-PLENARY-20-de_20131022-21:41:40_16",
+   "corpus": "voxpopuli",
+   "duration": 7.1589375,
+   "decode_sec": 2.5499594009997963,
+   "ref": "Nur die können unter bestimmten Bedingungen erneuert werden, nicht mehr als 15 Investitionssumme!",
+   "hyp": "Nur die können unter bestimmten Bedingungen erneuert werden, nicht mehr als fünfzehn Investitionssumme.",
+   "ref_norm": "nur die können unter bestimmten bedingungen erneuert werden nicht mehr als fünfzehn investitionssumme",
+   "hyp_norm": "nur die können unter bestimmten bedingungen erneuert werden nicht mehr als fünfzehn investitionssumme"
+  },
+  {
+   "id": "voxpopuli_20131022-0900-PLENARY-4-de_20131022-09:24:30_5",
+   "corpus": "voxpopuli",
+   "duration": 6.44,
+   "decode_sec": 2.2122430580000128,
+   "ref": "Das zeigt wirklich die Geschichte Zentrale Stellen haben die gleiche Fehlerquote wie regionalisierte Stellen.",
+   "hyp": "Das zeigt wirklich die Geschichte Zentrale Stellen haben die gleiche Fehlerquote wie eine regionalisierte Stelle.",
+   "ref_norm": "das zeigt wirklich die geschichte zentrale stellen haben die gleiche fehlerquote wie regionalisierte stellen",
+   "hyp_norm": "das zeigt wirklich die geschichte zentrale stellen haben die gleiche fehlerquote wie eine regionalisierte stelle"
+  },
+  {
+   "id": "voxpopuli_20131022-0900-PLENARY-5-de_20131022-10:51:07_2",
+   "corpus": "voxpopuli",
+   "duration": 6.7,
+   "decode_sec": 2.348115850999875,
+   "ref": "Was abgeht rund um den Nachtragshaushalt, wo behauptet wird, es sei kein Geld da, ist Heuchelei, ist absurd!",
+   "hyp": "Es geht um den Nachtragshaushalt, wo er behauptet, es sei kein Geld da ist Heuchelei, ist absurd.",
+   "ref_norm": "was abgeht rund um den nachtragshaushalt wo behauptet wird es sei kein geld da ist heuchelei ist absurd",
+   "hyp_norm": "es geht um den nachtragshaushalt wo er behauptet es sei kein geld da ist heuchelei ist absurd"
+  },
+  {
+   "id": "voxpopuli_20131023-0900-PLENARY-14-de_20131023-19:18:29_15",
+   "corpus": "voxpopuli",
+   "duration": 4.76,
+   "decode_sec": 1.7868320279999352,
+   "ref": "Allein wissenschaftliche Daten sollen hier Grundlage unserer Entscheidung sein.",
+   "hyp": "Geinwissenschaftliche Daten sollen hier Grundlage unserer Entscheidung sein.",
+   "ref_norm": "allein wissenschaftliche daten sollen hier grundlage unserer entscheidung sein",
+   "hyp_norm": "geinwissenschaftliche daten sollen hier grundlage unserer entscheidung sein"
+  },
+  {
+   "id": "voxpopuli_20131023-0900-PLENARY-14-de_20131023-19:47:17_1",
+   "corpus": "voxpopuli",
+   "duration": 6.9999375,
+   "decode_sec": 2.6034331630000906,
+   "ref": "Ich bin seit nunmehr 30 Jahren Strahlenschutzermächtigter und habe viele zehntausend Leute untersucht.",
+   "hyp": "Ich bin nun seit nunmehr dreißig Jahren Strahlenschutzermächtigter und habe viele Zehn Leute untersucht.",
+   "ref_norm": "ich bin seit nunmehr dreissig jahren strahlenschutzermächtigter und habe viele zehntausend leute untersucht",
+   "hyp_norm": "ich bin nun seit nunmehr dreissig jahren strahlenschutzermächtigter und habe viele zehn leute untersucht"
+  },
+  {
+   "id": "voxpopuli_20131024-0900-PLENARY-11-de_20131024-12:58:48_6",
+   "corpus": "voxpopuli",
+   "duration": 6.2590625,
+   "decode_sec": 2.187124706000077,
+   "ref": "Ihre Flucht nach Europa, selbst wenn sie noch so human erfolgen würde, kann immer nur eine Notlösung sein.",
+   "hyp": "Ihre Flucht nach Europa, selbst wenn sie noch so human erfolgen würde, könnte immer nur eine Notlösung sein.",
+   "ref_norm": "ihre flucht nach europa selbst wenn sie noch so human erfolgen würde kann immer nur eine notlösung sein",
+   "hyp_norm": "ihre flucht nach europa selbst wenn sie noch so human erfolgen würde könnte immer nur eine notlösung sein"
+  },
+  {
+   "id": "voxpopuli_20131120-0900-PLENARY-16-de_20131120-16:04:20_7",
+   "corpus": "voxpopuli",
+   "duration": 11.5999375,
+   "decode_sec": 5.074192954999944,
+   "ref": "Und hierfür müssen wir in Europa die Kräfte bündeln und können uns nicht auf einige wenige Leuchttürme zurückziehen. Wir sind mit Horizont 2020 erstmals ganz gezielt die vernachlässigten Regionen angegangen.",
+   "hyp": "Hier müssen wir in Europa die Kräfte bündeln und können uns nicht auf die einige wenige Leuchtturme zurückziehen. Wir sind mit Horizon zwei tausend zwanzig erstmals ganz gezielt die vernachlässigten Regionen angegangen.",
+   "ref_norm": "und hierfür müssen wir in europa die kräfte bündeln und können uns nicht auf einige wenige leuchttürme zurückziehen wir sind mit horizont zweitausendzwanzig erstmals ganz gezielt die vernachlässigten regionen angegangen",
+   "hyp_norm": "hier müssen wir in europa die kräfte bündeln und können uns nicht auf die einige wenige leuchtturme zurückziehen wir sind mit horizon zwei tausend zwanzig erstmals ganz gezielt die vernachlässigten regionen angegangen"
+  },
+  {
+   "id": "voxpopuli_20140715-0900-PLENARY-12-de_20140715-21:27:21_7",
+   "corpus": "voxpopuli",
+   "duration": 19.67925,
+   "decode_sec": 9.142457362000187,
+   "ref": "Regierung und Parlament in Litauen haben seit 2006 hart gearbeitet und sämtliche Kriterien erfüllt ein stabiler Wechselkurs, niedrige Inflation trotz gestiegener Energieabhängigkeit durch die Stilllegung von zwei Kernkraftwerken in Ignalina 2006 und 2009,",
+   "hyp": "Regierung und Parlament in Litauen haben seit zwei tausend sechs hart gearbeitet und sämtliche Kriterien erfüllt ein stabiler Wechselkurs, niedrige Inflation, trotz gestiegener Energieabhängigkeit durch die Stilllegung von zwei Kernkraftwerken in Ignalina zwei tausend sechs und zwei tausend neun.",
+   "ref_norm": "regierung und parlament in litauen haben seit zweitausendsechs hart gearbeitet und sämtliche kriterien erfüllt ein stabiler wechselkurs niedrige inflation trotz gestiegener energieabhängigkeit durch die stilllegung von zwei kernkraftwerken in ignalina zweitausendsechs und zweitausendneun",
+   "hyp_norm": "regierung und parlament in litauen haben seit zwei tausend sechs hart gearbeitet und sämtliche kriterien erfüllt ein stabiler wechselkurs niedrige inflation trotz gestiegener energieabhängigkeit durch die stilllegung von zwei kernkraftwerken in ignalina zwei tausend sechs und zwei tausend neun"
+  },
+  {
+   "id": "voxpopuli_20141022-0900-PLENARY-18-de_20141022-21:39:12_4",
+   "corpus": "voxpopuli",
+   "duration": 3.87975,
+   "decode_sec": 1.6528815739998208,
+   "ref": "Das ist keine Reziprozität, sondern das ist eine Asymmetrie.",
+   "hyp": "Das ist keine Reziprozität, sondern das ist eine Asymmetrie.",
+   "ref_norm": "das ist keine reziprozität sondern das ist eine asymmetrie",
+   "hyp_norm": "das ist keine reziprozität sondern das ist eine asymmetrie"
+  },
+  {
+   "id": "voxpopuli_20150429-0900-PLENARY-23-de_20150429-22:16:14_2",
+   "corpus": "voxpopuli",
+   "duration": 6.298375,
+   "decode_sec": 2.3957813759998317,
+   "ref": "Man kann natürlich verlangen Geben wir mehr Geld für Entwicklungshilfe aus, die armen Leute brauchen das.",
+   "hyp": "Man kann ja natürlich verlangen Geben wir mehr Geld für Entwicklungshilfe aus, die armen Leute brauchen das.",
+   "ref_norm": "man kann natürlich verlangen geben wir mehr geld für entwicklungshilfe aus die armen leute brauchen das",
+   "hyp_norm": "man kann ja natürlich verlangen geben wir mehr geld für entwicklungshilfe aus die armen leute brauchen das"
+  },
+  {
+   "id": "voxpopuli_20170314-0900-PLENARY-3-de_20170314-11:32:39_2",
+   "corpus": "voxpopuli",
+   "duration": 13.37875,
+   "decode_sec": 5.073166467999954,
+   "ref": "Denn was zur Zeit zum Teil in einem Nachbarstaat verbrannt wird, könnten wir in Zukunft als Rohstoff sehr gut in einem anderen gebrauchen, oder anders gesagt Der Müll von heute kann irgendwann einmal der Treibstoff von morgen sein.",
+   "hyp": "Denn was zurzeit zum Teil in einem Nachbarstaat verbrannt wird, könnten wir in Zukunft als Rohstoff sehr gut in einem anderen gebrauchen, oder anders gesagt Der Müll von heute kann irgendwann einmal der Treibstoff auch von morgen sein.",
+   "ref_norm": "denn was zur zeit zum teil in einem nachbarstaat verbrannt wird könnten wir in zukunft als rohstoff sehr gut in einem anderen gebrauchen oder anders gesagt der müll von heute kann irgendwann einmal der treibstoff von morgen sein",
+   "hyp_norm": "denn was zurzeit zum teil in einem nachbarstaat verbrannt wird könnten wir in zukunft als rohstoff sehr gut in einem anderen gebrauchen oder anders gesagt der müll von heute kann irgendwann einmal der treibstoff auch von morgen sein"
+  },
+  {
+   "id": "voxpopuli_20170314-0900-PLENARY-3-de_20170314-11:32:39_4",
+   "corpus": "voxpopuli",
+   "duration": 8.8590625,
+   "decode_sec": 3.2524714109999877,
+   "ref": "Wir starten aber meiner Meinung nach heute auch mit der Idee und vor allem auch mit der Vision endlich hin zu einer Zero Waste Gesellschaft zu kommen.",
+   "hyp": "Wir starten aber meiner Meinung nach heute auch mit der Idee und vor allem auch mit der Vision, endlich hin zu einer Zero Waste Gesellschaft zu kommen.",
+   "ref_norm": "wir starten aber meiner meinung nach heute auch mit der idee und vor allem auch mit der vision endlich hin zu einer zero waste gesellschaft zu kommen",
+   "hyp_norm": "wir starten aber meiner meinung nach heute auch mit der idee und vor allem auch mit der vision endlich hin zu einer zero waste gesellschaft zu kommen"
+  },
+  {
+   "id": "voxpopuli_20170403-0900-PLENARY-19-de_20170403-21:44:04_5",
+   "corpus": "voxpopuli",
+   "duration": 7.7,
+   "decode_sec": 3.0221348200000193,
+   "ref": "Konsumenten und Landwirte müssen sich darauf verlassen können, dass bei den Importen höchste Kontrollsicherheit und Qualitätsstrenge gilt.",
+   "hyp": "Konsumenten und Landwirte müssen sich darauf verlassen können, dass bei den Importen höchste Kontrollsicherheit und Qualitätsstränge gilt.",
+   "ref_norm": "konsumenten und landwirte müssen sich darauf verlassen können dass bei den importen höchste kontrollsicherheit und qualitätsstrenge gilt",
+   "hyp_norm": "konsumenten und landwirte müssen sich darauf verlassen können dass bei den importen höchste kontrollsicherheit und qualitätsstränge gilt"
+  },
+  {
+   "id": "voxpopuli_20170426-0900-PLENARY-12-de_20170426-17:47:55_8",
+   "corpus": "voxpopuli",
+   "duration": 3.4599375,
+   "decode_sec": 1.8182481339999867,
+   "ref": "Dieser Stützpfeiler wird bei der nächsten Erschütterung einbrechen.",
+   "hyp": "Dieser Stützpfeiler wird bei der nächsten Erschütterung einbrechen.",
+   "ref_norm": "dieser stützpfeiler wird bei der nächsten erschütterung einbrechen",
+   "hyp_norm": "dieser stützpfeiler wird bei der nächsten erschütterung einbrechen"
+  },
+  {
+   "id": "voxpopuli_20170517-0900-PLENARY-16-de_20170517-16:09:51_8",
+   "corpus": "voxpopuli",
+   "duration": 3.9194375,
+   "decode_sec": 1.5486331069998869,
+   "ref": "Und dann wundern wir uns nur, wo all diese Extremisten herkommen.",
+   "hyp": "Dann wundern wir uns nur, wo all diese Extremisten herkommen.",
+   "ref_norm": "und dann wundern wir uns nur wo all diese extremisten herkommen",
+   "hyp_norm": "dann wundern wir uns nur wo all diese extremisten herkommen"
+  },
+  {
+   "id": "voxpopuli_20170531-0900-PLENARY-12-de_20170531-19:47:42_5",
+   "corpus": "voxpopuli",
+   "duration": 6.8999375,
+   "decode_sec": 2.555171517999952,
+   "ref": "Deswegen ist es politisch hoch bedeutsam, dass wir alles weiter dafür tun, dass das Minsker Abkommen umgesetzt wird.",
+   "hyp": "Deswegen ist es politisch hoch bedeutsam, dass wir alles weiter dafür tun, dass das Minsker Abkommen umgesetzt wird.",
+   "ref_norm": "deswegen ist es politisch hoch bedeutsam dass wir alles weiter dafür tun dass das minsker abkommen umgesetzt wird",
+   "hyp_norm": "deswegen ist es politisch hoch bedeutsam dass wir alles weiter dafür tun dass das minsker abkommen umgesetzt wird"
+  },
+  {
+   "id": "voxpopuli_20170614-0900-PLENARY-16-de_20170614-16:47:37_9",
+   "corpus": "voxpopuli",
+   "duration": 4.079625,
+   "decode_sec": 1.7705146050000167,
+   "ref": "Das ist doch eine schreckliche Situation da muss doch aufgeräumt werden!",
+   "hyp": "Das ist doch eine schreckliche Situation, da muss doch aufgeräumt werden.",
+   "ref_norm": "das ist doch eine schreckliche situation da muss doch aufgeräumt werden",
+   "hyp_norm": "das ist doch eine schreckliche situation da muss doch aufgeräumt werden"
+  },
+  {
+   "id": "voxpopuli_20170705-0900-PLENARY-21-de_20170705-22:30:54_3",
+   "corpus": "voxpopuli",
+   "duration": 5.8794375,
+   "decode_sec": 2.567749175000017,
+   "ref": "sollten die betroffenen Behörden die sensitiven Teile der Entscheidung dann entsprechend löschen.",
+   "hyp": "sollten die betroffenen Behörden die sensitiven Teile der Entscheidung dann entsprechend löschen.",
+   "ref_norm": "sollten die betroffenen behörden die sensitiven teile der entscheidung dann entsprechend löschen",
+   "hyp_norm": "sollten die betroffenen behörden die sensitiven teile der entscheidung dann entsprechend löschen"
+  },
+  {
+   "id": "voxpopuli_20170912-0900-PLENARY-5-de_20170912-10:37:44_2",
+   "corpus": "voxpopuli",
+   "duration": 8.92,
+   "decode_sec": 3.2268086120000135,
+   "ref": "Sind Sie ernsthaft der Meinung, dass die Europäische Union Großbritannien daran gehindert hat, Anteile oder Eigentum an Energieunternehmen zu haben?",
+   "hyp": "Sind Sie ernsthaft der Meinung, dass die Europäische Union Großbritannien gehindert hat, Anteile oder Eigentum an Energieunternehmen zu haben?",
+   "ref_norm": "sind sie ernsthaft der meinung dass die europäische union grossbritannien daran gehindert hat anteile oder eigentum an energieunternehmen zu haben",
+   "hyp_norm": "sind sie ernsthaft der meinung dass die europäische union grossbritannien gehindert hat anteile oder eigentum an energieunternehmen zu haben"
+  },
+  {
+   "id": "voxpopuli_20171004-0900-PLENARY-14-de_20171004-18:20:23_0",
+   "corpus": "voxpopuli",
+   "duration": 10.8390625,
+   "decode_sec": 4.126897301999861,
+   "ref": "Herr Präsident, Herr Präsident des Rechnungshofes, liebe Kolleginnen und Kollegen! Der Rechnungshof hat uns wie jedes Jahr einen umfassenden Tätigkeitsbericht geliefert.",
+   "hyp": "Herr Präsident, sehr geehrter Herr Präsident des Rechnungshofs, liebe Kolleginnen und Kollegen. Der Rechnungshof hat uns wie jedes Jahr einen umfassenden Tätigkeitsbericht geliefert.",
+   "ref_norm": "herr präsident herr präsident des rechnungshofes liebe kolleginnen und kollegen der rechnungshof hat uns wie jedes jahr einen umfassenden tätigkeitsbericht geliefert",
+   "hyp_norm": "herr präsident sehr geehrter herr präsident des rechnungshofs liebe kolleginnen und kollegen der rechnungshof hat uns wie jedes jahr einen umfassenden tätigkeitsbericht geliefert"
+  },
+  {
+   "id": "voxpopuli_20171004-0900-PLENARY-14-de_20171004-18:22:17_10",
+   "corpus": "voxpopuli",
+   "duration": 6.3600625,
+   "decode_sec": 2.2970287640000606,
+   "ref": "Innerhalb dieser komplexen Garantie und Geberstrukturen ist es allerdings nicht immer leicht, den Überblick zu behalten.",
+   "hyp": "Innerhalb dieser komplexen Garantie und Geberstrukturen ist es allerdings nicht immer leicht, den Überblick zu behalten.",
+   "ref_norm": "innerhalb dieser komplexen garantie und geberstrukturen ist es allerdings nicht immer leicht den überblick zu behalten",
+   "hyp_norm": "innerhalb dieser komplexen garantie und geberstrukturen ist es allerdings nicht immer leicht den überblick zu behalten"
+  },
+  {
+   "id": "voxpopuli_20171113-0900-PLENARY-13-de_20171113-18:26:05_6",
+   "corpus": "voxpopuli",
+   "duration": 13.038125,
+   "decode_sec": 4.157790366999961,
+   "ref": "Es ist deshalb wichtig, dass die Kommission hier weitere Impulse setzt und entsprechende Budgets zur Verfügung stellt. Vielen herzlichen Dank an Frau Meissner und an die Berichterstatter",
+   "hyp": "Es ist deshalb wichtig, dass die Kommission hier weitere Impulse setzt und entsprechende Budgets zur Verfügung stellt. Vielen herzlichen Dank an Frau Meissner und an die Berichterstatter.",
+   "ref_norm": "es ist deshalb wichtig dass die kommission hier weitere impulse setzt und entsprechende budgets zur verfügung stellt vielen herzlichen dank an frau meissner und an die berichterstatter",
+   "hyp_norm": "es ist deshalb wichtig dass die kommission hier weitere impulse setzt und entsprechende budgets zur verfügung stellt vielen herzlichen dank an frau meissner und an die berichterstatter"
+  },
+  {
+   "id": "voxpopuli_20171114-0900-PLENARY-17-de_20171114-19:14:52_4",
+   "corpus": "voxpopuli",
+   "duration": 7.579,
+   "decode_sec": 2.747315741999955,
+   "ref": "Deswegen wird in dem Bericht zu Recht gefordert, dass finanzielle Unterstützung für unsere östlichen Partner an konkrete Reformauflagen gekoppelt werden muss.",
+   "hyp": "Deswegen wird in dem Bericht zu Recht gefordert, dass finanzielle Unterstützung für unsere östlichen Partner an konkrete Reformauflagen gekoppelt werden muss.",
+   "ref_norm": "deswegen wird in dem bericht zu recht gefordert dass finanzielle unterstützung für unsere östlichen partner an konkrete reformauflagen gekoppelt werden muss",
+   "hyp_norm": "deswegen wird in dem bericht zu recht gefordert dass finanzielle unterstützung für unsere östlichen partner an konkrete reformauflagen gekoppelt werden muss"
+  },
+  {
+   "id": "voxpopuli_20171115-0900-PLENARY-23-de_20171115-20:56:28_18",
+   "corpus": "voxpopuli",
+   "duration": 5.1,
+   "decode_sec": 2.0284444129999883,
+   "ref": "Viel bedeutsamer ist, finde ich, die bessere Ausstattung des Europäischen Sozialfonds.",
+   "hyp": "Viel bedeutsamer ist, finde ich, die bessere Ausstattung des Europäischen Sozialfonds.",
+   "ref_norm": "viel bedeutsamer ist finde ich die bessere ausstattung des europäischen sozialfonds",
+   "hyp_norm": "viel bedeutsamer ist finde ich die bessere ausstattung des europäischen sozialfonds"
+  },
+  {
+   "id": "voxpopuli_20171115-0900-PLENARY-23-de_20171115-21:12:35_12",
+   "corpus": "voxpopuli",
+   "duration": 2.31975,
+   "decode_sec": 0.9334207309998419,
+   "ref": "Zum einen Wie misst man das eigentlich?",
+   "hyp": "Zum einen Wie misst man das eigentlich?",
+   "ref_norm": "zum einen wie misst man das eigentlich",
+   "hyp_norm": "zum einen wie misst man das eigentlich"
+  },
+  {
+   "id": "voxpopuli_20171115-0900-PLENARY-23-de_20171115-21:12:35_7",
+   "corpus": "voxpopuli",
+   "duration": 2.0998125,
+   "decode_sec": 1.103581417999976,
+   "ref": "Aber trotzdem haben sie Angst vor Ungleichheit.",
+   "hyp": "Aber trotzdem haben sie Angst vor Ungleichheit.",
+   "ref_norm": "aber trotzdem haben sie angst vor ungleichheit",
+   "hyp_norm": "aber trotzdem haben sie angst vor ungleichheit"
+  },
+  {
+   "id": "voxpopuli_20171213-0900-PLENARY-17-de_20171213-18:04:34_2",
+   "corpus": "voxpopuli",
+   "duration": 2.059625,
+   "decode_sec": 1.0926003179999952,
+   "ref": "Das ist in den letzten Jahren leider nicht immer gelungen.",
+   "hyp": "Das ist uns in den letzten Jahren leider nicht immer gelungen.",
+   "ref_norm": "das ist in den letzten jahren leider nicht immer gelungen",
+   "hyp_norm": "das ist uns in den letzten jahren leider nicht immer gelungen"
+  },
+  {
+   "id": "voxpopuli_20171213-0900-PLENARY-17-de_20171213-18:04:34_4",
+   "corpus": "voxpopuli",
+   "duration": 6.31925,
+   "decode_sec": 2.313588523999897,
+   "ref": "Das ist übrigens auch eine Ursache für den wachsenden Nationalismus, der allerdings leider völlig perspektivlos ist.",
+   "hyp": "Das ist allerdings auch eine Ursache für den wachsenden Nationalismus, der allerdings leider völlig perspektivlos ist.",
+   "ref_norm": "das ist übrigens auch eine ursache für den wachsenden nationalismus der allerdings leider völlig perspektivlos ist",
+   "hyp_norm": "das ist allerdings auch eine ursache für den wachsenden nationalismus der allerdings leider völlig perspektivlos ist"
+  },
+  {
+   "id": "voxpopuli_20180116-0900-PLENARY-18-de_20180116-21:42:55_8",
+   "corpus": "voxpopuli",
+   "duration": 7.439125,
+   "decode_sec": 2.534345655999914,
+   "ref": "Eine zweite Sache ist, dann, wenn man Verstöße festgestellt hat, darauf auch angemessen reagieren zu können und abgestuft zu reagieren.",
+   "hyp": "Eine zweite Sache ist dann, wenn man Verstöße festgestellt hat, darauf auch angemessen reagieren zu können und abgestuft zu reagieren.",
+   "ref_norm": "eine zweite sache ist dann wenn man verstösse festgestellt hat darauf auch angemessen reagieren zu können und abgestuft zu reagieren",
+   "hyp_norm": "eine zweite sache ist dann wenn man verstösse festgestellt hat darauf auch angemessen reagieren zu können und abgestuft zu reagieren"
+  },
+  {
+   "id": "voxpopuli_20180313-0900-PLENARY-19-de_20180313-22:44:24_1",
+   "corpus": "voxpopuli",
+   "duration": 12.8999375,
+   "decode_sec": 4.867285352999943,
+   "ref": "Um es vorweg zu sagen Bei den beschäftigungs und sozialpolitischen Zielen ist der heute vorgelegte Jahreswachstumsbericht ein Rückschritt im Vergleich zu den in den vergangenen Jahren erreichten Ergebnissen.",
+   "hyp": "Um es vorwegzusagen Bei den beschäftigungs und sozialpolitischen Zielen ist der heute vorgelegte Jahreswachstumsbericht ein Rückschritt im Vergleich zu den in den vergangenen Jahren erreichten Ergebnissen.",
+   "ref_norm": "um es vorweg zu sagen bei den beschäftigungs und sozialpolitischen zielen ist der heute vorgelegte jahreswachstumsbericht ein rückschritt im vergleich zu den in den vergangenen jahren erreichten ergebnissen",
+   "hyp_norm": "um es vorwegzusagen bei den beschäftigungs und sozialpolitischen zielen ist der heute vorgelegte jahreswachstumsbericht ein rückschritt im vergleich zu den in den vergangenen jahren erreichten ergebnissen"
+  },
+  {
+   "id": "voxpopuli_20180314-0900-PLENARY-19-de_20180314-21:27:52_3",
+   "corpus": "voxpopuli",
+   "duration": 20.79825,
+   "decode_sec": 8.742189269999926,
+   "ref": "Wir wollen sagen Jugendliche und Studenten und erfahrene Arbeitnehmer, zeigt eure Talente, zeigt eure Kompetenzen, stellt euch, sorgt dafür, dass wir gute Daten haben, die euch helfen sollen, damit eine Fortbildungsmaßnahme kommt, damit ihr einen Job finden könnt, damit ihr auch einen Job wechseln könnt! Das ist die Herausforderung, die wir haben.",
+   "hyp": "Wir wollen sagen Jugendliche und Studenten und erfahrene Arbeitnehmer Zeigt eure Talente, zeigt eure Kompetenzen, stellt euch, sorgt dafür, dass wir gute Daten haben, die euch helfen sollen, damit eine Fortbildungsmaßnahme kommt, damit ihr einen Job finden könnt, damit ihr auch einen Job wechseln könnt. Das ist die Herausforderung, die wir haben.",
+   "ref_norm": "wir wollen sagen jugendliche und studenten und erfahrene arbeitnehmer zeigt eure talente zeigt eure kompetenzen stellt euch sorgt dafür dass wir gute daten haben die euch helfen sollen damit eine fortbildungsmassnahme kommt damit ihr einen job finden könnt damit ihr auch einen job wechseln könnt das ist die herausforderung die wir haben",
+   "hyp_norm": "wir wollen sagen jugendliche und studenten und erfahrene arbeitnehmer zeigt eure talente zeigt eure kompetenzen stellt euch sorgt dafür dass wir gute daten haben die euch helfen sollen damit eine fortbildungsmassnahme kommt damit ihr einen job finden könnt damit ihr auch einen job wechseln könnt das ist die herausforderung die wir haben"
+  },
+  {
+   "id": "voxpopuli_20180418-0900-PLENARY-19-de_20180418-19:36:59_3",
+   "corpus": "voxpopuli",
+   "duration": 18.0573125,
+   "decode_sec": 7.22728661799988,
+   "ref": "Für mich als Biobauer wird ein zentraler Punkt dieser Verordnung sein, dass wir künftig unser eigenes Saatgut, auch wenn es heterogen also genetisch vielfältig ist, mit einem einfachen Zulassungsverfahren zulassen können, verkaufen können, weitergeben können an unsere Kolleginnen und Kollegen.",
+   "hyp": "Was für mich als Biobauer ein zentraler Punkt dieser Verordnung sein wird, ist, dass wir künftig unser eigenes Saatgut, auch wenn es heterogen ist, also genetisch vielfältig, mit einem einfachen Zulassungsverfahren zulassen können, verkaufen können, weitergeben können an unsere Kolleginnen und Kollegen.",
+   "ref_norm": "für mich als biobauer wird ein zentraler punkt dieser verordnung sein dass wir künftig unser eigenes saatgut auch wenn es heterogen also genetisch vielfältig ist mit einem einfachen zulassungsverfahren zulassen können verkaufen können weitergeben können an unsere kolleginnen und kollegen",
+   "hyp_norm": "was für mich als biobauer ein zentraler punkt dieser verordnung sein wird ist dass wir künftig unser eigenes saatgut auch wenn es heterogen ist also genetisch vielfältig mit einem einfachen zulassungsverfahren zulassen können verkaufen können weitergeben können an unsere kolleginnen und kollegen"
+  },
+  {
+   "id": "voxpopuli_20180418-0900-PLENARY-19-de_20180418-19:44:23_3",
+   "corpus": "voxpopuli",
+   "duration": 10.5599375,
+   "decode_sec": 4.65716492699994,
+   "ref": "Über gut Ding kann man sich ein bisschen unterhalten, und es haben auch mehrere Kolleginnen und Kollegen hier schon gesagt Wenn es um die Rückstände von Pestiziden geht, da ist halt nicht „gut Ding.",
+   "hyp": "Über Gut Ding kann man sich ein bisschen unterhalten. Das haben auch mehrere Kolleginnen und Kollegen hier schon gesagt Wenn es um die Rückstände von Pestiziden geht, ist das halt nicht Gut Ding.",
+   "ref_norm": "über gut ding kann man sich ein bisschen unterhalten und es haben auch mehrere kolleginnen und kollegen hier schon gesagt wenn es um die rückstände von pestiziden geht da ist halt nicht gut ding",
+   "hyp_norm": "über gut ding kann man sich ein bisschen unterhalten das haben auch mehrere kolleginnen und kollegen hier schon gesagt wenn es um die rückstände von pestiziden geht ist das halt nicht gut ding"
+  },
+  {
+   "id": "voxpopuli_20180528-0900-PLENARY-20-de_20180528-20:24:57_4",
+   "corpus": "voxpopuli",
+   "duration": 3.82,
+   "decode_sec": 1.5127643129999342,
+   "ref": "Denn wir verwenden europäisches Steuergeld, um hier Förderungen zu vergeben.",
+   "hyp": "Wir verwenden europäisches Steuergeld, um hier Förderungen zu vergeben.",
+   "ref_norm": "denn wir verwenden europäisches steuergeld um hier förderungen zu vergeben",
+   "hyp_norm": "wir verwenden europäisches steuergeld um hier förderungen zu vergeben"
+  },
+  {
+   "id": "voxpopuli_20180530-0900-PLENARY-27-de_20180530-20:56:55_15",
+   "corpus": "voxpopuli",
+   "duration": 4.8999375,
+   "decode_sec": 1.8612351440001476,
+   "ref": "Wenn ich Ihren Wortmeldungen folgen darf, kann ich wohl davon ausgehen.",
+   "hyp": "Wenn ich Ihren Wortmeldungen folgen darf, kann ich wohl davon ausgehen.",
+   "ref_norm": "wenn ich ihren wortmeldungen folgen darf kann ich wohl davon ausgehen",
+   "hyp_norm": "wenn ich ihren wortmeldungen folgen darf kann ich wohl davon ausgehen"
+  },
+  {
+   "id": "voxpopuli_20180530-0900-PLENARY-27-de_20180530-20:56:55_9",
+   "corpus": "voxpopuli",
+   "duration": 22.12,
+   "decode_sec": 7.514338914999826,
+   "ref": "Ich darf Ihnen sagen Es gibt gegenwärtig 26 Mitgliedstaaten von 28, die für die Beibehaltung des Status quo aussetzen oder nichtweiterverfolgen der Verhandlungen und eine entsprechende Anpassung der Vorbeitrittshilfen eintreten.",
+   "hyp": "Ich darf Ihnen sagen, es gibt gegenwärtig sechs und zwanzig Mitgliedstaaten von acht und zwanzig, die für den Beibehalt des Status quo aussetzen oder nicht weiterverfolgen der Verhandlungen und entsprechende Anpassung der Vorbeitrittshilfen eintreten.",
+   "ref_norm": "ich darf ihnen sagen es gibt gegenwärtig sechsundzwanzig mitgliedstaaten von achtundzwanzig die für die beibehaltung des status quo aussetzen oder nichtweiterverfolgen der verhandlungen und eine entsprechende anpassung der vorbeitrittshilfen eintreten",
+   "hyp_norm": "ich darf ihnen sagen es gibt gegenwärtig sechs und zwanzig mitgliedstaaten von acht und zwanzig die für den beibehalt des status quo aussetzen oder nicht weiterverfolgen der verhandlungen und entsprechende anpassung der vorbeitrittshilfen eintreten"
+  },
+  {
+   "id": "voxpopuli_20180614-0900-PLENARY-3-de_20180614-09:20:37_15",
+   "corpus": "voxpopuli",
+   "duration": 6.5394375,
+   "decode_sec": 2.4079432780001753,
+   "ref": "Wir wissen, dass diese Europawahlen in gewisser Weise Schicksalswahlen sein werden, die für uns alle von entscheidender Bedeutung sind.",
+   "hyp": "Wir wissen, dass diese Europawahlen in gewisser Weise Schicksalswahlen sein werden, die für uns alle von Entscheidung sind.",
+   "ref_norm": "wir wissen dass diese europawahlen in gewisser weise schicksalswahlen sein werden die für uns alle von entscheidender bedeutung sind",
+   "hyp_norm": "wir wissen dass diese europawahlen in gewisser weise schicksalswahlen sein werden die für uns alle von entscheidung sind"
+  },
+  {
+   "id": "voxpopuli_20180614-0900-PLENARY-3-de_20180614-09:20:37_4",
+   "corpus": "voxpopuli",
+   "duration": 8.6193125,
+   "decode_sec": 3.1789115919998494,
+   "ref": "Sie sehen, wie groß der Schaden ist, der ihnen letzten Endes als Steuerzahler zugemutet wird, und sie wollen, dass hier Abhilfe geschaffen wird.",
+   "hyp": "Sie sehen, wie groß der Schaden ist, der Ihnen letzten Endes als Steuerzahler zugemutet wird, und Sie wollen, dass hier Abschaffung getroffen wird.",
+   "ref_norm": "sie sehen wie gross der schaden ist der ihnen letzten endes als steuerzahler zugemutet wird und sie wollen dass hier abhilfe geschaffen wird",
+   "hyp_norm": "sie sehen wie gross der schaden ist der ihnen letzten endes als steuerzahler zugemutet wird und sie wollen dass hier abschaffung getroffen wird"
+  },
+  {
+   "id": "voxpopuli_20180704-0900-PLENARY-17-de_20180704-16:11:47_7",
+   "corpus": "voxpopuli",
+   "duration": 4.419,
+   "decode_sec": 1.6225681619998795,
+   "ref": "Fazit Wir brauchen dringend eine Insolvenzordnung für Staaten des Euro Währungsgebiets.",
+   "hyp": "Wir brauchen dringend eine Insolvenzordnung für Staaten der Eurozone.",
+   "ref_norm": "fazit wir brauchen dringend eine insolvenzordnung für staaten des euro währungsgebiets",
+   "hyp_norm": "wir brauchen dringend eine insolvenzordnung für staaten der eurozone"
+  },
+  {
+   "id": "voxpopuli_20180704-0900-PLENARY-de_20180704-13:19:19_1",
+   "corpus": "voxpopuli",
+   "duration": 12.375125,
+   "decode_sec": 4.706664774000046,
+   "ref": "Bei der ersten Abstimmung über den ersten Bericht Moraes stand auf unseren Abstimmungsmaschinen zum Zeitpunkt der Abstimmung „Änderungsantrag 1 und 2, obwohl es sich offensichtlich um die Endabstimmung handelte.",
+   "hyp": "Bei der ersten Abstimmung über den ersten Morales Report stand auf unseren Voting Machines zum Zeitpunkt der Abstimmung Änderungsantrag eins und zwei, obwohl es sich offensichtlich um die Endabstimmung handelte.",
+   "ref_norm": "bei der ersten abstimmung über den ersten bericht moraes stand auf unseren abstimmungsmaschinen zum zeitpunkt der abstimmung änderungsantrag eins und zwei obwohl es sich offensichtlich um die endabstimmung handelte",
+   "hyp_norm": "bei der ersten abstimmung über den ersten morales report stand auf unseren voting machines zum zeitpunkt der abstimmung änderungsantrag eins und zwei obwohl es sich offensichtlich um die endabstimmung handelte"
+  },
+  {
+   "id": "voxpopuli_20181022-0900-PLENARY-de_20181022-19:12:45_13",
+   "corpus": "voxpopuli",
+   "duration": 11.279875,
+   "decode_sec": 3.7307082869999704,
+   "ref": "Ich glaube, dass es besonders wichtig ist, in Zusammenhang auch mit der Diskussion dieses Budgets, die in der Vergangenheit getroffenen Entscheidungen zu respektieren.",
+   "hyp": "Ich glaube, dass es besonders wichtig ist, im Zusammenhang auch der Diskussion dieses Budgets die in der Vergangenheit getroffenen Entscheidungen zu respektieren.",
+   "ref_norm": "ich glaube dass es besonders wichtig ist in zusammenhang auch mit der diskussion dieses budgets die in der vergangenheit getroffenen entscheidungen zu respektieren",
+   "hyp_norm": "ich glaube dass es besonders wichtig ist im zusammenhang auch der diskussion dieses budgets die in der vergangenheit getroffenen entscheidungen zu respektieren"
+  },
+  {
+   "id": "voxpopuli_20181022-0900-PLENARY-de_20181022-19:12:45_16",
+   "corpus": "voxpopuli",
+   "duration": 6.22,
+   "decode_sec": 2.5208789339999385,
+   "ref": "Damit wollen wir auch gewährleisten, dass wir innerhalb der im Vertrag festgelegten Fristen eine Einigung erzielen können.",
+   "hyp": "Wir müssen auch gewährleisten, dass wir innerhalb der im Vertrag festgelegten Fristen eine Einigung erzielen können.",
+   "ref_norm": "damit wollen wir auch gewährleisten dass wir innerhalb der im vertrag festgelegten fristen eine einigung erzielen können",
+   "hyp_norm": "wir müssen auch gewährleisten dass wir innerhalb der im vertrag festgelegten fristen eine einigung erzielen können"
+  },
+  {
+   "id": "voxpopuli_20181022-0900-PLENARY-de_20181022-20:26:33_2",
+   "corpus": "voxpopuli",
+   "duration": 17.438625,
+   "decode_sec": 6.588400685000124,
+   "ref": "Ich glaube, uns allen ist bewusst, dass auch die Arbeit der Berichterstatter eine sehr intensive ist, und ich möchte mich hier an dieser Stelle schon bedanken, dass wir die Chance haben, in einer professionellen und auch disziplinierten Form den Prozess für die weiteren Gespräche in der Form zu steuern.",
+   "hyp": "Ich glaube, uns allen ist bewusst, dass die Arbeit auch der Berichterstatter sehr intensiv ist, und ich möchte mich jetzt auch hier an dieser Stelle schon bedanken, dass wir die Chance haben, in einer professionellen und auch disziplinierten Form den Prozess für die weiteren Gespräche in der Form zu steuern.",
+   "ref_norm": "ich glaube uns allen ist bewusst dass auch die arbeit der berichterstatter eine sehr intensive ist und ich möchte mich hier an dieser stelle schon bedanken dass wir die chance haben in einer professionellen und auch disziplinierten form den prozess für die weiteren gespräche in der form zu steuern",
+   "hyp_norm": "ich glaube uns allen ist bewusst dass die arbeit auch der berichterstatter sehr intensiv ist und ich möchte mich jetzt auch hier an dieser stelle schon bedanken dass wir die chance haben in einer professionellen und auch disziplinierten form den prozess für die weiteren gespräche in der form zu steuern"
+  },
+  {
+   "id": "voxpopuli_20181022-0900-PLENARY-de_20181022-20:26:33_3",
+   "corpus": "voxpopuli",
+   "duration": 15.99875,
+   "decode_sec": 5.678041540999857,
+   "ref": "Ich erkenne an, dass es natürlich eine Frage des Blickwinkels ist, ob Sie eine Erhöhung dieses Vorschlags des Rates erkennen wollen mit 2 oder ob Sie sozusagen dem Vorschlag der Kommission folgend da oder dort von Kürzungen sprechen.",
+   "hyp": "Ich erkenne an, dass es natürlich eine Frage des Blickwinkels ist, ob Sie eine Erhöhung dieses Vorschlags auch des Rates erkennen wollen, um zwei, oder ob Sie sozusagen dem Vorschlag der Kommission folgend da oder dort von Kürzungen sprechen.",
+   "ref_norm": "ich erkenne an dass es natürlich eine frage des blickwinkels ist ob sie eine erhöhung dieses vorschlags des rates erkennen wollen mit zwei oder ob sie sozusagen dem vorschlag der kommission folgend da oder dort von kürzungen sprechen",
+   "hyp_norm": "ich erkenne an dass es natürlich eine frage des blickwinkels ist ob sie eine erhöhung dieses vorschlags auch des rates erkennen wollen um zwei oder ob sie sozusagen dem vorschlag der kommission folgend da oder dort von kürzungen sprechen"
+  },
+  {
+   "id": "voxpopuli_20181114-0900-PLENARY-de_20181114-19:30:26_4",
+   "corpus": "voxpopuli",
+   "duration": 2.8196875,
+   "decode_sec": 1.2328112560001045,
+   "ref": "All das bestätigt die europäische Statistikbehörde.",
+   "hyp": "All das bestätigt die Europäische Statistikbehörde.",
+   "ref_norm": "all das bestätigt die europäische statistikbehörde",
+   "hyp_norm": "all das bestätigt die europäische statistikbehörde"
+  },
+  {
+   "id": "fleursroom_1660_3702978878419561855",
+   "corpus": "fleurs_room",
+   "duration": 19.02,
+   "decode_sec": 4.465087039000082,
+   "ref": "Die Romantik hatte ein starkes, kulturell deterministisches Element, das sich aus Schriftstellern wie Goethe, Fichte und Schlegel schöpfte.",
+   "hyp": "Die Romantik hatte ein starkes kulturell deterministisches Element, das sich aus Schriftstellen wie Goethe, Diecht und Schlegel schöpft.",
+   "ref_norm": "die romantik hatte ein starkes kulturell deterministisches element das sich aus schriftstellern wie goethe fichte und schlegel schöpfte",
+   "hyp_norm": "die romantik hatte ein starkes kulturell deterministisches element das sich aus schriftstellen wie goethe diecht und schlegel schöpft"
+  },
+  {
+   "id": "fleursroom_1665_10534115037762380445",
+   "corpus": "fleurs_room",
+   "duration": 10.68,
+   "decode_sec": 4.2131191699998,
+   "ref": "Dem Leak zufolge bezieht sich das Dokument auf den Grenzstreit, in dem die Palästinenser ein Zurücksetzen der Grenzen in den Zustand vor dem Sechstagekrieg von 1967 fordern.",
+   "hyp": "Dem Nichtzufolge bezieht sich das Dokument auf den Grenzstreit, indem die Palästinenser ein Zurücksetzen der Grenze in den Zustand vor dem Sechstagekrieg 1967 vornehmen.",
+   "ref_norm": "dem leak zufolge bezieht sich das dokument auf den grenzstreit in dem die palästinenser ein zurücksetzen der grenzen in den zustand vor dem sechstagekrieg von neunzehnhundertsiebenundsechzig fordern",
+   "hyp_norm": "dem nichtzufolge bezieht sich das dokument auf den grenzstreit indem die palästinenser ein zurücksetzen der grenze in den zustand vor dem sechstagekrieg neunzehnhundertsiebenundsechzig vornehmen"
+  },
+  {
+   "id": "fleursroom_1666_6177379652368982884",
+   "corpus": "fleurs_room",
+   "duration": 15.36,
+   "decode_sec": 3.8858353419998366,
+   "ref": "Sie können auch die Ratschläge anderer Regierungen als der Ihren konsultieren. Deren Hinweise sind jedoch auf ihre eigenen Staatsbürger zugeschnitten.",
+   "hyp": "Sie können auch die Ratschläge anderer Regierungen als der irischen Kommunikieren. Deren Hinweise sind jedoch auch Ihre eigenen Staatsbürger zugeschrieben.",
+   "ref_norm": "sie können auch die ratschläge anderer regierungen als der ihren konsultieren deren hinweise sind jedoch auf ihre eigenen staatsbürger zugeschnitten",
+   "hyp_norm": "sie können auch die ratschläge anderer regierungen als der irischen kommunikieren deren hinweise sind jedoch auch ihre eigenen staatsbürger zugeschrieben"
+  },
+  {
+   "id": "fleursroom_1667_14812431812112878039",
+   "corpus": "fleurs_room",
+   "duration": 27.66,
+   "decode_sec": 6.559410975999981,
+   "ref": "Im Allgemeinen können sich zwei Verhaltensweisen abzeichnen, wenn Manager beginnen, ihre ehemaligen Kollegen zu leiten. Das eine Ende des Spektrums ist der Versuch, „einer der Jungs“ (oder eines der Mädels) zu bleiben.",
+   "hyp": "Im Allgemeinen können sich zwei Verhaltensweisen abzeichnen, wenn Manager beginnen, ihre ehemaligen Kollegen zu leiten. Das eine Ende des Spektrums ist der Versuch einer der Jungen oder eines der Jesu zu leiden.",
+   "ref_norm": "im allgemeinen können sich zwei verhaltensweisen abzeichnen wenn manager beginnen ihre ehemaligen kollegen zu leiten das eine ende des spektrums ist der versuch einer der jungs oder eines der mädels zu bleiben",
+   "hyp_norm": "im allgemeinen können sich zwei verhaltensweisen abzeichnen wenn manager beginnen ihre ehemaligen kollegen zu leiten das eine ende des spektrums ist der versuch einer der jungen oder eines der jesu zu leiden"
+  },
+  {
+   "id": "fleursroom_1675_9848908619948861602",
+   "corpus": "fleurs_room",
+   "duration": 12.0,
+   "decode_sec": 2.9908864670001094,
+   "ref": "\"Alle Substantive beginnen neben dem Wort Sie für \"\"you\"\" immer mit einem Großbuchstaben, auch in der Mitte eines Satzes.\"",
+   "hyp": "Alle Substantive beginnen neben dem Wort Sie für You immer mit einem Großbuchstaben, auch in der Mitte eines Satzes.",
+   "ref_norm": "alle substantive beginnen neben dem wort sie für you immer mit einem grossbuchstaben auch in der mitte eines satzes",
+   "hyp_norm": "alle substantive beginnen neben dem wort sie für you immer mit einem grossbuchstaben auch in der mitte eines satzes"
+  },
+  {
+   "id": "fleursroom_1677_18110883102468426424",
+   "corpus": "fleurs_room",
+   "duration": 5.1,
+   "decode_sec": 2.055451787000038,
+   "ref": "Heute sind Libellen und Eintagsfliegen die einzigen Insekten, die ihre Flügel nicht zurückklappen können.",
+   "hyp": "Heute sind die Welt und eintags fliegen die einzigen Insekten, die ihre Flügel nicht zurückflappen können.",
+   "ref_norm": "heute sind libellen und eintagsfliegen die einzigen insekten die ihre flügel nicht zurückklappen können",
+   "hyp_norm": "heute sind die welt und eintags fliegen die einzigen insekten die ihre flügel nicht zurückflappen können"
+  },
+  {
+   "id": "fleursroom_1679_16709463480506731825",
+   "corpus": "fleurs_room",
+   "duration": 6.66,
+   "decode_sec": 1.8252798119999625,
+   "ref": "Aerosmith haben die noch ausstehenden Konzerte ihrer Tour abgesagt.",
+   "hyp": "AO Smith haben die noch ausstehenden Konzerte ihrer Tour abgesagt.",
+   "ref_norm": "aerosmith haben die noch ausstehenden konzerte ihrer tour abgesagt",
+   "hyp_norm": "ao smith haben die noch ausstehenden konzerte ihrer tour abgesagt"
+  },
+  {
+   "id": "fleursroom_1683_10531322632885167607",
+   "corpus": "fleurs_room",
+   "duration": 14.04,
+   "decode_sec": 4.522220794000077,
+   "ref": "Es leben noch viele Männer und Frauen, die ihre Zeit hier überlebt haben, und viele weitere mit Angehörigen, die dort ermordet wurden oder sich zu Tode arbeiteten, Juden und Nichtjuden gleichermaßen.",
+   "hyp": "Es leben noch viele Männer und Frauen, die ihre Zeit hier überlebt haben. Und viele weitere Angehörige, die dort ermordet wurden oder sich zu Tode arbeiteten. Juden und Nicht-Juden gleichermaßen.",
+   "ref_norm": "es leben noch viele männer und frauen die ihre zeit hier überlebt haben und viele weitere mit angehörigen die dort ermordet wurden oder sich zu tode arbeiteten juden und nichtjuden gleichermassen",
+   "hyp_norm": "es leben noch viele männer und frauen die ihre zeit hier überlebt haben und viele weitere angehörige die dort ermordet wurden oder sich zu tode arbeiteten juden und nicht juden gleichermassen"
+  },
+  {
+   "id": "fleursroom_1684_1944992693724556567",
+   "corpus": "fleurs_room",
+   "duration": 12.36,
+   "decode_sec": 3.3271310410000297,
+   "ref": "Apia ist die auf der Insel Upolu liegende Hauptstadt von Samoa und weist eine Einwohnerzahl von knapp unter 40.000 auf.",
+   "hyp": "Papir ist die auf der Insel Upulu liegende Hauptstadt von Samoa und weist eine Einwohnerzahl von knapp unter 40.000 aus.",
+   "ref_norm": "apia ist die auf der insel upolu liegende hauptstadt von samoa und weist eine einwohnerzahl von knapp unter vierzigtausend auf",
+   "hyp_norm": "papir ist die auf der insel upulu liegende hauptstadt von samoa und weist eine einwohnerzahl von knapp unter vierzigtausend aus"
+  },
+  {
+   "id": "fleursroom_1685_10712512202808338625",
+   "corpus": "fleurs_room",
+   "duration": 22.08,
+   "decode_sec": 5.7235122889999275,
+   "ref": "Zum Beispiel ist das weltweit am weitesten verbreitete Standbildformat 35 mm, was der vorherrschenden Filmgröße am Ende der Analogfilmära entspricht.",
+   "hyp": "Zum Beispiel ist das weltweit am weitesten verbreitete Standbildformat von 30 mm, was der vorherrschende Filmgröße am Ende der Analogfilm-Ära entspricht.",
+   "ref_norm": "zum beispiel ist das weltweit am weitesten verbreitete standbildformat fünfunddreissig mm was der vorherrschenden filmgrösse am ende der analogfilmära entspricht",
+   "hyp_norm": "zum beispiel ist das weltweit am weitesten verbreitete standbildformat von dreissig mm was der vorherrschende filmgrösse am ende der analogfilm ära entspricht"
+  },
+  {
+   "id": "fleursroom_1686_6931098854527189613",
+   "corpus": "fleurs_room",
+   "duration": 20.46,
+   "decode_sec": 5.639479751999943,
+   "ref": "Im Ergebnis kann die gemeinschaftliche Arbeit einer Organisation an der Überwindung eines Hindernisses zu einem neuen innovativen Verfahren führen, auf das Kundenbedürfnis einzugehen.",
+   "hyp": "Im Ergebnis kann die gemeinschaftliche Arbeit einer Organisation an der Überwindung eines Hindernisses zu einem neuen innovativen Verfahren führen, auf das Kundenbeglücknis einzugehen.",
+   "ref_norm": "im ergebnis kann die gemeinschaftliche arbeit einer organisation an der überwindung eines hindernisses zu einem neuen innovativen verfahren führen auf das kundenbedürfnis einzugehen",
+   "hyp_norm": "im ergebnis kann die gemeinschaftliche arbeit einer organisation an der überwindung eines hindernisses zu einem neuen innovativen verfahren führen auf das kundenbeglücknis einzugehen"
+  },
+  {
+   "id": "fleursroom_1687_53923489618979659",
+   "corpus": "fleurs_room",
+   "duration": 12.12,
+   "decode_sec": 2.8330445670001154,
+   "ref": "Segregation und Rekombination mischen die Variation zwischen den beiden Pools mit jeder Generation hin und her.",
+   "hyp": "Segregation und Rekombination mischen die Variation zwischen den beiden Pools mit jeder Generation hin und her.",
+   "ref_norm": "segregation und rekombination mischen die variation zwischen den beiden pools mit jeder generation hin und her",
+   "hyp_norm": "segregation und rekombination mischen die variation zwischen den beiden pools mit jeder generation hin und her"
+  },
+  {
+   "id": "fleursroom_1688_3665385397206262993",
+   "corpus": "fleurs_room",
+   "duration": 16.98,
+   "decode_sec": 5.772499008000068,
+   "ref": "Die Aufgabe der Marine war traditionell sicherzustellen, dass ein Land in der Lage bleibt, Menschen und Güter zu befördern, und gleichzeitig die Fähigkeit des Feindes zur Beförderung von Menschen und Gütern zu behindern.",
+   "hyp": "Die Aufgabe der Marine war traditionell sicherzustellen, dass ein Land in der Lage bleibt, Menschen und Güter zu befördern und gleichzeitig die Fähigkeit des Feindes zur Beförderung von Menschen und Gütern zu binden.",
+   "ref_norm": "die aufgabe der marine war traditionell sicherzustellen dass ein land in der lage bleibt menschen und güter zu befördern und gleichzeitig die fähigkeit des feindes zur beförderung von menschen und gütern zu behindern",
+   "hyp_norm": "die aufgabe der marine war traditionell sicherzustellen dass ein land in der lage bleibt menschen und güter zu befördern und gleichzeitig die fähigkeit des feindes zur beförderung von menschen und gütern zu binden"
+  },
+  {
+   "id": "fleursroom_1689_13312661772833701108",
+   "corpus": "fleurs_room",
+   "duration": 18.12,
+   "decode_sec": 5.443505075999838,
+   "ref": "Europa ist ein relativ kleiner Kontinent, hat aber zahlreiche unabhängige Länder. Normalerweise müsste man mehrfach Visa beantragen und mehrere Passkontrollen durchlaufen, wenn man durch mehrere Länder reisen möchte.",
+   "hyp": "Europa ist ein relativ kleiner Kontinent, hat aber zahlreiche unabhängige Länder. Normalerweise müsste man mehr Pariser beantragen und mehrere Passkontrollen durchlaufen, wenn man durch mehrere Länder reisen möchte.",
+   "ref_norm": "europa ist ein relativ kleiner kontinent hat aber zahlreiche unabhängige länder normalerweise müsste man mehrfach visa beantragen und mehrere passkontrollen durchlaufen wenn man durch mehrere länder reisen möchte",
+   "hyp_norm": "europa ist ein relativ kleiner kontinent hat aber zahlreiche unabhängige länder normalerweise müsste man mehr pariser beantragen und mehrere passkontrollen durchlaufen wenn man durch mehrere länder reisen möchte"
+  },
+  {
+   "id": "fleursroom_1691_7451112490045072794",
+   "corpus": "fleurs_room",
+   "duration": 8.28,
+   "decode_sec": 3.336533758999849,
+   "ref": "Auf einigen Routen setzen die größeren Firmen ihre eigenen Flugzeuge ein, aber auf anderen Routen und bei kleineren Firmen traten Schwierigkeiten auf.",
+   "hyp": "Auf einigen Routen setzen die größeren Firmen ihre eigenen Flugzeuge ein, aber auf anderen Routen und bei kleineren Firmen raten Schwierigkeiten an.",
+   "ref_norm": "auf einigen routen setzen die grösseren firmen ihre eigenen flugzeuge ein aber auf anderen routen und bei kleineren firmen traten schwierigkeiten auf",
+   "hyp_norm": "auf einigen routen setzen die grösseren firmen ihre eigenen flugzeuge ein aber auf anderen routen und bei kleineren firmen raten schwierigkeiten an"
+  },
+  {
+   "id": "fleursroom_1696_829120786432280030",
+   "corpus": "fleurs_room",
+   "duration": 7.32,
+   "decode_sec": 2.692355550000002,
+   "ref": "Die zwei Verbindungen reagieren miteinander und formen Kristalle, die laut Forschern der Hochschule die Nierentätigkeit behindern können.",
+   "hyp": "Die zwei Verbindungen reagieren miteinander und formen Kristalle, die laut Forschern eine Hochschule die Mehrtätigkeit behindern können.",
+   "ref_norm": "die zwei verbindungen reagieren miteinander und formen kristalle die laut forschern der hochschule die nierentätigkeit behindern können",
+   "hyp_norm": "die zwei verbindungen reagieren miteinander und formen kristalle die laut forschern eine hochschule die mehrtätigkeit behindern können"
+  },
+  {
+   "id": "fleursroom_1700_7750368031118920128",
+   "corpus": "fleurs_room",
+   "duration": 7.32,
+   "decode_sec": 1.826718665000044,
+   "ref": "Es ist dünner unter den Mare und dicker unter dem Hochland.",
+   "hyp": "Es ist dünner unter den Macher und dicker unter dem Hochland.",
+   "ref_norm": "es ist dünner unter den mare und dicker unter dem hochland",
+   "hyp_norm": "es ist dünner unter den macher und dicker unter dem hochland"
+  },
+  {
+   "id": "fleursroom_1701_3653977734852118277",
+   "corpus": "fleurs_room",
+   "duration": 16.14,
+   "decode_sec": 4.073028323000017,
+   "ref": "Ziegen wurden anscheinend bereits vor ungefähr 10.000 Jahren im Zāgros-Gebirge im Iran domestiziert.",
+   "hyp": "Ziegen wurden anscheinend bereits vor ungefähr 10.000 Jahren im Sagrothsgebirge im Iran domestiziert.",
+   "ref_norm": "ziegen wurden anscheinend bereits vor ungefähr zehntausend jahren im zāgros gebirge im iran domestiziert",
+   "hyp_norm": "ziegen wurden anscheinend bereits vor ungefähr zehntausend jahren im sagrothsgebirge im iran domestiziert"
+  },
+  {
+   "id": "fleursroom_1704_17413417221453353914",
+   "corpus": "fleurs_room",
+   "duration": 10.92,
+   "decode_sec": 3.0940517349999936,
+   "ref": "Im Jahr 1990 wurde es aufgrund der Bedrohung durch Wüstensand zur Liste der gefährdeten Weltkulturerbegebiete hinzugefügt.",
+   "hyp": "Im Jahr 1990 wurde es aufgrund der Bedrohung durch Wüstenland, zu Wissen der Gefährdung der Kultur,",
+   "ref_norm": "im jahr neunzehnhundertneunzig wurde es aufgrund der bedrohung durch wüstensand zur liste der gefährdeten weltkulturerbegebiete hinzugefügt",
+   "hyp_norm": "im jahr neunzehnhundertneunzig wurde es aufgrund der bedrohung durch wüstenland zu wissen der gefährdung der kultur"
+  },
+  {
+   "id": "fleursroom_1705_10320843719886214788",
+   "corpus": "fleurs_room",
+   "duration": 8.64,
+   "decode_sec": 3.26790837700014,
+   "ref": "Am 15. August 1940 fielen die Alliierten in Südfrankreich ein; die Invasion wurde „Operation Dragoon“ genannt.",
+   "hyp": "Am 15. August 1940 fielen die Alliierten in Südfrankreich ein. Die Invasion wurde Operation Dragoon genannt.",
+   "ref_norm": "am fünfzehn august neunzehnhundertvierzig fielen die alliierten in südfrankreich ein die invasion wurde operation dragoon genannt",
+   "hyp_norm": "am fünfzehn august neunzehnhundertvierzig fielen die alliierten in südfrankreich ein die invasion wurde operation dragoon genannt"
+  },
+  {
+   "id": "fleursroom_1713_10504450071805589678",
+   "corpus": "fleurs_room",
+   "duration": 23.04,
+   "decode_sec": 6.076351725999984,
+   "ref": "Während Goma einigermaßen sicher ist, sollte jeder Aufenthalt außerhalb Gomas sorgfältig geplant werden, um den Stand der in der Provinz Nord-Kivu andauernden Kämpfe zu erfahren.",
+   "hyp": "Während Goma einigermaßen sicher ist, sollte jeder Aufenthalt außer Goma sorgfältig gekannt werden, um den Stand der in der Provinz Nordkivu andauernden Kämpfe zu erfahren.",
+   "ref_norm": "während goma einigermassen sicher ist sollte jeder aufenthalt ausserhalb gomas sorgfältig geplant werden um den stand der in der provinz nord kivu andauernden kämpfe zu erfahren",
+   "hyp_norm": "während goma einigermassen sicher ist sollte jeder aufenthalt ausser goma sorgfältig gekannt werden um den stand der in der provinz nordkivu andauernden kämpfe zu erfahren"
+  },
+  {
+   "id": "fleursroom_1715_177350811651237373",
+   "corpus": "fleurs_room",
+   "duration": 13.44,
+   "decode_sec": 5.463874005999969,
+   "ref": "Normale Durchsagen erfolgen in der Metro ausschließlich auf Katalanisch, aber unvorhergesehene Störungen werden von einem automatisierten System in einer Vielzahl von Sprachen gemeldet, darunter Spanisch, Englisch, Französisch, Arabisch und Japanisch.",
+   "hyp": "Normale Durchsagen erfolgen der Metro ausschließlich auf Katalanisch, aber unvorhergesehene Störungen werden von einem automatisierten System in einer Vielzahl von Sprachen gemeldet, darunter Spanisch, Englisch, Französisch, Arabisch und Japanisch.",
+   "ref_norm": "normale durchsagen erfolgen in der metro ausschliesslich auf katalanisch aber unvorhergesehene störungen werden von einem automatisierten system in einer vielzahl von sprachen gemeldet darunter spanisch englisch französisch arabisch und japanisch",
+   "hyp_norm": "normale durchsagen erfolgen der metro ausschliesslich auf katalanisch aber unvorhergesehene störungen werden von einem automatisierten system in einer vielzahl von sprachen gemeldet darunter spanisch englisch französisch arabisch und japanisch"
+  },
+  {
+   "id": "fleursroom_1718_14743079206182242094",
+   "corpus": "fleurs_room",
+   "duration": 14.52,
+   "decode_sec": 4.628834013999949,
+   "ref": "Es gibt keine allgemeingültige Definition dafür, welche hergestellten Gegenstände als Antiquitäten gelten. Manche Steuerbehörden definieren über 100 Jahre alte Waren als Antiquitäten.",
+   "hyp": "Es gibt keine allgemeingütige Definition dafür, welche hergestellten Gegenstände als Antiquitäten gelten. Manche Steuerbehörden definieren über 100 Jahre alte Waren als Antiquitäten.",
+   "ref_norm": "es gibt keine allgemeingültige definition dafür welche hergestellten gegenstände als antiquitäten gelten manche steuerbehörden definieren über einhundert jahre alte waren als antiquitäten",
+   "hyp_norm": "es gibt keine allgemeingütige definition dafür welche hergestellten gegenstände als antiquitäten gelten manche steuerbehörden definieren über einhundert jahre alte waren als antiquitäten"
+  },
+  {
+   "id": "fleursroom_1720_13421564449731385833",
+   "corpus": "fleurs_room",
+   "duration": 10.98,
+   "decode_sec": 2.7277325649999966,
+   "ref": "Die heiße Schokolade entspricht belgischen Standards. Fruchtsäfte sind zwar teuer, aber hervorragend.",
+   "hyp": "Die heiße Schokolade entspricht belgischen Standards. Fruchtzefte sind zwar teuer, aber hervorragend.",
+   "ref_norm": "die heisse schokolade entspricht belgischen standards fruchtsäfte sind zwar teuer aber hervorragend",
+   "hyp_norm": "die heisse schokolade entspricht belgischen standards fruchtzefte sind zwar teuer aber hervorragend"
+  },
+  {
+   "id": "fleursroom_1731_16685090897367040825",
+   "corpus": "fleurs_room",
+   "duration": 3.96,
+   "decode_sec": 1.4489065340001162,
+   "ref": "Für die Archipele und Seen brauchen Sie nicht unbedingt eine Yacht.",
+   "hyp": "Für die Archipele und Seen brauchen sie nicht unbedingt ein Jahr.",
+   "ref_norm": "für die archipele und seen brauchen sie nicht unbedingt eine yacht",
+   "hyp_norm": "für die archipele und seen brauchen sie nicht unbedingt ein jahr"
+  },
+  {
+   "id": "fleursroom_1734_3363669423401490344",
+   "corpus": "fleurs_room",
+   "duration": 10.8,
+   "decode_sec": 3.2337009589998615,
+   "ref": "Die Wissenschaftler kamen zu dem Schluss, dass die dunkle Materie auf andere dunkle Materie in der gleichen Weise wirkt wie normale Materie.",
+   "hyp": "Die Wissenschaftler kamen zu dem Schluss, dass die dunkle Materie auf andere dunkle Materie in der gleichen Weise wirkt wie normale Materie.",
+   "ref_norm": "die wissenschaftler kamen zu dem schluss dass die dunkle materie auf andere dunkle materie in der gleichen weise wirkt wie normale materie",
+   "hyp_norm": "die wissenschaftler kamen zu dem schluss dass die dunkle materie auf andere dunkle materie in der gleichen weise wirkt wie normale materie"
+  },
+  {
+   "id": "fleursroom_1739_18147896924797983877",
+   "corpus": "fleurs_room",
+   "duration": 9.18,
+   "decode_sec": 2.7247625279999284,
+   "ref": "Die Höhle befindet sich auf der Spitze eines der Berge nördlich von Mekka und ist vom Rest der Welt völlig isoliert.",
+   "hyp": "Die Höhle befindet sich auf der Spitze eines der Berge, nämlich von Mecker, und ist vom Rest der Welt völlig isoliert.",
+   "ref_norm": "die höhle befindet sich auf der spitze eines der berge nördlich von mekka und ist vom rest der welt völlig isoliert",
+   "hyp_norm": "die höhle befindet sich auf der spitze eines der berge nämlich von mecker und ist vom rest der welt völlig isoliert"
+  },
+  {
+   "id": "fleursroom_1742_17195258990521172510",
+   "corpus": "fleurs_room",
+   "duration": 8.7,
+   "decode_sec": 2.459504423999988,
+   "ref": "Hong Kong Island ist Namensgeber für das Territorium Hongkong und steht für viele Touristen im Mittelpunkt.",
+   "hyp": "Hongkong Island ist Namensgeber für das Territorium Hongkong und steht für viele Touristen im Mittelpunkt.",
+   "ref_norm": "hong kong island ist namensgeber für das territorium hongkong und steht für viele touristen im mittelpunkt",
+   "hyp_norm": "hongkong island ist namensgeber für das territorium hongkong und steht für viele touristen im mittelpunkt"
+  },
+  {
+   "id": "fleursroom_1746_16576061395454362424",
+   "corpus": "fleurs_room",
+   "duration": 6.3,
+   "decode_sec": 2.0929946760002167,
+   "ref": "Pflanzen produzieren ihre Nahrung über die Sonne durch Photosynthese. Außerdem spenden sie Schatten.",
+   "hyp": "Pflanzen produzieren ihre Nahrung über die Sonne durch Photosynthese. Außerdem spenden sie Schweiß.",
+   "ref_norm": "pflanzen produzieren ihre nahrung über die sonne durch photosynthese ausserdem spenden sie schatten",
+   "hyp_norm": "pflanzen produzieren ihre nahrung über die sonne durch photosynthese ausserdem spenden sie schweiss"
+  },
+  {
+   "id": "fleursroom_1748_7359370796980461185",
+   "corpus": "fleurs_room",
+   "duration": 13.38,
+   "decode_sec": 3.017160439999998,
+   "ref": "Die Feuerwehr konnte das Feuer schließlich um 23:35 Uhr löschen.",
+   "hyp": "Die Feuerwehr konnte das Feuer schließlich um 23.35 Uhr löschen.",
+   "ref_norm": "die feuerwehr konnte das feuer schliesslich um dreiundzwanzig fünfunddreissig uhr löschen",
+   "hyp_norm": "die feuerwehr konnte das feuer schliesslich um dreiundzwanzig fünfunddreissig uhr löschen"
+  },
+  {
+   "id": "fleursroom_1751_15590669563815400383",
+   "corpus": "fleurs_room",
+   "duration": 12.36,
+   "decode_sec": 5.764754241999981,
+   "ref": "\"Auslöser der Debatte war eine Kontroverse über die Ausgaben für die Nothilfe und den Wiederaufbau nach dem Hurrikan Katrina, die einige fiskalisch Konservative humorvoll als \"\"Bushs New Orleans-Deal\"\" bezeichnet haben. \"",
+   "hyp": "Auslöser der Debatte war eine Kontroverse über die Ausgaben für die Nothilfe und den Wiederaufbau nach dem Hurrikan Katchwena, die einige fiskalisch konservative Homose als Bush's New Orleans-Deal bezeichnet haben.",
+   "ref_norm": "auslöser der debatte war eine kontroverse über die ausgaben für die nothilfe und den wiederaufbau nach dem hurrikan katrina die einige fiskalisch konservative humorvoll als bushs new orleans deal bezeichnet haben",
+   "hyp_norm": "auslöser der debatte war eine kontroverse über die ausgaben für die nothilfe und den wiederaufbau nach dem hurrikan katchwena die einige fiskalisch konservative homose als bush s new orleans deal bezeichnet haben"
+  },
+  {
+   "id": "fleursroom_1752_9957275888441805405",
+   "corpus": "fleurs_room",
+   "duration": 7.5,
+   "decode_sec": 2.8987415940000574,
+   "ref": "Infolgedessen sind zwei Fischarten ausgestorben und zwei weitere sind vom Aussterben bedroht, darunter der Gila cypha.",
+   "hyp": "Infolgedessen sind zwei Fischarten ausgestorben, zwei weitere sind vom Aussterben bedroht, darunter der Gelassyfa.",
+   "ref_norm": "infolgedessen sind zwei fischarten ausgestorben und zwei weitere sind vom aussterben bedroht darunter der gila cypha",
+   "hyp_norm": "infolgedessen sind zwei fischarten ausgestorben zwei weitere sind vom aussterben bedroht darunter der gelassyfa"
+  },
+  {
+   "id": "fleursroom_1754_18283740927083228450",
+   "corpus": "fleurs_room",
+   "duration": 8.7,
+   "decode_sec": 3.466291634999834,
+   "ref": "Auf der Nahseite könnte es mehr Maria geben, da die Kruste dünner ist. Es war einfacher für die Lava, an die Oberfläche aufzusteigen.",
+   "hyp": "Auf der Nahseite könnte es mehr Maria geben, da die Kruste dünner ist. Es war einfacher für die Lava an die Oberfläche aufzusteigen.",
+   "ref_norm": "auf der nahseite könnte es mehr maria geben da die kruste dünner ist es war einfacher für die lava an die oberfläche aufzusteigen",
+   "hyp_norm": "auf der nahseite könnte es mehr maria geben da die kruste dünner ist es war einfacher für die lava an die oberfläche aufzusteigen"
+  },
+  {
+   "id": "fleursroom_1755_2871815018664803360",
+   "corpus": "fleurs_room",
+   "duration": 8.16,
+   "decode_sec": 2.324117871999988,
+   "ref": "Eine Bombe explodierte vor dem Bürogebäude des Generalgouverneurs.",
+   "hyp": "Eine Bombe explodiert vor dem Ruhegebäude des Generalgouverneurs.",
+   "ref_norm": "eine bombe explodierte vor dem bürogebäude des generalgouverneurs",
+   "hyp_norm": "eine bombe explodiert vor dem ruhegebäude des generalgouverneurs"
+  },
+  {
+   "id": "fleursroom_1759_8518821054581609122",
+   "corpus": "fleurs_room",
+   "duration": 19.74,
+   "decode_sec": 8.344525189000024,
+   "ref": "Dr. Malar Balasubramanian, 29, wurde in Blue Ash, Ohio, einem Vorort etwa 15 Meilen nördlich von Cincinnati, am Boden neben der Straße liegend in T-Shirt und Unterwäsche gefunden, scheinbar unter starkem Medikamenteneinfluss.",
+   "hyp": "Dr. Malan Baluku Brahmanyan wurde in Blue Ash, Ohio, einem Boot etwa 15 Meilen nördlich von Cincinnati, am Boden neben der Straße liegen. Am Hiech wurde ein Unterwäsche gefunden, scheinbar unter starken Medikamenten.",
+   "ref_norm": "dr malar balasubramanian neunundzwanzig wurde in blue ash ohio einem vorort etwa fünfzehn meilen nördlich von cincinnati am boden neben der strasse liegend in t shirt und unterwäsche gefunden scheinbar unter starkem medikamenteneinfluss",
+   "hyp_norm": "dr malan baluku brahmanyan wurde in blue ash ohio einem boot etwa fünfzehn meilen nördlich von cincinnati am boden neben der strasse liegen am hiech wurde ein unterwäsche gefunden scheinbar unter starken medikamenten"
+  },
+  {
+   "id": "fleursroom_1761_10791939710393622013",
+   "corpus": "fleurs_room",
+   "duration": 10.38,
+   "decode_sec": 3.3972462960000485,
+   "ref": "Die Fotografen nahmen den Platz einer älteren Dame ein, als sie zur Toilette musste. Mendoza wurde erschossen.",
+   "hyp": "Die Fotografen nahmen den Platz einer älteren Dame ein. Sie zur Toilette muss. Mendoza wurde erschossen.",
+   "ref_norm": "die fotografen nahmen den platz einer älteren dame ein als sie zur toilette musste mendoza wurde erschossen",
+   "hyp_norm": "die fotografen nahmen den platz einer älteren dame ein sie zur toilette muss mendoza wurde erschossen"
+  },
+  {
+   "id": "fleursroom_1762_2241473909971239654",
+   "corpus": "fleurs_room",
+   "duration": 7.44,
+   "decode_sec": 2.593685931999971,
+   "ref": "Die Krankheit wird von Schweinen übertragen und wandert dann durch Mücken zum Menschen.",
+   "hyp": "Die Krankheit wird von Schweinen übertragen und wandert dann durchmütig zum Menschen.",
+   "ref_norm": "die krankheit wird von schweinen übertragen und wandert dann durch mücken zum menschen",
+   "hyp_norm": "die krankheit wird von schweinen übertragen und wandert dann durchmütig zum menschen"
+  },
+  {
+   "id": "fleursroom_1765_2479748272693363305",
+   "corpus": "fleurs_room",
+   "duration": 9.96,
+   "decode_sec": 3.7901418120000017,
+   "ref": "Seit der Gründung von Asunción 1537 ist es Paraguay gelungen, viel von seinem indigenen Charakter und seiner Identität zu bewahren.",
+   "hyp": "Seit der Gründung von Assunción im 1537 ist es Paraguay gelungen, viel von seinem indigenen Charakter und seiner Identität zu bewahren.",
+   "ref_norm": "seit der gründung von asunción fünfzehnhundertsiebenunddreissig ist es paraguay gelungen viel von seinem indigenen charakter und seiner identität zu bewahren",
+   "hyp_norm": "seit der gründung von assunción im fünfzehnhundertsiebenunddreissig ist es paraguay gelungen viel von seinem indigenen charakter und seiner identität zu bewahren"
+  },
+  {
+   "id": "fleursroom_1766_7930670259497923243",
+   "corpus": "fleurs_room",
+   "duration": 6.48,
+   "decode_sec": 3.0526030410001113,
+   "ref": "Manche Atome haben instabile Kerne, was bedeutet, dass sie schon bei geringem oder gar keinem Anstoß zerfallen.",
+   "hyp": "Manche Atome haben Instabilität, also was bedeutet, dass sie schon bei geringem oder gar keinem Anstoß zerfallen.",
+   "ref_norm": "manche atome haben instabile kerne was bedeutet dass sie schon bei geringem oder gar keinem anstoss zerfallen",
+   "hyp_norm": "manche atome haben instabilität also was bedeutet dass sie schon bei geringem oder gar keinem anstoss zerfallen"
+  },
+  {
+   "id": "fleursroom_1768_12118389603857044218",
+   "corpus": "fleurs_room",
+   "duration": 8.4,
+   "decode_sec": 3.6478822779999973,
+   "ref": "Die meisten Gebäude an den Rändern des Komplexes wurden wieder aufgebaut, um den Touristen einen besseren Eindruck davon zu vermitteln, wie sie ursprünglich aussahen.",
+   "hyp": "Die meisten Gebäude an den Rändern des Komplexes wurden wieder aufgebaut, um die Touristen einen besseren Eingriff zu machen, wie sie ursprünglich aussahen.",
+   "ref_norm": "die meisten gebäude an den rändern des komplexes wurden wieder aufgebaut um den touristen einen besseren eindruck davon zu vermitteln wie sie ursprünglich aussahen",
+   "hyp_norm": "die meisten gebäude an den rändern des komplexes wurden wieder aufgebaut um die touristen einen besseren eingriff zu machen wie sie ursprünglich aussahen"
+  },
+  {
+   "id": "fleursroom_1769_1123411366127027322",
+   "corpus": "fleurs_room",
+   "duration": 13.92,
+   "decode_sec": 5.0993557760000385,
+   "ref": "Im dritten Jahrhundert v. Chr. von den Ägyptern erbaut, ist die Cheops-Pyramide eine von vielen großen Pyramidenstrukturen, die zur Verehrung verstorbener Pharaonen erbaut wurden.",
+   "hyp": "Im dritten Jahrhundert vor Christus, von den Ägyptern erbaut, ist die Schiotspyramide eine von vielen großen Pyramidenstrukturen, die zur Verehrung verstorbener Pharaonen erbaut wurden.",
+   "ref_norm": "im dritten jahrhundert v chr von den ägyptern erbaut ist die cheops pyramide eine von vielen grossen pyramidenstrukturen die zur verehrung verstorbener pharaonen erbaut wurden",
+   "hyp_norm": "im dritten jahrhundert vor christus von den ägyptern erbaut ist die schiotspyramide eine von vielen grossen pyramidenstrukturen die zur verehrung verstorbener pharaonen erbaut wurden"
+  },
+  {
+   "id": "fleursroom_1777_18015686419206803238",
+   "corpus": "fleurs_room",
+   "duration": 9.48,
+   "decode_sec": 4.014816936999978,
+   "ref": "Ottawa ist Kanadas bezaubernde, zweisprachige Hauptstadt und zeichnet sich durch eine Reihe von Kunstgalerien und Museen aus, die Kanadas Vergangenheit und Gegenwart präsentieren.",
+   "hyp": "Ottawa ist Kanadas bezaubernde zweisprachige Hauptstadt und zeichnet sich durch eine Reihe von Kunstgalerien und Museen aus, die Kanadas Vergangenheit und Gegenwart präsentieren.",
+   "ref_norm": "ottawa ist kanadas bezaubernde zweisprachige hauptstadt und zeichnet sich durch eine reihe von kunstgalerien und museen aus die kanadas vergangenheit und gegenwart präsentieren",
+   "hyp_norm": "ottawa ist kanadas bezaubernde zweisprachige hauptstadt und zeichnet sich durch eine reihe von kunstgalerien und museen aus die kanadas vergangenheit und gegenwart präsentieren"
+  },
+  {
+   "id": "fleursroom_1779_1655089943166750972",
+   "corpus": "fleurs_room",
+   "duration": 12.9,
+   "decode_sec": 4.385588769000151,
+   "ref": "Die Ankündigung erfolgte nach einem Telefongespräch von Trump mit dem türkischen Präsidenten Recep Tayyip Erdoğan.",
+   "hyp": "Die Ankündigung erfolgte nach einem Telefongespräch von Trump mit dem türkischen Präsidenten Türksev Tayyip Erdogan.",
+   "ref_norm": "die ankündigung erfolgte nach einem telefongespräch von trump mit dem türkischen präsidenten recep tayyip erdoğan",
+   "hyp_norm": "die ankündigung erfolgte nach einem telefongespräch von trump mit dem türkischen präsidenten türksev tayyip erdogan"
+  },
+  {
+   "id": "fleursroom_1781_15662219244722169820",
+   "corpus": "fleurs_room",
+   "duration": 11.04,
+   "decode_sec": 2.7921969159999662,
+   "ref": "Madagaskar ist bei Weitem die Größte und, was die Tierwelt angeht, ein eigener Kontinent.",
+   "hyp": "Madagaskar ist bei weitem die größte und was die Tierwelt angeht, ein eigener Kontinent.",
+   "ref_norm": "madagaskar ist bei weitem die grösste und was die tierwelt angeht ein eigener kontinent",
+   "hyp_norm": "madagaskar ist bei weitem die grösste und was die tierwelt angeht ein eigener kontinent"
+  },
+  {
+   "id": "fleursroom_1783_15041093606918626833",
+   "corpus": "fleurs_room",
+   "duration": 12.66,
+   "decode_sec": 4.222575091999943,
+   "ref": "Regionale und jahreszeitliche Unwettererscheinungen sind u. a. Blizzards, Schneestürme, Eisstürme und Staubstürme.",
+   "hyp": "Regionale und jahreszeitliche Unwettererscheinungen sind unter anderem Blitzer, Schneestürme, Eisstürme und Staubstürme.",
+   "ref_norm": "regionale und jahreszeitliche unwettererscheinungen sind u a blizzards schneestürme eisstürme und staubstürme",
+   "hyp_norm": "regionale und jahreszeitliche unwettererscheinungen sind unter anderem blitzer schneestürme eisstürme und staubstürme"
+  },
+  {
+   "id": "fleursroom_1784_14664874893999279163",
+   "corpus": "fleurs_room",
+   "duration": 16.74,
+   "decode_sec": 6.363259784000093,
+   "ref": "Grönland war spärlich besiedelt. In den altnordischen Sagen heißt es, dass Erik der Rote wegen Mordes aus Island verbannt wurde. Als er weiter nach Westen reiste, fand er Grönland und gab ihm den Namen Grönland.",
+   "hyp": "Grönland war stärlich besiedelt. In den alten nordischen Sagen heißt es, dass Ewig der Rote gegen Mordes aus Island verbrannt wurde. Als er weiter nach Westen reiste, fand er Grönland und gab ihm den Namen Grönland.",
+   "ref_norm": "grönland war spärlich besiedelt in den altnordischen sagen heisst es dass erik der rote wegen mordes aus island verbannt wurde als er weiter nach westen reiste fand er grönland und gab ihm den namen grönland",
+   "hyp_norm": "grönland war stärlich besiedelt in den alten nordischen sagen heisst es dass ewig der rote gegen mordes aus island verbrannt wurde als er weiter nach westen reiste fand er grönland und gab ihm den namen grönland"
+  },
+  {
+   "id": "fleursroom_1792_12165446710529978530",
+   "corpus": "fleurs_room",
+   "duration": 6.36,
+   "decode_sec": 2.3739457280000806,
+   "ref": "Dies nennt man den PH-Wert einer Chemikalie. Man kann mit rotem Kohlsaft einen Indikator herstellen.",
+   "hyp": "Dies nennt man den pH-Wert einer Chemikalie. Man kann mit rotem Korsatz einen Indikator herstellen.",
+   "ref_norm": "dies nennt man den ph wert einer chemikalie man kann mit rotem kohlsaft einen indikator herstellen",
+   "hyp_norm": "dies nennt man den ph wert einer chemikalie man kann mit rotem korsatz einen indikator herstellen"
+  },
+  {
+   "id": "fleursroom_1794_10592252053735102131",
+   "corpus": "fleurs_room",
+   "duration": 9.24,
+   "decode_sec": 3.2733279860001403,
+   "ref": "Eine Zivilisation ist eine eigenständige Kultur, die von einer signifikant großen Gruppe von Menschen geteilt wird, die zusammen leben und arbeiten, einer Gesellschaft.",
+   "hyp": "Eine Zivilisation ist eine eigenständige Kultur, die von einer signifikant großen Gruppe von Menschen geteilt wird, die zusammenleben und arbeiten in einer Gesellschaft.",
+   "ref_norm": "eine zivilisation ist eine eigenständige kultur die von einer signifikant grossen gruppe von menschen geteilt wird die zusammen leben und arbeiten einer gesellschaft",
+   "hyp_norm": "eine zivilisation ist eine eigenständige kultur die von einer signifikant grossen gruppe von menschen geteilt wird die zusammenleben und arbeiten in einer gesellschaft"
+  },
+  {
+   "id": "fleursroom_1795_15701810135013960619",
+   "corpus": "fleurs_room",
+   "duration": 13.38,
+   "decode_sec": 6.030775602999938,
+   "ref": "Seit 1988 müssen Wahlurnen transparent sein, damit Wähler und Beobachter bezeugen können, dass zu Beginn der Wahl keine Umschläge vorhanden sind und dass keine Umschläge eingeworfen werden, außer jene der ordnungsgemäß gezählten und autorisierten Wähler.",
+   "hyp": "Seit 1988 müssen Wahlen untransparent sein, damit Wähler und Beobachter zeugen können, dass zu Beginn der Wahl keine Umschläge vorhanden sind, dass keine Umschläge eingeworfen werden, außer jene der ordnungsgemäß gezählten und autorisierten Wähler.",
+   "ref_norm": "seit neunzehnhundertachtundachtzig müssen wahlurnen transparent sein damit wähler und beobachter bezeugen können dass zu beginn der wahl keine umschläge vorhanden sind und dass keine umschläge eingeworfen werden ausser jene der ordnungsgemäss gezählten und autorisierten wähler",
+   "hyp_norm": "seit neunzehnhundertachtundachtzig müssen wahlen untransparent sein damit wähler und beobachter zeugen können dass zu beginn der wahl keine umschläge vorhanden sind dass keine umschläge eingeworfen werden ausser jene der ordnungsgemäss gezählten und autorisierten wähler"
+  },
+  {
+   "id": "fleursroom_1796_10058299886985225661",
+   "corpus": "fleurs_room",
+   "duration": 8.4,
+   "decode_sec": 2.822361308999916,
+   "ref": "Dieses Sediment war nötig, um Sandbänke und Strände zu bilden, die als Lebensräume für Wildtiere dienten.",
+   "hyp": "Dieses Sediment war nötig, um Sandbanken und Strände zu bilden, die als Lebensräume für Wildtiere dienten.",
+   "ref_norm": "dieses sediment war nötig um sandbänke und strände zu bilden die als lebensräume für wildtiere dienten",
+   "hyp_norm": "dieses sediment war nötig um sandbanken und strände zu bilden die als lebensräume für wildtiere dienten"
+  },
+  {
+   "id": "fleursroom_1800_9496360500688069005",
+   "corpus": "fleurs_room",
+   "duration": 21.48,
+   "decode_sec": 5.54338530300015,
+   "ref": "Die Brücke soll im September 2017 vollständig den Betrieb aufnehmen. Es wird erwartet, dass die brasilianischen Zollkontrollpunkte dann fertig gestellt sein werden.",
+   "hyp": "Die Brücke soll im September 2017 vollständig in Betrieb aufnehmen. Es wird erwartet, dass die brasilianischen Zollkontrollpunkte dann fertiggestellt sein werden.",
+   "ref_norm": "die brücke soll im september zweitausendsiebzehn vollständig den betrieb aufnehmen es wird erwartet dass die brasilianischen zollkontrollpunkte dann fertig gestellt sein werden",
+   "hyp_norm": "die brücke soll im september zweitausendsiebzehn vollständig in betrieb aufnehmen es wird erwartet dass die brasilianischen zollkontrollpunkte dann fertiggestellt sein werden"
+  },
+  {
+   "id": "fleursroom_1808_12565130003400721789",
+   "corpus": "fleurs_room",
+   "duration": 9.66,
+   "decode_sec": 3.421913528999994,
+   "ref": "Zwei Jahre nach Kriegsende waren die ehemaligen Alliierten nun Feinde und der Kalte Krieg begann.",
+   "hyp": "Zwei Jahre nach Kriegsende waren die ehemaligen Alliierten Schulfeinde und der Kalte Krieg begangen.",
+   "ref_norm": "zwei jahre nach kriegsende waren die ehemaligen alliierten nun feinde und der kalte krieg begann",
+   "hyp_norm": "zwei jahre nach kriegsende waren die ehemaligen alliierten schulfeinde und der kalte krieg begangen"
+  },
+  {
+   "id": "fleursroom_1811_6203761570869884070",
+   "corpus": "fleurs_room",
+   "duration": 7.08,
+   "decode_sec": 2.9284983410000223,
+   "ref": "Der 802.11n-Standard läuft auf den Frequenzen 2,4 Ghz sowie 5,0 Ghz.",
+   "hyp": "Der 802-FM-Standard läuft auf den Frequenzen 2,4 GHz sowie 5,9 GHz.",
+   "ref_norm": "der achthundertzwei elf n standard läuft auf den frequenzen zwei komma vier ghz sowie fünf komma null ghz",
+   "hyp_norm": "der achthundertzwei fm standard läuft auf den frequenzen zwei komma vier ghz sowie fünf komma neun ghz"
+  },
+  {
+   "id": "fleursroom_1814_3302798769392930530",
+   "corpus": "fleurs_room",
+   "duration": 8.22,
+   "decode_sec": 3.283198822000031,
+   "ref": "Wasserstoffionen sind Protonen, denen ihre Elektronen entzogen wurden (denn Wasserstoffatome bestehen aus einem Proton und einem Elektron).",
+   "hyp": "Hier sind Protonen, die ihre Elektronen umgeben wurden, weil die Wasserstoffatome bestehen aus einem Proton und einem Elektron.",
+   "ref_norm": "wasserstoffionen sind protonen denen ihre elektronen entzogen wurden denn wasserstoffatome bestehen aus einem proton und einem elektron",
+   "hyp_norm": "hier sind protonen die ihre elektronen umgeben wurden weil die wasserstoffatome bestehen aus einem proton und einem elektron"
+  },
+  {
+   "id": "fleursroom_1818_2745275940392191404",
+   "corpus": "fleurs_room",
+   "duration": 20.16,
+   "decode_sec": 4.4581630099999074,
+   "ref": "Man erwartet vielleicht nicht, dass auch zurückkehrenden Reisenden gegenüber Geduld und Verständnis erforderlich sind.",
+   "hyp": "Man erwartet vielleicht nicht, dass auch zurückkehrenden Reisenden gegenüber Geduld und Verständnis erforderlich sind.",
+   "ref_norm": "man erwartet vielleicht nicht dass auch zurückkehrenden reisenden gegenüber geduld und verständnis erforderlich sind",
+   "hyp_norm": "man erwartet vielleicht nicht dass auch zurückkehrenden reisenden gegenüber geduld und verständnis erforderlich sind"
+  },
+  {
+   "id": "fleursroom_1822_12669759894118066835",
+   "corpus": "fleurs_room",
+   "duration": 22.02,
+   "decode_sec": 6.414641348000032,
+   "ref": "Der marokkanische Sultan baute die Stadt als Dar el Beida wieder auf und sie wurde von spanischen Händlern, die dort Handelsstützpunkte einrichteten, Casablanca genannt.",
+   "hyp": "Der Marokkanische Sultan, Bautegistat, Asda El Deida, Gida O, und die Güte von Spanischen Händen, die dort Handelsschutzpunkte einrichten. Casablanca.",
+   "ref_norm": "der marokkanische sultan baute die stadt als dar el beida wieder auf und sie wurde von spanischen händlern die dort handelsstützpunkte einrichteten casablanca genannt",
+   "hyp_norm": "der marokkanische sultan bautegistat asda el deida gida o und die güte von spanischen händen die dort handelsschutzpunkte einrichten casablanca"
+  },
+  {
+   "id": "fleursroom_1823_11483238450854783006",
+   "corpus": "fleurs_room",
+   "duration": 11.58,
+   "decode_sec": 4.43761986100003,
+   "ref": "Verkehrsfluss ist die Untersuchung der Bewegung einzelner Fahrer und Fahrzeuge zwischen zwei Punkten und der Interaktionen, die zwischen beiden stattfinden.",
+   "hyp": "Der Kehrsfluss ist die Untersuchung der Bewegung einzelner Fahrer und Fahrzeuge zwischen zwei Punkten und der Interaktionen, die zwischen beiden stattfinden.",
+   "ref_norm": "verkehrsfluss ist die untersuchung der bewegung einzelner fahrer und fahrzeuge zwischen zwei punkten und der interaktionen die zwischen beiden stattfinden",
+   "hyp_norm": "der kehrsfluss ist die untersuchung der bewegung einzelner fahrer und fahrzeuge zwischen zwei punkten und der interaktionen die zwischen beiden stattfinden"
+  },
+  {
+   "id": "fleursroom_1824_15995646986316362748",
+   "corpus": "fleurs_room",
+   "duration": 22.26,
+   "decode_sec": 8.041107758999942,
+   "ref": "Das Gizeh-Plateau beziehungsweise die „Gizeh-Nekropole“ im ägyptischen Tal der Toten umfasst mehrere Pyramiden (von denen die Große Pyramide die größte ist), mehrere kleine Gräber, mehrere Tempel sowie die große Sphinx.",
+   "hyp": "Das Gieseplateau bzw. die Giesen-Thepolien im ägyptischen Teil der Toten umfasst mehrere Pyramiden, von denen die große Pyramide die größte ist. Mehrere kleine Gräber, mehrere Tempel, sowie die große Sphinx.",
+   "ref_norm": "das gizeh plateau beziehungsweise die gizeh nekropole im ägyptischen tal der toten umfasst mehrere pyramiden von denen die grosse pyramide die grösste ist mehrere kleine gräber mehrere tempel sowie die grosse sphinx",
+   "hyp_norm": "das gieseplateau bzw die giesen thepolien im ägyptischen teil der toten umfasst mehrere pyramiden von denen die grosse pyramide die grösste ist mehrere kleine gräber mehrere tempel sowie die grosse sphinx"
+  },
+  {
+   "id": "fleursroom_1833_7519616025250741852",
+   "corpus": "fleurs_room",
+   "duration": 26.16,
+   "decode_sec": 6.609356787000024,
+   "ref": "Aristoteles, ein Philosoph, stellte die Theorie auf, dass alle Dinge aus einer Mischung aus einem oder mehreren von vier Elementen bestehen. Dabei handelte es sich um Erde, Wasser, Luft und Feuer.",
+   "hyp": "Aristoteles, ein Philosoph, stellte die Theorie auf, dass alle Dinge aus einer Mischung, aus einem oder mehreren von vier Elementen bestehen. Dabei handelte es sich um Erde, Wasser, Luft und Feuer.",
+   "ref_norm": "aristoteles ein philosoph stellte die theorie auf dass alle dinge aus einer mischung aus einem oder mehreren von vier elementen bestehen dabei handelte es sich um erde wasser luft und feuer",
+   "hyp_norm": "aristoteles ein philosoph stellte die theorie auf dass alle dinge aus einer mischung aus einem oder mehreren von vier elementen bestehen dabei handelte es sich um erde wasser luft und feuer"
+  },
+  {
+   "id": "fleursroom_1834_13466535270247089964",
+   "corpus": "fleurs_room",
+   "duration": 10.56,
+   "decode_sec": 4.352936150999994,
+   "ref": "Besuchen Sie ebenfalls im Norden das große Heiligtum Unserer Lieben Frau des Rosenkranzes von Fatima (Wallfahrtsort) – ein Ort, der weltberühmt für seine Marienerscheinungen ist.",
+   "hyp": "Wir suchen ebenfalls im Norden das große Heinacht und wir lieben die Bau des großen Franz-Franz-Fuß-Fatima-Welfahrtsort, ein Ort, der weltberühmt für seine Marienerscheinung ist.",
+   "ref_norm": "besuchen sie ebenfalls im norden das grosse heiligtum unserer lieben frau des rosenkranzes von fatima wallfahrtsort ein ort der weltberühmt für seine marienerscheinungen ist",
+   "hyp_norm": "wir suchen ebenfalls im norden das grosse heinacht und wir lieben die bau des grossen franz franz fuss fatima welfahrtsort ein ort der weltberühmt für seine marienerscheinung ist"
+  },
+  {
+   "id": "fleursroom_1836_17036526444252500424",
+   "corpus": "fleurs_room",
+   "duration": 11.58,
+   "decode_sec": 3.7279434390000006,
+   "ref": "Grundlegende chemische Elemente wie Gold, Silber und Kupfer sind den Menschen bereits seit der Antike bekannt, da diese alle in ihrer ursprünglichen Form in der Natur gefunden und mit primitiven Werkzeugen abgebaut werden können.",
+   "hyp": "Grundlegende chemische Elemente wie Gold, Silber und Gold sind in den Menschen bereits seit 100 Jahren bekannt, da diese alle in ihrer ursprünglichen Form in der Natur gefunden sind.",
+   "ref_norm": "grundlegende chemische elemente wie gold silber und kupfer sind den menschen bereits seit der antike bekannt da diese alle in ihrer ursprünglichen form in der natur gefunden und mit primitiven werkzeugen abgebaut werden können",
+   "hyp_norm": "grundlegende chemische elemente wie gold silber und gold sind in den menschen bereits seit einhundert jahren bekannt da diese alle in ihrer ursprünglichen form in der natur gefunden sind"
+  },
+  {
+   "id": "fleursroom_1839_2672131145166681460",
+   "corpus": "fleurs_room",
+   "duration": 4.26,
+   "decode_sec": 1.504691614999956,
+   "ref": "Betrachten Sie die Skiroute wie eine vergleichbare Wanderroute.",
+   "hyp": "Betrachten Sie die Skieroute wie eine vergleichbare Wanderroute.",
+   "ref_norm": "betrachten sie die skiroute wie eine vergleichbare wanderroute",
+   "hyp_norm": "betrachten sie die skieroute wie eine vergleichbare wanderroute"
+  },
+  {
+   "id": "fleursroom_1841_17006403386690106730",
+   "corpus": "fleurs_room",
+   "duration": 10.5,
+   "decode_sec": 4.063861502999998,
+   "ref": "Man sieht nichts außer dem darüber liegenden, klaren, wunderschönen Himmel und den zahlreichen umliegenden Bergen. Vom Innern der Höhle aus ist sehr wenig von dieser Welt zu sehen oder zu hören.",
+   "hyp": "Man sieht nichts außer dem darüberliegenden klaren, wunderschönen Höhle und den Zahlenreich, um die herum. Vom Inneren der Höhle aus ist es sehr wenig von dieser Welt zu sehen oder zu hören.",
+   "ref_norm": "man sieht nichts ausser dem darüber liegenden klaren wunderschönen himmel und den zahlreichen umliegenden bergen vom innern der höhle aus ist sehr wenig von dieser welt zu sehen oder zu hören",
+   "hyp_norm": "man sieht nichts ausser dem darüberliegenden klaren wunderschönen höhle und den zahlenreich um die herum vom inneren der höhle aus ist es sehr wenig von dieser welt zu sehen oder zu hören"
+  },
+  {
+   "id": "fleursroom_1844_231559349054645727",
+   "corpus": "fleurs_room",
+   "duration": 8.16,
+   "decode_sec": 3.103431442000101,
+   "ref": "Die Oberfläche des Mondes besteht aus Gestein und Staub. Die äußere Schicht des Mondes wird als Kruste bezeichnet.",
+   "hyp": "Die Oberfläche des Mondes besteht aus Gestein und Staub. Die äußere Schicht des Mondes wird als Kruste bezeichnet.",
+   "ref_norm": "die oberfläche des mondes besteht aus gestein und staub die äussere schicht des mondes wird als kruste bezeichnet",
+   "hyp_norm": "die oberfläche des mondes besteht aus gestein und staub die äussere schicht des mondes wird als kruste bezeichnet"
+  },
+  {
+   "id": "fleursroom_1845_17519165593451853776",
+   "corpus": "fleurs_room",
+   "duration": 11.76,
+   "decode_sec": 3.299062622999827,
+   "ref": "Sie reisten in einer Kutsche zurück nach Paris, umgeben von einem schreienden Mob von Menschen, die Drohungen gegen den König und die Königin ausstießen.",
+   "hyp": "Sie reisten in einer Kutsche zurück nach Paris, umgeben von einem schreienden Motto von Menschen, die drohten gegen den König und die Königin ausschießen.",
+   "ref_norm": "sie reisten in einer kutsche zurück nach paris umgeben von einem schreienden mob von menschen die drohungen gegen den könig und die königin ausstiessen",
+   "hyp_norm": "sie reisten in einer kutsche zurück nach paris umgeben von einem schreienden motto von menschen die drohten gegen den könig und die königin ausschiessen"
+  },
+  {
+   "id": "fleursroom_1846_4932595101551775223",
+   "corpus": "fleurs_room",
+   "duration": 14.7,
+   "decode_sec": 3.945277239999996,
+   "ref": "Das Seitenverhältnis dieses Formats (geteilt durch zwölf, um das einfachste ganzzahlige Verhältnis zu erhalten) wird daher als 3:2 bezeichnet.",
+   "hyp": "Das Zeitverhältnis dieses Formats, geteilt durch 12, um das einfachste ganzzahlige Verhältnis zu erhalten, wird daher als 3 zu 2 bezeichnet.",
+   "ref_norm": "das seitenverhältnis dieses formats geteilt durch zwölf um das einfachste ganzzahlige verhältnis zu erhalten wird daher als drei zwei bezeichnet",
+   "hyp_norm": "das zeitverhältnis dieses formats geteilt durch zwölf um das einfachste ganzzahlige verhältnis zu erhalten wird daher als drei zu zwei bezeichnet"
+  },
+  {
+   "id": "fleursroom_1847_5054808651382969097",
+   "corpus": "fleurs_room",
+   "duration": 15.42,
+   "decode_sec": 4.8807432500002506,
+   "ref": "Er wurde von Wong Kan Seng, dem stellvertretenden Premierminister Singapurs, begrüßt und sprach mit Lee Hsien Loong, dem Premierminister Singapurs, über Handels- und Terrorismusangelegenheiten.",
+   "hyp": "Er wurde von Wong Kang Seng, dem stellvertretenden Premierminister Singapurs, begrüßt und sprach mit Lee He Singlong, dem Premierminister Singapurs, über Handels- und Terrorismusangelegenheiten.",
+   "ref_norm": "er wurde von wong kan seng dem stellvertretenden premierminister singapurs begrüsst und sprach mit lee hsien loong dem premierminister singapurs über handels und terrorismusangelegenheiten",
+   "hyp_norm": "er wurde von wong kang seng dem stellvertretenden premierminister singapurs begrüsst und sprach mit lee he singlong dem premierminister singapurs über handels und terrorismusangelegenheiten"
+  },
+  {
+   "id": "fleursroom_1850_16369620900070164751",
+   "corpus": "fleurs_room",
+   "duration": 11.16,
+   "decode_sec": 4.07800528100006,
+   "ref": "Dadurch kann er abwärtskompatibel mit 802.11a, 802.11b und 802.11g sein, vorausgesetzt, die Basisstation verfügt über Dual-Radio.",
+   "hyp": "Dadurch kann er abglaßkompatibel mit 802.11A, 802.11B und 802.11B sein. Für Woska ist die Basisstation verfügbar über die RA-Radio.",
+   "ref_norm": "dadurch kann er abwärtskompatibel mit achthundertzwei elf a achthundertzwei elf b und achthundertzwei elf g sein vorausgesetzt die basisstation verfügt über dual radio",
+   "hyp_norm": "dadurch kann er abglasskompatibel mit achthundertzwei elf a achthundertzwei elf b und achthundertzwei elf b sein für woska ist die basisstation verfügbar über die ra radio"
+  },
+  {
+   "id": "fleursroom_1855_10555751885736126606",
+   "corpus": "fleurs_room",
+   "duration": 11.22,
+   "decode_sec": 3.7517548869996062,
+   "ref": "Löwenrudel agieren ähnlich wie Wolfs- oder Hunderudel, Tiere, die den Löwen (aber nicht anderen Großkatzen) im Verhalten überraschend ähneln und ebenso tödlich gegenüber ihrer Beute sind.",
+   "hyp": "Löwenrudel, die ähnlich wie Wolf oder Hunde rudeln. Tiere, die den Löwen, aber nicht anderen Großkatzen einfach halten, überraschen, dass sie ebenso tödlich gegenüber ihre Beute sind.",
+   "ref_norm": "löwenrudel agieren ähnlich wie wolfs oder hunderudel tiere die den löwen aber nicht anderen grosskatzen im verhalten überraschend ähneln und ebenso tödlich gegenüber ihrer beute sind",
+   "hyp_norm": "löwenrudel die ähnlich wie wolf oder hunde rudeln tiere die den löwen aber nicht anderen grosskatzen einfach halten überraschen dass sie ebenso tödlich gegenüber ihre beute sind"
+  },
+  {
+   "id": "fleursroom_1857_7747890228345208209",
+   "corpus": "fleurs_room",
+   "duration": 9.36,
+   "decode_sec": 3.4518895470000643,
+   "ref": "Er fügte hinzu, dass „sie jedoch nicht dazu aufgefordert werden sollten, Verpflichtungen einzugehen, die über ihren Entwicklungsstand, ihre Verantwortung und ihre Fähigkeiten hinausgehen“.",
+   "hyp": "Er fügte hinzu, dass sie jedoch nicht dazu aufgefordert werden sollten, Verpflichtungen einzugehen, die über ihren Entwicklungsstand, ihre Verantwortung und ihre Fähigkeiten hinausgehen.",
+   "ref_norm": "er fügte hinzu dass sie jedoch nicht dazu aufgefordert werden sollten verpflichtungen einzugehen die über ihren entwicklungsstand ihre verantwortung und ihre fähigkeiten hinausgehen",
+   "hyp_norm": "er fügte hinzu dass sie jedoch nicht dazu aufgefordert werden sollten verpflichtungen einzugehen die über ihren entwicklungsstand ihre verantwortung und ihre fähigkeiten hinausgehen"
+  },
+  {
+   "id": "fleursroom_1860_5900608707534692750",
+   "corpus": "fleurs_room",
+   "duration": 5.52,
+   "decode_sec": 2.010275931000251,
+   "ref": "Nach Angaben des Gouverneursbüros handelt es sich bei neunzehn der Verletzten um Polizeibeamte.",
+   "hyp": "Nach Angaben des Gouverneursbüros handelt es sich bei 19 der Verletzten um Polizeibeamte.",
+   "ref_norm": "nach angaben des gouverneursbüros handelt es sich bei neunzehn der verletzten um polizeibeamte",
+   "hyp_norm": "nach angaben des gouverneursbüros handelt es sich bei neunzehn der verletzten um polizeibeamte"
+  },
+  {
+   "id": "fleursroom_1861_10879275831013792410",
+   "corpus": "fleurs_room",
+   "duration": 6.12,
+   "decode_sec": 2.426464363999912,
+   "ref": "Deshalb rauchen die Darsteller auf der Bühne Cannabisjoints und das Theater selbst ermutigt das Publikum zum Mitmachen.",
+   "hyp": "Deshalb brauchen die Darsteller auf der Bühne Cannabis Joyce und das Theater selbst ermutigt, dass die Bücher zum Mitmachen.",
+   "ref_norm": "deshalb rauchen die darsteller auf der bühne cannabisjoints und das theater selbst ermutigt das publikum zum mitmachen",
+   "hyp_norm": "deshalb brauchen die darsteller auf der bühne cannabis joyce und das theater selbst ermutigt dass die bücher zum mitmachen"
+  },
+  {
+   "id": "fleursroom_1863_17479113477323455991",
+   "corpus": "fleurs_room",
+   "duration": 26.16,
+   "decode_sec": 7.042042634000154,
+   "ref": "Im Zentrum der tibetischen Meditation steht das Götter-Yoga. Durch die Visualisierung verschiedener Gottheiten werden die Energiekanäle gereinigt, die Chakren geöffnet und das erleuchtete Bewusstsein entsteht.",
+   "hyp": "Im Zentrum der tibetanischen Meditation steht das Götterjunge. Durch die Visualisierungen verschiedener Gottheiten werden die Energikanen rein, die Chakren geöffnet und das erleuchtete Bewusstsein entsteht.",
+   "ref_norm": "im zentrum der tibetischen meditation steht das götter yoga durch die visualisierung verschiedener gottheiten werden die energiekanäle gereinigt die chakren geöffnet und das erleuchtete bewusstsein entsteht",
+   "hyp_norm": "im zentrum der tibetanischen meditation steht das götterjunge durch die visualisierungen verschiedener gottheiten werden die energikanen rein die chakren geöffnet und das erleuchtete bewusstsein entsteht"
+  },
+  {
+   "id": "fleursroom_1867_16656065506471046015",
+   "corpus": "fleurs_room",
+   "duration": 7.74,
+   "decode_sec": 3.253229659000226,
+   "ref": "Pflanzen generieren Sauerstoff, den Menschen einatmen, und sie nehmen das Kohlendioxid auf, das Menschen ausstoßen (das heißt, ausatmen).",
+   "hyp": "Pflanzen generieren Sauerstoff, die Menschen einatmen und sie nehmen das Kohlendioxid auf, das Menschen ausstoßen, das heißt ausatmen.",
+   "ref_norm": "pflanzen generieren sauerstoff den menschen einatmen und sie nehmen das kohlendioxid auf das menschen ausstossen das heisst ausatmen",
+   "hyp_norm": "pflanzen generieren sauerstoff die menschen einatmen und sie nehmen das kohlendioxid auf das menschen ausstossen das heisst ausatmen"
+  },
+  {
+   "id": "fleursroom_1868_7087579253292808132",
+   "corpus": "fleurs_room",
+   "duration": 14.28,
+   "decode_sec": 4.153504122999948,
+   "ref": "Am anderen Ende des Spektrums verwandelt man sich in ein nicht wiederzuerkennendes Individuum, das alles anders machen muss als das Team es gemacht hat und sich alles zu eigen macht.",
+   "hyp": "Am anderen Ende des Spektrums verwandelt man sich in ein nicht wiederzuerkennendes Individuum, das alles anders machen muss als das Kind, das Gemäß hat, um sich alles zu eigen machen.",
+   "ref_norm": "am anderen ende des spektrums verwandelt man sich in ein nicht wiederzuerkennendes individuum das alles anders machen muss als das team es gemacht hat und sich alles zu eigen macht",
+   "hyp_norm": "am anderen ende des spektrums verwandelt man sich in ein nicht wiederzuerkennendes individuum das alles anders machen muss als das kind das gemäss hat um sich alles zu eigen machen"
+  },
+  {
+   "id": "fleursroom_1871_12058857074198713343",
+   "corpus": "fleurs_room",
+   "duration": 10.62,
+   "decode_sec": 2.6190222589998484,
+   "ref": "Im warmen Klima des Mittleren Ostens kamen Häusern keine so große bedeutung zu.",
+   "hyp": "Im warmen Klima des Mittleren Ostens kommen Häusern keine so große Bedeutung zu.",
+   "ref_norm": "im warmen klima des mittleren ostens kamen häusern keine so grosse bedeutung zu",
+   "hyp_norm": "im warmen klima des mittleren ostens kommen häusern keine so grosse bedeutung zu"
+  },
+  {
+   "id": "fleursroom_1872_9129351144911502122",
+   "corpus": "fleurs_room",
+   "duration": 11.58,
+   "decode_sec": 4.495878548000292,
+   "ref": "Während des von der Mau-Bewegung organisierten Unabhängigkeitskampfes führte eine friedliche Versammlung in der Stadt zur Tötung des obersten Häuptlings Tupua Tamasese Lealofi III.",
+   "hyp": "Während des von der Mauerbewegung organisierten Unabhängigkeitskampfes führte eine friedliche Versammlung in der Stadt zur Tötung des obersten Häuptlings Tufur Tamases Erania Lofi III.",
+   "ref_norm": "während des von der mau bewegung organisierten unabhängigkeitskampfes führte eine friedliche versammlung in der stadt zur tötung des obersten häuptlings tupua tamasese lealofi iii",
+   "hyp_norm": "während des von der mauerbewegung organisierten unabhängigkeitskampfes führte eine friedliche versammlung in der stadt zur tötung des obersten häuptlings tufur tamases erania lofi iii"
+  },
+  {
+   "id": "fleursroom_1873_17235464581082001851",
+   "corpus": "fleurs_room",
+   "duration": 27.0,
+   "decode_sec": 7.355773370999941,
+   "ref": "Bleiben Sie konsequent, wenn Sie Männer abweisen, und scheuen Sie sich nicht, Ihren Standpunkt zu verteidigen (kulturelle Unterschiede hin oder her; das bedeutet noch lange nicht, dass es in Ordnung ist!)",
+   "hyp": "Bleiben Sie konsequent, wenn Sie Männer abweisen, und scheuen Sie sich nicht, Ihren Standpunkt zu verteidigen. Kulturelle Unterschiede hin und her, das bedeutet noch lange nicht, dass es in Ordnung ist.",
+   "ref_norm": "bleiben sie konsequent wenn sie männer abweisen und scheuen sie sich nicht ihren standpunkt zu verteidigen kulturelle unterschiede hin oder her das bedeutet noch lange nicht dass es in ordnung ist",
+   "hyp_norm": "bleiben sie konsequent wenn sie männer abweisen und scheuen sie sich nicht ihren standpunkt zu verteidigen kulturelle unterschiede hin und her das bedeutet noch lange nicht dass es in ordnung ist"
+  },
+  {
+   "id": "fleursroom_1877_8157813197855128219",
+   "corpus": "fleurs_room",
+   "duration": 12.42,
+   "decode_sec": 5.366882230999636,
+   "ref": "Die derzeitige Senatorin und argentinische First Lady Cristina Fernandez de Kirchner gab gestern Abend in La Plata, einer Stadt 50 Kilometer von Buenos Aires entfernt, ihre Präsidentschaftskandidatur bekannt.",
+   "hyp": "Die derzeitige Senatorin und argentinische First Lady Christina Fernandez de Kirchner hat gestern Abend in de la Plata, einer Stadt 50 km von Buenos Aires entfernt, Präsidentschaftskandidatur bekannt.",
+   "ref_norm": "die derzeitige senatorin und argentinische first lady cristina fernandez de kirchner gab gestern abend in la plata einer stadt fünfzig kilometer von buenos aires entfernt ihre präsidentschaftskandidatur bekannt",
+   "hyp_norm": "die derzeitige senatorin und argentinische first lady christina fernandez de kirchner hat gestern abend in de la plata einer stadt fünfzig km von buenos aires entfernt präsidentschaftskandidatur bekannt"
+  },
+  {
+   "id": "fleursroom_1879_6774134272436393651",
+   "corpus": "fleurs_room",
+   "duration": 7.74,
+   "decode_sec": 2.544531239999742,
+   "ref": "Man darf gespannt sein, was aus der Tastatur werden wird, wenn etwas Neueres daherkommt.",
+   "hyp": "Man darf gespannt sein, was aus der Tastatur werden wird, wenn etwas Neueres daherkommt.",
+   "ref_norm": "man darf gespannt sein was aus der tastatur werden wird wenn etwas neueres daherkommt",
+   "hyp_norm": "man darf gespannt sein was aus der tastatur werden wird wenn etwas neueres daherkommt"
+  },
+  {
+   "id": "fleursroom_1880_12575509428749116594",
+   "corpus": "fleurs_room",
+   "duration": 18.42,
+   "decode_sec": 2.6113577930000247,
+   "ref": "Demzufolge wurde der Bleistift nach seiner Erfindung vielen Menschen ein guter Freund.",
+   "hyp": "",
+   "ref_norm": "demzufolge wurde der bleistift nach seiner erfindung vielen menschen ein guter freund",
+   "hyp_norm": ""
+  },
+  {
+   "id": "fleursroom_1882_18026168807836015428",
+   "corpus": "fleurs_room",
+   "duration": 10.8,
+   "decode_sec": 3.7566241929998796,
+   "ref": "Da Kometen vor langer Zeit mit der Erde zusammenprallten, versprechen sich die Wissenschaftler Einblicke, wie Planeten, insbesondere die Erde, entstehen.",
+   "hyp": "Da Kometen vor langer Zeit mit der Erde zusammenbreiten, versprechen sich die Wissenschaftler, dass die Planeten, insbesondere die Erde, entstehen.",
+   "ref_norm": "da kometen vor langer zeit mit der erde zusammenprallten versprechen sich die wissenschaftler einblicke wie planeten insbesondere die erde entstehen",
+   "hyp_norm": "da kometen vor langer zeit mit der erde zusammenbreiten versprechen sich die wissenschaftler dass die planeten insbesondere die erde entstehen"
+  },
+  {
+   "id": "fleursroom_1885_17340904394278275929",
+   "corpus": "fleurs_room",
+   "duration": 8.4,
+   "decode_sec": 2.568104003999906,
+   "ref": "Zwischen 22:00 und 11:00 Uhr MDT wurde von den Insassen im Hof ein Feuer gelegt.",
+   "hyp": "Zwischen 22 Uhr und 11 Uhr wurde von den Insassen im Hof ein Feuer gelegt.",
+   "ref_norm": "zwischen zweiundzwanzig null und elf null uhr mdt wurde von den insassen im hof ein feuer gelegt",
+   "hyp_norm": "zwischen zweiundzwanzig uhr und elf uhr wurde von den insassen im hof ein feuer gelegt"
+  },
+  {
+   "id": "fleursroom_1886_5445363293475205454",
+   "corpus": "fleurs_room",
+   "duration": 6.96,
+   "decode_sec": 2.7760764549998385,
+   "ref": "Antike Kulturen und Volksstämme begannen sie als Nutztiere zu halten, um leicht an deren Milch, Fell, Fleisch und Haut zu kommen.",
+   "hyp": "Antike Kultur und Wolfsstämme begannen sich als Nutztiere zu behalten, um leicht um deren Leben, Feld, Leich und Haut zu kommen.",
+   "ref_norm": "antike kulturen und volksstämme begannen sie als nutztiere zu halten um leicht an deren milch fell fleisch und haut zu kommen",
+   "hyp_norm": "antike kultur und wolfsstämme begannen sich als nutztiere zu behalten um leicht um deren leben feld leich und haut zu kommen"
+  },
+  {
+   "id": "fleursroom_1887_12298893072928022177",
+   "corpus": "fleurs_room",
+   "duration": 17.16,
+   "decode_sec": 3.4788721790000636,
+   "ref": "Während seiner Arbeit im Krankenhaus begann Liggins in seiner Freizeit damit, vorzeitige Wehen zu untersuchen.",
+   "hyp": "Während seiner Arbeit im Krankenhaus begann Liggins in seiner Freizeit damit, vorzeitige Wien zu untersuchen.",
+   "ref_norm": "während seiner arbeit im krankenhaus begann liggins in seiner freizeit damit vorzeitige wehen zu untersuchen",
+   "hyp_norm": "während seiner arbeit im krankenhaus begann liggins in seiner freizeit damit vorzeitige wien zu untersuchen"
+  },
+  {
+   "id": "fleursroom_1891_5085509947417478932",
+   "corpus": "fleurs_room",
+   "duration": 8.7,
+   "decode_sec": 2.687152077999599,
+   "ref": "Lakkha Singh präsentierte den Chhappan Bhog Bhajan ebenfalls. Der Sänger Raju Khandelwal begleitete ihn.",
+   "hyp": "Naka Sting präsentiert von Chapan Rock Bajan ebenfalls. Der Sänger Ratou kann das Wahl begleiten.",
+   "ref_norm": "lakkha singh präsentierte den chhappan bhog bhajan ebenfalls der sänger raju khandelwal begleitete ihn",
+   "hyp_norm": "naka sting präsentiert von chapan rock bajan ebenfalls der sänger ratou kann das wahl begleiten"
+  },
+  {
+   "id": "fleursroom_1901_8803957983538192953",
+   "corpus": "fleurs_room",
+   "duration": 14.7,
+   "decode_sec": 4.790173491000132,
+   "ref": "KI wird zwar stark mit Science Fiction assoziiert, ist jedoch ein wichtiger Zweig der Computerwissenschaften, der sich mit Verhalten, Lernen und intelligenter Anpassung von Maschinen beschäftigt.",
+   "hyp": "KI wird zwar oft mit Science Fiction assoziiert, ist jedoch ein wichtiger Zweig der Computerwissenschaften, der sich mit Verhalten, Lernen und intelligenter Anpassung von Maschinen beschäftigt.",
+   "ref_norm": "ki wird zwar stark mit science fiction assoziiert ist jedoch ein wichtiger zweig der computerwissenschaften der sich mit verhalten lernen und intelligenter anpassung von maschinen beschäftigt",
+   "hyp_norm": "ki wird zwar oft mit science fiction assoziiert ist jedoch ein wichtiger zweig der computerwissenschaften der sich mit verhalten lernen und intelligenter anpassung von maschinen beschäftigt"
+  },
+  {
+   "id": "fleursroom_1906_230273595301736083",
+   "corpus": "fleurs_room",
+   "duration": 16.8,
+   "decode_sec": 3.4684594279997327,
+   "ref": "„Dies wird kein Abschied sein. Dies ist das Ende eines Kapitels und der Beginn eines neuen Kapitels.“",
+   "hyp": "Dies wird kein Abschied sein. Dies ist das Ende eines Kapitels und der Beginn eines neuen Kapitels.",
+   "ref_norm": "dies wird kein abschied sein dies ist das ende eines kapitels und der beginn eines neuen kapitels",
+   "hyp_norm": "dies wird kein abschied sein dies ist das ende eines kapitels und der beginn eines neuen kapitels"
+  },
+  {
+   "id": "fleursroom_1909_7922115011535821573",
+   "corpus": "fleurs_room",
+   "duration": 11.52,
+   "decode_sec": 2.9755742379998082,
+   "ref": "Virtuelle Teams werden nach den gleichen Exzellenzstandards geführt wie konventionelle Teams, aber es gibt subtile Unterschiede.",
+   "hyp": "Virtuelle Teams werden nach den gleichen Exzellenzstandards geführt wie konventionelle Teams, aber es gibt subtile Unterschiede.",
+   "ref_norm": "virtuelle teams werden nach den gleichen exzellenzstandards geführt wie konventionelle teams aber es gibt subtile unterschiede",
+   "hyp_norm": "virtuelle teams werden nach den gleichen exzellenzstandards geführt wie konventionelle teams aber es gibt subtile unterschiede"
+  },
+  {
+   "id": "fleursroom_1910_5135202912458287728",
+   "corpus": "fleurs_room",
+   "duration": 4.44,
+   "decode_sec": 1.589100568000049,
+   "ref": "Parisern sagt man nach, egozentrisch, unhöflich und arrogant zu sein.",
+   "hyp": "Pariser sagt man nach egozentrisch, unhöflich und arrogant zu sein.",
+   "ref_norm": "parisern sagt man nach egozentrisch unhöflich und arrogant zu sein",
+   "hyp_norm": "pariser sagt man nach egozentrisch unhöflich und arrogant zu sein"
+  },
+  {
+   "id": "fleursroom_1913_4110311758439698678",
+   "corpus": "fleurs_room",
+   "duration": 11.4,
+   "decode_sec": 3.5279007839999394,
+   "ref": "Das Gebrüll des Tigers hört sich nicht so an wie das vollmundige Gebrüll des Löwens, sondern eher wie ein Satz aus knurrigen gebrüllten Worten.",
+   "hyp": "Das Gebrül des Tigers hört sich nicht so an wie das vollmundige Gebrül des Löwen, sondern eher wie ein Satz aus knubbigen, gefrüchten Worten.",
+   "ref_norm": "das gebrüll des tigers hört sich nicht so an wie das vollmundige gebrüll des löwens sondern eher wie ein satz aus knurrigen gebrüllten worten",
+   "hyp_norm": "das gebrül des tigers hört sich nicht so an wie das vollmundige gebrül des löwen sondern eher wie ein satz aus knubbigen gefrüchten worten"
+  },
+  {
+   "id": "fleursroom_1920_16891670336471039372",
+   "corpus": "fleurs_room",
+   "duration": 11.58,
+   "decode_sec": 3.8886542390000614,
+   "ref": "Sie haben normalerweise ein besonderes Angebot an Speisen, Getränken und Unterhaltung, um die Gäste bei Laune zu halten und dafür zu sorgen, dass sie bleiben.",
+   "hyp": "Sie haben normalerweise ein besonderes Angebot an Speisen, Tränken und Unterhaltung, um die Gäste bei Lahne zu halten und dafür zu sorgen, dass sie bleiben.",
+   "ref_norm": "sie haben normalerweise ein besonderes angebot an speisen getränken und unterhaltung um die gäste bei laune zu halten und dafür zu sorgen dass sie bleiben",
+   "hyp_norm": "sie haben normalerweise ein besonderes angebot an speisen tränken und unterhaltung um die gäste bei lahne zu halten und dafür zu sorgen dass sie bleiben"
+  },
+  {
+   "id": "fleursroom_1921_13309643757791230587",
+   "corpus": "fleurs_room",
+   "duration": 8.4,
+   "decode_sec": 3.3805954089998522,
+   "ref": "Auf der anderen Seite sind eisige und schneereiche Bedingungen in vielen Ländern normal, und der Verkehr läuft das ganze Jahr über größtenteils ununterbrochen weiter.",
+   "hyp": "Auf der anderen Seite sind reisige Schneereitbedingungen in vielen Ländern normal und der Verkehr wird das ganze Jahr über größtenteils ununterbrochen weiter.",
+   "ref_norm": "auf der anderen seite sind eisige und schneereiche bedingungen in vielen ländern normal und der verkehr läuft das ganze jahr über grösstenteils ununterbrochen weiter",
+   "hyp_norm": "auf der anderen seite sind reisige schneereitbedingungen in vielen ländern normal und der verkehr wird das ganze jahr über grösstenteils ununterbrochen weiter"
+  },
+  {
+   "id": "fleursroom_1923_10672259812560738589",
+   "corpus": "fleurs_room",
+   "duration": 13.92,
+   "decode_sec": 5.785294012999657,
+   "ref": "Die Strategie erwies sich als effektiv, da sie das Land von lebenswichtigen militärischen und zivilen Lieferungen abschnitt, obwohl diese Blockade gegen das allgemein anerkannte Völkerrecht verstieß, das durch mehrere internationale Abkommen der letzten zwei Jahrhunderte kodifiziert worden war.",
+   "hyp": "Die Strategie erwies sich als effektiv, da sie das Land von lebenswichtigen militärischen und zivilen Lieferungenabschnitt auf multisplokale gegen das allgemein anerkannte Völkerrecht verstieß, das durch mehrere internationale Abkommen der letzten zwei Jahrhunderte kodifiziert worden war.",
+   "ref_norm": "die strategie erwies sich als effektiv da sie das land von lebenswichtigen militärischen und zivilen lieferungen abschnitt obwohl diese blockade gegen das allgemein anerkannte völkerrecht verstiess das durch mehrere internationale abkommen der letzten zwei jahrhunderte kodifiziert worden war",
+   "hyp_norm": "die strategie erwies sich als effektiv da sie das land von lebenswichtigen militärischen und zivilen lieferungenabschnitt auf multisplokale gegen das allgemein anerkannte völkerrecht verstiess das durch mehrere internationale abkommen der letzten zwei jahrhunderte kodifiziert worden war"
+  },
+  {
+   "id": "fleursroom_1928_16308051008387469731",
+   "corpus": "fleurs_room",
+   "duration": 11.52,
+   "decode_sec": 2.793902203000016,
+   "ref": "Bis 1976 wurden dreißig Prozent von Machu Picchu restauriert, und die Restaurierungsarbeiten dauern bis heute an.",
+   "hyp": "Bis 1976 wurden 30% von Machu Picchu restauriert. Und die Restaurierungsarbeiten dauern bis heute an.",
+   "ref_norm": "bis neunzehnhundertsechsundsiebzig wurden dreissig prozent von machu picchu restauriert und die restaurierungsarbeiten dauern bis heute an",
+   "hyp_norm": "bis neunzehnhundertsechsundsiebzig wurden dreissig prozent von machu picchu restauriert und die restaurierungsarbeiten dauern bis heute an"
+  },
+  {
+   "id": "fleursroom_1930_2898985736467661787",
+   "corpus": "fleurs_room",
+   "duration": 6.84,
+   "decode_sec": 2.586602591999963,
+   "ref": "Sechs Geiseln, darunter die Kinder und Ältere, wurden, wie auch die philippinischen Fotografen, frühzeitig freigelassen.",
+   "hyp": "Sechs Geiseln, darunter die Kinder und Ältere, wurden sowie die philippinischen Fotografen frühzeitig freigelassen.",
+   "ref_norm": "sechs geiseln darunter die kinder und ältere wurden wie auch die philippinischen fotografen frühzeitig freigelassen",
+   "hyp_norm": "sechs geiseln darunter die kinder und ältere wurden sowie die philippinischen fotografen frühzeitig freigelassen"
+  },
+  {
+   "id": "fleursroom_1939_2116786360818496597",
+   "corpus": "fleurs_room",
+   "duration": 7.2,
+   "decode_sec": 2.636185424999894,
+   "ref": "Auch standen nach der Revolution alle Berufe allen männlichen Bewerbern offen, so dass die Ehrgeizigsten und Besten reüssieren konnten.",
+   "hyp": "Auch standen nach der Revolution alle Gerufe allen männlichen Bewerbern offen, sodass die ehrgeizigsten Gäste reduzieren konnten.",
+   "ref_norm": "auch standen nach der revolution alle berufe allen männlichen bewerbern offen so dass die ehrgeizigsten und besten reüssieren konnten",
+   "hyp_norm": "auch standen nach der revolution alle gerufe allen männlichen bewerbern offen sodass die ehrgeizigsten gäste reduzieren konnten"
+  },
+  {
+   "id": "fleursroom_1940_1496273782318040042",
+   "corpus": "fleurs_room",
+   "duration": 12.42,
+   "decode_sec": 3.8542291570001908,
+   "ref": "Insgesamt sollte es uns nicht überraschen, wenn unsere eigenen Vorfahren ihr „Proteinproblem“ auf ähnliche Weise gelöst haben, wie es die Schimpansen in der Savanne heute tun.",
+   "hyp": "Insgesamt sollte es uns nicht überraschen, wenn unsere eigenen Vorfahren ihr Proteinproblem auf ähnliche Weise gelöst haben, wie es geschieht, wenn wir in der Savanne heute tun.",
+   "ref_norm": "insgesamt sollte es uns nicht überraschen wenn unsere eigenen vorfahren ihr proteinproblem auf ähnliche weise gelöst haben wie es die schimpansen in der savanne heute tun",
+   "hyp_norm": "insgesamt sollte es uns nicht überraschen wenn unsere eigenen vorfahren ihr proteinproblem auf ähnliche weise gelöst haben wie es geschieht wenn wir in der savanne heute tun"
+  },
+  {
+   "id": "fleursroom_1941_15465639271971157415",
+   "corpus": "fleurs_room",
+   "duration": 4.56,
+   "decode_sec": 1.4785894480000934,
+   "ref": "Diese Paare können sich für einen Adoptionsplan für ihr Baby entscheiden.",
+   "hyp": "Diese Paare können sich für einen Adoptionsplan für ihr Baby entscheiden.",
+   "ref_norm": "diese paare können sich für einen adoptionsplan für ihr baby entscheiden",
+   "hyp_norm": "diese paare können sich für einen adoptionsplan für ihr baby entscheiden"
+  },
+  {
+   "id": "fleursroom_1942_12079365568903726154",
+   "corpus": "fleurs_room",
+   "duration": 11.16,
+   "decode_sec": 3.7622608319998108,
+   "ref": "Wir bauen unsere Häuser aus Pflanzen und stellen Kleidung aus Pflanzen her. Wir ernähren uns hauptsächlich von Pflanzen. Ohne Pflanzen könnten Tiere nicht überleben.",
+   "hyp": "Wir bauen unsere Häuser aus Pflanzen und stellen Kleidung aus Pflanzen her. Wir ernähren uns hauptsächlich von Pflanzen. Ohne Pflanzen könnten Tiere nicht überleben.",
+   "ref_norm": "wir bauen unsere häuser aus pflanzen und stellen kleidung aus pflanzen her wir ernähren uns hauptsächlich von pflanzen ohne pflanzen könnten tiere nicht überleben",
+   "hyp_norm": "wir bauen unsere häuser aus pflanzen und stellen kleidung aus pflanzen her wir ernähren uns hauptsächlich von pflanzen ohne pflanzen könnten tiere nicht überleben"
+  },
+  {
+   "id": "fleursroom_1944_1175248235018156351",
+   "corpus": "fleurs_room",
+   "duration": 7.86,
+   "decode_sec": 3.000544163000086,
+   "ref": "Es gibt Familienstrände, die manchmal überlaufen sind, mit einer schönen Einkaufspromenade entlang der Küste. Das Schwimmen ist hier sicher.",
+   "hyp": "Es gibt Familienstrände, die manchmal überlaufen sind mit einer schönen Einkaufspromenade entlang der Küste. Das Schwimmen ist hier sicher.",
+   "ref_norm": "es gibt familienstrände die manchmal überlaufen sind mit einer schönen einkaufspromenade entlang der küste das schwimmen ist hier sicher",
+   "hyp_norm": "es gibt familienstrände die manchmal überlaufen sind mit einer schönen einkaufspromenade entlang der küste das schwimmen ist hier sicher"
+  },
+  {
+   "id": "fleursroom_1947_4192716933719418043",
+   "corpus": "fleurs_room",
+   "duration": 11.88,
+   "decode_sec": 3.3796829880002406,
+   "ref": "Vor der Ankunft der Truppen waren in Haiti seit den 1800er Jahren keine Probleme im Zusammenhang mit der Krankheit aufgetreten.",
+   "hyp": "Vor der Ankunft der Truppen waren in Haiti seit den 1800er Jahren keine Probleme im Zusammenhang mit der Krankheit aufgetreten.",
+   "ref_norm": "vor der ankunft der truppen waren in haiti seit den achtzehnhundert er jahren keine probleme im zusammenhang mit der krankheit aufgetreten",
+   "hyp_norm": "vor der ankunft der truppen waren in haiti seit den achtzehnhundert er jahren keine probleme im zusammenhang mit der krankheit aufgetreten"
+  },
+  {
+   "id": "fleursroom_1950_89247519532246531",
+   "corpus": "fleurs_room",
+   "duration": 14.7,
+   "decode_sec": 4.447572958999899,
+   "ref": "Im Norden und in unmittelbarer Nähe liegt die romantische und faszinierende Stadt Sintra, die Ausländern bekannt wurde, nachdem Lord Byron ihre Pracht in leuchtenden Farben beschrieben hatte.",
+   "hyp": "Im Norden und in unmittelbarer Nähe liegt die romantische und faszinierende Stadt Sintra, die aus der Länge bekannt wurde, nachdem Lord Byron ihre Pracht in leuchtenden Farben geschrieben hatte.",
+   "ref_norm": "im norden und in unmittelbarer nähe liegt die romantische und faszinierende stadt sintra die ausländern bekannt wurde nachdem lord byron ihre pracht in leuchtenden farben beschrieben hatte",
+   "hyp_norm": "im norden und in unmittelbarer nähe liegt die romantische und faszinierende stadt sintra die aus der länge bekannt wurde nachdem lord byron ihre pracht in leuchtenden farben geschrieben hatte"
+  },
+  {
+   "id": "fleursroom_1959_134721741713393563",
+   "corpus": "fleurs_room",
+   "duration": 11.64,
+   "decode_sec": 3.2857602509998287,
+   "ref": "Dennoch sollten Sie den Rat von Behörden befolgen, alle Schilder beachten und insbesondere Augenmerk auf Sicherheitswarnungen richten.",
+   "hyp": "Dennoch sollten Sie den Rat von Behörden befolgen, alle Schilder beachten und insbesondere Augenmerk auf Sicherheitswarnungen richten.",
+   "ref_norm": "dennoch sollten sie den rat von behörden befolgen alle schilder beachten und insbesondere augenmerk auf sicherheitswarnungen richten",
+   "hyp_norm": "dennoch sollten sie den rat von behörden befolgen alle schilder beachten und insbesondere augenmerk auf sicherheitswarnungen richten"
+  },
+  {
+   "id": "fleursroom_1962_11779845243495606467",
+   "corpus": "fleurs_room",
+   "duration": 10.5,
+   "decode_sec": 2.7118922419999762,
+   "ref": "Der pH-Level weist auf die Menge der Wasserstoffionen (das H in pH) in den getesteten Chemikalien hin.",
+   "hyp": "Der pH-Level weist auf die Menge der Wasserstoffionen das Hmph in den getesteten Chemikalien hin.",
+   "ref_norm": "der ph level weist auf die menge der wasserstoffionen das h in ph in den getesteten chemikalien hin",
+   "hyp_norm": "der ph level weist auf die menge der wasserstoffionen das hmph in den getesteten chemikalien hin"
+  },
+  {
+   "id": "fleursroom_1967_3796018841983072669",
+   "corpus": "fleurs_room",
+   "duration": 17.46,
+   "decode_sec": 5.3311689120000665,
+   "ref": "Layton hatte während des Treffens mit dem Premierminister Änderungen am Umweltgesetz der Konservativen gefordert und dabei eine „gründliche und vollständige Neufassung“ des Umweltgesetzes der Konservativen Partei verlangt.",
+   "hyp": "Layton hatte während des Treffens mit dem Premierminister Änderungen am Umweltgesetz der Konservativen gefordert und dabei eine gründliche und vollständige Neufassung des Umweltgesetzes der Konservativen Partei verlangt.",
+   "ref_norm": "layton hatte während des treffens mit dem premierminister änderungen am umweltgesetz der konservativen gefordert und dabei eine gründliche und vollständige neufassung des umweltgesetzes der konservativen partei verlangt",
+   "hyp_norm": "layton hatte während des treffens mit dem premierminister änderungen am umweltgesetz der konservativen gefordert und dabei eine gründliche und vollständige neufassung des umweltgesetzes der konservativen partei verlangt"
+  },
+  {
+   "id": "fleursroom_1969_16664585007179141407",
+   "corpus": "fleurs_room",
+   "duration": 11.64,
+   "decode_sec": 3.7764280720002716,
+   "ref": "Sie besagt, dass der Kreuzungspunkt der Linien, die ein Bild vertikal und horizontal dritteln, der effektivste Platz für das Hauptmotiv ist (siehe Beispiel).",
+   "hyp": "Sie besaß, dass der Kreuzungspunkt, die Linien, die ein Bild vertikal mit horizontal griffen, der effektivste Platz für das Hauptprojekt ist. Siehe Beispiel.",
+   "ref_norm": "sie besagt dass der kreuzungspunkt der linien die ein bild vertikal und horizontal dritteln der effektivste platz für das hauptmotiv ist siehe beispiel",
+   "hyp_norm": "sie besass dass der kreuzungspunkt die linien die ein bild vertikal mit horizontal griffen der effektivste platz für das hauptprojekt ist siehe beispiel"
+  },
+  {
+   "id": "fleursroom_1975_1519404928711547276",
+   "corpus": "fleurs_room",
+   "duration": 8.52,
+   "decode_sec": 3.155910816999949,
+   "ref": "Die Vatikanstadt hat circa 800 Einwohner. Es ist der kleinste unabhängige Staat der Welt und das Land mit der kleinsten Bevölkerungszahl.",
+   "hyp": "Die Vatikanstadt hat ca. 800 Einwohner. Es ist der kleinste und atlantische Staat der Welt und das Land mit der kleinsten Bevölkerungszahl.",
+   "ref_norm": "die vatikanstadt hat circa achthundert einwohner es ist der kleinste unabhängige staat der welt und das land mit der kleinsten bevölkerungszahl",
+   "hyp_norm": "die vatikanstadt hat ca achthundert einwohner es ist der kleinste und atlantische staat der welt und das land mit der kleinsten bevölkerungszahl"
+  },
+  {
+   "id": "fleursroom_1976_11902912483127134125",
+   "corpus": "fleurs_room",
+   "duration": 10.56,
+   "decode_sec": 2.5866573960001915,
+   "ref": "Die Schlagmänner der mittleren Reihe, Sachin Tendulkar und Rahul Dravid, zeigten gute Leistungen und erzielten eine Partnerschaft mit 100 Runs.",
+   "hyp": "Die Schlagmann der mittleren Reihe zeigten gute Leistungen und erzielten eine Partnerschaft mit Hunter Trent.",
+   "ref_norm": "die schlagmänner der mittleren reihe sachin tendulkar und rahul dravid zeigten gute leistungen und erzielten eine partnerschaft mit einhundert runs",
+   "hyp_norm": "die schlagmann der mittleren reihe zeigten gute leistungen und erzielten eine partnerschaft mit hunter trent"
+  },
+  {
+   "id": "fleursroom_1977_6893182510381045059",
+   "corpus": "fleurs_room",
+   "duration": 6.72,
+   "decode_sec": 2.2006349570001476,
+   "ref": "Die Rudel bestehen aus ein bis drei verwandten erwachsenen Männchen sowie bis zu dreißig Weibchen und Jungen.",
+   "hyp": "Die Route besteht aus 1 bis 3 verwandten erwachsenen Männchen sowie bis zu 30 weibchen und Jungen.",
+   "ref_norm": "die rudel bestehen aus ein bis drei verwandten erwachsenen männchen sowie bis zu dreissig weibchen und jungen",
+   "hyp_norm": "die route besteht aus eins bis drei verwandten erwachsenen männchen sowie bis zu dreissig weibchen und jungen"
+  },
+  {
+   "id": "fleursroom_1980_2561524221067958936",
+   "corpus": "fleurs_room",
+   "duration": 8.52,
+   "decode_sec": 2.8379880610000328,
+   "ref": "Leider fällt das Studium von Verkehrsflüssen schwer, da man Fahrerverhalten nicht mit hundertprozentiger Sicherheit voraussagen kann.",
+   "hyp": "Leider fällt das Studium von Verkehrswichen schwer, da man Fahrerverhalten nicht mit hundertprozentiger Sicherheit vorauslaufen kann.",
+   "ref_norm": "leider fällt das studium von verkehrsflüssen schwer da man fahrerverhalten nicht mit hundertprozentiger sicherheit voraussagen kann",
+   "hyp_norm": "leider fällt das studium von verkehrswichen schwer da man fahrerverhalten nicht mit hundertprozentiger sicherheit vorauslaufen kann"
+  },
+  {
+   "id": "fleursroom_1986_10989166449458270876",
+   "corpus": "fleurs_room",
+   "duration": 16.68,
+   "decode_sec": 4.7443812910000815,
+   "ref": "Die Gegenwart eines echten „unsichtbaren Teams“ (Larson und LaFasto 1989, S. 109) ist auch ein einzigartiger Bestandteil eines virtuellen Teams.",
+   "hyp": "Die Gegenwart eines echten, unsichtbaren Teams, Larson und Laufastu, 1989, Seite 109, ist auch ein einzigartiger Bestandteil eines virtuellen Teams.",
+   "ref_norm": "die gegenwart eines echten unsichtbaren teams larson und lafasto neunzehnhundertneunundachtzig s einhundertneun ist auch ein einzigartiger bestandteil eines virtuellen teams",
+   "hyp_norm": "die gegenwart eines echten unsichtbaren teams larson und laufastu neunzehnhundertneunundachtzig seite einhundertneun ist auch ein einzigartiger bestandteil eines virtuellen teams"
+  },
+  {
+   "id": "fleursroom_1987_4515480142585050048",
+   "corpus": "fleurs_room",
+   "duration": 6.96,
+   "decode_sec": 2.9187182470000153,
+   "ref": "Der Absturz ereignete sich hoch oben in bergigem Gelände, und es wird vermutet, dass er das Ergebnis von feindlichem Beschuss war.",
+   "hyp": "Der Abstoß ereignete sich hoch oben im dörbigen Gelände und es wird vermutet, dass er das Ergebnis vom feindlichen Beschuss hat.",
+   "ref_norm": "der absturz ereignete sich hoch oben in bergigem gelände und es wird vermutet dass er das ergebnis von feindlichem beschuss war",
+   "hyp_norm": "der abstoss ereignete sich hoch oben im dörbigen gelände und es wird vermutet dass er das ergebnis vom feindlichen beschuss hat"
+  },
+  {
+   "id": "fleursroom_1988_7082161975585827673",
+   "corpus": "fleurs_room",
+   "duration": 7.08,
+   "decode_sec": 2.5067301720000614,
+   "ref": "In den 1920er-Jahren waren Pazifismus und Isolation die vorherrschenden Einstellungen der meisten Bürger und Länder.",
+   "hyp": "In den 1920er Jahren waren Pazifismus und Isolation die vorherrschenden Einstellungen der meisten Bürger und Länder.",
+   "ref_norm": "in den neunzehnhundertzwanzig er jahren waren pazifismus und isolation die vorherrschenden einstellungen der meisten bürger und länder",
+   "hyp_norm": "in den neunzehnhundertzwanzig er jahren waren pazifismus und isolation die vorherrschenden einstellungen der meisten bürger und länder"
+  },
+  {
+   "id": "fleursroom_1989_124264283562190227",
+   "corpus": "fleurs_room",
+   "duration": 17.82,
+   "decode_sec": 5.216600693000146,
+   "ref": "Er war auch am Stechen von Geldscheinen für viele Länder beteiligt. Aktuelle Beispiele seiner Arbeit schließen die Premierministerportraits auf der Vorderseite der kanadischen 5- und 100-Dollarnoten ein.",
+   "hyp": "Er war auch am schwächsten von Geldschein für viele Länder beteiligt. Aktuelle Beispiele seiner Arbeit schließen die Premierministerporträts auf der Vorderseite der kanadischen 500-Dollar-Noten ein.",
+   "ref_norm": "er war auch am stechen von geldscheinen für viele länder beteiligt aktuelle beispiele seiner arbeit schliessen die premierministerportraits auf der vorderseite der kanadischen fünf und einhundert dollarnoten ein",
+   "hyp_norm": "er war auch am schwächsten von geldschein für viele länder beteiligt aktuelle beispiele seiner arbeit schliessen die premierministerporträts auf der vorderseite der kanadischen fünfhundert dollar noten ein"
+  },
+  {
+   "id": "fleursroom_1990_2915763791161019886",
+   "corpus": "fleurs_room",
+   "duration": 17.76,
+   "decode_sec": 5.932051795000007,
+   "ref": "Blogs können auch dazu beitragen, die Schreibfertigkeiten von Schülern zu verbessern. Zwar haben Schüler am Anfang ihrer Blogerfahrung oft eine schlampige Grammatik und Rechtschreibung, aber das ändert sich normalerweise, wenn es ein Publikum gibt.",
+   "hyp": "Blogs können auch dazu beitragen, die Schreibfertigkeiten von Schülern zu verbessern. Zwar haben Schüler am Anfang ihrer Blogerfahrung oft eine schlampige Grammatik und Rechtschreibung, aber das ändert sich normalerweise, wenn es ein Publikum gibt.",
+   "ref_norm": "blogs können auch dazu beitragen die schreibfertigkeiten von schülern zu verbessern zwar haben schüler am anfang ihrer blogerfahrung oft eine schlampige grammatik und rechtschreibung aber das ändert sich normalerweise wenn es ein publikum gibt",
+   "hyp_norm": "blogs können auch dazu beitragen die schreibfertigkeiten von schülern zu verbessern zwar haben schüler am anfang ihrer blogerfahrung oft eine schlampige grammatik und rechtschreibung aber das ändert sich normalerweise wenn es ein publikum gibt"
+  },
+  {
+   "id": "fleursroom_1992_9130917427334592683",
+   "corpus": "fleurs_room",
+   "duration": 13.44,
+   "decode_sec": 3.7999225899998237,
+   "ref": "Der Begriff Safari bezeichnet im üblichen Sprachgebrauch eine Landreise, um die überwältigende afrikanische Tierwelt zu beobachten, besonders in der Savanne.",
+   "hyp": "Der Begriff Safari bezeichnet im üblichen Sprachgebrauch eine Landreise, um die überwältigende afrikanische Zielwelt zu beobachten, besonders in der Savanne.",
+   "ref_norm": "der begriff safari bezeichnet im üblichen sprachgebrauch eine landreise um die überwältigende afrikanische tierwelt zu beobachten besonders in der savanne",
+   "hyp_norm": "der begriff safari bezeichnet im üblichen sprachgebrauch eine landreise um die überwältigende afrikanische zielwelt zu beobachten besonders in der savanne"
+  },
+  {
+   "id": "fleursroom_1995_13487372113404359938",
+   "corpus": "fleurs_room",
+   "duration": 11.34,
+   "decode_sec": 3.648567761000322,
+   "ref": "Virtuelle Hilfestellungen sind in die Software eingebaut und sollen Arbeitsschritte, die der Schüler allein möglicherweise nicht bewältigen kann, hinterfragen, nahelegen und erklären.",
+   "hyp": "Virtuelle Hilfestellungen sind in die Software eingebaut und sollen Arbeitsschritte, die der Schüler alleine möglicherweise nicht bewältigen kann, hinterfragen, nahelegen und erklären.",
+   "ref_norm": "virtuelle hilfestellungen sind in die software eingebaut und sollen arbeitsschritte die der schüler allein möglicherweise nicht bewältigen kann hinterfragen nahelegen und erklären",
+   "hyp_norm": "virtuelle hilfestellungen sind in die software eingebaut und sollen arbeitsschritte die der schüler alleine möglicherweise nicht bewältigen kann hinterfragen nahelegen und erklären"
+  },
+  {
+   "id": "fleursroom_1997_17307783802184965752",
+   "corpus": "fleurs_room",
+   "duration": 19.32,
+   "decode_sec": 6.1676974840002,
+   "ref": "Trotzdem ist der Anteil an XDR-TB in der gesamten Gruppe der Leute mit Tuberkulose offenbar dennoch gering; 6.000 der insgesamt 330.000 Leute, die in Südafrika zu einem bestimmten Zeitpunkt angesteckt sind.",
+   "hyp": "Trotzdem ist der Anteil an XDRTB in der gesamten Gruppe der Leute mit Tuberkulose offenbar dennoch gering. 6.000 insgesamt, 330.000 Leute, die in Südafrika zu einem bestimmten Zeitpunkt angestellt sind.",
+   "ref_norm": "trotzdem ist der anteil an xdr tb in der gesamten gruppe der leute mit tuberkulose offenbar dennoch gering sechstausend der insgesamt dreihundertdreissigtausend leute die in südafrika zu einem bestimmten zeitpunkt angesteckt sind",
+   "hyp_norm": "trotzdem ist der anteil an xdrtb in der gesamten gruppe der leute mit tuberkulose offenbar dennoch gering sechstausend insgesamt dreihundertdreissigtausend leute die in südafrika zu einem bestimmten zeitpunkt angestellt sind"
+  },
+  {
+   "id": "fleursroom_2009_16429321293940476178",
+   "corpus": "fleurs_room",
+   "duration": 26.22,
+   "decode_sec": 5.826915410000311,
+   "ref": "Die am leichtesten zugänglichen Pflanzenressourcen wären die Proteine in Blättern und Hülsenfrüchten gewesen, doch diese sind für Primaten wie uns schwer verdaulich, es sei denn, sie werden gekocht.",
+   "hyp": "Die am leichtesten zugänglichen Pflanzenressourcen wären die Proteine in Blättern und hüsen Früchten gewesen. Doch diese sind für Primaten wie uns schwer verdaulich. Es sei denn, sie werden gekauft.",
+   "ref_norm": "die am leichtesten zugänglichen pflanzenressourcen wären die proteine in blättern und hülsenfrüchten gewesen doch diese sind für primaten wie uns schwer verdaulich es sei denn sie werden gekocht",
+   "hyp_norm": "die am leichtesten zugänglichen pflanzenressourcen wären die proteine in blättern und hüsen früchten gewesen doch diese sind für primaten wie uns schwer verdaulich es sei denn sie werden gekauft"
+  }
+ ]
+}
