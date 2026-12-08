@@ -1,0 +1,201 @@
+package de.offscribe.android
+
+import android.app.Application
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.captureRoboImage
+import de.offscribe.android.recording.RecordingStore
+import de.offscribe.android.settings.AppLockSetting
+import de.offscribe.android.ui.OffscribeTheme
+import de.offscribe.core.asr.TranscriptSegment
+import de.offscribe.core.audio.Pcm16Wav
+import de.offscribe.core.recording.RecordingFiles
+import de.offscribe.core.recording.RecordingInfo
+import de.offscribe.core.recording.RecordingSource
+import de.offscribe.core.recording.TranscriptCodec
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.lifecycle.HasDefaultViewModelProviderFactory
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import org.junit.Before
+import org.junit.Rule
+import java.util.TimeZone
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.RoborazziOptions
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.io.RandomAccessFile
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+/**
+ * Pictures of the main screens, rendered without an emulator (Robolectric) and compared with the reference
+ * images in `androidApp/screenshots/` (Roborazzi). Only synthetic recordings, no real data (hard rule 3).
+ *
+ * Update the references after a deliberate UI change: `./gradlew :androidApp:recordRoborazziDebug`.
+ * Check: `./gradlew :androidApp:verifyRoborazziDebug` (runs in CI).
+ */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w393dp-h852dp-xxhdpi")
+class ScreenshotTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    /** Times in the pictures as a user in Germany sees them, whatever the machine's zone. */
+    @Before
+    fun timeZone() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Berlin"))
+    }
+
+    private fun show() {
+        // The activity's default view model factory is a process-wide singleton that keeps the first test's
+        // Application (whose data folder Robolectric deletes afterwards): give each test its own.
+        val owner = TestViewModelOwner(ApplicationProvider.getApplicationContext())
+        compose.setContent {
+            CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+            OffscribeTheme {
+                App(
+                    modelImportRequested = false, onModelImportHandled = {},
+                    plaudRequested = false, onPlaudHandled = {},
+                    appLock = AppLockSetting(enabled = true, available = true, onChange = {}),
+                )
+            }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    /** The list is read off the main thread: wait until it shows. */
+    private fun waitForList() {
+        // Real time: the view model reads on Dispatchers.IO, which the test clock does not drive.
+        repeat(100) {
+            compose.waitForIdle()
+            if (compose.onAllNodesWithText("Teamrunde", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) return
+            Thread.sleep(100)
+        }
+        error("Die Aufnahmeliste wurde nicht angezeigt")
+    }
+
+    private fun capture(name: String) {
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("screenshots/$name.png", roborazziOptions = OPTIONS)
+    }
+
+    @Test
+    fun firstStart() {
+        show()
+        capture("aufnahmen-leer")
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun firstStartDark() {
+        show()
+        capture("aufnahmen-leer-dunkel")
+    }
+
+    @Test
+    fun recordingsList() {
+        seed()
+        show()
+        waitForList()
+        capture("aufnahmen-liste")
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun recordingsListDark() {
+        seed()
+        show()
+        waitForList()
+        capture("aufnahmen-liste-dunkel")
+    }
+
+    @Test
+    fun recordingsListLargeText() {
+        RuntimeEnvironment.setFontScale(2f)
+        seed()
+        show()
+        waitForList()
+        capture("aufnahmen-liste-schrift-200")
+    }
+
+    @Test
+    fun recordingDetail() {
+        seed()
+        show()
+        waitForList()
+        compose.onNodeWithText("Teamrunde", substring = true, useUnmergedTree = true).performClick()
+        capture("aufnahme-ansicht")
+    }
+
+    @Test
+    fun speakers() {
+        show()
+        compose.onNodeWithText("Sprecher").performClick()
+        capture("sprecher")
+    }
+
+    @Test
+    fun settings() {
+        show()
+        compose.onNodeWithText("Einstellungen").performClick()
+        capture("einstellungen")
+    }
+
+    /** Three made-up recordings: two transcribed, one not yet. */
+    private fun seed() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val store = RecordingStore(app)
+        add(store, "20261207-093000-0a1b", TEAM_MEETING, LocalDateTime.of(2026, 12, 7, 9, 30), 23 * 60.0, listOf(
+            TranscriptSegment(0.0, 6.5, "Guten Morgen zusammen, wir fangen mit dem Stand der Auslieferung an."),
+            TranscriptSegment(6.5, 14.0, "Die Android-Version ist fertig, für iOS fehlt noch der Test am Gerät."),
+            TranscriptSegment(14.0, 21.0, "Dann planen wir den Test für Donnerstag und sprechen danach über die Oberfläche."),
+            TranscriptSegment(21.0, 27.5, "Einverstanden. Ich bringe zwei Testgeräte mit."),
+        ))
+        add(store, "20261205-141500-2c3d", "Interview Kundenservice", LocalDateTime.of(2026, 12, 5, 14, 15), 41 * 60.0, listOf(
+            TranscriptSegment(0.0, 5.0, "Wie lange arbeiten Sie schon im Kundenservice?"),
+            TranscriptSegment(5.0, 11.0, "Seit gut drei Jahren, vorher war ich im Vertrieb."),
+        ))
+        add(store, "20261204-180200-4e5f", "Sprachnotiz 04.12. 18:02", LocalDateTime.of(2026, 12, 4, 18, 2), 95.0, null)
+    }
+
+    private fun add(store: RecordingStore, id: String, title: String, start: LocalDateTime, seconds: Double, transcript: List<TranscriptSegment>?) {
+        val millis = start.atZone(ZoneId.of("Europe/Berlin")).toInstant().toEpochMilli()
+        val dir = store.create(RecordingInfo(id, RecordingSource.PHONE, title, millis, null, null))
+        // A silent WAV of the right length (sparse file: only the header is written).
+        val dataBytes = (seconds * RecordingFiles.PHONE_SAMPLE_RATE).toLong() * 2
+        val header = Pcm16Wav.header(RecordingFiles.PHONE_SAMPLE_RATE, dataBytes)
+        RandomAccessFile(File(dir, RecordingFiles.AUDIO), "rw").use {
+            it.write(header)
+            it.setLength(header.size + dataBytes)
+        }
+        transcript?.let { File(dir, RecordingFiles.TRANSCRIPT).writeText(TranscriptCodec.encode(it)) }
+    }
+
+    private companion object {
+        const val TEAM_MEETING = "Teamrunde Auslieferung"
+
+        /** Small rendering differences between machines (anti-aliasing) are not a changed screen. */
+        @OptIn(ExperimentalRoborazziApi::class)
+        val OPTIONS = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.01f))
+    }
+}
+
+private class TestViewModelOwner(app: Application) : ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
+    override val viewModelStore = ViewModelStore()
+    override val defaultViewModelProviderFactory: ViewModelProvider.Factory = ViewModelProvider.AndroidViewModelFactory(app)
+}

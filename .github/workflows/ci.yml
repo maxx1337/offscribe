@@ -85,13 +85,25 @@ jobs:
         run: ./gradlew :shared:jvmTest :shared:testAndroidHostTest --console=plain
       - name: Android debug build
         run: ./gradlew :androidApp:assembleDebug --console=plain
+      - name: Screenshot tests (Robolectric, compared with androidApp/screenshots/)
+        run: ./gradlew :androidApp:verifyRoborazziDebug --console=plain
+      - name: Print changed screenshots
+        if: failure()
+        run: |
+          # Artifacts cannot be fetched from every environment: name the differing pictures in the log.
+          ls -la androidApp/build/outputs/roborazzi/ 2>/dev/null || true
+          find androidApp -name "*_compare.png" -o -name "*_actual.png" | sort || true
+          grep -h -o 'message="[^"]*' androidApp/build/test-results/testDebugUnitTest/*.xml | head -40 || true
       - name: Speaker model of release builds (download and SHA-256 only)
         run: ./gradlew :androidApp:fetchSpeakerEmbeddingModel --console=plain
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: test-reports
-          path: shared/build/reports/tests/
+          path: |
+            shared/build/reports/tests/
+            androidApp/build/reports/tests/
+            androidApp/build/outputs/roborazzi/
           retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
@@ -173,6 +185,19 @@ jobs:
         run: |
           test -f build/ios-test.log && grep -nE 'error:|failed|XCTAssert|Undefined symbols|ld: ' build/ios-test.log | tail -n 150 || true
           test -d build/ios-test.xcresult && xcrun xcresulttool get test-results tests --path build/ios-test.xcresult | head -n 200 || true
+      - name: Export screenshots of the UI tests
+        if: always()
+        run: |
+          test -d build/ios-test.xcresult || exit 0
+          mkdir -p build/ios-screenshots
+          xcrun xcresulttool export attachments --path build/ios-test.xcresult --output-path build/ios-screenshots || true
+          ls -la build/ios-screenshots | head -n 40
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: offscribe-ios-screenshots
+          path: build/ios-screenshots/
+          retention-days: 14
       - name: Build unsigned .ipa (iPhone, Release) for AltStore Classic
         run: |
           mkdir -p build
