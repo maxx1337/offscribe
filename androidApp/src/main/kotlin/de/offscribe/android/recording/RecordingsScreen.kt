@@ -92,6 +92,16 @@ fun RecordingsScreen(
         if (needed.isEmpty()) viewModel.startRecording() else permissions.launch(needed.toTypedArray())
     }
 
+    // One recording open: play and read along (back returns to the list).
+    var openId by rememberSaveable { mutableStateOf<String?>(null) }
+    val open = openId?.let { id -> state.recordings.firstOrNull { it.info.id == id } }
+    if (open != null) {
+        val usable = state.speakerDb?.takeIf { state.speakerDbNote == null }
+        val review = remember(open.speakers, usable) { if (open.speakers != null && usable != null) SpeakerReview(open.speakers, usable) else null }
+        RecordingDetail(open, viewModel.audioFile(open.info.id), review, onClose = { openId = null })
+        return
+    }
+
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -154,6 +164,7 @@ fun RecordingsScreen(
                 canTranscribe = state.modelReady == true && job?.running != true && !recording,
                 onTranscribe = { viewModel.transcribe(r.info.id) },
                 onDelete = { deleteId = r.info.id },
+                onOpen = { openId = r.info.id },
                 context = context,
             )
         }
@@ -246,6 +257,7 @@ private fun RecordingCard(
     canTranscribe: Boolean,
     onTranscribe: () -> Unit,
     onDelete: () -> Unit,
+    onOpen: () -> Unit,
     context: Context,
 ) {
     var expanded by remember(recording.info.id) { mutableStateOf(false) }
@@ -283,6 +295,9 @@ private fun RecordingCard(
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 2,
                 )
+            }
+            if (audioReady && !transcribing) {
+                Button(onClick = onOpen) { Text(if (transcript != null) "Abspielen und mitlesen" else "Abspielen") }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!transcribing && audioReady) {

@@ -46,6 +46,8 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
 
     init {
         Recordings.install()
+        // Decoded copies for playback left behind when the app ended while playing.
+        viewModelScope.launch(Dispatchers.IO) { RecordingPlayer.clearCache(application) }
         checkModel()
         refresh()
         // Reload when a recording or a transcription ends.
@@ -89,6 +91,9 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun stopRecording() = PhoneRecorder.stop()
+
+    /** The playable audio of a recording (`audio.wav`, or `audio.ogg` for Plaud). */
+    fun audioFile(id: String) = store.audioFile(id)
 
     fun transcribe(id: String) {
         val app = getApplication<Application>()
