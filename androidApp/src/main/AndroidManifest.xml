@@ -23,8 +23,10 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 
-    <!-- No INTERNET permission on purpose: audio and transcripts never leave the phone.
-         The one-time Plaud key setup will get its own reviewed permission when it is built. -->
+    <!-- INTERNET only for the one-time Plaud key setup (E-016): the login page web.plaud.ai and two API calls
+         (sn-sign, gen_key) to *.plaud.ai in plaud/PlaudKeySetupRunner.kt. Audio, transcripts and voice prints never
+         leave the phone (hard rule 1); no other code opens a connection. Cleartext traffic is off (targetSdk 28+). -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:allowBackup="false"
