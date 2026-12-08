@@ -61,6 +61,26 @@ ist in keiner Quelle beschrieben und bräuchte eine Freigabe nach harter Regel 2
 
 - [ ] Protokoll aus [PD] am Gerät nachvollziehen, Hotspot-Beitritt, WebSocket-Server
 
+## Phase 5: Muss-Funktionen für den Alltag
+
+Auswahl des Nutzers (2026-12-08), in dieser Reihenfolge. Stand vorher: keine fertig; Fehlermeldungen und
+Sprecher-Umbenennen teilweise vorhanden. Punkte 3–5 erst nach dem Merge der Plaud-Branches (gleiche Dateien:
+`RecordingStore`, Aufnahmeliste).
+
+- [ ] App-Sperre: Face ID / Fingerabdruck (Gerätecode als Ausweichweg), Sperre nach Wechsel in den Hintergrund,
+  Inhalt im App-Umschalter verdecken; iOS: Dateischutzklasse der Aufnahmen prüfen
+- [ ] Klare Fehlerzustände: verständliche Meldungen statt Exception-Texten, freien Speicher vor Aufnahme und
+  Download prüfen, abgebrochene Transkription an der Aufnahme vermerken, Rekorder getrennt
+- [ ] Ansicht einer Aufnahme mit Abspielen und Mitlesen: Tippen auf einen Satz springt zur Stelle im Audio,
+  aktueller Satz hervorgehoben (iOS: Ogg-Opus-Wiedergabe unbestätigt, sonst über den vorhandenen Decoder)
+- [ ] Transkript bearbeiten: Text je Satz korrigieren, Originalfassung behalten, Warnung vor „Neu transkribieren“,
+  Titel der Aufnahme ändern (Sprecher umbenennen gibt es schon, E-015)
+- [ ] Suche über alle Transkripte (Kern), Filter nach Sprecher und Datum, Treffer öffnet die Stelle
+- [ ] Export und Teilen: TXT, SRT, VTT (Kern), PDF und Audio je Plattform. Braucht vorher eine Entscheidung
+  zu harter Regel 1 (Daten verlassen die App nur auf ausdrücklichen Tipp des Nutzers)
+- [ ] Später: verschlüsseltes Backup und Wiederherstellung (heute absichtlich von allen Backups ausgeschlossen;
+  braucht eine eigene Entscheidung, betrifft Krypto-Regel 5)
+
 ## Später: UI/UX-Überarbeitung (auf Wunsch des Nutzers zurückgestellt)
 
 Erst angehen, wenn der Nutzer es anstößt. Mit dem UI/UX-Skill (`ui-ux-pro-max`):
