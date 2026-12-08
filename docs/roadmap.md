@@ -129,7 +129,7 @@ Vom Nutzer am 2026-12-08 angestoßen. Recherche (AI Edge Gallery, PocketPal): Em
 Plattformen, llama.cpp als Ausweichweg; Startmodell Gemma 4 E2B (Apache 2.0, 2,6 GB, ab 8 GB RAM). Alles offline,
 Modell über Download-Seite und Import wie bei ASR (harte Regel 1, kein Netzwerkcode).
 
-- [ ] **[wartet: Entscheidung des Nutzers]** Entscheidung „Lokales LLM für Zusammenfassungen“ (Runtime LiteRT-LM oder llama.cpp, Modell, Import)
+- [x] Entscheidung „Lokales LLM für Zusammenfassungen“: LiteRT-LM, llama.cpp nur als Ausweichweg (E-020)
 - [ ] **[frei]** Spike Android: Gemma 4 E2B mit `litertlm-android` laden, eine Zusammenfassung erzeugen, Zeit und Speicher messen
 - [ ] **[frei]** Spike iOS in der CI: LiteRT-LM (Swift-Paket oder C-API) bauen, gleiche Messung; Swift-API ist noch Vorschau
 - [ ] **[frei]** `bench/`: deutsche Zusammenfassungen von 2–3 kleinen Modellen vergleichen (fehlende Punkte, Erfundenes, Sprecher, Dauer)
@@ -155,6 +155,6 @@ Vom Nutzer am 2026-12-08 angestoßen. Mit dem UI/UX-Skill (`ui-ux-pro-max`):
   - [x] Barrierefreiheit: Beschreibungen für TalkBack/VoiceOver, Schriftgröße bis 200 %, Kontrast
   - [x] Screenshot-Tests Android ohne Emulator, iOS-Screenshots aus der CI
 - [ ] **[wartet: Nutzer am Gerät]** Neue Oberfläche am Gerät prüfen (Reiter, Aufnahme-Ansicht, Dunkelmodus, App-Icon, TalkBack/VoiceOver, große Schrift)
-- [ ] **[in Arbeit: iOS-Screenshots ohne Sperrbildschirm, 2026-12-08, claude/project-thread-wzc8uu]** iOS-Screenshots zeigen überall die App-Sperre (Gerätecode-Abfrage im Simulator, Hinweis des Nutzers
+- [x] iOS-Screenshots zeigen überall die App-Sperre (Gerätecode-Abfrage im Simulator, Hinweis des Nutzers
   2026-12-08): im UI-Test die Sperre über das Argument-Domain von `UserDefaults` abschalten (Launch-Argument mit dem
-  Schlüssel aus `AppLockModel.enabledKey`, Wert `NO`), ohne Testschalter im App-Code
+  Schlüssel aus `AppLockModel.enabledKey`, Wert `<false/>`, weil `NO` als String ankommt), ohne Testschalter im App-Code (PR 5)

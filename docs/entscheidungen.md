@@ -498,3 +498,25 @@ fünf Knöpfen auf. Der Nutzer hat am 2026-12-08 die UI/UX-Überarbeitung angest
   Einstellungen → Plaud-Rekorder.
 
 **Unbestätigt:** Bedienung am echten Gerät (Android und iPhone).
+
+## E-020: LiteRT-LM als Runtime für Zusammenfassungen mit lokalem LLM (2026-12-08)
+
+**Kontext:** Transkripte sollen später auf dem Handy aufbereitet und zusammengefasst werden. Angesehen wurden
+google-ai-edge/gallery (Apache 2.0, LiteRT-LM, `.litertlm`) und a-ghorbani/pocketpal-ai (MIT, llama.cpp über
+`llama.rn`, GGUF). Laut PocketPals Messungen (`src/store/bundledDeviceRules/rules.{ios,android}.json`) erreicht
+Gemma 4 E2B mit llama.cpp auf iPhones der Stufe „high“ etwa 33 Token/s, auf Android nur 7–9 Token/s (CPU).
+
+**Entscheidung (Nutzer, 2026-12-08):**
+- Runtime ist **LiteRT-LM** (google-ai-edge/LiteRT-LM, Apache 2.0) auf beiden Plattformen: Android über
+  `com.google.ai.edge.litertlm:litertlm-android` (GPU/CPU), iOS über das Swift-Paket oder die C-API. Die Kotlin-API
+  gibt es auch für die JVM (`litertlm-jvm`), damit Logik unter Linux testbar bleibt.
+- llama.cpp bleibt nur Ausweichweg, falls die iOS-Variante (Swift-API laut README „Early Preview“) nicht trägt.
+- Startmodell ist Gemma 4 E2B-it (`litert-community/gemma-4-E2B-it-litert-lm`, Apache 2.0, nicht gated,
+  2,6 GB, laut Gallery-Modellliste ab 8 GB RAM). Endgültige Modellwahl nach dem Vergleich in `bench/`.
+- Modelle kommen wie die ASR-Modelle über die Download-Seite und den Import (E-007), mit fester Revision und SHA-256.
+  Kein Netzwerkcode in der App, Regel 1 gilt unverändert. Firebase, HF-Login und eingebauter Download aus den beiden
+  Vorbild-Apps werden nicht übernommen.
+- Lange Transkripte werden abschnittsweise zusammengefasst (erst je Abschnitt, dann gesamt), nicht in einem Kontext.
+
+**Unbestätigt:** Geschwindigkeit und Speicher von LiteRT-LM auf unseren Handys, Reife der iOS-Variante,
+Qualität deutscher Zusammenfassungen kleiner Modelle.
