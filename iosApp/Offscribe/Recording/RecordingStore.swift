@@ -18,6 +18,8 @@ struct StoredRecording: Identifiable, Equatable, Sendable {
     var speakersText: String? = nil
     /// Nil for phone recordings.
     var plaud: PlaudState? = nil
+    /// Why the last transcription gave no transcript (failed, cancelled, interrupted); hidden while one runs.
+    var transcriptionNote: String? = nil
 
     /// Phone recordings always; Plaud recordings once `audio.ogg` exists.
     var audioReady: Bool { plaud == nil || plaud == .ready }
@@ -128,8 +130,27 @@ struct RecordingStore: Sendable {
             durationSeconds: plaud != nil ? Self.plaudDuration(dir) : Pcm16Wav.shared.durationSeconds(fileSize: size, sampleRate: Self.sampleRate),
             transcript: transcript,
             speakersText: transcript == nil ? nil : SpeakerStore.loadRecordingText(dir),
-            plaud: plaud
+            plaud: plaud,
+            transcriptionNote: Self.transcriptionStatus(dir)?.describe(jobRunning: false)
         )
+    }
+
+    static func transcriptionStatus(_ dir: URL) -> TranscriptionStatus? {
+        guard let text = try? String(contentsOf: dir.appendingPathComponent(RecordingFiles.shared.TRANSCRIPTION_STATUS), encoding: .utf8)
+        else { return nil }
+        return TranscriptionStatusCodec.shared.decodeOrNull(text: text)
+    }
+
+    /// `transkription-status.txt` next to the recording; nil removes it (transcript saved).
+    func setTranscriptionStatus(_ outcome: TranscriptionOutcome?, message: String? = nil, for id: String) {
+        guard let dir = try? dir(id) else { return }
+        let url = dir.appendingPathComponent(RecordingFiles.shared.TRANSCRIPTION_STATUS)
+        guard let outcome else {
+            try? FileManager.default.removeItem(at: url)
+            return
+        }
+        let status = TranscriptionStatus(outcome: outcome, atMillis: Int64(Date().timeIntervalSince1970 * 1000), message: message)
+        try? Data(TranscriptionStatusCodec.shared.encode(status: status).utf8).write(to: url, options: .atomic)
     }
 
     private static func plaudState(_ dir: URL) -> StoredRecording.PlaudState {

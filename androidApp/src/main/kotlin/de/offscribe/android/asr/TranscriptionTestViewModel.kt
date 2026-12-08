@@ -124,7 +124,7 @@ class TranscriptionTestViewModel(application: Application) : AndroidViewModel(ap
                 val deletable = picked.filter { (uri, _) -> isDeletable(uri) }.map { (uri, name) -> ImportedDownload(uri, name) }
                 _state.update { it.copy(importedDownloads = deletable) }
             } catch (e: Exception) {
-                _state.update { it.copy(error = "Import fehlgeschlagen: ${e.message ?: e}") }
+                _state.update { it.copy(error = "Import fehlgeschlagen: ${de.offscribe.android.errors.UserErrors.describe(e)}") }
             }
             val status = withContext(worker) { currentStatus() }
             _state.update { it.copy(model = status) }

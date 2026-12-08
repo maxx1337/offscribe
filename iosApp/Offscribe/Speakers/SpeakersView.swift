@@ -153,7 +153,7 @@ final class SpeakersModel {
             info = "Alle Stimmabdrücke und Stimmdaten der Aufnahmen gelöscht"
             error = nil
         } catch {
-            self.error = error.localizedDescription
+            self.error = UserErrors.describe(error)
         }
         refresh()
     }
@@ -164,7 +164,7 @@ final class SpeakersModel {
             info = done
             error = nil
         } catch {
-            self.error = error.localizedDescription
+            self.error = UserErrors.describe(error)
         }
         refresh()
     }

@@ -21,6 +21,13 @@ struct PlaudView: View {
                 }
                 if let error = model.error { Text(error).foregroundStyle(.red) }
                 if let info = model.info { Text(info) }
+                if let lost = model.lost, model.busy == nil, model.connected == nil {
+                    HStack {
+                        Button("Erneut verbinden mit \(lost.name ?? "Plaud")") { model.reconnect() }
+                            .buttonStyle(.borderedProminent)
+                        Button("OK") { model.dismissLost() }
+                    }
+                }
             }
             if let connected = model.connected {
                 Section("Verbunden: \(connected.name ?? "Plaud-Rekorder")") {

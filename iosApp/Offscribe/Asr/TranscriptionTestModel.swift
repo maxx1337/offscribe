@@ -70,7 +70,7 @@ final class TranscriptionTestModel {
                 }
                 importedDownloads = urls.filter { !$0.hasDirectoryPath }
             } catch {
-                self.error = "Import fehlgeschlagen: \(error.localizedDescription)"
+                self.error = "Import fehlgeschlagen: \(UserErrors.describe(error))"
             }
             status = Self.status(of: await worker.check())
         }
@@ -125,7 +125,7 @@ final class TranscriptionTestModel {
             } catch is CancellationError {
                 self.error = "Transkription abgebrochen"
             } catch {
-                self.error = error.localizedDescription
+                self.error = UserErrors.describe(error)
             }
             background.end(success: success)
             busy = nil

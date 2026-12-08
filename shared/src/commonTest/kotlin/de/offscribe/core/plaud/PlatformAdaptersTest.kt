@@ -12,6 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -57,8 +58,16 @@ class PlatformAdaptersTest {
         val list = downloader.list()
         assertEquals(0, downloader.onPhone(list[0]))
         val progress = ArrayList<Int>()
-        val result = downloader.downloadPending { index, count, _, _ -> progress += index; assertEquals(2, count) }
+        // Not enough room: nothing is downloaded, the reason is a text for the user.
+        val full = downloader.downloadPending(0) { _, _, _, _ -> error("no download expected") }
+        assertTrue(full.failure!!.startsWith("Zu wenig freier Speicher"))
+        assertTrue(full.downloaded.isEmpty())
+        assertTrue(full.outOfSpace)
+        assertTrue(store.originals.isEmpty())
+
+        val result = downloader.downloadPending(Long.MAX_VALUE) { index, count, _, _ -> progress += index; assertEquals(2, count) }
         assertNull(result.failure)
+        assertFalse(result.disconnected)
         assertEquals(2, result.downloaded.size)
         assertContentEquals(file, store.originals[1_765_000_000L])
         assertTrue(progress.containsAll(listOf(1, 2)))
