@@ -139,6 +139,40 @@ final class RecordingsModel {
 
     var isTranscribing: Bool { transcription != nil }
 
+    /// Correct the text of piece [index]; the recognized version is kept at the first correction.
+    func editPiece(_ id: String, index: Int, text: String) {
+        changeFiles(id) {
+            guard let pieces = store.get(id)?.transcript else { throw SpeechToTextError(message: "Kein Transkript") }
+            let current = pieces.map { TranscriptSegment(startSeconds: $0.startSeconds, endSeconds: $0.endSeconds, text: $0.text) }
+            let edited = TranscriptEdits.shared.replaceText(segments: current, index: Int32(index), text: text)
+            if TranscriptEdits.shared.differs(a: current, b: edited) { try store.saveEditedTranscript(edited, for: id) }
+        }
+    }
+
+    func restoreOriginal(_ id: String) {
+        changeFiles(id) { try store.restoreOriginalTranscript(for: id) }
+    }
+
+    /// Returns false (and changes nothing) for an empty or too long title.
+    func rename(_ id: String, title: String) -> Bool {
+        guard let clean = TranscriptEdits.shared.normalizeTitle(input: title) else { return false }
+        changeFiles(id) { try store.rename(id, title: clean) }
+        return true
+    }
+
+    private func changeFiles(_ id: String, _ change: () throws -> Void) {
+        guard transcribingId != id else {
+            error = "Die Aufnahme wird gerade transkribiert"
+            return
+        }
+        do {
+            try change()
+        } catch {
+            self.error = UserErrors.describe(error)
+        }
+        reload()
+    }
+
     /// The playable audio of a recording (`audio.wav`, or `audio.ogg` for Plaud).
     func audioURL(_ id: String) throws -> URL { try store.audioURL(id) }
 

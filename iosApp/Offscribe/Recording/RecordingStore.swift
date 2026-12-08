@@ -20,6 +20,8 @@ struct StoredRecording: Identifiable, Equatable, Sendable {
     var plaud: PlaudState? = nil
     /// Why the last transcription gave no transcript (failed, cancelled, interrupted); hidden while one runs.
     var transcriptionNote: String? = nil
+    /// The user corrected the transcript; the recognized version is kept next to it.
+    var edited: Bool = false
 
     /// Phone recordings always; Plaud recordings once `audio.ogg` exists.
     var audioReady: Bool { plaud == nil || plaud == .ready }
@@ -106,6 +108,33 @@ struct RecordingStore: Sendable {
     func saveTranscript(_ pieces: [TranscriptPiece], for id: String) throws {
         let segments = pieces.map { TranscriptSegment(startSeconds: $0.startSeconds, endSeconds: $0.endSeconds, text: $0.text) }
         try Data(TranscriptCodec.shared.encode(segments: segments).utf8).write(to: transcriptURL(id), options: .atomic)
+        // A new transcription replaces the user's corrections and the version they were made on.
+        try? FileManager.default.removeItem(at: dir(id).appendingPathComponent(RecordingFiles.shared.TRANSCRIPT_ORIGINAL))
+    }
+
+    /// Saves the user's corrections; the first one keeps the recognized version (TRANSCRIPT_ORIGINAL).
+    func saveEditedTranscript(_ segments: [TranscriptSegment], for id: String) throws {
+        let current = try transcriptURL(id)
+        let original = try dir(id).appendingPathComponent(RecordingFiles.shared.TRANSCRIPT_ORIGINAL)
+        let files = FileManager.default
+        guard files.fileExists(atPath: current.path) else { throw SpeechToTextError(message: "Kein Transkript zum Bearbeiten") }
+        if !files.fileExists(atPath: original.path) { try files.copyItem(at: current, to: original) }
+        try Data(TranscriptCodec.shared.encode(segments: segments).utf8).write(to: current, options: .atomic)
+    }
+
+    /// Back to the recognized version; the corrections are dropped.
+    func restoreOriginalTranscript(for id: String) throws {
+        let original = try dir(id).appendingPathComponent(RecordingFiles.shared.TRANSCRIPT_ORIGINAL)
+        guard FileManager.default.fileExists(atPath: original.path) else { return }
+        try replaceFile(at: transcriptURL(id), with: original)
+    }
+
+    /// New title in `info.txt`.
+    func rename(_ id: String, title: String) throws {
+        let url = try dir(id).appendingPathComponent(RecordingFiles.shared.INFO)
+        let info = try RecordingInfoCodec.shared.decode(text: String(contentsOf: url, encoding: .utf8))
+        let renamed = info.withTitle(title: title)
+        try Data(RecordingInfoCodec.shared.encode(info: renamed).utf8).write(to: url, options: .atomic)
     }
 
     private func load(_ dir: URL) -> StoredRecording? {
@@ -131,7 +160,8 @@ struct RecordingStore: Sendable {
             transcript: transcript,
             speakersText: transcript == nil ? nil : SpeakerStore.loadRecordingText(dir),
             plaud: plaud,
-            transcriptionNote: Self.transcriptionStatus(dir)?.describe(jobRunning: false)
+            transcriptionNote: Self.transcriptionStatus(dir)?.describe(jobRunning: false),
+            edited: transcript != nil && FileManager.default.fileExists(atPath: dir.appendingPathComponent(RecordingFiles.shared.TRANSCRIPT_ORIGINAL).path)
         )
     }
 

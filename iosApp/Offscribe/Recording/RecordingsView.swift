@@ -12,6 +12,8 @@ struct RecordingsView: View {
     @State private var editing: SpeakerEdit?
     /// Recording opened for playing and reading along.
     @State private var openId: String?
+    /// Re-transcribing a corrected transcript asks first.
+    @State private var pendingRetranscribe: StoredRecording?
 
     var body: some View {
         ScrollView {
@@ -56,10 +58,21 @@ struct RecordingsView: View {
             .padding(20)
         }
         .navigationTitle("Aufnahmen")
+        .confirmationDialog("Neu transkribieren?", isPresented: Binding(get: { pendingRetranscribe != nil },
+                                                                          set: { if !$0 { pendingRetranscribe = nil } }),
+                            titleVisibility: .visible) {
+            Button("Neu transkribieren", role: .destructive) {
+                if let recording = pendingRetranscribe { model.transcribe(recording.id) }
+                pendingRetranscribe = nil
+            }
+        } message: {
+            Text("Du hast dieses Transkript korrigiert. Ein neues Transkript ersetzt deine Korrekturen und die Originalfassung.")
+        }
         .navigationDestination(item: $openId) { id in
             if let recording = model.recordings.first(where: { $0.id == id }) {
                 RecordingDetailView(recording: recording, audioURL: try? model.audioURL(id), review: model.reviews[id],
-                                    recordingNow: model.recorder.isRecording)
+                                    recordingNow: model.recorder.isRecording,
+                                    editing: model.transcribingId == id ? nil : model)
             }
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -235,7 +248,7 @@ struct RecordingsView: View {
                 HStack {
                     if !transcribing && recording.audioReady {
                         Button(recording.transcript == nil ? "Transkribieren" : "Neu transkribieren") {
-                            model.transcribe(recording.id)
+                            if recording.edited { pendingRetranscribe = recording } else { model.transcribe(recording.id) }
                         }
                         .disabled(model.modelReady != true || model.isTranscribing || model.recorder.isRecording)
                     }

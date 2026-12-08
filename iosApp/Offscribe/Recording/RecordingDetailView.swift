@@ -151,6 +151,8 @@ struct RecordingDetailView: View {
     let audioURL: URL?
     let review: SpeakerReview?
     let recordingNow: Bool
+    /// Nil while the recording is being transcribed (nothing to edit then).
+    let editing: RecordingsModel?
     let startAtPiece: Int?
 
     @State private var player = RecordingPlayer()
@@ -158,12 +160,21 @@ struct RecordingDetailView: View {
     /// Built once when the screen opens, not on every position update.
     @State private var follower: TranscriptFollower
     @State private var labels: [String?]
+    @State private var editMode = false
+    @State private var editIndex: Int?
+    @State private var editText = ""
+    @State private var renaming = false
+    @State private var newTitle = ""
+    @State private var titleError = false
+    @State private var confirmRestore = false
 
-    init(recording: StoredRecording, audioURL: URL?, review: SpeakerReview?, recordingNow: Bool, startAtPiece: Int? = nil) {
+    init(recording: StoredRecording, audioURL: URL?, review: SpeakerReview?, recordingNow: Bool, editing: RecordingsModel?,
+         startAtPiece: Int? = nil) {
         self.recording = recording
         self.audioURL = audioURL
         self.review = review
         self.recordingNow = recordingNow
+        self.editing = editing
         self.startAtPiece = startAtPiece
         let segments = (recording.transcript ?? []).map {
             TranscriptSegment(startSeconds: $0.startSeconds, endSeconds: $0.endSeconds, text: $0.text)
@@ -179,6 +190,16 @@ struct RecordingDetailView: View {
         let current = Int(follower.indexAt(positionSeconds: player.position))
         ScrollViewReader { proxy in
             VStack(alignment: .leading, spacing: 12) {
+                if editMode {
+                    Text("Tippe auf einen Satz, um ihn zu korrigieren.").font(.caption)
+                }
+                if recording.edited, editing != nil {
+                    HStack {
+                        Text("Von dir korrigiert.").font(.caption)
+                        Spacer()
+                        Button("Original wiederherstellen") { confirmRestore = true }.font(.caption)
+                    }
+                }
                 if let preparing = player.preparing {
                     HStack { ProgressView(); Text(preparing) }
                 }
@@ -217,7 +238,12 @@ struct RecordingDetailView: View {
                             let highlighted = index == current
                             let label = index < labels.count ? labels[index] : nil
                             Button {
-                                player.seek(to: follower.seekTarget(index: Int32(index)), play: true)
+                                if editMode {
+                                    editText = piece.text
+                                    editIndex = index
+                                } else {
+                                    player.seek(to: follower.seekTarget(index: Int32(index)), play: true)
+                                }
                             } label: {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(TranscriptFormat.shared.timestamp(seconds: piece.startSeconds) + (label.map { " · \($0)" } ?? ""))
@@ -234,7 +260,7 @@ struct RecordingDetailView: View {
                                 .clipShape(RoundedRectangle(cornerRadius: 6))
                             }
                             .buttonStyle(.plain)
-                            .disabled(!player.ready || recordingNow)
+                            .disabled(!editMode && (!player.ready || recordingNow))
                             .accessibilityAddTraits(highlighted ? .isSelected : [])
                             .id(index)
                         }
@@ -257,6 +283,49 @@ struct RecordingDetailView: View {
         }
         .navigationTitle(recording.title)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if editing != nil {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Menu("Bearbeiten") {
+                        Button("Titel ändern") {
+                            newTitle = recording.title
+                            titleError = false
+                            renaming = true
+                        }
+                        if recording.transcript?.isEmpty == false {
+                            Button(editMode ? "Korrigieren beenden" : "Text korrigieren") { editMode.toggle() }
+                        }
+                    }
+                }
+            }
+        }
+        .alert("Satz korrigieren", isPresented: Binding(get: { editIndex != nil }, set: { if !$0 { editIndex = nil } })) {
+            TextField("Text", text: $editText, axis: .vertical)
+            Button("Speichern") {
+                if let index = editIndex { editing?.editPiece(recording.id, index: index, text: editText) }
+                editIndex = nil
+            }
+            Button("Abbrechen", role: .cancel) { editIndex = nil }
+        }
+        .alert("Titel der Aufnahme", isPresented: $renaming) {
+            TextField("Titel", text: $newTitle)
+            Button("Speichern") {
+                if editing?.rename(recording.id, title: newTitle) == false { titleError = true }
+            }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("1 bis \(TranscriptEdits.shared.MAX_TITLE_LENGTH) Zeichen.")
+        }
+        .alert("Titel nicht gespeichert", isPresented: $titleError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Der Titel muss 1 bis \(TranscriptEdits.shared.MAX_TITLE_LENGTH) Zeichen lang sein.")
+        }
+        .confirmationDialog("Original wiederherstellen?", isPresented: $confirmRestore, titleVisibility: .visible) {
+            Button("Wiederherstellen", role: .destructive) { editing?.restoreOriginal(recording.id) }
+        } message: {
+            Text("Deine Korrekturen an diesem Transkript gehen verloren.")
+        }
         .onDisappear { player.close() }
     }
 }
