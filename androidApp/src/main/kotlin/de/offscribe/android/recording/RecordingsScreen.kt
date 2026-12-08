@@ -15,6 +15,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.width
@@ -143,7 +151,7 @@ fun RecordingsScreen(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (state.modelReady == false && !searching) {
+            if (state.modelReady == false && !searching && state.recordings.isNotEmpty()) {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("Aufnehmen geht schon. Zum Transkribieren fehlt noch das Sprachmodell.")
@@ -185,10 +193,12 @@ fun RecordingsScreen(
                     formatStart = ::formatStart,
                 )
             } else {
-                if (state.loaded && state.recordings.isEmpty()) {
-                    Text(
-                        "Noch keine Aufnahmen. Aufnahmen bleiben auf diesem Handy; die Aufnahme läuft auch bei gesperrtem Bildschirm weiter.",
-                        style = MaterialTheme.typography.bodyMedium,
+                if (state.loaded && state.recordings.isEmpty() && !recording) {
+                    EmptyRecordings(
+                        modelReady = state.modelReady,
+                        onOpenModelSetup = onOpenModelSetup,
+                        onRecord = startRecording,
+                        onOpenPlaud = onOpenPlaud,
                     )
                 }
                 for (r in state.recordings) {
@@ -201,6 +211,78 @@ fun RecordingsScreen(
             }
             // Room for the floating button below the last entry.
             Spacer(Modifier.height(88.dp))
+        }
+    }
+}
+
+/**
+ * First start, or all recordings deleted: what Offscribe does and the three steps to the first transcript.
+ * The speech model step shows as done once it is installed.
+ */
+@Composable
+private fun EmptyRecordings(modelReady: Boolean?, onOpenModelSetup: () -> Unit, onRecord: () -> Unit, onOpenPlaud: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().padding(top = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            AppIcons.Mic, contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(48.dp),
+        )
+        Text("Noch keine Aufnahmen", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+        Text(
+            "Offscribe schreibt Gespräche auf diesem Handy mit, ohne Internet. Audio und Text bleiben hier.",
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("So geht’s los", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                SetupStep(
+                    number = 1, done = modelReady == true, title = "Sprachmodell einrichten",
+                    text = if (modelReady == true) "Installiert." else "Einmalig, etwa 140 MB. Ohne Modell kannst du schon aufnehmen.",
+                    action = if (modelReady == false) ("Einrichten" to onOpenModelSetup) else null,
+                )
+                SetupStep(
+                    number = 2, done = false, title = "Mit dem Handy aufnehmen",
+                    text = "Läuft auch bei gesperrtem Bildschirm weiter. Danach wird automatisch transkribiert.",
+                    action = "Aufnehmen" to onRecord,
+                )
+                SetupStep(
+                    number = 3, done = false, title = "Oder vom Plaud-Rekorder laden",
+                    text = "Einmal verbinden, dann kommen Aufnahmen per Bluetooth aufs Handy.",
+                    action = "Plaud verbinden" to onOpenPlaud,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SetupStep(number: Int, done: Boolean, title: String, text: String, action: Pair<String, () -> Unit>?) {
+    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(
+            shape = CircleShape,
+            color = if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+            modifier = Modifier.size(28.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    if (done) "✓" else "$number",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (done) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+            }
+        }
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) {
+            stateDescription = if (done) "erledigt" else "offen"
+        }) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            action?.let { (label, onClick) -> TextButton(onClick = onClick, contentPadding = PaddingValues(0.dp)) { Text(label) } }
         }
     }
 }

@@ -182,7 +182,7 @@ struct SpeakersView: View {
     var body: some View {
         List {
             Section {
-                Text("Namen vergibst du unter „Aufnahmen“ beim Transkript. Ein Stimmabdruck wird nur mit Einwilligung " +
+                Text("Namen vergibst du in einer Aufnahme unter „Sprecher“. Ein Stimmabdruck wird nur mit Einwilligung " +
                      "der Person gespeichert und bleibt auf diesem iPhone. Widerruf löscht ihn sofort.")
                     .font(.callout)
                 if let error = model.error {
@@ -196,7 +196,7 @@ struct SpeakersView: View {
             }
             Section("Personen") {
                 if model.people.isEmpty {
-                    Text("Noch keine Personen.").foregroundStyle(.secondary)
+                    Text("Noch keine Personen. Öffne eine transkribierte Aufnahme und tippe auf „Sprecher“, um Stimmen einen Namen zu geben.").foregroundStyle(.secondary)
                 }
                 ForEach(model.people, id: \.id) { p in
                     person(p)

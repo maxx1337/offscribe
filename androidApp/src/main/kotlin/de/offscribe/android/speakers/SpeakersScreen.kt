@@ -126,7 +126,7 @@ fun SpeakersScreen(viewModel: SpeakersViewModel = viewModel()) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            "Namen vergibst du unter „Aufnahmen“ beim Transkript. Ein Stimmabdruck wird nur mit Einwilligung der Person " +
+            "Namen vergibst du in einer Aufnahme unter „Sprecher“. Ein Stimmabdruck wird nur mit Einwilligung der Person " +
                 "gespeichert und bleibt auf diesem Handy. Widerruf löscht ihn sofort.",
             style = MaterialTheme.typography.bodyMedium,
         )
@@ -135,7 +135,7 @@ fun SpeakersScreen(viewModel: SpeakersViewModel = viewModel()) {
         state.note?.let { Text("$it. Änderungen sind erst nach dem Löschen wieder möglich.", color = MaterialTheme.colorScheme.error) }
 
         if (state.people.isEmpty() && state.note == null) {
-            Text("Noch keine Personen.", style = MaterialTheme.typography.bodyMedium)
+            Text("Noch keine Personen. Öffne eine transkribierte Aufnahme und tippe auf „Sprecher“, um Stimmen einen Namen zu geben.", style = MaterialTheme.typography.bodyMedium)
         }
         for (p in state.people) {
             PersonCard(p, onAction = { dialog = it to p })

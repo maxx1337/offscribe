@@ -22,7 +22,7 @@ struct RecordingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                if !searching, model.modelReady == false {
+                if !searching, model.modelReady == false, !model.recordings.isEmpty {
                     GroupBox {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Aufnehmen geht schon. Zum Transkribieren fehlt noch das Sprachmodell.")
@@ -116,10 +116,9 @@ struct RecordingsView: View {
     }
 
     @ViewBuilder private var listContent: some View {
-        if model.recordings.isEmpty {
-            Text("Noch keine Aufnahmen. Aufnahmen bleiben auf diesem iPhone; die Aufnahme läuft auch bei gesperrtem Bildschirm weiter.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
+        if model.recordings.isEmpty && !model.recorder.isRecording {
+            EmptyRecordingsView(modelReady: model.modelReady, onOpenModelSetup: onOpenModelSetup,
+                                onRecord: { model.startRecording() }, onOpenPlaud: onOpenPlaud)
         }
         ForEach(model.recordings) { recording in
             row(recording)
@@ -212,6 +211,58 @@ struct RecordingsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// First start, or all recordings deleted: what Offscribe does and the three steps to the first transcript.
+/// The speech model step shows as done once it is installed.
+private struct EmptyRecordingsView: View {
+    let modelReady: Bool?
+    let onOpenModelSetup: () -> Void
+    let onRecord: () -> Void
+    let onOpenPlaud: () -> Void
+
+    var body: some View {
+        VStack(spacing: 16) {
+            ContentUnavailableView {
+                Label("Noch keine Aufnahmen", systemImage: "mic")
+            } description: {
+                Text("Offscribe schreibt Gespräche auf diesem iPhone mit, ohne Internet. Audio und Text bleiben hier.")
+            }
+            GroupBox {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("So geht’s los").font(.headline).accessibilityAddTraits(.isHeader)
+                    step(1, done: modelReady == true, "Sprachmodell einrichten",
+                         modelReady == true ? "Installiert." : "Einmalig, etwa 140 MB. Ohne Modell kannst du schon aufnehmen.",
+                         action: modelReady == false ? ("Einrichten", onOpenModelSetup) : nil)
+                    step(2, done: false, "Mit dem iPhone aufnehmen",
+                         "Läuft auch bei gesperrtem Bildschirm weiter. Danach wird automatisch transkribiert.",
+                         action: ("Aufnehmen", onRecord))
+                    step(3, done: false, "Oder vom Plaud-Rekorder laden",
+                         "Einmal verbinden, dann kommen Aufnahmen per Bluetooth aufs iPhone.",
+                         action: ("Plaud verbinden", onOpenPlaud))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private func step(_ number: Int, done: Bool, _ title: String, _ text: String, action: (String, () -> Void)?) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: done ? "checkmark.circle.fill" : "\(number).circle")
+                .font(.title2)
+                .foregroundStyle(done ? Color.accentColor : .secondary)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.subheadline.bold())
+                Text(text).font(.footnote).foregroundStyle(.secondary)
+                if let action {
+                    Button(action.0, action: action.1).font(.footnote.bold())
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityValue(done ? "erledigt" : "offen")
+        }
     }
 }
 
