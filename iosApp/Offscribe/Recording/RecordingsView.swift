@@ -10,6 +10,8 @@ struct RecordingsView: View {
     @State private var expanded: Set<String> = []
     @State private var pendingDelete: StoredRecording?
     @State private var editing: SpeakerEdit?
+    /// Recording opened for playing and reading along.
+    @State private var openId: String?
 
     var body: some View {
         ScrollView {
@@ -54,6 +56,12 @@ struct RecordingsView: View {
             .padding(20)
         }
         .navigationTitle("Aufnahmen")
+        .navigationDestination(item: $openId) { id in
+            if let recording = model.recordings.first(where: { $0.id == id }) {
+                RecordingDetailView(recording: recording, audioURL: try? model.audioURL(id), review: model.reviews[id],
+                                    recordingNow: model.recorder.isRecording)
+            }
+        }
         .navigationBarTitleDisplayMode(.inline)
         .task { model.refresh() }
         // Without the background task (backgroundNote set), iOS suspends the app when the screen locks: keep it on.
@@ -218,6 +226,11 @@ struct RecordingsView: View {
                             speakerSection(recording.id, review)
                         }
                     }
+                }
+                if !transcribing && recording.audioReady {
+                    Button(recording.transcript == nil ? "Abspielen" : "Abspielen und mitlesen") { openId = recording.id }
+                        .buttonStyle(.borderedProminent)
+                        .font(.callout)
                 }
                 HStack {
                     if !transcribing && recording.audioReady {

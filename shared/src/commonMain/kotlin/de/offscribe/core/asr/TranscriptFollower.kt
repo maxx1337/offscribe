@@ -2,20 +2,24 @@ package de.offscribe.core.asr
 
 /**
  * Reading along while a recording plays: which transcript piece belongs to the playback position, and where a
- * tap on a piece jumps to. Pieces are sorted by start time (as the transcriber writes them).
+ * tap on a piece jumps to. Pieces normally come sorted by start time (as the transcriber writes them); an
+ * unsorted transcript (e.g. edited by hand) still works, just with a linear search. Never throws for a transcript.
  */
 class TranscriptFollower(private val segments: List<TranscriptSegment>) {
     private val starts = DoubleArray(segments.size) { segments[it].startSeconds }
-
-    init {
-        for (i in 1 until starts.size) require(starts[i] >= starts[i - 1]) { "Segments must be sorted by start" }
-    }
+    private val sorted = (1 until starts.size).all { starts[it] >= starts[it - 1] }
 
     /**
      * Index of the piece to highlight at [positionSeconds]: the last one that has started. In a pause between
      * two pieces the earlier one stays highlighted, so the highlight does not flicker. -1 before the first piece.
      */
     fun indexAt(positionSeconds: Double): Int {
+        if (!sorted) {
+            // The latest start not after the position.
+            var best = -1
+            for (i in starts.indices) if (starts[i] <= positionSeconds && (best < 0 || starts[i] >= starts[best])) best = i
+            return best
+        }
         var low = 0
         var high = starts.size - 1
         var found = -1

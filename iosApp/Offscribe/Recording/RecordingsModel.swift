@@ -137,6 +137,9 @@ final class RecordingsModel {
 
     var isTranscribing: Bool { transcription != nil }
 
+    /// The playable audio of a recording (`audio.wav`, or `audio.ogg` for Plaud).
+    func audioURL(_ id: String) throws -> URL { try store.audioURL(id) }
+
     func transcribe(_ id: String) {
         guard transcription == nil else {
             error = "Es läuft schon eine Transkription"

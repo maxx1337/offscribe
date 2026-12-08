@@ -37,7 +37,11 @@ class TranscriptFollowerTest {
     }
 
     @Test
-    fun rejectsUnsortedPieces() {
-        assertFailsWith<IllegalArgumentException> { TranscriptFollower(pieces.reversed()) }
+    fun unsortedPiecesStillWork() {
+        val f = TranscriptFollower(pieces.reversed())
+        assertEquals(2, f.indexAt(1.5), "piece starting at 1.0 is at index 2 here")
+        assertEquals(1, f.indexAt(6.0))
+        assertEquals(0, f.indexAt(9.0))
+        assertEquals(-1, f.indexAt(0.0))
     }
 }
