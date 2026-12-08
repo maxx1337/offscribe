@@ -21,6 +21,9 @@ Stand: 2026-12-07. Alle Zahlen stammen aus Läufen mit `bench/run.py`; nichts is
   gleichauf und eine gute Alternative.
 - **WeSpeaker ResNet34 nicht mit sherpa-onnx 2.0.3 verwenden**, ohne das Problem zu klären: Die Embeddings sind deutlich
   schlechter (EER 10,6 %), weil die Merkmale offenbar nicht mittelwertnormiert werden (Diagnose unten).
+- **Echte Gespräche (CallHome Deutsch, 2026-12-08):** CAM++ zh_en liegt mit 14,0 % DER knapp hinter TitaNet small
+  und ERes2Net (13,0–13,3 %, kein belastbarer Unterschied) und braucht am wenigsten Speicher: bleibt. TitaNet small
+  hat die beste Verifikation (EER 1,0 % gegen 3,6 %) und ist der Kandidat für den Test mit eigenen Plaud-Aufnahmen.
 - **Schwellen** (Kosinus, sherpa-onnx): Clustering 0,8 (CAM++) bzw. 0,9 (TitaNet); Wiedererkennung ca. 0,75–0,8 bei
   Clustern mit viel Sprache, aber nur ca. 0,45 bei 3 s Sprache. Die Schwelle muss also von der Sprechdauer abhängen.
   Die Werte kommen von zu einfachen synthetischen Daten und müssen mit echten Aufnahmen neu kalibriert werden.
@@ -160,6 +163,55 @@ onnxruntime + Kaldi-Fbank ohne Mittelwertnormierung 5,6 %, mit Mittelwertnormier
 ist also gut, aber sherpa-onnx 2.0.3 bereitet die Merkmale für diesen Export offenbar anders vor als das
 WeSpeaker-Rezept. Ob das ein sherpa-onnx-Fehler oder eine Eigenschaft dieses Exports ist, ist nicht geklärt.
 
+## Ergebnisse echte Gespräche: CallHome Deutsch
+
+Werkzeug und Datenformat: [`docs/sprecher-benchmark.md`](sprecher-benchmark.md), vollständige Tabellen:
+`bench/results/real/callhome_de/summary.md`. Stand: 2026-12-08.
+
+**Daten:** 8 echte deutsche Telefongespräche aus TalkBank CallHome (CC-BY-NC-SA-4.0), je Minute 3–9, zusammen 48 min,
+16 Sprecher, mit Überlappung und Spontansprache. Die Referenz kommt aus den getrennten Telefonkanälen (Silero VAD je
+Kanal, nicht von Hand). DER mit Collar ±0,25 s, Überlappung zählt mit; Cluster-Schwelle 2-fach kreuzvalidiert
+(Sweep 0,5–0,95). App-Modus mit Stücken à 180 s statt 600 s, damit das Zusammenführen überhaupt greift (strenger als
+in der App). RTF und Speicher: 6 min Audio, 4 Threads, eigener Prozess.
+
+| Embedding (Segmentierung pyannote 3.0) | Größe | DER (CV) | Verwechslung¹ | DER in Stücken¹ | EER | RTF | Speicher |
+|---|---|---|---|---|---|---|---|
+| NeMo TitaNet small | 40 MB | 13,0 % | 3,9 % | 14,9 % | **1,0 %** | 0,073 | 321 MB |
+| 3D-Speaker ERes2Net VoxCeleb | 26 MB | 13,1 % | 4,0 % | 14,3 % | 2,5 % | 0,114 | 324 MB |
+| 3D-Speaker ERes2Net base 200k | 40 MB | 13,3 % | 4,4 % | 15,9 % | 2,4 % | 0,107 | 346 MB |
+| **3D-Speaker CAM++ zh_en advanced (App)** | 28 MB | 14,0 % | 4,8 % | 16,4 % | 3,6 % | 0,075 | **180 MB** |
+| NeMo TitaNet large | 101 MB | 15,7 % | 4,9 % | 15,7 % | 0,8 % | 0,126 | 377 MB |
+| 3D-Speaker ERes2NetV2 | 71 MB | 18,0 % | 5,5 % | 14,6 % | 2,3 % | 0,203 | 595 MB |
+| 3D-Speaker CAM++ VoxCeleb | 30 MB | 18,8 % | 5,9 % | 15,7 % | 2,2 % | 0,084 | 183 MB |
+| NeMo SpeakerNet | 23 MB | 22,2 % | 8,4 % | 18,9 % | 8,6 % | 0,051 | 128 MB |
+| 3D-Speaker CAM++ zh-cn common | 28 MB | 23,0 % | 7,6 % | 16,3 % | 5,5 % | 0,075 | 180 MB |
+| WeSpeaker ResNet34-LM | 27 MB | 23,3 % | 14,6 % | 23,9 % | 18,3 % | 0,091 | 186 MB |
+| WeSpeaker CAM++-LM | 29 MB | 34,5 % | 22,2 % | 32,8 % | 22,4 % | 0,074 | 183 MB |
+
+¹ bei der besten Schwelle über alle Gespräche.
+
+Segmentierung Reverb v1 statt pyannote: mit TitaNet small 13,2 % (Verwechslung nur 1,6 %, dafür mehr Fehlalarm),
+mit CAM++ 20,4 %. Reverb ist nur nicht kommerziell lizenziert und kommt deshalb nicht in Frage.
+
+Bewertung:
+
+- **Die besten vier liegen innerhalb von 1 Prozentpunkt** (13,0–14,0 %). Bei 8 Gesprächen ist das kein belastbarer
+  Unterschied; je Gespräch schwanken die Werte um mehrere Punkte. Der Großteil der DER ist bei allen gleich:
+  ~3 % verpasste Sprache und ~6 % Fehlalarm kommen von der Segmentierung bzw. der VAD-Referenz, nicht vom Embedding.
+- **CAM++ zh_en bleibt eine vernünftige Wahl:** knapp hinter der Spitze, aber mit Abstand am wenigsten Speicher
+  (180 MB gegenüber 320–600 MB). Größere Modelle (TitaNet large, ERes2NetV2) bringen nichts.
+- **TitaNet small ist der Kandidat für eigene Aufnahmen:** gleiche DER, schnellste Rechnung und die beste Verifikation
+  unter den kleinen Modellen (EER 1,0 % gegen 3,6 %). Die EER zählt für die Wiedererkennung über Aufnahmen, die
+  CallHome nicht messen kann. Kosten: +140 MB Spitzen-Speicher, Clustering-Schwelle 0,9–0,95 statt 0,7–0,8, und die
+  Schwellen von `RecognitionPolicy` müssten neu bestimmt werden. Manche lange Abschnitte lösen in diesem Export
+  einen onnxruntime-Fehler aus; der Benchmark teilt sie dann in 10-s-Stücke (die App müsste das auch tun).
+- **WeSpeaker scheidet aus** (gleiches Vorverarbeitungsproblem wie oben), SpeakerNet und CAM++ zh-cn sind deutlich
+  schlechter.
+- **Zusammenführen über Stücke** (Regel der App, PR 11) kostet bei 3-min-Stücken 0–2,6 Punkte DER, die Sprecherzahl
+  bleibt bei CAM++ in allen 8 Gesprächen richtig. Bei 10-min-Stücken in der App ist der Effekt kleiner (unbestätigt).
+- Sprecherverwechslung, die Größe, auf die das Embedding wirkt, liegt bei 4–5 %. Auf Telefon mit nur zwei Seiten
+  ist das die leichte Variante; in einem Raum mit 4–6 Personen und einem Mikrofon wird sie höher sein.
+
 ## Einschränkungen
 
 - **Synthetische Meetings sind viel zu leicht:** vorgelesene Hörbuch-Sprache, lange Beiträge (10–20 s), keine
@@ -179,5 +231,5 @@ WeSpeaker-Rezept. Ob das ein sherpa-onnx-Fehler oder eine Eigenschaft dieses Exp
    gerät messen: RTF, Speicher, Akku, Wärme bei 60 min Audio.
 2. Whisper large-v3-turbo auf dem iPhone 14 prüfen (Speicherlimit der App).
 3. Eine kleine eigene Testmenge mit echten Plaud-Aufnahmen (mit Einwilligung, nur lokal, nicht ins Repo) anlegen und
-   Schwellen dort neu kalibrieren.
+   Schwellen dort neu kalibrieren; CAM++ zh_en gegen TitaNet small vergleichen (`docs/sprecher-benchmark.md`).
 4. WeSpeaker-Vorverarbeitung in sherpa-onnx klären, falls WeSpeaker in Frage kommt.

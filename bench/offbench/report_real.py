@@ -43,7 +43,7 @@ def write(folder) -> Path:
         b, sp = r["best"], r.get("speed") or {}
         size = (r["embedding_bytes"] + r["segmentation_bytes"]) / 1e6
         L.append(f"| {r['segmentation_model']} | {r['embedding_model']} | {size:.0f} MB | "
-                 f"{_p(r['cv']['der']) if r['cv'] else '–'} | {_p(b['der'])} ({_f(b['threshold'], 1)}) | "
+                 f"{_p(r['cv']['der']) if r['cv'] else '–'} | {_p(b['der'])} ({_f(b['threshold'])}) | "
                  f"{_p(b['miss'])} | {_p(b['false_alarm'])} | {_p(b['confusion'])} | {_p(b['der_nocollar'])} | "
                  f"{_p(r['oracle_num_speakers']['der'])} | {_p(b['speaker_count_exact'])} | "
                  f"{_p((r.get('verification') or {}).get('eer'))} | {_f(sp.get('rtf'), 3)} | "

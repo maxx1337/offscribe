@@ -51,7 +51,8 @@
   0.6,
   0.7,
   0.8,
-  0.9
+  0.9,
+  0.95
  ],
  "chunk_seconds": 180.0,
  "sweep": [
@@ -112,6 +113,18 @@
    "der_nocollar": 0.29777723773509795,
    "speaker_count_exact": 0.75,
    "speaker_count_abs_err": 0.25,
+   "n_recordings": 8,
+   "ref_seconds": 1881.76
+  },
+  {
+   "threshold": 0.95,
+   "der": 0.24046105773318596,
+   "miss": 0.04258779015389848,
+   "false_alarm": 0.054730677663464,
+   "confusion": 0.1431425899158235,
+   "der_nocollar": 0.34509991905828186,
+   "speaker_count_exact": 0.375,
+   "speaker_count_abs_err": 0.625,
    "n_recordings": 8,
    "ref_seconds": 1881.76
   }
@@ -288,12 +301,12 @@
   "n_nontarget": 40539
  },
  "speed": {
-  "rtf": 0.08992342604444477,
+  "rtf": 0.0839308611749999,
   "audio_seconds": 360.0,
-  "load_seconds": 0.31325619099993673,
-  "baseline_rss_mb": 144.08984375,
-  "peak_rss_mb": 326.91796875,
-  "peak_rss_above_baseline_mb": 182.828125,
+  "load_seconds": 0.313762851999968,
+  "baseline_rss_mb": 143.25390625,
+  "peak_rss_mb": 326.43359375,
+  "peak_rss_above_baseline_mb": 183.1796875,
   "num_threads": 4
  }
 }
