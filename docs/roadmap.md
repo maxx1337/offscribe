@@ -86,8 +86,9 @@ Sprecher-Umbenennen teilweise vorhanden. Punkte 3–5 erst nach dem Merge der Pl
   aktueller Satz hervorgehoben (Kern `TranscriptFollower`; Plaud-Ogg wird für die Wiedergabe in eine temporäre
   WAV dekodiert, weil die Systemplayer den Zusatzstrom ablehnen)
 - [ ] Wiedergabe am Gerät prüfen (Plaud-Ogg, Kopfhörer abziehen, Anruf während der Wiedergabe)
-- [ ] Transkript bearbeiten: Text je Satz korrigieren, Originalfassung behalten, Warnung vor „Neu transkribieren“,
-  Titel der Aufnahme ändern (Sprecher umbenennen gibt es schon, E-015)
+- [x] Transkript bearbeiten: Text je Satz korrigieren, Originalfassung behalten, Warnung vor „Neu transkribieren“,
+  Titel der Aufnahme ändern (Sprecher umbenennen gibt es schon, E-015). Kern `TranscriptEdits`, Original in
+  `transkript-original.tsv`, Zeiten bleiben unverändert
 - [ ] Suche über alle Transkripte (Kern), Filter nach Sprecher und Datum, Treffer öffnet die Stelle
 - [ ] Export und Teilen: TXT, SRT, VTT (Kern), PDF und Audio je Plattform. Braucht vorher eine Entscheidung
   zu harter Regel 1 (Daten verlassen die App nur auf ausdrücklichen Tipp des Nutzers)
