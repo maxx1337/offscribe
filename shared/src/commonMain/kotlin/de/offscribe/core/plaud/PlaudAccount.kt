@@ -8,7 +8,7 @@ import kotlin.io.encoding.Base64
  * one signature per recorder serial. Nothing here is user content; it still stays in the app
  * container and out of backups.
  */
-class PlaudAccount(
+class PlaudAccount @Throws(IllegalArgumentException::class) constructor(
     val bindingToken: String,
     val publicKeyPem: String,
     val signatures: Map<String, ByteArray>,
@@ -23,6 +23,7 @@ class PlaudAccount(
     fun identity(serial: String): PlaudIdentity? =
         signatures[serial]?.let { PlaudIdentity(serial, bindingToken, it, publicKeyPem) }
 
+    @Throws(IllegalArgumentException::class)
     fun withSignature(serial: String, signature: ByteArray): PlaudAccount =
         PlaudAccount(bindingToken, publicKeyPem, signatures + (serial to signature.copyOf()))
 

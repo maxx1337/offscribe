@@ -4,6 +4,8 @@ import Shared
 /// A recording in the folder, with what the list shows. Counterpart of `StoredRecording` on Android.
 struct StoredRecording: Identifiable, Equatable, Sendable {
     enum Source: Sendable { case phone, plaud }
+    /// Plaud recordings only: how far download and decryption got (E-016).
+    enum PlaudState: Sendable { case incomplete, notConverted, ready }
 
     let id: String
     let title: String
@@ -14,6 +16,11 @@ struct StoredRecording: Identifiable, Equatable, Sendable {
     let transcript: [TranscriptPiece]?
     /// Recognized speakers as `sprecher.tsv` text (E-015), decoded by the screen; nil when none were recognized.
     var speakersText: String? = nil
+    /// Nil for phone recordings.
+    var plaud: PlaudState? = nil
+
+    /// Phone recordings always; Plaud recordings once `audio.ogg` exists.
+    var audioReady: Bool { plaud == nil || plaud == .ready }
 }
 
 /// The recording folder (layout and file formats from the shared `RecordingFiles`): phone recordings now,
@@ -34,17 +41,39 @@ struct RecordingStore: Sendable {
         return root.appendingPathComponent(id, isDirectory: true)
     }
 
-    func audioURL(_ id: String) throws -> URL { try dir(id).appendingPathComponent(RecordingFiles.shared.AUDIO) }
+    /// The audio to transcribe: `audio.ogg` of a Plaud recording, else the phone's `audio.wav`.
+    func audioURL(_ id: String) throws -> URL {
+        let ogg = try dir(id).appendingPathComponent(RecordingFiles.shared.PLAUD_AUDIO)
+        if FileManager.default.fileExists(atPath: ogg.path) { return ogg }
+        return try dir(id).appendingPathComponent(RecordingFiles.shared.AUDIO)
+    }
     func transcriptURL(_ id: String) throws -> URL { try dir(id).appendingPathComponent(RecordingFiles.shared.TRANSCRIPT) }
 
     /// Creates the folder and its info file; the recorder writes the audio.
     func create(id: String, title: String, startedAt: Date) throws {
-        try prepareRoot()
-        let dir = try dir(id)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false)
         let info = RecordingInfo(id: id, source: .phone, title: title, startedAtMillis: Int64(startedAt.timeIntervalSince1970 * 1000))
+        _ = try create(info)
+    }
+
+    /// Creates the folder of [info] with its info file and returns the folder.
+    func create(_ info: RecordingInfo) throws -> URL {
+        try prepareRoot()
+        let dir = try dir(info.id)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false)
         try Data(RecordingInfoCodec.shared.encode(info: info).utf8)
             .write(to: dir.appendingPathComponent(RecordingFiles.shared.INFO), options: .atomic)
+        return dir
+    }
+
+    /// Folders and info of all Plaud recordings (to find a download again by serial and session).
+    func allPlaudInfos() -> [(dir: URL, info: RecordingInfo)] {
+        allDirs().compactMap { dir in
+            guard let text = try? String(contentsOf: dir.appendingPathComponent(RecordingFiles.shared.INFO), encoding: .utf8),
+                  let info = try? RecordingInfoCodec.shared.decode(text: text),
+                  info.id == dir.lastPathComponent, info.source == .plaud
+            else { return nil }
+            return (dir, info)
+        }
     }
 
     /// All readable recordings, newest first, without [skip] (the one being recorded).
@@ -85,6 +114,7 @@ struct RecordingStore: Sendable {
         let audio = dir.appendingPathComponent(RecordingFiles.shared.AUDIO)
         Self.repairHeader(audio)
         let size = (try? FileManager.default.attributesOfItem(atPath: audio.path)[.size] as? NSNumber)?.int64Value ?? 0
+        let plaud = info.source == .plaud ? Self.plaudState(dir) : nil
         var transcript: [TranscriptPiece]?
         if let text = try? String(contentsOf: dir.appendingPathComponent(RecordingFiles.shared.TRANSCRIPT), encoding: .utf8),
            let segments = try? TranscriptCodec.shared.decode(text: text) {
@@ -95,10 +125,32 @@ struct RecordingStore: Sendable {
             title: info.title,
             source: info.source == .plaud ? .plaud : .phone,
             startedAt: Date(timeIntervalSince1970: Double(info.startedAtMillis) / 1000),
-            durationSeconds: Pcm16Wav.shared.durationSeconds(fileSize: size, sampleRate: Self.sampleRate),
+            durationSeconds: plaud != nil ? Self.plaudDuration(dir) : Pcm16Wav.shared.durationSeconds(fileSize: size, sampleRate: Self.sampleRate),
             transcript: transcript,
-            speakersText: transcript == nil ? nil : SpeakerStore.loadRecordingText(dir)
+            speakersText: transcript == nil ? nil : SpeakerStore.loadRecordingText(dir),
+            plaud: plaud
         )
+    }
+
+    private static func plaudState(_ dir: URL) -> StoredRecording.PlaudState {
+        let files = FileManager.default
+        if files.fileExists(atPath: dir.appendingPathComponent(RecordingFiles.shared.PLAUD_AUDIO).path) { return .ready }
+        if files.fileExists(atPath: dir.appendingPathComponent(RecordingFiles.shared.PLAUD_ORIGINAL).path) { return .notConverted }
+        return .incomplete
+    }
+
+    /// Duration from the recorder's plaintext file header, without decrypting anything.
+    private static func plaudDuration(_ dir: URL) -> Double {
+        let size = Int(PlaudAudioHeader.Companion.shared.SIZE)
+        for name in [RecordingFiles.shared.PLAUD_ORIGINAL, RecordingFiles.shared.PLAUD_PARTIAL] {
+            guard let handle = try? FileHandle(forReadingFrom: dir.appendingPathComponent(name)) else { continue }
+            defer { try? handle.close() }
+            guard let header = try? handle.read(upToCount: size), header.count == size,
+                  let parsed = try? PlaudAudioHeader.Companion.shared.parse(bytes: KotlinByteArray(data: header))
+            else { continue }
+            return Double(parsed.durationSeconds)
+        }
+        return 0
     }
 
     /// Rewrites the WAV header if it does not match the file (`Pcm16Wav.needsRepair`).

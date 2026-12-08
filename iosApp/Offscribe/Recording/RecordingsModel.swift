@@ -194,6 +194,15 @@ final class RecordingsModel {
         }
     }
 
+    /// After a Plaud download: transcribe [id] if the model is there and nothing else runs; otherwise it waits
+    /// in the list for "Transkribieren".
+    func transcribeIfIdle(_ id: String) async {
+        reload()
+        if modelReady != true { modelReady = await worker.check() == .ready }
+        guard transcribeAfterRecording, modelReady == true, transcription == nil, !recorder.isRecording else { return }
+        transcribe(id)
+    }
+
     func cancelTranscription() {
         transcription?.cancel()
     }

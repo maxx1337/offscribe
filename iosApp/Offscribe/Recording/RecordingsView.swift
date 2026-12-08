@@ -173,7 +173,12 @@ struct RecordingsView: View {
     private func row(_ recording: StoredRecording) -> some View {
         let transcribing = model.transcribingId == recording.id
         let isExpanded = expanded.contains(recording.id)
-        let status = transcribing ? "wird transkribiert" : (recording.transcript == nil ? "nicht transkribiert" : "transkribiert")
+        let status: String
+        switch recording.plaud {
+        case .incomplete: status = "Übertragung unvollständig"
+        case .notConverted: status = "nicht entschlüsselt"
+        default: status = transcribing ? "wird transkribiert" : (recording.transcript == nil ? "nicht transkribiert" : "transkribiert")
+        }
         let source = recording.source == .phone ? "iPhone" : "Plaud"
         return GroupBox {
             VStack(alignment: .leading, spacing: 8) {
@@ -208,7 +213,7 @@ struct RecordingsView: View {
                     }
                 }
                 HStack {
-                    if !transcribing {
+                    if !transcribing && recording.audioReady {
                         Button(recording.transcript == nil ? "Transkribieren" : "Neu transkribieren") {
                             model.transcribe(recording.id)
                         }

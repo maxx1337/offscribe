@@ -1,0 +1,281 @@
+import CoreBluetooth
+import Foundation
+import Observation
+import Shared
+
+/// One recording on the recorder and how much of it the iPhone has.
+struct DeviceRecordingRow: Identifiable, Equatable {
+    var id: Int64 { sessionId }
+    let sessionId: Int64
+    let sizeBytes: Int64
+    let onPhone: Int64
+    var complete: Bool { onPhone >= sizeBytes }
+}
+
+/// The Plaud screen: find recorders, set up once with the Plaud login (E-016), connect, list and download into the
+/// recording folder, decrypt, then hand each recording to the transcription. Read-only towards the recorder (hard
+/// rule 2): nothing is ever deleted there.
+@MainActor
+@Observable
+final class PlaudModel {
+    private(set) var scanning = false
+    private(set) var recorders: [FoundRecorder] = []
+    private(set) var setUpSerials: Set<String> = []
+    /// Showing Plaud's login page for this recorder.
+    var loginFor: FoundRecorder?
+    private(set) var connected: FoundRecorder?
+    private(set) var rows: [DeviceRecordingRow]?
+    private(set) var busy: String?
+    private(set) var progress: Double?
+    var error: String?
+    var info: String?
+
+    private let bluetooth = PlaudBluetooth()
+    private let secrets: PlaudSecrets
+    private let store: RecordingStore
+    private let files: PlaudRecordingFiles
+    private let recordings: RecordingsModel
+    private var downloader: PlaudDownloader?
+    private var scanTask: Task<Void, Never>?
+    private var work: Task<Void, Never>?
+
+    init(recordings: RecordingsModel, store: RecordingStore = .app, secrets: PlaudSecrets = .app) {
+        self.recordings = recordings
+        self.store = store
+        self.secrets = secrets
+        files = PlaudRecordingFiles(store: store)
+        setUpSerials = Set(secrets.account()?.signatures.keys ?? [])
+        bluetooth.onDiscover = { [weak self] recorder in
+            guard let self else { return }
+            self.recorders = (self.recorders.filter { $0.id != recorder.id } + [recorder]).sorted { $0.rssi > $1.rssi }
+        }
+    }
+
+    func startScan() {
+        guard scanTask == nil, busy == nil else { return }
+        error = nil
+        scanTask = Task {
+            switch await bluetooth.waitUntilReady() {
+            case .poweredOn:
+                scanning = true
+                bluetooth.startScan()
+                try? await Task.sleep(for: .seconds(20))
+                bluetooth.stopScan()
+            case .unauthorized:
+                error = "Bluetooth ist für Offscribe nicht erlaubt (Einstellungen > Offscribe)."
+            case .poweredOff:
+                error = "Bluetooth ist ausgeschaltet."
+            default:
+                error = "Bluetooth ist nicht verfügbar."
+            }
+            scanning = false
+            scanTask = nil
+        }
+    }
+
+    func stopScan() {
+        scanTask?.cancel()
+        bluetooth.stopScan()
+        scanning = false
+    }
+
+    /// Tap on a recorder: set up first if needed, then connect and list.
+    func select(_ recorder: FoundRecorder) {
+        guard busy == nil else { return }
+        stopScan()
+        guard recorder.protocolVersion == Int(PlaudAdvertisement.Companion.shared.PROTOCOL_RSA_SESSION) else {
+            error = "Protokoll \(recorder.protocolVersion) wird noch nicht unterstützt (bisher nur 20 bestätigt). Bitte den Diagnosebericht schicken."
+            return
+        }
+        if secrets.account()?.identity(serial: recorder.serial) == nil || !secrets.hasPrivateKey {
+            error = nil
+            info = nil
+            loginFor = recorder
+        } else {
+            connect(recorder)
+        }
+    }
+
+    /// The login view found the user token.
+    func onToken(_ token: String) {
+        guard let recorder = loginFor else { return }
+        loginFor = nil
+        busy = "Hole Schlüssel von Plaud …"
+        work = Task {
+            do {
+                let account = try await PlaudKeySetupRunner.run(secrets: secrets, userToken: token, serial: recorder.serial)
+                setUpSerials = Set(account.signatures.keys)
+                info = "Eingerichtet. Ab jetzt ohne Internet."
+                busy = nil
+                connect(recorder)
+            } catch {
+                busy = nil
+                self.error = "Einrichtung fehlgeschlagen: \(Self.message(error))"
+            }
+        }
+    }
+
+    func connect(_ recorder: FoundRecorder) {
+        busy = "Verbinde mit \(recorder.name ?? "Plaud") …"
+        error = nil
+        progress = nil
+        work = Task {
+            do {
+                await closeDownloader()
+                guard let identity = secrets.account()?.identity(serial: recorder.serial), let rsa = secrets.decryptor() else {
+                    throw SpeechToTextError(message: "Nicht eingerichtet")
+                }
+                let link = try await bluetooth.connect(recorder)
+                let downloader = PlaudDownloader(link: link, identity: identity, rsa: rsa, protocolVersion: Int32(recorder.protocolVersion),
+                                                 serial: recorder.serial, store: files)
+                self.downloader = downloader
+                busy = "Entsperre …"
+                _ = try await downloader.unlock()
+                let listing = try await downloader.list()
+                rows = try await makeRows(downloader, listing)
+                connected = recorder
+                busy = nil
+            } catch {
+                await closeDownloader()
+                busy = nil
+                self.error = Self.connectHint(error)
+            }
+        }
+    }
+
+    /// Downloads every recording the iPhone does not have completely, decrypts it and starts transcribing.
+    func downloadAll() {
+        guard let recorder = connected, let downloader, busy == nil else { return }
+        busy = "Lade …"
+        error = nil
+        info = nil
+        progress = 0
+        work = Task {
+            do {
+                guard let rsa = secrets.decryptor() else { throw SpeechToTextError(message: "Schlüssel fehlt") }
+                await convertLeftovers(serial: recorder.serial, rsa: rsa)
+                let result = try await downloader.downloadPending(progress: ProgressRelay { [weak self] index, count, received, total in
+                    self?.busy = "Lade Aufnahme \(index) von \(count) …"
+                    self?.progress = total > 0 ? Double(received) / Double(total) : nil
+                })
+                files.closeOutput()
+                for recording in result.downloaded {
+                    if let dir = files.folder(serial: recorder.serial, sessionId: recording.sessionId) {
+                        await convertAndTranscribe(dir, rsa: rsa)
+                    }
+                }
+                let pending = Int(result.pendingCount)
+                info = pending == 0 ? "Alle Aufnahmen sind schon auf dem iPhone." : "\(result.downloaded.count) von \(pending) Aufnahmen geladen."
+                if let failure = result.failure {
+                    error = "Abgebrochen: \(failure). Beim nächsten Verbinden geht es an derselben Stelle weiter."
+                    await closeDownloader()
+                    connected = nil
+                    rows = nil
+                } else if let listing = try? await downloader.list() {
+                    rows = try await makeRows(downloader, listing)
+                }
+            } catch {
+                files.closeOutput()
+                await closeDownloader()
+                connected = nil
+                rows = nil
+                self.error = "Fehler: \(Self.message(error)). Beim nächsten Verbinden geht es an derselben Stelle weiter."
+            }
+            busy = nil
+            progress = nil
+        }
+    }
+
+    func cancel() {
+        work?.cancel()
+        Task {
+            files.closeOutput()
+            await closeDownloader()
+            connected = nil
+            rows = nil
+            busy = nil
+            progress = nil
+        }
+    }
+
+    func disconnect() { cancel() }
+
+    /// Forget account, key and signatures (setup again with the Plaud login). Recordings stay.
+    func forgetAccount() {
+        cancel()
+        secrets.clear()
+        setUpSerials = []
+        info = "Plaud-Zugang gelöscht."
+    }
+
+    private func closeDownloader() async {
+        guard let current = downloader else { return }
+        downloader = nil
+        _ = try? await current.close()
+        bluetooth.disconnect()
+    }
+
+    private func makeRows(_ downloader: PlaudDownloader, _ listing: [DeviceRecording]) async throws -> [DeviceRecordingRow] {
+        var rows: [DeviceRecordingRow] = []
+        for recording in listing.sorted(by: { $0.sessionId > $1.sessionId }) {
+            let onPhone = try await downloader.onPhone(recording: recording)
+            rows.append(DeviceRecordingRow(sessionId: recording.sessionId, sizeBytes: recording.sizeBytes, onPhone: onPhone.int64Value))
+        }
+        return rows
+    }
+
+    /// Recordings downloaded earlier whose decryption did not finish (app closed, error).
+    private func convertLeftovers(serial: String, rsa: KeychainRsaDecryptor) async {
+        let files = FileManager.default
+        for (dir, info) in store.allPlaudInfos() where info.plaudSerial == serial {
+            let hasOriginal = files.fileExists(atPath: dir.appendingPathComponent(RecordingFiles.shared.PLAUD_ORIGINAL).path)
+            let hasAudio = files.fileExists(atPath: dir.appendingPathComponent(RecordingFiles.shared.PLAUD_AUDIO).path)
+            if hasOriginal && !hasAudio {
+                await convertAndTranscribe(dir, rsa: rsa)
+            }
+        }
+    }
+
+    private func convertAndTranscribe(_ dir: URL, rsa: KeychainRsaDecryptor) async {
+        busy = "Entschlüssele …"
+        progress = nil
+        do {
+            // Off the main actor: decrypting an hour takes a few seconds.
+            _ = try await Task.detached(priority: .userInitiated) { try PlaudRecordingFiles.convert(dir, rsa: rsa) }.value
+        } catch {
+            self.error = "Aufnahme \(dir.lastPathComponent) nicht lesbar: \(Self.message(error)). Das Original bleibt erhalten."
+            return
+        }
+        await recordings.transcribeIfIdle(dir.lastPathComponent)
+    }
+
+    /// The Kotlin exception's message when there is one (NSError from Kotlin carries it in localizedDescription).
+    private static func message(_ error: Error) -> String { error.localizedDescription }
+
+    private static func connectHint(_ error: Error) -> String {
+        if let rejected = (error as NSError).userInfo["KotlinException"] as? PlaudHandshakeRejected {
+            switch rejected.status {
+            case 1: return "Der Rekorder gehört zu einem anderen Plaud-Konto."
+            case 2: return "Der Rekorder nimmt gerade auf. Bitte die Aufnahme beenden."
+            case 3: return "Am Rekorder abgelehnt."
+            case 255: return "Der Rekorder ist nicht im Kopplungsmodus."
+            default: break
+            }
+        }
+        return "Verbindung fehlgeschlagen: \(message(error))"
+    }
+}
+
+/// Kotlin progress callback → main-actor closure.
+private final class ProgressRelay: NSObject, PlaudDownloaderProgress {
+    private let action: @MainActor (Int, Int, Int64, Int64) -> Void
+
+    init(_ action: @escaping @MainActor (Int, Int, Int64, Int64) -> Void) {
+        self.action = action
+    }
+
+    func update(index: Int32, count: Int32, received: Int64, total: Int64) {
+        let action = action
+        MainActor.assumeIsolated { action(Int(index), Int(count), received, total) }
+    }
+}

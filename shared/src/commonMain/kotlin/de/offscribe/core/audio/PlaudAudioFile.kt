@@ -36,6 +36,7 @@ class PlaudAudioHeader private constructor(
         const val SIZE = 512
         val MAGIC = "PLAUD.AI".encodeToByteArray()
 
+        @Throws(InvalidAudioException::class) // Swift: `try`, not a crash on a broken file
         fun parse(bytes: ByteArray): PlaudAudioHeader {
             if (bytes.size < SIZE) throw InvalidAudioException("Plaud audio header truncated")
             if (!bytes.copyOfRange(0, 8).contentEquals(MAGIC)) throw InvalidAudioException("Not a Plaud audio file")

@@ -24,7 +24,7 @@ class PlaudHttpRequest(val url: String, val headers: Map<String, String>, val bo
  * every recorder, because it is unknown whether `gen_key` returns a new pair on each call (then
  * recordings wrapped to the old key could no longer be opened).
  */
-class PlaudKeySetup(
+class PlaudKeySetup @Throws(PlaudSetupException::class, IllegalArgumentException::class) constructor(
     private val userToken: String,
     val serial: String,
     private val needKeyPair: Boolean,
