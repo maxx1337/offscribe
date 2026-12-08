@@ -1,3 +1,4 @@
+import Shared
 import SwiftUI
 
 /// Pages that open from the settings.
