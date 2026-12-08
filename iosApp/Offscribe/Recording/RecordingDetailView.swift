@@ -15,10 +15,16 @@ final class RecordingPlayer {
     private(set) var position: Double = 0
     private(set) var duration: Double = 0
     private(set) var error: String?
+    /// Loudness over time for the waveform; nil until computed after opening (or if that failed).
+    private(set) var waveform: Waveform?
+    /// Playback speed, one of `PlaybackSpeed.steps`.
+    private(set) var speed: Double = 1.0
 
     private var player: AVAudioPlayer?
     private var temp: URL?
     private var ticker: Task<Void, Never>?
+    /// Reads the waveform levels; cancelled by `close()`.
+    private var levelsTask: Task<[Float]?, Never>?
     /// Set by `close()`; an `open()` still decoding cleans up after itself.
     private var closed = false
     /// Only a session this player activated is deactivated again (a phone recording may own it).
@@ -42,11 +48,21 @@ final class RecordingPlayer {
                 return
             }
             let player = try AVAudioPlayer(contentsOf: playable)
+            player.enableRate = true
             player.prepareToPlay()
             self.player = player
             duration = player.duration
             preparing = nil
             ready = true
+            // The player works already; the waveform follows without holding up `open()` (e.g. the seek to a search
+            // hit). Without it the bar stays flat but seeking still works.
+            let reading = Task.detached(priority: .utility) { Self.readLevels(playable) }
+            levelsTask = reading
+            Task { [weak self] in
+                let levels = await reading.value
+                guard let self, !self.closed, let levels else { return }
+                self.waveform = Waveform(binsPerSecond: Int32(Waveform.companion.DEFAULT_BINS_PER_SECOND), levels: Self.kotlinFloats(levels))
+            }
         } catch {
             preparing = nil
             if closed {
@@ -73,6 +89,7 @@ final class RecordingPlayer {
                 return
             }
             if player.currentTime >= player.duration - 0.05 { player.currentTime = 0 }
+            player.rate = Float(speed)
             player.play()
             playing = true
             startTicker()
@@ -86,8 +103,21 @@ final class RecordingPlayer {
         if play && !player.isPlaying { toggle() }
     }
 
+    /// Jumps `delta` seconds forward (or back, if negative), kept inside the recording.
+    func skip(by delta: Double) {
+        guard let player else { return }
+        seek(to: player.currentTime + delta, play: false)
+    }
+
+    /// Switches to the next of `PlaybackSpeed.steps`; takes effect at once while playing.
+    func cycleSpeed() {
+        speed = PlaybackSpeed.shared.next(current: speed)
+        player?.rate = Float(speed)
+    }
+
     func close() {
         closed = true
+        levelsTask?.cancel()
         ticker?.cancel()
         player?.stop()
         player = nil
@@ -123,6 +153,40 @@ final class RecordingPlayer {
                 try? await Task.sleep(for: .milliseconds(200))
             }
         }
+    }
+
+    private static func kotlinFloats(_ values: [Float]) -> KotlinFloatArray {
+        let array = KotlinFloatArray(size: Int32(values.count))
+        for (i, v) in values.enumerated() { array.set(index: Int32(i), value: v) }
+        return array
+    }
+
+    /// RMS level per bin of 1/`DEFAULT_BINS_PER_SECOND` s (same as the shared `WaveformBuilder`), read from the
+    /// playable file in pieces; nil if the file cannot be read.
+    private nonisolated static func readLevels(_ url: URL) -> [Float]? {
+        let rate = 16_000
+        let perBin = rate / Int(Waveform.companion.DEFAULT_BINS_PER_SECOND)
+        var levels: [Float] = []
+        var sum: Double = 0
+        var inBin = 0
+        do {
+            try AudioFileReader.read(url, sampleRate: Double(rate)) { samples in
+                if Task.isCancelled { throw CancellationError() }
+                for s in samples {
+                    sum += Double(s) * Double(s)
+                    inBin += 1
+                    if inBin == perBin {
+                        levels.append(Float(min((sum / Double(inBin)).squareRoot(), 1)))
+                        sum = 0
+                        inBin = 0
+                    }
+                }
+            }
+        } catch {
+            return nil
+        }
+        if inBin * 4 >= perBin { levels.append(Float(min((sum / Double(inBin)).squareRoot(), 1))) }
+        return levels
     }
 
     private nonisolated static func decodeToWav(_ url: URL, id: String) throws -> URL {
@@ -166,7 +230,6 @@ struct RecordingDetailView: View {
     @State private var confirmRetranscribe = false
 
     @State private var player = RecordingPlayer()
-    @State private var dragging: Double?
     /// Built once when the screen opens, not on every position update.
     @State private var follower: TranscriptFollower
     @State private var labels: [String?]
@@ -197,6 +260,7 @@ struct RecordingDetailView: View {
             TranscriptSegment(startSeconds: $0.startSeconds, endSeconds: $0.endSeconds, text: $0.text)
         }
         _follower = State(initialValue: TranscriptFollower(segments: segments))
+
         let raw = review?.pieceLabels(segments: segments) ?? []
         _labels = State(initialValue: raw.map { $0 as? String })
     }
@@ -305,29 +369,15 @@ struct RecordingDetailView: View {
         }
     }
 
-    /// Slider, play button and times; a note instead while a phone recording runs.
-    @ViewBuilder private var playerControls: some View {
+    /// Waveform player; a note instead while a phone recording runs.
+    @ViewBuilder private func playerControls(current: Int) -> some View {
         if recordingNow {
             Text("Während einer Aufnahme ist Abspielen nicht möglich.").font(.callout).foregroundStyle(.secondary)
         } else if player.ready {
-            let total = max(player.duration, 0.001)
-            Slider(value: Binding(get: { dragging ?? player.position }, set: { dragging = $0 }), in: 0...total) { editing in
-                if !editing, let target = dragging {
-                    player.seek(to: target, play: player.playing)
-                    dragging = nil
-                }
+            let segments = (recording.transcript ?? []).map {
+                TranscriptSegment(startSeconds: $0.startSeconds, endSeconds: $0.endSeconds, text: $0.text)
             }
-            .accessibilityLabel("Position in der Aufnahme")
-            HStack {
-                Text(TranscriptFormat.shared.timestamp(seconds: dragging ?? player.position)).monospacedDigit()
-                Spacer()
-                Button { player.toggle() } label: {
-                    Label(player.playing ? "Pause" : "Abspielen", systemImage: player.playing ? "pause.fill" : "play.fill")
-                }
-                .buttonStyle(.borderedProminent)
-                Spacer()
-                Text(TranscriptFormat.shared.timestamp(seconds: player.duration)).monospacedDigit()
-            }
+            WaveformPlayerView(player: player, segments: segments, currentPiece: current)
         }
     }
 
@@ -386,7 +436,7 @@ struct RecordingDetailView: View {
             VStack(alignment: .leading, spacing: 12) {
                 header
                 notices
-                playerControls
+                playerControls(current: current)
                 if pieces.isEmpty {
                     Text("Noch kein Transkript. Zum Mitlesen erst transkribieren.").font(.callout)
                 }

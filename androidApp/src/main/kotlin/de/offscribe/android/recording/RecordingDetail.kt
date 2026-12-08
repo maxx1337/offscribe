@@ -41,7 +41,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -103,7 +102,6 @@ fun RecordingDetail(
     val follower = remember(pieces) { TranscriptFollower(pieces) }
     val labels = remember(pieces, review) { review?.pieceLabels(pieces) }
     val list = rememberLazyListState()
-    var dragging by remember { mutableStateOf<Float?>(null) }
     var editMode by rememberSaveable { mutableStateOf(false) }
     var editIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var renaming by rememberSaveable { mutableStateOf(false) }
@@ -269,30 +267,15 @@ fun RecordingDetail(
             if (recordingNow) {
                 Text("Während einer Aufnahme ist Abspielen nicht möglich.", style = MaterialTheme.typography.bodyMedium)
             } else if (playback.ready) {
-                val duration = playback.durationSeconds.coerceAtLeast(0.001)
-                Slider(
-                    value = dragging ?: (playback.positionSeconds / duration).toFloat().coerceIn(0f, 1f),
-                    onValueChange = { dragging = it },
-                    onValueChangeFinished = {
-                        dragging?.let { player.seekTo(it * duration, play = playback.playing) }
-                        dragging = null
-                    },
-                    modifier = Modifier.semantics { contentDescription = "Position in der Aufnahme" },
+                WaveformPlayer(
+                    playback = playback,
+                    segments = pieces,
+                    currentPiece = current,
+                    onSeek = { player.seekTo(it, play = playback.playing) },
+                    onToggle = player::toggle,
+                    onSkip = player::skip,
+                    onCycleSpeed = player::cycleSpeed,
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        TranscriptFormat.timestamp(dragging?.let { it * duration } ?: playback.positionSeconds),
-                        modifier = Modifier.semantics { contentDescription = "Position" },
-                    )
-                    Spacer(Modifier.weight(1f))
-                    Button(onClick = player::toggle) {
-                        Icon(if (playback.playing) AppIcons.Pause else AppIcons.Play, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(if (playback.playing) "Pause" else "Abspielen")
-                    }
-                    Spacer(Modifier.weight(1f))
-                    Text(TranscriptFormat.timestamp(playback.durationSeconds))
-                }
             }
 
             if (pieces.isEmpty()) {

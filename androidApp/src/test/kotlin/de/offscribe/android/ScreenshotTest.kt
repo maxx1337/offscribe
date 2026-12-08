@@ -10,7 +10,16 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
+import de.offscribe.android.recording.PlaybackState
 import de.offscribe.android.recording.RecordingStore
+import de.offscribe.android.recording.WaveformPlayer
+import de.offscribe.core.audio.Waveform
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import de.offscribe.android.settings.AppLockSetting
 import de.offscribe.android.ui.OffscribeTheme
 import de.offscribe.core.asr.TranscriptSegment
@@ -140,6 +149,56 @@ class ScreenshotTest {
         waitForList()
         compose.onNodeWithText("Teamrunde", substring = true, useUnmergedTree = true).performClick()
         capture("aufnahme-ansicht")
+    }
+
+    @Test
+    fun waveformPlayer() {
+        showPlayer()
+        capture("player-wellenform")
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun waveformPlayerDark() {
+        showPlayer()
+        capture("player-wellenform-dunkel")
+    }
+
+    /**
+     * The player alone with a made-up waveform: the system player cannot open audio under Robolectric, so the
+     * recording view shows no player there. Four spoken pieces with pauses, the second one playing.
+     */
+    private fun showPlayer() {
+        val segments = listOf(
+            TranscriptSegment(0.5, 5.5, "a"),
+            TranscriptSegment(6.5, 13.0, "b"),
+            TranscriptSegment(14.0, 20.0, "c"),
+            TranscriptSegment(21.0, 23.0, "d"),
+        )
+        val rate = Waveform.DEFAULT_BINS_PER_SECOND
+        val random = java.util.Random(7)
+        val levels = FloatArray(23 * rate) { bin ->
+            val t = bin.toDouble() / rate
+            val speaking = segments.any { t >= it.startSeconds && t < it.endSeconds }
+            // Words of varying length and loudness while speaking, low room noise otherwise.
+            val word = kotlin.math.abs(kotlin.math.sin(t * 2.3) * kotlin.math.sin(t * 5.9))
+            if (speaking) (0.01 + 0.3 * word * (0.4 + 0.6 * random.nextDouble())).toFloat()
+            else (0.002 + 0.002 * random.nextDouble()).toFloat()
+        }
+        val state = PlaybackState(
+            ready = true, playing = true, positionSeconds = 9.4, durationSeconds = 23.0,
+            waveform = Waveform(rate, levels), speed = 1.5,
+        )
+        compose.setContent {
+            OffscribeTheme {
+                Surface {
+                    Box(Modifier.fillMaxSize().padding(16.dp)) {
+                        WaveformPlayer(state, segments, currentPiece = 1, onSeek = {}, onToggle = {}, onSkip = {}, onCycleSpeed = {})
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
     }
 
     @Test
