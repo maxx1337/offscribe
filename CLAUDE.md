@@ -78,14 +78,19 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
   `docs/roadmap.md`, `CLAUDE.md`), direkt auf `main` committen, ohne PR (Nutzer, 2026-12-07). Code immer per PR.
 - Antworten an den Nutzer auf Deutsch, kurz und präzise. Aussagen prüfen; Ungeprüftes als solches kennzeichnen.
 
-## Aktueller Stand (2026-12-07)
+## Aktueller Stand (2026-12-08)
 
 - Fertig: Protokollkern mit Simulator, Krypto, Diagnose-Bildschirm (Android), ASR-Benchmark
   (`docs/benchmark.md`), sherpa-onnx in Android, Modell-Import über Download-Seite (E-007).
 - Sprecher-Zuordnung im Kern fertig (E-011); Sprechertrennung und Embeddings in beiden Apps (E-013, `docs/sprechererkennung.md`).
   Sprecher-Oberfläche (E-015): Benennen und Bestätigen in der Aufnahmeliste, Bildschirm „Sprecher“ für Einwilligung
   und Löschen. Embeddings bleiben nur bis zur Entscheidung in der Aufnahme.
-- Noch kein Plaud-Testgerät: Protokollversion der Flow Edition (20 oder 30) ist offen.
+- Plaud-Rekorder in beiden Apps (E-016): Login auf web.plaud.ai in der App (einmalig), Schlüssel in Keystore/Keychain,
+  Bluetooth-Link (`AndroidPlaudLink`, `PlaudBluetooth.swift` über `CallbackPlaudLink`), Download mit Fortsetzen
+  (`PlaudSync`), Original `plaud.bin` bleibt, `audio.ogg` nach dem Entschlüsseln, dann Transkription.
+  Android lädt im Hintergrund weiter (`PlaudTransferService`). Swift-Adapter: `PlatformAdapters.kt`.
+- Noch kein Plaud-Testgerät: alles davon ist am Gerät unbestätigt; Protokollversion der Flow Edition (20 oder 30)
+  ist offen. WLAN und Protokoll 30 warten aufs Gerät (Nutzer, 2026-12-08).
 - iOS: sherpa-onnx, Testbildschirm, Modell-Import mit Deeplink (E-008), Gerätediagnose (wie Android). Der Nutzer hat ein iPhone und keinen
   bezahlten Apple-Account: Testen per AltStore Classic. Die CI baut dafür eine unsignierte `.ipa`
   (Artefakt `offscribe-ios-unsigned-ipa`, Anleitung `docs/ios-altstore.md`).
@@ -118,6 +123,9 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
   `changes` (dorny/paths-filter) entscheidet, ob Android und iOS laufen. iOS läuft nur auf `main`, per
   „Run workflow“ oder in PRs mit Label `ios`. Bei PRs mit iOS-Code das Label erst setzen, wenn der PR
   fertig ist (jeder Push danach startet wieder macOS); vor dem Merge muss iOS einmal grün sein.
+- **iOS-CI testet unsigniert:** kein Schlüsselbund im Simulator (`errSecMissingEntitlement`), Tests überspringen das.
+  Swift-Fehler (ObjC-Brücke: kein `throws` mit `Bool`/`Int64`-Rückgabe; Swift 6 `Sendable`) sieht man nur dort;
+  gemeinsamen Code vorher mit `./gradlew :shared:metadataCommonMainClasses` prüfen (fängt JVM-only-APIs).
 - **iOS-CI:** Job „iOS tests + unsigned .ipa“ (macOS, nur wenn iOS-relevante Dateien geändert sind, in PRs nur mit Label `ios`) cacht
   `iosApp/Vendor` und das Testmodell. Kompilieren von Swift geht nur dort, nicht in der Cloud-Sandbox.
 - **CI-Runner:** Emulator braucht mehr Platz als frei ist; der Workflow löscht vorher ungenutzte Toolchains.

@@ -17,6 +17,8 @@
 - [x] Schlüssel-Einrichtung mit Plaud-Login in der App, Ablage in Keystore/Keychain, RSA-Decryptor je Plattform (E-016)
 - [x] Transfer mit Fortsetzen nach Abbruch, Originaldatei behalten, danach entschlüsseln und transkribieren;
   Bildschirm „Plaud-Rekorder“ in beiden Apps (E-016)
+- [x] Android: Download läuft im Hintergrund weiter (Foreground-Service `connectedDevice`, E-016)
+- [ ] iOS: Download im Hintergrund (`bluetooth-central`), erst nach Test am Gerät sinnvoll
 - [ ] Am Gerät prüfen: siehe Liste in `plaud-protokoll.md`, dazu:
   - Login auf web.plaud.ai in der App (Cookie `pld_ut`, auch mit Google/Apple-Anmeldung)
   - Antworten von `sn-sign` und `gen_key` (Fernet, Region-Umleitung, ob `gen_key` jedes Mal ein neues Paar liefert)

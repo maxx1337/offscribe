@@ -400,8 +400,14 @@ Rückruf), `BlockingPlaudTransferStore` und `PlaudDownloader`; alles unter Linux
 
 **Bildschirm „Plaud-Rekorder“** (beide Apps): suchen, einmalig einrichten, verbinden, Liste mit Status (neu,
 teilweise, auf dem Handy), „Neue Aufnahmen laden“, danach entschlüsseln und transkribieren (eine Transkription
-zur Zeit, die übrigen warten in der Aufnahmeliste). Während der Übertragung bleibt der Bildschirm an; Laden im
-Hintergrund (Android-Foreground-Service, iOS `bluetooth-central`) ist offen. Nur Protokoll 20 wird angeboten.
+zur Zeit, die übrigen warten in der Aufnahmeliste). Nur Protokoll 20 wird angeboten.
+
+**Laden im Hintergrund (Android, 2026-12-08):** Die Arbeit liegt im prozessweiten `PlaudController`; der
+Foreground-Service `PlaudTransferService` (Typ `connectedDevice`, Wake-Lock bis 4 h) hält den Prozess, solange
+geladen wird, mit Fortschritt und „Abbrechen“ in der Benachrichtigung. Verlässt der Nutzer den Bildschirm ohne
+laufenden Download, wird die Bluetooth-Verbindung geschlossen. Fertig geladene Aufnahmen transkribiert die App nur
+sofort, wenn sie sichtbar ist (aus dem Hintergrund darf Android den Transkriptions-Service nicht starten); sonst
+warten sie in der Aufnahmeliste. iOS: Laden im Hintergrund (`bluetooth-central`) ist offen.
 
 **Unbestätigt:** Alles am echten Rekorder: Login-Seite und Cookie, Antworten von `sn-sign`/`gen_key`, Durchsatz,
 Fortsetzen nach echtem Verbindungsabbruch, ob der Rekorder während einer Aufnahme wirklich den Handshake ablehnt
