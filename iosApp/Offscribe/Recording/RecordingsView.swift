@@ -25,6 +25,20 @@ struct RecordingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                // A running recording keeps its stop button while searching; errors and progress stay visible.
+                if !searching || model.recorder.isRecording {
+                    recorderSection
+                }
+                if !searching, model.modelReady == false {
+                    GroupBox {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Aufnehmen geht schon. Zum Transkribieren fehlt noch das Sprachmodell.")
+                            Button("Modell einrichten", action: onOpenModelSetup)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                statusContent
                 if searching {
                     TranscriptSearchResults(query: query, result: searchResult, period: $period, personId: $personId,
                                             people: searchPeople) { hit in
@@ -39,15 +53,20 @@ struct RecordingsView: View {
         }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "In Transkripten suchen")
         .task(id: SearchKey(query: query, period: period, personId: activePersonId, revision: model.searchRevision)) {
-            searchResult = nil
-            guard !TranscriptSearch.shared.terms(query: query).isEmpty else { return }
+            // The last hits stay until the new ones are there (no flashing while the list reloads).
+            guard !TranscriptSearch.shared.terms(query: query).isEmpty else {
+                searchResult = nil
+                return
+            }
             try? await Task.sleep(for: .milliseconds(200))
             guard !Task.isCancelled else { return }
             let filter = SearchFilter(personId: activePersonId.map { KotlinLong(value: $0) },
                                       fromMillis: period.fromMillis(nowMillis: Int64(Date().timeIntervalSince1970 * 1000)),
                                       untilMillis: nil)
-            searchResult = TranscriptSearch.shared.search(documents: model.searchDocuments, query: query, filter: filter,
-                                                          limit: TranscriptSearch.shared.DEFAULT_LIMIT)
+            let job = SearchJob(documents: model.searchDocuments, query: query, filter: filter)
+            let found = await Task.detached(priority: .userInitiated) { job.run() }.value
+            guard !Task.isCancelled else { return }
+            searchResult = found.result
         }
         .navigationTitle("Aufnahmen")
         .confirmationDialog("Neu transkribieren?", isPresented: Binding(get: { pendingRetranscribe != nil },
@@ -112,43 +131,33 @@ struct RecordingsView: View {
         personId.flatMap { id in searchPeople.contains { $0.id == id } ? id : nil }
     }
 
+    /// Progress, errors and notes; shown with the list and with the search.
+    @ViewBuilder private var statusContent: some View {
+        if let stage = model.stage {
+            transcriptionSection(stage)
+        }
+        if let error = model.error ?? model.recorder.error {
+            Text(error).foregroundStyle(.red)
+        } else if let info = model.info {
+            Text(info).font(.callout)
+        }
+        if let note = model.recorder.note {
+            Text(note).foregroundStyle(.red)
+        }
+        if let note = model.speakerDbNote {
+            Text("\(note). Unter „Sprecher“ lässt sie sich löschen.").foregroundStyle(.red)
+        }
+    }
+
     @ViewBuilder private var listContent: some View {
-        recorderSection
-
-            if model.modelReady == false {
-                GroupBox {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Aufnehmen geht schon. Zum Transkribieren fehlt noch das Sprachmodell.")
-                        Button("Modell einrichten", action: onOpenModelSetup)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-
-            if let stage = model.stage {
-                transcriptionSection(stage)
-            }
-
-            if let error = model.error ?? model.recorder.error {
-                Text(error).foregroundStyle(.red)
-            } else if let info = model.info {
-                Text(info).font(.callout)
-            }
-            if let note = model.recorder.note {
-                Text(note).foregroundStyle(.red)
-            }
-            if let note = model.speakerDbNote {
-                Text("\(note). Unter „Sprecher“ lässt sie sich löschen.").foregroundStyle(.red)
-            }
-
-            if model.recordings.isEmpty {
-                Text("Noch keine Aufnahmen. Aufnahmen bleiben auf diesem iPhone; die Aufnahme läuft auch bei gesperrtem Bildschirm weiter.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            }
-            ForEach(model.recordings) { recording in
-                row(recording)
-            }
+        if model.recordings.isEmpty {
+            Text("Noch keine Aufnahmen. Aufnahmen bleiben auf diesem iPhone; die Aufnahme läuft auch bei gesperrtem Bildschirm weiter.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+        }
+        ForEach(model.recordings) { recording in
+            row(recording)
+        }
     }
 
     /// Transcript with a speaker label per piece when speakers were recognized (E-015).
@@ -320,4 +329,20 @@ private struct SearchKey: Equatable {
     let period: SearchPeriod
     let personId: Int64?
     let revision: Int
+}
+
+/// One search, run off the main thread. Kotlin objects are immutable here and safe to read from any thread.
+private struct SearchJob: @unchecked Sendable {
+    let documents: [SearchDocument]
+    let query: String
+    let filter: SearchFilter
+
+    func run() -> SearchFound {
+        SearchFound(result: TranscriptSearch.shared.search(documents: documents, query: query, filter: filter,
+                                                           limit: TranscriptSearch.shared.DEFAULT_LIMIT))
+    }
+}
+
+private struct SearchFound: @unchecked Sendable {
+    let result: SearchResult
 }

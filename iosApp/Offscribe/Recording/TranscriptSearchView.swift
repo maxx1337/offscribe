@@ -37,7 +37,7 @@ struct TranscriptSearchResults: View {
 
     @ViewBuilder private var content: some View {
         if TranscriptSearch.shared.terms(query: query).isEmpty {
-            Text("Mindestens \(TranscriptSearch.shared.MIN_QUERY_LENGTH) Zeichen eingeben.")
+            Text("Ein Wort mit mindestens \(TranscriptSearch.shared.MIN_QUERY_LENGTH) Zeichen eingeben.")
                 .font(.callout).foregroundStyle(.secondary)
         } else if let result {
             if result.hits.isEmpty {

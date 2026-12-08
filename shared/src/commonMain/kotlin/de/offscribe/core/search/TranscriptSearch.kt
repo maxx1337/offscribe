@@ -19,15 +19,29 @@ class SearchDocument(
         require(piecePersons.isEmpty() || piecePersons.size == segments.size) { "One person entry per piece" }
     }
 
+    /** Folded texts, computed once per document (a search folds only the query). */
+    internal val foldedSegments: List<TranscriptSearch.Folded> by lazy { segments.map { TranscriptSearch.fold(it.text) } }
+    internal val foldedTitle: TranscriptSearch.Folded by lazy { TranscriptSearch.fold(title) }
+
     companion object {
         /** The document of a stored recording; [speakers] may be null (not recognized or unreadable). */
-        fun of(info: RecordingInfo, segments: List<TranscriptSegment>, speakers: RecordingSpeakerData?): SearchDocument {
+        fun of(info: RecordingInfo, segments: List<TranscriptSegment>, speakers: RecordingSpeakerData?): SearchDocument =
+            of(info.id, info.title, info.startedAtMillis, segments, speakers)
+
+        /** As above, from the parts (Swift keeps no [RecordingInfo] per list entry). */
+        fun of(
+            recordingId: String,
+            title: String,
+            startedAtMillis: Long,
+            segments: List<TranscriptSegment>,
+            speakers: RecordingSpeakerData?,
+        ): SearchDocument {
             val persons = if (speakers == null) {
                 emptyList()
             } else {
                 segments.map { s -> speakers.speakerOf(s.startSeconds, s.endSeconds)?.let { speakers.speakers[it].personId } }
             }
-            return SearchDocument(info.id, info.title, info.startedAtMillis, segments, persons)
+            return SearchDocument(recordingId, title, startedAtMillis, segments, persons)
         }
     }
 }
@@ -87,20 +101,18 @@ class SearchResult(val hits: List<SearchHit>, val recordingCount: Int, val trunc
 
 /**
  * Full-text search over all transcripts on the phone. Runs in memory over the transcripts the list already
- * loaded; nothing is indexed or stored. A piece matches when it contains every word of the query, ignoring
- * case and accents ("Mueller" does not match "Müller", but "muller" and "MÜLLER" do; "Strasse" matches "Straße").
+ * loaded; nothing is stored. A piece matches when it contains every word of the query (words shorter than
+ * [MIN_QUERY_LENGTH] are left out), ignoring case and the accents of Latin letters ("muller" and "MÜLLER" find
+ * "Müller", "Strasse" finds "Straße", "dvorak" finds "Dvořák"; "Mueller" does not find "Müller").
  */
 object TranscriptSearch {
     const val MIN_QUERY_LENGTH = 2
     const val DEFAULT_LIMIT = 300
     const val SNIPPET_LENGTH = 160
 
-    /** The query's words, folded; empty when the query is too short to search. */
-    fun terms(query: String): List<String> {
-        val folded = fold(query).text
-        if (folded.isBlank() || folded.trim().length < MIN_QUERY_LENGTH) return emptyList()
-        return folded.split(WHITESPACE).filter { it.isNotEmpty() }.distinct()
-    }
+    /** The query's words, folded, without words shorter than [MIN_QUERY_LENGTH]; empty: nothing to search. */
+    fun terms(query: String): List<String> =
+        fold(query).text.split(WHITESPACE).filter { it.length >= MIN_QUERY_LENGTH }.distinct()
 
     fun search(
         documents: List<SearchDocument>,
@@ -118,13 +130,13 @@ object TranscriptSearch {
             val found = ArrayList<SearchHit>()
             doc.segments.forEachIndexed { index, segment ->
                 if (filter.personId != null && doc.piecePersons.getOrNull(index) != filter.personId) return@forEachIndexed
-                match(segment.text, terms)?.let { (snippet, highlights) ->
+                match(segment.text, doc.foldedSegments[index], terms)?.let { (snippet, highlights) ->
                     found += SearchHit(doc.recordingId, doc.title, doc.startedAtMillis, index, segment.startSeconds, snippet, highlights)
                 }
             }
             // The title alone counts only without a speaker filter (a title has no speaker).
             if (found.isEmpty() && filter.personId == null) {
-                match(doc.title, terms)?.let { (snippet, highlights) ->
+                match(doc.title, doc.foldedTitle, terms)?.let { (snippet, highlights) ->
                     found += SearchHit(doc.recordingId, doc.title, doc.startedAtMillis, SearchHit.TITLE, 0.0, snippet, highlights)
                 }
             }
@@ -138,8 +150,7 @@ object TranscriptSearch {
     }
 
     /** Snippet and highlights if [text] contains all [terms] (folded), else null. */
-    private fun match(text: String, terms: List<String>): Pair<String, List<TextRange>>? {
-        val folded = fold(text)
+    private fun match(text: String, folded: Folded, terms: List<String>): Pair<String, List<TextRange>>? {
         val ranges = ArrayList<TextRange>()
         for (term in terms) {
             var from = folded.text.indexOf(term)
@@ -170,48 +181,68 @@ object TranscriptSearch {
         var start = (first.start - SNIPPET_LENGTH / 3).coerceAtLeast(0)
         var end = (start + SNIPPET_LENGTH).coerceAtMost(text.length)
         start = (end - SNIPPET_LENGTH).coerceAtLeast(0)
-        end = maxOf(end, first.end)
         // Whole words: move inward to the next space, but never past the first match.
         if (start > 0) text.indexOf(' ', start).takeIf { it in start until first.start }?.let { start = it + 1 }
         if (end < text.length) text.lastIndexOf(' ', end).takeIf { it >= first.end }?.let { end = it }
         val prefix = if (start > 0) "…" else ""
         val suffix = if (end < text.length) "…" else ""
         val shift = prefix.length - start
-        val inside = ranges.filter { it.start >= start && it.end <= end }.map { TextRange(it.start + shift, it.end + shift) }
+        // Matches cut by the snippet's edge keep their visible part.
+        val inside = ranges.filter { it.end > start && it.start < end }
+            .map { TextRange(maxOf(it.start, start) + shift, minOf(it.end, end) + shift) }
         return (prefix + text.substring(start, end) + suffix) to inside
     }
 
     /** Lower case without accents; [map] gives the original index of each folded character. */
-    private class Folded(val text: String, private val map: IntArray) {
-        /** A match that starts or ends inside an expanded character ("ss" of "ß") covers the whole character. */
-        fun original(start: Int, end: Int) = TextRange(map[start], map[end - 1] + 1)
+    internal class Folded(val text: String, private val map: IntArray, private val original: String) {
+        /**
+         * The original range of folded [start] until [end]. A match that starts or ends inside an expanded
+         * character ("ss" of "ß") covers the whole character, and combining accents after it belong to it.
+         */
+        fun original(start: Int, end: Int): TextRange {
+            var e = map[end - 1] + 1
+            while (e < original.length && isCombining(original[e])) e++
+            return TextRange(map[start], e)
+        }
     }
 
-    private fun fold(text: String): Folded {
+    internal fun fold(text: String): Folded {
         val out = StringBuilder(text.length)
         val map = ArrayList<Int>(text.length)
         text.forEachIndexed { i, c ->
+            // Decomposed accents ("u" + U+0308) are dropped like the precomposed ones.
+            if (isCombining(c)) return@forEachIndexed
             val f = FOLD[c] ?: c.lowercaseChar().let { FOLD[it] ?: it.toString() }
             for (ch in f) {
                 out.append(ch)
                 map += i
             }
         }
-        return Folded(out.toString(), map.toIntArray())
+        return Folded(out.toString(), map.toIntArray(), text)
     }
+
+    private fun isCombining(c: Char) = c in '\u0300'..'\u036F'
+
 
     private val WHITESPACE = Regex("\\s+")
 
     private val FOLD: Map<Char, String> = buildMap {
         fun put(chars: String, to: String) = chars.forEach { put(it, to) }
-        put("àáâãäåā", "a")
-        put("çć", "c")
-        put("èéêëē", "e")
-        put("ìíîïī", "i")
-        put("ñ", "n")
-        put("òóôõöøō", "o")
-        put("ùúûüū", "u")
+        put("àáâãäåāăą", "a")
+        put("çćč", "c")
+        put("ď", "d")
+        put("èéêëēėęě", "e")
+        put("ğ", "g")
+        put("ìíîïīį", "i")
+        put("ł", "l")
+        put("ñńň", "n")
+        put("òóôõöøōő", "o")
+        put("ř", "r")
+        put("śšş", "s")
+        put("ť", "t")
+        put("ùúûüūůű", "u")
         put("ýÿ", "y")
+        put("źżž", "z")
         put("ß", "ss")
         put("æ", "ae")
         put("œ", "oe")

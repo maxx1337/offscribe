@@ -33,7 +33,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -133,12 +132,16 @@ fun RecordingsScreen(
     val documents = remember(state.recordings) {
         state.recordings.mapNotNull { r -> r.transcript?.let { SearchDocument.of(r.info, it, r.speakers) } }
     }
-    val searchResult by produceState<SearchResult?>(null, documents, query, period, person) {
-        value = null
-        if (TranscriptSearch.terms(query).isEmpty()) return@produceState
+    var searchResult by remember { mutableStateOf<SearchResult?>(null) }
+    LaunchedEffect(documents, query, period, person) {
+        // The last hits stay until the new ones are there (no flashing while the list reloads).
+        if (TranscriptSearch.terms(query).isEmpty()) {
+            searchResult = null
+            return@LaunchedEffect
+        }
         delay(200)
         val filter = SearchFilter(personId = person, fromMillis = period.fromMillis(System.currentTimeMillis()))
-        value = withContext(Dispatchers.Default) { TranscriptSearch.search(documents, query, filter) }
+        searchResult = withContext(Dispatchers.Default) { TranscriptSearch.search(documents, query, filter) }
     }
     val searching = query.isNotBlank()
 
@@ -152,7 +155,35 @@ fun RecordingsScreen(
             Text("Aufnahmen", style = MaterialTheme.typography.titleLarge)
         }
 
-        if (!searching) RecorderCard(recorder, onStart = startRecording, onStop = viewModel::stopRecording)
+        // A running recording keeps its stop button while searching.
+        if (!searching || recording) RecorderCard(recorder, onStart = startRecording, onStop = viewModel::stopRecording)
+
+        if (state.modelReady == false && !searching) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Aufnehmen geht schon. Zum Transkribieren fehlt noch das Sprachmodell.")
+                    OutlinedButton(onClick = onOpenModelSetup) { Text("Modell einrichten") }
+                }
+            }
+        }
+
+        job?.takeIf { it.running && it.recordingId != null }?.let { RunningTranscription(it, viewModel::cancelTranscription) }
+
+        state.error?.let { error ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
+                TextButton(onClick = viewModel::dismissError) { Text("OK") }
+            }
+        }
+        state.info?.takeIf { state.error == null }?.let { info ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(info, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                TextButton(onClick = viewModel::dismissError) { Text("OK") }
+            }
+        }
+        state.speakerDbNote?.let { Text("$it. Unter „Sprecher“ lässt sie sich löschen.", color = MaterialTheme.colorScheme.error) }
+        recorder?.error?.takeIf { !recording }?.let { Text("Aufnahme: $it", color = MaterialTheme.colorScheme.error) }
+        recorder?.note?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
 
         if (documents.isNotEmpty() || searching) {
             TranscriptSearchBar(
@@ -169,36 +200,7 @@ fun RecordingsScreen(
                 formatStart = ::formatStart,
             )
             Spacer(Modifier.padding(16.dp))
-        }
-
-        if (!searching) {
-            if (state.modelReady == false) {
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Aufnehmen geht schon. Zum Transkribieren fehlt noch das Sprachmodell.")
-                        OutlinedButton(onClick = onOpenModelSetup) { Text("Modell einrichten") }
-                    }
-                }
-            }
-
-            job?.takeIf { it.running && it.recordingId != null }?.let { RunningTranscription(it, viewModel::cancelTranscription) }
-
-            state.error?.let { error ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
-                    TextButton(onClick = viewModel::dismissError) { Text("OK") }
-                }
-            }
-            state.info?.takeIf { state.error == null }?.let { info ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(info, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    TextButton(onClick = viewModel::dismissError) { Text("OK") }
-                }
-            }
-            state.speakerDbNote?.let { Text("$it. Unter „Sprecher“ lässt sie sich löschen.", color = MaterialTheme.colorScheme.error) }
-            recorder?.error?.takeIf { !recording }?.let { Text("Aufnahme: $it", color = MaterialTheme.colorScheme.error) }
-            recorder?.note?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
-
+        } else {
             if (state.recordings.isEmpty()) {
                 Text(
                     "Noch keine Aufnahmen. Aufnahmen bleiben auf diesem Handy; die Aufnahme läuft auch bei gesperrtem Bildschirm weiter.",
@@ -222,7 +224,7 @@ fun RecordingsScreen(
                     canTranscribe = state.modelReady == true && job?.running != true && !recording,
                     onTranscribe = { if (r.edited) retranscribeId = r.info.id else viewModel.transcribe(r.info.id) },
                     onDelete = { deleteId = r.info.id },
-                    onOpen = { openId = r.info.id },
+                    onOpen = { openPiece = null; openId = r.info.id },
                     context = context,
                 )
             }

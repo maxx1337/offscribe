@@ -87,7 +87,7 @@ fun TranscriptSearchBar(
 fun TranscriptSearchResults(query: String, result: SearchResult?, onOpen: (SearchHit) -> Unit, formatStart: (Long) -> String) {
     when {
         TranscriptSearch.terms(query).isEmpty() ->
-            Text("Mindestens ${TranscriptSearch.MIN_QUERY_LENGTH} Zeichen eingeben.", style = MaterialTheme.typography.bodyMedium)
+            Text("Ein Wort mit mindestens ${TranscriptSearch.MIN_QUERY_LENGTH} Zeichen eingeben.", style = MaterialTheme.typography.bodyMedium)
         result == null -> Text("Suche …", style = MaterialTheme.typography.bodyMedium)
         result.hits.isEmpty() -> Text("Keine Treffer.", style = MaterialTheme.typography.bodyMedium)
         else -> {

@@ -59,6 +59,26 @@ class TranscriptSearchTest {
         assertTrue(TranscriptSearch.search(docs, " a ").hits.isEmpty())
         assertTrue(TranscriptSearch.terms("   ").isEmpty())
         assertEquals(listOf("ab", "cd"), TranscriptSearch.terms("  AB\tcd ab "))
+        // Single letters would match nearly everything: left out.
+        assertTrue(TranscriptSearch.terms("a b").isEmpty())
+        assertEquals(listOf("herr"), TranscriptSearch.terms("Herr K"))
+    }
+
+    @Test
+    fun moreAccentsAndDecomposedText() {
+        val docs = listOf(doc("a", 0, "Musik von Dvořák.", "Frau Mu\u0308ller kommt."))
+        assertEquals("Musik von [Dvořák].", marked(TranscriptSearch.search(docs, "dvorak").hits[0]))
+        val nfd = TranscriptSearch.search(docs, "müller").hits.single()
+        assertEquals("Frau [Mu\u0308ller] kommt.", marked(nfd))
+        assertEquals("Frau [Mu\u0308]ller kommt.", marked(TranscriptSearch.search(docs, "mu").hits.first { it.pieceIndex == 1 }))
+    }
+
+    @Test
+    fun matchesCutByTheSnippetEdgeKeepTheirVisiblePart() {
+        val text = "ziel" + "x".repeat(300)
+        val hit = TranscriptSearch.search(listOf(doc("a", 0, text)), "ziel xx").hits.single()
+        assertTrue(hit.snippet.endsWith("…"))
+        assertEquals(hit.snippet.length - 1, hit.highlights.last().end)
     }
 
     @Test
