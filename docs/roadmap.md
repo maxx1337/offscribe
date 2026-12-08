@@ -129,7 +129,7 @@ Sprecher-Umbenennen teilweise vorhanden. Punkte 3–5 erst nach dem Merge der Pl
 
 Vom Nutzer am 2026-12-08 angestoßen. Mit dem UI/UX-Skill (`ui-ux-pro-max`):
 
-- [ ] **[frei]** Bestandsaufnahme: Screenshots aller Bildschirme aus Emulator (Android) und Simulator (iOS, CI)
-- [ ] **[frei]** Design-Vorschlag: Farben, Typografie, Navigation, Material 3 bzw. SwiftUI-Konventionen, Barrierefreiheit
+- [ ] **[in Arbeit: Projekt-Agent, 2026-12-08, claude/project-thread-nhkefg]** Bestandsaufnahme: Screenshots aller Bildschirme aus Emulator (Android) und Simulator (iOS, CI)
+- [ ] **[in Arbeit: Projekt-Agent, 2026-12-08, claude/project-thread-nhkefg]** Design-Vorschlag: Farben, Typografie, Navigation, Material 3 bzw. SwiftUI-Konventionen, Barrierefreiheit
   (Kontrast, Schriftgröße, TalkBack/VoiceOver); Freigabe durch den Nutzer
 - [ ] **[wartet: Freigabe des Design-Vorschlags]** Umsetzung in beiden Apps nach Freigabe
