@@ -39,7 +39,7 @@ Lies vor größeren Änderungen: `docs/architektur.md`, `docs/plaud-protokoll.md
 | `shared/` | Kotlin Multiplatform, gemeinsame Logik: Plaud-Protokoll, Krypto, Audio-Container. Ziele: `jvm` (Tests unter Linux), `android`, `iosArm64`, `iosSimulatorArm64` |
 | `shared/src/commonMain/kotlin/de/offscribe/core/plaud` | Pakete, Antworten, Sitzungsverschlüsselung, `PlaudClient` (Ablauf), `PlaudLink` (Schnittstelle zur Bluetooth-Schicht) |
 | `shared/src/commonMain/kotlin/de/offscribe/core/crypto` | ChaCha20, Poly1305, ChaCha20-Poly1305 (reines Kotlin), PEM, RSA-Schnittstelle |
-| `shared/src/commonMain/kotlin/de/offscribe/core/audio` | PLAUD.AI-Container entschlüsseln, Ogg-Prüfung, `OggOpusDemuxer` + `OpusTrimmer` (Ogg Opus → Pakete für den Decoder der Plattform, E-014) |
+| `shared/src/commonMain/kotlin/de/offscribe/core/audio` | PLAUD.AI-Container entschlüsseln, Ogg-Prüfung, `OggOpusDemuxer` + `OpusTrimmer` (Ogg Opus → Pakete für den Decoder der Plattform, E-014); `Waveform` (Pegel für die Wellenform des Players, Sprach-Maske aus dem Transkript, `PlaybackSpeed`) |
 | `testdata/opus/` | Synthetische Ogg-Testdateien (Töne, `scripts/make-opus-testdata.py`), genutzt von `jvmTest`, Android-Geräte-Tests und iOS-Tests |
 | `shared/src/jvmCommonMain` | JCA-Code für JVM und Android (RSA) |
 | `shared/src/commonTest/.../testing` | `FakePlaudDevice` (Geräte-Simulator), Testdaten-Erzeuger |

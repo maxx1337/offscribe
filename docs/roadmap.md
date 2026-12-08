@@ -112,6 +112,9 @@ Sprecher-Umbenennen teilweise vorhanden. Punkte 3–5 erst nach dem Merge der Pl
   aktueller Satz hervorgehoben (Kern `TranscriptFollower`; Plaud-Ogg wird für die Wiedergabe in eine temporäre
   WAV dekodiert, weil die Systemplayer den Zusatzstrom ablehnen)
 - [ ] **[wartet: Nutzer am Gerät]** Wiedergabe am Gerät prüfen (Plaud-Ogg, Kopfhörer abziehen, Anruf während der Wiedergabe)
+- [x] Fortschrittsanzeige des Players als Wellenform mit Sprach-Spitzen (Kern `core/audio/Waveform`, Pausen
+  zwischen Transkript-Sätzen gedimmt, aktueller Satz hinterlegt, Tippen/Ziehen springt), 10 s zurück/vor,
+  Geschwindigkeit 1–2×, Dunkelmodus, TalkBack/VoiceOver, beide Apps (Nutzer, 2026-12-08)
 - [x] Transkript bearbeiten: Text je Satz korrigieren, Originalfassung behalten, Warnung vor „Neu transkribieren“,
   Titel der Aufnahme ändern (Sprecher umbenennen gibt es schon, E-015). Kern `TranscriptEdits`, Original in
   `transkript-original.tsv`, Zeiten bleiben unverändert
