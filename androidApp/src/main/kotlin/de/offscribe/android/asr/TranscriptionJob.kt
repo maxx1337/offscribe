@@ -1,5 +1,9 @@
 package de.offscribe.android.asr
 
+import de.offscribe.android.errors.UserErrors
+import de.offscribe.android.recording.TranscriptionStatusFile
+import de.offscribe.core.recording.TranscriptionOutcome
+import de.offscribe.core.recording.TranscriptionStatus
 import android.content.Context
 import android.net.Uri
 import android.os.SystemClock
@@ -88,26 +92,37 @@ object TranscriptionJob {
             _state.value = TranscriptionJobState(fileName, running = true, stage = "Lese Audio …", recordingId = recordingId)
         }
         val app = context.applicationContext
+        // Kept next to the recording, so the list can say why a transcript is missing (also after the app was ended).
+        val statusDir = transcriptFile?.parentFile
+        fun status(outcome: TranscriptionOutcome?, message: String? = null) {
+            statusDir ?: return
+            runCatching { TranscriptionStatusFile.write(statusDir, outcome?.let { TranscriptionStatus(it, System.currentTimeMillis(), message) }) }
+        }
+        status(TranscriptionOutcome.RUNNING)
         scope.launch {
             try {
                 val result = withContext(worker) {
                     val result = run(app, model, modelDir, uri, fileName, recognizeSpeakers)
                     if (transcriptFile == null) return@withContext result
                     saveTranscript(transcriptFile, result.segments)
+                    status(null)
                     // Speakers next to it, with earlier decisions carried over. Failing here must not cost the transcript.
                     val speakers = result.speakers?.diarization?.let { RecordingSpeakerData.of(it, DiarizationSettings.EMBEDDING_MODEL_ID) }
                     try {
                         SpeakerStore.saveAfterTranscription(transcriptFile.parentFile!!, speakers)
                         result
                     } catch (e: Exception) {
-                        result.copy(speakers = null, speakerError = "Sprecher nicht gespeichert: ${e.message ?: e}")
+                        result.copy(speakers = null, speakerError = "Sprecher nicht gespeichert: ${UserErrors.describe(e)}")
                     }
                 }
                 _state.update { it?.copy(running = false, stage = "Fertig", fraction = 1f, result = result, partial = emptyList()) }
             } catch (e: TranscriptionCancelledException) {
+                status(TranscriptionOutcome.CANCELLED)
                 _state.update { it?.copy(running = false, stage = "Abgebrochen", error = "Transkription abgebrochen") }
             } catch (e: Exception) {
-                _state.update { it?.copy(running = false, stage = "Fehler", error = e.message ?: e.toString()) }
+                val message = UserErrors.describe(e)
+                status(TranscriptionOutcome.FAILED, message)
+                _state.update { it?.copy(running = false, stage = "Fehler", error = message) }
             }
         }
         return true

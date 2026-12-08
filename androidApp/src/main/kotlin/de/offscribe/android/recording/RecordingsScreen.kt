@@ -129,6 +129,7 @@ fun RecordingsScreen(
         }
         state.speakerDbNote?.let { Text("$it. Unter „Sprecher“ lässt sie sich löschen.", color = MaterialTheme.colorScheme.error) }
         recorder?.error?.takeIf { !recording }?.let { Text("Aufnahme: $it", color = MaterialTheme.colorScheme.error) }
+        recorder?.note?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
 
         if (state.recordings.isEmpty()) {
             Text(
@@ -268,6 +269,9 @@ private fun RecordingCard(
                 "${formatStart(recording.info.startedAtMillis)} · ${TranscriptFormat.timestamp(recording.durationSeconds)} · $source · $status",
                 style = MaterialTheme.typography.bodySmall,
             )
+            recording.transcriptionStatus?.describe(jobRunning = transcribing)?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
             if (expanded && transcript != null) {
                 val text = SpeakerTranscript.text(transcript, review)
                 SelectionContainer { Text(text.ifEmpty { "(kein Text erkannt)" }, style = MaterialTheme.typography.bodyMedium) }

@@ -1,5 +1,7 @@
 package de.offscribe.android.recording
 
+import de.offscribe.core.recording.TranscriptionStatusCodec
+import de.offscribe.core.recording.TranscriptionStatus
 import android.content.Context
 import de.offscribe.android.speakers.SpeakerStore
 import de.offscribe.core.asr.TranscriptSegment
@@ -24,6 +26,8 @@ data class StoredRecording(
     val speakers: RecordingSpeakerData? = null,
     /** Plaud recordings only: how far download and conversion got. */
     val plaud: PlaudFileState? = null,
+    /** How the last transcription ended when it did not produce a transcript (failed, cancelled, interrupted). */
+    val transcriptionStatus: TranscriptionStatus? = null,
 )
 
 /** Where a Plaud recording stands on the phone (E-016). */
@@ -86,7 +90,7 @@ class RecordingStore(context: Context) {
             else -> 0.0
         }
         val speakers = if (transcript != null) SpeakerStore.loadRecording(dir) else null
-        return StoredRecording(info, seconds, transcript, speakers, plaud)
+        return StoredRecording(info, seconds, transcript, speakers, plaud, TranscriptionStatusFile.read(dir))
     }
 
     private fun plaudState(dir: File): PlaudFileState = when {
@@ -129,4 +133,23 @@ class RecordingStore(context: Context) {
         root.listFiles { f -> f.isDirectory && RecordingFiles.isValidId(f.name) }?.toList() ?: emptyList()
 
     fun delete(id: String): Boolean = dir(id).deleteRecursively()
+}
+
+/** `transkription-status.txt` next to a recording (core: [de.offscribe.core.recording.TranscriptionStatusCodec]). */
+object TranscriptionStatusFile {
+    fun read(dir: File): TranscriptionStatus? =
+        File(dir, RecordingFiles.TRANSCRIPTION_STATUS).takeIf { it.isFile }
+            ?.let { runCatching { TranscriptionStatusCodec.decodeOrNull(it.readText()) }.getOrNull() }
+
+    /** null removes the file (transcript saved). */
+    fun write(dir: File, status: TranscriptionStatus?) {
+        val file = File(dir, RecordingFiles.TRANSCRIPTION_STATUS)
+        if (status == null) {
+            file.delete()
+            return
+        }
+        val tmp = File(dir, file.name + ".neu")
+        tmp.writeText(TranscriptionStatusCodec.encode(status))
+        if (!tmp.renameTo(file)) tmp.delete()
+    }
 }

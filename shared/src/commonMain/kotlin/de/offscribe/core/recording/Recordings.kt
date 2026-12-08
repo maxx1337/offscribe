@@ -57,6 +57,7 @@ class RecordingInfo(
  *                /audio.ogg       Plaud: decrypted and checked Ogg Opus (PlaudAudioConverter)
  *                /transkript.tsv  TranscriptCodec, once transcribed
  *                /sprecher.tsv    RecordingSpeakersCodec, when speakers were recognized (E-015)
+ *                /transkription-status.txt  TranscriptionStatusCodec: running, failed or cancelled (gone on success)
  * ```
  *
  * Everything stays in the app container, excluded from backups (hard rule 1).
@@ -70,6 +71,7 @@ object RecordingFiles {
     const val PLAUD_PARTIAL = "plaud.bin.part"
     const val PLAUD_ORIGINAL = "plaud.bin"
     const val PLAUD_AUDIO = "audio.ogg"
+    const val TRANSCRIPTION_STATUS = "transkription-status.txt"
 
     /** Recorder sample rate: the ASR input format, so no resampling is needed later. */
     const val PHONE_SAMPLE_RATE = 16_000

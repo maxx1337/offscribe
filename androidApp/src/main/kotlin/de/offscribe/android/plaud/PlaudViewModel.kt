@@ -12,6 +12,10 @@ import de.offscribe.core.plaud.DeviceRecording
 import de.offscribe.core.plaud.PlaudAdvertisement
 import de.offscribe.core.plaud.PlaudClient
 import de.offscribe.core.plaud.PlaudHandshakeRejected
+import de.offscribe.core.errors.StorageCheck
+import de.offscribe.core.errors.StorageVerdict
+import de.offscribe.core.errors.UserMessages
+import de.offscribe.android.errors.UserErrors
 import de.offscribe.core.plaud.PlaudSync
 import de.offscribe.core.recording.RecordingFiles
 import kotlinx.coroutines.CoroutineScope
@@ -48,6 +52,8 @@ data class PlaudState(
     val progress: Float? = null,
     val error: String? = null,
     val info: String? = null,
+    /** The connection to this recorder was lost: offer "Erneut verbinden". */
+    val lost: FoundRecorder? = null,
 )
 
 /** The Plaud screen's view model; the work lives in the process-wide [PlaudController]. */
@@ -65,6 +71,7 @@ class PlaudViewModel(application: Application) : AndroidViewModel(application) {
     fun screenShown() = controller.screenShown()
     fun screenLeft() = controller.screenLeft()
     fun cancel() = controller.cancel()
+    fun reconnect() = controller.reconnect()
     fun disconnect() = controller.disconnect()
     fun forgetAccount() = controller.forgetAccount()
     fun undecryptedOriginals() = controller.undecryptedOriginals()
@@ -114,7 +121,7 @@ class PlaudController private constructor(private val app: Application) {
         scanJob = viewModelScope.launch {
             withTimeoutOrNull(scanMillis) {
                 scanner.scan()
-                    .catch { e -> _state.update { it.copy(error = e.message) } }
+                    .catch { e -> _state.update { it.copy(error = UserErrors.describe(e)) } }
                     .collect { o ->
                         val data = o.manufacturerData[PlaudAdvertisement.COMPANY_ID] ?: return@collect
                         val ad = PlaudAdvertisement.parse(PlaudAdvertisement.withCompanyId(PlaudAdvertisement.COMPANY_ID, data)) ?: return@collect
@@ -151,6 +158,13 @@ class PlaudController private constructor(private val app: Application) {
 
     fun cancelLogin() = _state.update { it.copy(loginFor = null) }
 
+    /** After a lost connection: connect to the same recorder again (a download resumes where it stopped). */
+    fun reconnect() {
+        val recorder = _state.value.lost ?: return
+        _state.update { it.copy(lost = null, error = null) }
+        select(recorder)
+    }
+
     /** The login web view found the user token. */
     fun onToken(token: String) {
         val recorder = _state.value.loginFor ?: return
@@ -163,13 +177,13 @@ class PlaudController private constructor(private val app: Application) {
                 _state.update { it.copy(busy = null, setUpSerials = account.signatures.keys, info = "Eingerichtet. Ab jetzt ohne Internet.") }
                 connect(recorder)
             }.onFailure { e ->
-                _state.update { it.copy(busy = null, error = "Einrichtung fehlgeschlagen: ${e.message ?: e}") }
+                _state.update { it.copy(busy = null, error = UserErrors.describe(e).let { m -> if (e is de.offscribe.core.plaud.PlaudSetupException) m else "Einrichtung fehlgeschlagen: $m" }) }
             }
         }
     }
 
     fun connect(recorder: FoundRecorder) {
-        _state.update { it.copy(busy = "Verbinde mit ${recorder.name ?: "Plaud"} …", error = null, progress = null) }
+        _state.update { it.copy(busy = "Verbinde mit ${recorder.name ?: "Plaud"} …", error = null, progress = null, lost = null) }
         work = viewModelScope.launch {
             try {
                 disconnectNow()
@@ -184,14 +198,14 @@ class PlaudController private constructor(private val app: Application) {
                 _state.update { it.copy(connected = recorder, rows = rows(recorder, listing), busy = null) }
             } catch (e: PlaudHandshakeRejected) {
                 disconnectNow()
-                _state.update { it.copy(busy = null, error = handshakeHint(e)) }
+                _state.update { it.copy(busy = null, error = UserMessages.handshake(e.status)) }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 disconnectNow()
                 _state.update { it.copy(busy = null, connected = null, rows = null) }
                 throw e
             } catch (e: Exception) {
                 disconnectNow()
-                _state.update { it.copy(busy = null, connected = null, rows = null, error = "Verbindung fehlgeschlagen: ${e.message ?: e}") }
+                _state.update { it.copy(busy = null, connected = null, rows = null, lost = recorder, error = "Verbindung fehlgeschlagen: ${UserErrors.describe(e)}") }
             }
         }
     }
@@ -236,7 +250,7 @@ class PlaudController private constructor(private val app: Application) {
         val background = runCatching { PlaudTransferService.start(context) }
         background.onFailure { e ->
             android.util.Log.w("Offscribe", "Plaud transfer service not started", e)
-            _state.update { it.copy(info = "Laden im Hintergrund nicht möglich (${e.message ?: e}). Bitte die App offen lassen.") }
+            _state.update { it.copy(info = "Laden im Hintergrund nicht möglich. Bitte die App offen lassen, bis alles geladen ist.") }
         }
         work = viewModelScope.launch {
             try {
@@ -244,7 +258,15 @@ class PlaudController private constructor(private val app: Application) {
                 convertLeftovers(serial)
                 val sync = PlaudSync(client, serial, files)
                 val listing = client.listRecordings()
-                val pending = withContext(Dispatchers.IO) { sync.pending(listing) }
+                val (pending, pendingBytes) = withContext(Dispatchers.IO) {
+                    val pending = sync.pending(listing)
+                    pending to pending.sumOf { r -> r.sizeBytes - files.partialLength(serial, r) }
+                }
+                val space = StorageCheck.beforeDownload(UserErrors.freeBytes(getApplication()), pendingBytes)
+                if (space is StorageVerdict.Blocked) {
+                    _state.update { it.copy(busy = null, progress = null, error = space.message) }
+                    return@launch
+                }
                 var done = 0
                 // File writes per Bluetooth packet: off the main thread.
                 val outcomes = withContext(Dispatchers.IO) {
@@ -263,7 +285,7 @@ class PlaudController private constructor(private val app: Application) {
                         val dir = files.folder(serial, outcome.recording.sessionId) ?: continue
                         convertAndTranscribe(dir, rsa)
                     }
-                    is PlaudSync.Outcome.Failed -> failure = outcome.error.message ?: outcome.error.toString()
+                    is PlaudSync.Outcome.Failed -> failure = UserErrors.describe(outcome.error)
                 }
                 var info = if (pending.isEmpty()) "Alle Aufnahmen sind schon auf dem Handy." else "$done von ${pending.size} Aufnahmen geladen."
                 if (waitingForTranscription > 0) info += " Transkribieren bitte in der Aufnahmeliste starten (lief im Hintergrund)."
@@ -272,8 +294,9 @@ class PlaudController private constructor(private val app: Application) {
                     disconnectNow()
                     _state.update {
                         it.copy(
-                            busy = null, progress = null, connected = null, rows = null, info = info,
-                            error = "Abgebrochen: $failure. Beim nächsten Verbinden geht es an derselben Stelle weiter.",
+                            busy = null, progress = null, connected = null, rows = null, info = info, lost = recorder,
+                            error = if (failure == UserMessages.RECORDER_DISCONNECTED) failure
+                            else "Abgebrochen: $failure Beim nächsten Verbinden geht es an derselben Stelle weiter.",
                         )
                     }
                 } else {
@@ -292,7 +315,7 @@ class PlaudController private constructor(private val app: Application) {
             } catch (e: Exception) {
                 files.closeOutput()
                 disconnectNow()
-                _state.update { it.copy(busy = null, progress = null, connected = null, rows = null, error = "Fehler: ${e.message ?: e}") }
+                _state.update { it.copy(busy = null, progress = null, connected = null, rows = null, lost = recorder, error = UserErrors.describe(e)) }
             }
         }
     }
@@ -321,7 +344,7 @@ class PlaudController private constructor(private val app: Application) {
         File(dir, RecordingFiles.PLAUD_ORIGINAL).isFile && !File(dir, RecordingFiles.PLAUD_AUDIO).isFile
     }
 
-    fun dismiss() = _state.update { it.copy(error = null, info = null) }
+    fun dismiss() = _state.update { it.copy(error = null, info = null, lost = null) }
 
     private suspend fun disconnectNow() {
         val current = session ?: return
@@ -353,7 +376,7 @@ class PlaudController private constructor(private val app: Application) {
         _state.update { it.copy(busy = "Entschlüssele …", progress = null) }
         val converted = withContext(Dispatchers.IO) { runCatching { PlaudRecordingFiles.convert(dir, rsa) } }
         converted.onFailure { e ->
-            _state.update { it.copy(error = "Aufnahme ${dir.name} nicht lesbar: ${e.message}. Das Original bleibt erhalten.") }
+            _state.update { it.copy(error = UserErrors.describe(e)) }
             return
         }
         if (Recordings.modelDir == null) {
@@ -375,14 +398,6 @@ class PlaudController private constructor(private val app: Application) {
         val info = android.app.ActivityManager.RunningAppProcessInfo()
         android.app.ActivityManager.getMyMemoryState(info)
         return info.importance <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
-    }
-
-    private fun handshakeHint(e: PlaudHandshakeRejected): String = when (e.status) {
-        1 -> "Der Rekorder gehört zu einem anderen Plaud-Konto."
-        2 -> "Der Rekorder nimmt gerade auf. Bitte die Aufnahme beenden."
-        3 -> "Am Rekorder abgelehnt."
-        255 -> "Der Rekorder ist nicht im Kopplungsmodus."
-        else -> e.message ?: "Handshake abgelehnt"
     }
 
     private val scanMillis = 20_000L
