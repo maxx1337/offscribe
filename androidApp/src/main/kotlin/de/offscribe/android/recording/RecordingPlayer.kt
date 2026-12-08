@@ -1,15 +1,24 @@
 package de.offscribe.android.recording
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.net.Uri
+import androidx.core.content.ContextCompat
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import de.offscribe.android.asr.AudioDecoder
 import de.offscribe.android.errors.UserErrors
 import de.offscribe.core.audio.Pcm16Wav
 import de.offscribe.core.audio.Resampler
 import de.offscribe.core.recording.RecordingFiles
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,53 +44,102 @@ data class PlaybackState(
  */
 class RecordingPlayer(context: Context) {
     private val app = context.applicationContext
+    private val audioManager = app.getSystemService(AudioManager::class.java)
     private var player: MediaPlayer? = null
     private var temp: File? = null
+    private var opened = false
+    /** Set by [release]; an [open] still running cleans up after itself. Main thread only. */
+    private var released = false
     private val _state = MutableStateFlow(PlaybackState())
     val state: StateFlow<PlaybackState> = _state.asStateFlow()
 
-    suspend fun open(audio: File) {
+    private val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+        .setAudioAttributes(ATTRIBUTES)
+        .setOnAudioFocusChangeListener { change -> if (change < 0) pause() }
+        .build()
+
+    /** Headphones unplugged: pause instead of continuing out loud on the speaker. */
+    private val noisy = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = pause()
+    }
+    private var noisyRegistered = false
+
+    /**
+     * Opens [audio] once, positioned at [startSeconds]; later calls (e.g. after a rotation) do nothing.
+     * Call on the main thread.
+     */
+    suspend fun open(audio: File, startSeconds: Double? = null) {
+        if (opened || released) return
+        opened = true
         try {
+            // Not cancellable: what is created here must end up in a field, or [release] could not free it.
             val playable = if (isOgg(audio)) {
                 _state.update { it.copy(preparing = "Bereite Wiedergabe vor …") }
-                withContext(Dispatchers.IO) { decodeToWav(audio) }.also { temp = it }
+                withContext(Dispatchers.IO + NonCancellable) { decodeToWav(audio) }.also { temp = it }
             } else {
                 audio
             }
-            val mp = withContext(Dispatchers.IO) {
+            if (released) return cleanUp()
+            val mp = withContext(Dispatchers.IO + NonCancellable) {
                 MediaPlayer().apply {
-                    setAudioAttributes(AudioAttributes.Builder().setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                    setAudioAttributes(ATTRIBUTES)
                     setDataSource(playable.path)
                     prepare()
                 }
             }
-            mp.setOnCompletionListener { _state.update { s -> s.copy(playing = false, positionSeconds = s.durationSeconds) } }
             player = mp
+            if (released) return cleanUp()
+            mp.setOnCompletionListener {
+                stopListening()
+                _state.update { s -> s.copy(playing = false, positionSeconds = s.durationSeconds) }
+            }
             _state.update { it.copy(preparing = null, ready = true, durationSeconds = mp.duration / 1000.0) }
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
+            startSeconds?.let { seekTo(it, play = false) }
         } catch (e: Exception) {
+            if (released) return cleanUp()
             _state.update { it.copy(preparing = null, error = "Wiedergabe nicht möglich: ${UserErrors.describe(e)}") }
         }
     }
 
     fun toggle() {
         val mp = player ?: return
-        if (mp.isPlaying) {
-            mp.pause()
-            _state.update { it.copy(playing = false) }
-        } else {
-            if (mp.currentPosition >= mp.duration - 50) mp.seekTo(0)
-            mp.start()
-            _state.update { it.copy(playing = true) }
-        }
+        if (mp.isPlaying) pause() else start(mp)
     }
 
     fun seekTo(seconds: Double, play: Boolean) {
         val mp = player ?: return
         mp.seekTo((seconds * 1000).toLong(), MediaPlayer.SEEK_CLOSEST)
-        if (play && !mp.isPlaying) mp.start()
+        if (play && !mp.isPlaying) start(mp)
         _state.update { it.copy(positionSeconds = seconds, playing = mp.isPlaying) }
+    }
+
+    fun pause() {
+        val mp = player ?: return
+        if (mp.isPlaying) mp.pause()
+        stopListening()
+        _state.update { it.copy(playing = false, positionSeconds = mp.currentPosition / 1000.0) }
+    }
+
+    private fun start(mp: MediaPlayer) {
+        if (audioManager.requestAudioFocus(focusRequest) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            _state.update { it.copy(error = "Wiedergabe gerade nicht möglich (z. B. während eines Anrufs).") }
+            return
+        }
+        if (!noisyRegistered) {
+            ContextCompat.registerReceiver(app, noisy, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), ContextCompat.RECEIVER_NOT_EXPORTED)
+            noisyRegistered = true
+        }
+        if (mp.currentPosition >= mp.duration - 50) mp.seekTo(0)
+        mp.start()
+        _state.update { it.copy(playing = true, error = null) }
+    }
+
+    private fun stopListening() {
+        audioManager.abandonAudioFocusRequest(focusRequest)
+        if (noisyRegistered) {
+            runCatching { app.unregisterReceiver(noisy) }
+            noisyRegistered = false
+        }
     }
 
     /** Called a few times a second while playing. */
@@ -91,6 +149,12 @@ class RecordingPlayer(context: Context) {
     }
 
     fun release() {
+        released = true
+        cleanUp()
+    }
+
+    private fun cleanUp() {
+        stopListening()
         player?.release()
         player = null
         temp?.delete()
@@ -136,10 +200,28 @@ class RecordingPlayer(context: Context) {
 
     companion object {
         private const val CACHE_DIR = "wiedergabe"
+        private val ATTRIBUTES: AudioAttributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+            .build()
 
         /** Removes decoded copies left behind (call at app start). */
         fun clearCache(context: Context) {
             File(context.cacheDir, CACHE_DIR).deleteRecursively()
         }
     }
+}
+
+/** Keeps the player across rotations; the screen closes it when the user really leaves. */
+class PlaybackViewModel(application: Application) : AndroidViewModel(application) {
+    private var current: RecordingPlayer? = null
+
+    fun player(): RecordingPlayer = current ?: RecordingPlayer(getApplication()).also { current = it }
+
+    fun close() {
+        current?.release()
+        current = null
+    }
+
+    override fun onCleared() = close()
 }

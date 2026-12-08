@@ -18,6 +18,10 @@ final class RecordingPlayer {
     private var player: AVAudioPlayer?
     private var temp: URL?
     private var ticker: Task<Void, Never>?
+    /// Set by `close()`; an `open()` still decoding cleans up after itself.
+    private var closed = false
+    /// Only a session this player activated is deactivated again (a phone recording may own it).
+    private var activatedSession = false
 
     nonisolated static var cacheDir: URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("wiedergabe", isDirectory: true)
@@ -32,6 +36,10 @@ final class RecordingPlayer {
                 playable = try await Task.detached(priority: .userInitiated) { try Self.decodeToWav(url, id: id) }.value
                 temp = playable
             }
+            if closed {
+                cleanUpTemp()
+                return
+            }
             let player = try AVAudioPlayer(contentsOf: playable)
             player.prepareToPlay()
             self.player = player
@@ -40,6 +48,10 @@ final class RecordingPlayer {
             ready = true
         } catch {
             preparing = nil
+            if closed {
+                cleanUpTemp()
+                return
+            }
             self.error = "Wiedergabe nicht möglich: \(UserErrors.describe(error))"
         }
     }
@@ -51,8 +63,14 @@ final class RecordingPlayer {
             playing = false
             ticker?.cancel()
         } else {
-            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
-            try? AVAudioSession.sharedInstance().setActive(true)
+            do {
+                try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
+                try AVAudioSession.sharedInstance().setActive(true)
+                activatedSession = true
+            } catch {
+                self.error = "Wiedergabe gerade nicht möglich: \(UserErrors.describe(error))"
+                return
+            }
             if player.currentTime >= player.duration - 0.05 { player.currentTime = 0 }
             player.play()
             playing = true
@@ -68,12 +86,26 @@ final class RecordingPlayer {
     }
 
     func close() {
+        closed = true
         ticker?.cancel()
         player?.stop()
         player = nil
+        playing = false
+        cleanUpTemp()
+        if activatedSession {
+            activatedSession = false
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
+    }
+
+    private func cleanUpTemp() {
         if let temp { try? FileManager.default.removeItem(at: temp) }
         temp = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+
+    /// Decoded copies left behind when the app ended while playing (call at app start).
+    nonisolated static func clearCache() {
+        try? FileManager.default.removeItem(at: cacheDir)
     }
 
     private func startTicker() {
@@ -119,19 +151,31 @@ struct RecordingDetailView: View {
     let audioURL: URL?
     let review: SpeakerReview?
     let recordingNow: Bool
-    var startAtPiece: Int? = nil
+    let startAtPiece: Int?
 
     @State private var player = RecordingPlayer()
     @State private var dragging: Double?
+    /// Built once when the screen opens, not on every position update.
+    @State private var follower: TranscriptFollower
+    @State private var labels: [String?]
 
-    private var segments: [TranscriptSegment] {
-        (recording.transcript ?? []).map { TranscriptSegment(startSeconds: $0.startSeconds, endSeconds: $0.endSeconds, text: $0.text) }
+    init(recording: StoredRecording, audioURL: URL?, review: SpeakerReview?, recordingNow: Bool, startAtPiece: Int? = nil) {
+        self.recording = recording
+        self.audioURL = audioURL
+        self.review = review
+        self.recordingNow = recordingNow
+        self.startAtPiece = startAtPiece
+        let segments = (recording.transcript ?? []).map {
+            TranscriptSegment(startSeconds: $0.startSeconds, endSeconds: $0.endSeconds, text: $0.text)
+        }
+        _follower = State(initialValue: TranscriptFollower(segments: segments))
+        let raw = review?.pieceLabels(segments: segments) ?? []
+        _labels = State(initialValue: raw.map { $0 as? String })
     }
 
     var body: some View {
         let pieces = recording.transcript ?? []
-        let follower = TranscriptFollower(segments: segments)
-        let labels = review?.pieceLabels(segments: segments)
+        let follower = follower
         let current = Int(follower.indexAt(positionSeconds: player.position))
         ScrollViewReader { proxy in
             VStack(alignment: .leading, spacing: 12) {
@@ -140,6 +184,9 @@ struct RecordingDetailView: View {
                 }
                 if let error = player.error {
                     Text(error).foregroundStyle(.red)
+                }
+                if audioURL == nil {
+                    Text("Audiodatei nicht gefunden.").foregroundStyle(.red)
                 }
                 if recordingNow {
                     Text("Während einer Aufnahme ist Abspielen nicht möglich.").font(.callout).foregroundStyle(.secondary)
@@ -168,7 +215,7 @@ struct RecordingDetailView: View {
                     LazyVStack(alignment: .leading, spacing: 2) {
                         ForEach(Array(pieces.enumerated()), id: \.offset) { index, piece in
                             let highlighted = index == current
-                            let label = labels?[index] as? String
+                            let label = index < labels.count ? labels[index] : nil
                             Button {
                                 player.seek(to: follower.seekTarget(index: Int32(index)), play: true)
                             } label: {
@@ -198,6 +245,7 @@ struct RecordingDetailView: View {
             .onChange(of: current) { _, index in
                 if player.playing && index >= 0 { withAnimation { proxy.scrollTo(index, anchor: .center) } }
             }
+            .onChange(of: recordingNow) { _, now in if now { player.close() } }
             .task {
                 guard let audioURL, !recordingNow else { return }
                 await player.open(audioURL)

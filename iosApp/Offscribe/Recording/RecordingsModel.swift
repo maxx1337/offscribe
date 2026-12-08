@@ -38,6 +38,8 @@ final class RecordingsModel {
         self.store = store
         self.worker = worker
         recorder = PhoneRecorder(store: store)
+        // Decoded copies for playback left behind when the app ended while playing.
+        Task.detached(priority: .utility) { RecordingPlayer.clearCache() }
         recorder.onFinished = { [weak self] id in
             guard let self else { return }
             self.reload()

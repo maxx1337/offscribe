@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import de.offscribe.core.asr.TranscriptFollower
 import de.offscribe.core.asr.TranscriptFormat
 import de.offscribe.core.speakers.SpeakerReview
@@ -50,11 +51,14 @@ fun RecordingDetail(
     audio: File,
     review: SpeakerReview?,
     onClose: () -> Unit,
+    /** A phone recording runs: playing would end up in it through the microphone. */
+    recordingNow: Boolean,
     startAtPiece: Int? = null,
 ) {
     BackHandler(onBack = onClose)
     val context = LocalContext.current
-    val player = remember(recording.info.id) { RecordingPlayer(context) }
+    val playback0: PlaybackViewModel = viewModel()
+    val player = remember(playback0) { playback0.player() }
     val playback by player.state.collectAsStateWithLifecycle()
     val pieces = recording.transcript.orEmpty()
     val follower = remember(pieces) { TranscriptFollower(pieces) }
@@ -62,13 +66,21 @@ fun RecordingDetail(
     val list = rememberLazyListState()
     var dragging by remember { mutableStateOf<Float?>(null) }
 
-    DisposableEffect(player) { onDispose { player.release() } }
-    LaunchedEffect(player) {
-        player.open(audio)
-        if (startAtPiece != null && startAtPiece in pieces.indices) {
-            player.seekTo(follower.seekTarget(startAtPiece), play = false)
-            list.scrollToItem(startAtPiece)
+    // Leaving the screen (also when the app lock hides it) ends playback; a rotation keeps it.
+    DisposableEffect(playback0) {
+        onDispose { if ((context as? android.app.Activity)?.isChangingConfigurations != true) playback0.close() }
+    }
+    LaunchedEffect(player, recordingNow) {
+        if (recordingNow) {
+            player.pause()
+            return@LaunchedEffect
         }
+        val start = startAtPiece?.takeIf { it in pieces.indices }
+        player.open(audio, start?.let { follower.seekTarget(it) })
+    }
+    LaunchedEffect(Unit) {
+        val at = follower.indexAt(player.state.value.positionSeconds).takeIf { it >= 0 } ?: startAtPiece?.takeIf { it in pieces.indices }
+        at?.let { list.scrollToItem(it) }
     }
     LaunchedEffect(playback.playing) {
         while (playback.playing) {
@@ -98,7 +110,9 @@ fun RecordingDetail(
         }
         playback.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
-        if (playback.ready) {
+        if (recordingNow) {
+            Text("Während einer Aufnahme ist Abspielen nicht möglich.", style = MaterialTheme.typography.bodyMedium)
+        } else if (playback.ready) {
             val duration = playback.durationSeconds.coerceAtLeast(0.001)
             Slider(
                 value = dragging ?: (playback.positionSeconds / duration).toFloat().coerceIn(0f, 1f),
@@ -128,7 +142,7 @@ fun RecordingDetail(
                     Modifier
                         .fillMaxWidth()
                         .background(if (highlighted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
-                        .clickable(enabled = playback.ready) { player.seekTo(follower.seekTarget(index), play = true) }
+                        .clickable(enabled = playback.ready && !recordingNow) { player.seekTo(follower.seekTarget(index), play = true) }
                         .padding(8.dp),
                 ) {
                     val label = labels?.getOrNull(index)

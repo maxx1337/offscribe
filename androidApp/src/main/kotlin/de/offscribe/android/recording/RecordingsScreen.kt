@@ -98,7 +98,7 @@ fun RecordingsScreen(
     if (open != null) {
         val usable = state.speakerDb?.takeIf { state.speakerDbNote == null }
         val review = remember(open.speakers, usable) { if (open.speakers != null && usable != null) SpeakerReview(open.speakers, usable) else null }
-        RecordingDetail(open, viewModel.audioFile(open.info.id), review, onClose = { openId = null })
+        RecordingDetail(open, viewModel.audioFile(open.info.id), review, onClose = { openId = null }, recordingNow = recording)
         return
     }
 
