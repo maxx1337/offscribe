@@ -1,0 +1,145 @@
+package de.offscribe.core.plaud
+
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ClosedReceiveChannelException
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+
+/** Sends one packet and calls [done] once the stack accepted it (null) or failed (message). */
+fun interface PlaudPacketWriter {
+    fun write(packet: ByteArray, done: (error: String?) -> Unit)
+}
+
+/**
+ * [PlaudLink] for platform code that works with callbacks instead of coroutines (CoreBluetooth in Swift, which
+ * cannot implement Kotlin `suspend` functions): the platform passes a [PlaudPacketWriter], hands every
+ * notification to [deliver] and calls [fail] when the connection drops. Writes are sent one at a time.
+ */
+class CallbackPlaudLink(
+    override val maxWriteLength: Int,
+    private val writer: PlaudPacketWriter,
+    private val onClose: () -> Unit,
+) : PlaudLink {
+    private val incoming = Channel<ByteArray>(Channel.UNLIMITED)
+    private val writeLock = Mutex()
+    private var failure: String? = null
+
+    /** A notification from the recorder (characteristic 0x2BB0). */
+    fun deliver(packet: ByteArray) {
+        incoming.trySend(packet.copyOf())
+    }
+
+    /** The connection is gone; a waiting [receive] or later [write] fails with [message]. */
+    fun fail(message: String) {
+        if (failure == null) failure = message
+        incoming.close(PlaudLinkClosedException(message))
+    }
+
+    override suspend fun write(packet: ByteArray) {
+        require(packet.size <= maxWriteLength) { "Packet of ${packet.size} bytes exceeds $maxWriteLength" }
+        writeLock.withLock {
+            failure?.let { throw PlaudLinkClosedException(it) }
+            suspendCancellableCoroutine { continuation ->
+                writer.write(packet) { error ->
+                    if (!continuation.isActive) return@write
+                    if (error == null) continuation.resume(Unit) else continuation.resumeWithException(PlaudLinkClosedException(error))
+                }
+            }
+        }
+    }
+
+    override suspend fun receive(): ByteArray = try {
+        incoming.receive()
+    } catch (e: ClosedReceiveChannelException) {
+        throw PlaudLinkClosedException(failure ?: "Verbindung getrennt")
+    }
+
+    override suspend fun close() {
+        if (failure == null) fail("Verbindung geschlossen")
+        onClose()
+    }
+}
+
+class PlaudLinkClosedException(message: String) : PlaudProtocolException(message)
+
+/**
+ * [PlaudTransferStore] without `suspend`, for platform code in Swift. Methods may throw; Swift sees them as
+ * `throws`. [PlaudTransferStore.Companion.of] adapts it for [PlaudSync].
+ */
+interface BlockingPlaudTransferStore {
+    // Not @Throws: Objective-C cannot map a throwing method that returns Boolean or Long.
+    fun isDownloaded(serial: String, sessionId: Long, sizeBytes: Long): Boolean
+    fun partialLength(serial: String, sessionId: Long): Long
+    @Throws(Exception::class) fun discardPartial(serial: String, sessionId: Long)
+    @Throws(Exception::class) fun append(serial: String, sessionId: Long, startedAtSeconds: Long, offset: Long, bytes: ByteArray)
+    /** [tailCheck] < 0 means none (Swift has no nullable Int across the bridge without boxing). */
+    @Throws(Exception::class) fun complete(serial: String, sessionId: Long, sizeBytes: Long, tailCheck: Int)
+}
+
+/** Wraps a [BlockingPlaudTransferStore] for [PlaudSync]. */
+fun BlockingPlaudTransferStore.asTransferStore(): PlaudTransferStore {
+    val blocking = this
+    return object : PlaudTransferStore {
+        override suspend fun isDownloaded(serial: String, recording: DeviceRecording) =
+            blocking.isDownloaded(serial, recording.sessionId, recording.sizeBytes)
+        override suspend fun partialLength(serial: String, recording: DeviceRecording) = blocking.partialLength(serial, recording.sessionId)
+        override suspend fun discardPartial(serial: String, recording: DeviceRecording) = blocking.discardPartial(serial, recording.sessionId)
+        override suspend fun append(serial: String, recording: DeviceRecording, offset: Long, bytes: ByteArray) =
+            blocking.append(serial, recording.sessionId, recording.sessionId, offset, bytes)
+        override suspend fun complete(serial: String, recording: DeviceRecording, tailCheck: Int?) =
+            blocking.complete(serial, recording.sessionId, recording.sizeBytes, tailCheck ?: -1)
+    }
+}
+
+/**
+ * Entry point for Swift: unlock, list and download with one object, so the iOS app does not juggle [PlaudClient]
+ * and [PlaudSync] (and their Kotlin-only types) itself. Call from the main thread.
+ */
+class PlaudDownloader(
+    link: PlaudLink,
+    identity: PlaudIdentity,
+    rsa: de.offscribe.core.crypto.RsaPkcs1Decryptor,
+    protocolVersion: Int,
+    private val serial: String,
+    store: BlockingPlaudTransferStore,
+) {
+    private val client = PlaudClient(link, identity, rsa, protocolVersion)
+    private val sync = PlaudSync(client, serial, store.asTransferStore())
+    private val transferStore = store.asTransferStore()
+
+    /** Progress of [downloadPending]: recording index (from 1), count, bytes on the phone, size. */
+    fun interface Progress {
+        fun update(index: Int, count: Int, received: Long, total: Long)
+    }
+
+    /** Result of [downloadPending]: what arrived completely and why it stopped early (null if not). */
+    class Result(val downloaded: List<DeviceRecording>, val pendingCount: Int, val failure: String?)
+
+    @Throws(Exception::class)
+    suspend fun unlock(): HandshakeInfo = client.unlock()
+
+    @Throws(Exception::class)
+    suspend fun list(): List<DeviceRecording> = client.listRecordings()
+
+    /** Bytes of [recording] already on the phone. */
+    @Throws(Exception::class)
+    suspend fun onPhone(recording: DeviceRecording): Long =
+        if (transferStore.isDownloaded(serial, recording)) recording.sizeBytes else transferStore.partialLength(serial, recording)
+
+    @Throws(Exception::class)
+    suspend fun downloadPending(progress: Progress): Result {
+        val pending = sync.pending(client.listRecordings())
+        val outcomes = sync.download(pending) { r, received, total -> progress.update(pending.indexOf(r) + 1, pending.size, received, total) }
+        return Result(
+            downloaded = outcomes.filterIsInstance<PlaudSync.Outcome.Downloaded>().map { it.recording },
+            pendingCount = pending.size,
+            failure = outcomes.filterIsInstance<PlaudSync.Outcome.Failed>().firstOrNull()?.error?.let { it.message ?: it.toString() },
+        )
+    }
+
+    @Throws(Exception::class)
+    suspend fun close() = client.close()
+}

@@ -256,7 +256,10 @@ private fun RecordingCard(
                 RecordingSource.PHONE -> "Handy"
                 RecordingSource.PLAUD -> "Plaud"
             }
+            val audioReady = recording.plaud == null || recording.plaud == PlaudFileState.READY
             val status = when {
+                recording.plaud == PlaudFileState.INCOMPLETE -> "Übertragung unvollständig"
+                recording.plaud == PlaudFileState.NOT_CONVERTED -> "nicht entschlüsselt"
                 transcribing -> "wird transkribiert"
                 transcript != null -> "transkribiert"
                 else -> "nicht transkribiert"
@@ -281,7 +284,7 @@ private fun RecordingCard(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!transcribing) {
+                if (!transcribing && audioReady) {
                     OutlinedButton(onClick = onTranscribe, enabled = canTranscribe) {
                         Text(if (transcript == null) "Transkribieren" else "Neu transkribieren")
                     }

@@ -1,0 +1,306 @@
+package de.offscribe.android.plaud
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import de.offscribe.android.asr.AsrModels
+import de.offscribe.android.asr.TranscriptionJob
+import de.offscribe.android.ble.AndroidPlaudLink
+import de.offscribe.android.ble.BleScanner
+import de.offscribe.android.recording.RecordingStore
+import de.offscribe.android.recording.Recordings
+import de.offscribe.core.plaud.DeviceRecording
+import de.offscribe.core.plaud.PlaudAdvertisement
+import de.offscribe.core.plaud.PlaudClient
+import de.offscribe.core.plaud.PlaudHandshakeRejected
+import de.offscribe.core.plaud.PlaudSync
+import de.offscribe.core.recording.RecordingFiles
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.File
+
+/** A recorder seen in the scan. */
+data class FoundRecorder(val address: String, val name: String?, val advertisement: PlaudAdvertisement, val rssi: Int)
+
+/** One recording on the recorder and how much of it the phone has. */
+data class DeviceRecordingRow(val recording: DeviceRecording, val onPhone: Long, val complete: Boolean)
+
+data class PlaudState(
+    val scanning: Boolean = false,
+    val recorders: List<FoundRecorder> = emptyList(),
+    /** Serials that already have a signature (set up once). */
+    val setUpSerials: Set<String> = emptySet(),
+    /** Showing Plaud's login page for this recorder. */
+    val loginFor: FoundRecorder? = null,
+    val connected: FoundRecorder? = null,
+    val rows: List<DeviceRecordingRow>? = null,
+    /** What runs right now, e.g. "Verbinde …"; null when idle. */
+    val busy: String? = null,
+    val progress: Float? = null,
+    val error: String? = null,
+    val info: String? = null,
+)
+
+/**
+ * The Plaud screen: find recorders, set up once with the Plaud login (E-016), connect, list and download into the
+ * recording folder, decrypt, then hand each recording to the transcription. Read-only towards the recorder
+ * (hard rule 2): nothing is ever deleted there.
+ */
+class PlaudViewModel(application: Application) : AndroidViewModel(application) {
+    private val scanner = BleScanner(application)
+    private val secrets = PlaudSecrets(application)
+    private val store = RecordingStore(application)
+    private val files = PlaudRecordingFiles(store)
+    private val _state = MutableStateFlow(PlaudState(setUpSerials = secrets.account()?.signatures?.keys ?: emptySet()))
+    val state: StateFlow<PlaudState> = _state.asStateFlow()
+    private var scanJob: Job? = null
+    private var work: Job? = null
+    private var session: Pair<AndroidPlaudLink, PlaudClient>? = null
+
+    val bluetoothEnabled: Boolean get() = scanner.isEnabled
+
+    fun startScan() {
+        if (scanJob?.isActive == true || _state.value.busy != null) return
+        _state.update { it.copy(scanning = true, error = null) }
+        scanJob = viewModelScope.launch {
+            withTimeoutOrNull(SCAN_MS) {
+                scanner.scan()
+                    .catch { e -> _state.update { it.copy(error = e.message) } }
+                    .collect { o ->
+                        val data = o.manufacturerData[PlaudAdvertisement.COMPANY_ID] ?: return@collect
+                        val ad = PlaudAdvertisement.parse(PlaudAdvertisement.withCompanyId(PlaudAdvertisement.COMPANY_ID, data)) ?: return@collect
+                        val found = FoundRecorder(o.deviceId, o.name, ad, o.rssi)
+                        _state.update { s -> s.copy(recorders = (s.recorders.filter { it.address != o.deviceId } + found).sortedByDescending { it.rssi }) }
+                    }
+            }
+            _state.update { it.copy(scanning = false) }
+        }
+    }
+
+    fun stopScan() {
+        scanJob?.cancel()
+        _state.update { it.copy(scanning = false) }
+    }
+
+    /** Tap on a recorder: set up first if needed, then connect and list. */
+    fun select(recorder: FoundRecorder) {
+        if (_state.value.busy != null) return
+        stopScan()
+        if (recorder.advertisement.protocolVersion != PlaudAdvertisement.PROTOCOL_RSA_SESSION) {
+            _state.update {
+                it.copy(error = "Protokoll ${recorder.advertisement.protocolVersion} wird noch nicht unterstützt (bisher nur 20 bestätigt). " +
+                    "Bitte den Diagnosebericht schicken.")
+            }
+            return
+        }
+        if (secrets.account()?.identity(recorder.advertisement.serial) == null || !secrets.hasPrivateKey) {
+            _state.update { it.copy(loginFor = recorder, error = null, info = null) }
+        } else {
+            connect(recorder)
+        }
+    }
+
+    fun cancelLogin() = _state.update { it.copy(loginFor = null) }
+
+    /** The login web view found the user token. */
+    fun onToken(token: String) {
+        val recorder = _state.value.loginFor ?: return
+        _state.update { it.copy(loginFor = null, busy = "Hole Schlüssel von Plaud …") }
+        work = viewModelScope.launch {
+            val result = runCatching {
+                PlaudKeySetupRunner.run(secrets, token, recorder.advertisement.serial, undecryptedOriginals = withContext(Dispatchers.IO) { undecryptedOriginals() })
+            }
+            result.onSuccess { account ->
+                _state.update { it.copy(busy = null, setUpSerials = account.signatures.keys, info = "Eingerichtet. Ab jetzt ohne Internet.") }
+                connect(recorder)
+            }.onFailure { e ->
+                _state.update { it.copy(busy = null, error = "Einrichtung fehlgeschlagen: ${e.message ?: e}") }
+            }
+        }
+    }
+
+    fun connect(recorder: FoundRecorder) {
+        _state.update { it.copy(busy = "Verbinde mit ${recorder.name ?: "Plaud"} …", error = null, progress = null) }
+        work = viewModelScope.launch {
+            try {
+                disconnectNow()
+                val identity = checkNotNull(secrets.account()?.identity(recorder.advertisement.serial)) { "Nicht eingerichtet" }
+                val rsa = withContext(Dispatchers.IO) { checkNotNull(secrets.decryptor()) { "Schlüssel fehlt" } }
+                val link = AndroidPlaudLink.connect(getApplication(), recorder.address)
+                val client = PlaudClient(link, identity, rsa, recorder.advertisement.protocolVersion)
+                session = link to client
+                _state.update { it.copy(busy = "Entsperre …") }
+                client.unlock()
+                val listing = client.listRecordings()
+                _state.update { it.copy(connected = recorder, rows = rows(recorder, listing), busy = null) }
+            } catch (e: PlaudHandshakeRejected) {
+                disconnectNow()
+                _state.update { it.copy(busy = null, error = handshakeHint(e)) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                disconnectNow()
+                _state.update { it.copy(busy = null, connected = null, rows = null) }
+                throw e
+            } catch (e: Exception) {
+                disconnectNow()
+                _state.update { it.copy(busy = null, connected = null, rows = null, error = "Verbindung fehlgeschlagen: ${e.message ?: e}") }
+            }
+        }
+    }
+
+    /** Downloads every recording the phone does not have completely, decrypts it and starts transcribing. */
+    fun downloadAll() {
+        val recorder = _state.value.connected ?: return
+        val (_, client) = session ?: return
+        if (_state.value.busy != null) return
+        val serial = recorder.advertisement.serial
+        _state.update { it.copy(busy = "Lade …", error = null, info = null, progress = 0f) }
+        work = viewModelScope.launch {
+            try {
+                val rsa = withContext(Dispatchers.IO) { checkNotNull(secrets.decryptor()) }
+                convertLeftovers(serial)
+                val sync = PlaudSync(client, serial, files)
+                val listing = client.listRecordings()
+                val pending = withContext(Dispatchers.IO) { sync.pending(listing) }
+                var done = 0
+                // File writes per Bluetooth packet: off the main thread.
+                val outcomes = withContext(Dispatchers.IO) {
+                    sync.download(pending) { r, received, total ->
+                        val index = pending.indexOf(r) + 1
+                        _state.update {
+                            it.copy(busy = "Lade Aufnahme $index von ${pending.size} …", progress = if (total > 0) received.toFloat() / total else null)
+                        }
+                    }
+                }
+                files.closeOutput()
+                var failure: String? = null
+                for (outcome in outcomes) when (outcome) {
+                    is PlaudSync.Outcome.Downloaded -> {
+                        done++
+                        val dir = files.folder(serial, outcome.recording.sessionId) ?: continue
+                        convertAndTranscribe(dir, rsa)
+                    }
+                    is PlaudSync.Outcome.Failed -> failure = outcome.error.message ?: outcome.error.toString()
+                }
+                val info = if (pending.isEmpty()) "Alle Aufnahmen sind schon auf dem Handy." else "$done von ${pending.size} Aufnahmen geladen."
+                if (failure != null) {
+                    // The session may still carry packets of the aborted transfer: reconnect for the next run.
+                    disconnectNow()
+                    _state.update {
+                        it.copy(
+                            busy = null, progress = null, connected = null, rows = null, info = info,
+                            error = "Abgebrochen: $failure. Beim nächsten Verbinden geht es an derselben Stelle weiter.",
+                        )
+                    }
+                } else {
+                    val refreshed = runCatching { client.listRecordings() }.getOrNull() ?: listing
+                    _state.update { it.copy(busy = null, progress = null, rows = rows(recorder, refreshed), info = info) }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                files.closeOutput()
+                disconnectNow()
+                _state.update {
+                    it.copy(busy = null, progress = null, connected = null, rows = null, info = "Abgebrochen. Beim nächsten Mal geht es an derselben Stelle weiter.")
+                }
+                throw e
+            } catch (e: Exception) {
+                files.closeOutput()
+                disconnectNow()
+                _state.update { it.copy(busy = null, progress = null, connected = null, rows = null, error = "Fehler: ${e.message ?: e}") }
+            }
+        }
+    }
+
+    fun cancel() {
+        work?.cancel()
+    }
+
+    fun disconnect() {
+        work?.cancel()
+        viewModelScope.launch {
+            disconnectNow()
+            _state.update { it.copy(connected = null, rows = null, busy = null, progress = null) }
+        }
+    }
+
+    /** Forget account, key and signatures (setup again with the Plaud login). Recordings stay. */
+    fun forgetAccount() {
+        disconnect()
+        secrets.clear()
+        _state.update { it.copy(setUpSerials = emptySet(), info = "Plaud-Zugang gelöscht.") }
+    }
+
+    /** Downloaded originals without `audio.ogg`: they need the current key (forgetting it loses them). */
+    fun undecryptedOriginals(): Int = store.allPlaudInfos().count { (dir, _) ->
+        File(dir, RecordingFiles.PLAUD_ORIGINAL).isFile && !File(dir, RecordingFiles.PLAUD_AUDIO).isFile
+    }
+
+    fun dismiss() = _state.update { it.copy(error = null, info = null) }
+
+    private suspend fun disconnectNow() {
+        val current = session ?: return
+        session = null
+        runCatching { current.second.close() }
+        runCatching { current.first.close() }
+    }
+
+    private suspend fun rows(recorder: FoundRecorder, listing: List<DeviceRecording>): List<DeviceRecordingRow> = withContext(Dispatchers.IO) {
+        val serial = recorder.advertisement.serial
+        listing.sortedByDescending { it.sessionId }.map { r ->
+            val complete = files.isDownloaded(serial, r)
+            DeviceRecordingRow(r, if (complete) r.sizeBytes else files.partialLength(serial, r), complete)
+        }
+    }
+
+    /** Recordings downloaded earlier whose decryption did not finish (app closed, error). */
+    private suspend fun convertLeftovers(serial: String) {
+        val rsa = withContext(Dispatchers.IO) { secrets.decryptor() } ?: return
+        val dirs = withContext(Dispatchers.IO) {
+            store.allPlaudInfos().filter { (dir, info) ->
+                info.plaudSerial == serial && File(dir, RecordingFiles.PLAUD_ORIGINAL).isFile && !File(dir, RecordingFiles.PLAUD_AUDIO).isFile
+            }.map { it.first }
+        }
+        dirs.forEach { convertAndTranscribe(it, rsa) }
+    }
+
+    private suspend fun convertAndTranscribe(dir: File, rsa: de.offscribe.core.crypto.RsaPkcs1Decryptor) {
+        _state.update { it.copy(busy = "Entschlüssele …", progress = null) }
+        val converted = withContext(Dispatchers.IO) { runCatching { PlaudRecordingFiles.convert(dir, rsa) } }
+        converted.onFailure { e ->
+            _state.update { it.copy(error = "Aufnahme ${dir.name} nicht lesbar: ${e.message}. Das Original bleibt erhalten.") }
+            return
+        }
+        if (Recordings.modelDir == null) {
+            Recordings.modelDir = withContext(TranscriptionJob.worker) { AsrModels.readyDir(getApplication()) }
+        }
+        // One transcription at a time; the others wait in the list for "Transkribieren".
+        if (Recordings.transcribeAfterRecording && !TranscriptionJob.isRunning) {
+            withContext(Dispatchers.IO) { Recordings.transcribe(getApplication(), dir.name) }
+        }
+    }
+
+    private fun handshakeHint(e: PlaudHandshakeRejected): String = when (e.status) {
+        1 -> "Der Rekorder gehört zu einem anderen Plaud-Konto."
+        2 -> "Der Rekorder nimmt gerade auf. Bitte die Aufnahme beenden."
+        3 -> "Am Rekorder abgelehnt."
+        255 -> "Der Rekorder ist nicht im Kopplungsmodus."
+        else -> e.message ?: "Handshake abgelehnt"
+    }
+
+    override fun onCleared() {
+        val current = session
+        session = null
+        if (current != null) kotlinx.coroutines.runBlocking { runCatching { current.second.close() } }
+    }
+
+    private companion object {
+        const val SCAN_MS = 20_000L
+    }
+}

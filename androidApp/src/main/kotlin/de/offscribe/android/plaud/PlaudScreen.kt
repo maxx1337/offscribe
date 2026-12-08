@@ -1,0 +1,203 @@
+package de.offscribe.android.plaud
+
+import android.Manifest
+import android.bluetooth.BluetoothAdapter
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+private val PERMISSIONS = arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
+
+private fun Context.hasPermissions() = PERMISSIONS.all { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }
+
+@Composable
+fun PlaudScreen(onBack: () -> Unit, onOpenRecordings: () -> Unit, viewModel: PlaudViewModel = viewModel()) {
+    val context = LocalContext.current
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    var granted by remember { mutableStateOf(context.hasPermissions()) }
+    var confirmForget by remember { mutableStateOf(false) }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        granted = result.values.all { it }
+        if (granted) viewModel.startScan()
+    }
+    val enableLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (viewModel.bluetoothEnabled) viewModel.startScan()
+    }
+    fun scan() = when {
+        !granted -> permissionLauncher.launch(PERMISSIONS)
+        !viewModel.bluetoothEnabled -> enableLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+        else -> viewModel.startScan()
+    }
+
+    // A Bluetooth download stops when the phone sleeps with the app in front; keep the screen on meanwhile.
+    val view = LocalView.current
+    DisposableEffect(state.busy != null) {
+        view.keepScreenOn = state.busy != null
+        onDispose { view.keepScreenOn = false }
+    }
+
+    val loginFor = state.loginFor
+    if (loginFor != null) {
+        BackHandler { viewModel.cancelLogin() }
+        Column(Modifier.fillMaxSize()) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 8.dp)) {
+                TextButton(onClick = viewModel::cancelLogin) { Text("Abbrechen") }
+                Spacer(Modifier.weight(1f))
+                Text("Bei Plaud anmelden", style = MaterialTheme.typography.titleMedium)
+            }
+            Text(
+                "Einmalig: Offscribe holt mit deiner Anmeldung die Signatur für den Rekorder und deinen Schlüssel. " +
+                    "Danach braucht die App kein Internet mehr. Es werden keine Aufnahmen übertragen.",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+            PlaudLoginView(onToken = viewModel::onToken, modifier = Modifier.fillMaxSize())
+        }
+        return
+    }
+
+    if (confirmForget) {
+        AlertDialog(
+            onDismissRequest = { confirmForget = false },
+            title = { Text("Plaud-Zugang löschen?") },
+            text = {
+                val pending = remember { viewModel.undecryptedOriginals() }
+                Text(
+                    "Signaturen und Schlüssel werden vom Handy gelöscht. Danach ist eine neue Anmeldung bei Plaud nötig. Die Aufnahmen bleiben." +
+                        if (pending > 0) " Achtung: $pending Aufnahmen sind noch nicht entschlüsselt und lassen sich danach nicht mehr öffnen." else "",
+                )
+            },
+            confirmButton = { TextButton(onClick = { confirmForget = false; viewModel.forgetAccount() }) { Text("Löschen") } },
+            dismissButton = { TextButton(onClick = { confirmForget = false }) { Text("Abbrechen") } },
+        )
+    }
+
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onBack) { Text("‹ Zurück") }
+                Spacer(Modifier.weight(1f))
+                Text("Plaud-Rekorder", style = MaterialTheme.typography.titleLarge)
+            }
+            Text(
+                "Lädt Aufnahmen per Bluetooth vom Rekorder aufs Handy und transkribiert sie hier. Offscribe löscht nichts " +
+                    "auf dem Rekorder. Vorher die Plaud-App schließen und am Rekorder „Sync in idle“ ausschalten.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        item {
+            state.busy?.let { busy ->
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Text("  $busy")
+                    }
+                    state.progress?.let { LinearProgressIndicator(progress = { it }, modifier = Modifier.fillMaxWidth()) }
+                    OutlinedButton(onClick = viewModel::cancel) { Text("Abbrechen") }
+                }
+            }
+            state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            state.info?.let { Text(it) }
+        }
+        val connected = state.connected
+        if (connected == null) {
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (state.scanning) {
+                        OutlinedButton(onClick = viewModel::stopScan) { Text("Suche stoppen") }
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    } else {
+                        Button(onClick = ::scan, enabled = state.busy == null) { Text(if (granted) "Rekorder suchen" else "Bluetooth erlauben und suchen") }
+                    }
+                }
+                if (!state.scanning && state.recorders.isEmpty()) Text("Noch kein Rekorder gefunden. Rekorder aufwecken (Taste drücken).", style = MaterialTheme.typography.bodySmall)
+            }
+            items(state.recorders, key = { it.address }) { r ->
+                Card(Modifier.fillMaxWidth().clickable(enabled = state.busy == null) { viewModel.select(r) }) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(r.name ?: "Plaud-Rekorder", style = MaterialTheme.typography.titleMedium)
+                        Text("Seriennummer …${r.advertisement.serial.takeLast(4)} · Protokoll ${r.advertisement.protocolVersion} · ${r.rssi} dBm", style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            if (r.advertisement.serial in state.setUpSerials) "Eingerichtet: tippen zum Verbinden" else "Tippen zum Einrichten (einmalig mit Plaud-Login)",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            }
+            if (state.setUpSerials.isNotEmpty()) {
+                item { TextButton(onClick = { confirmForget = true }) { Text("Plaud-Zugang vom Handy löschen") } }
+            }
+        } else {
+            item {
+                Text("Verbunden: ${connected.name ?: "Plaud-Rekorder"}", style = MaterialTheme.typography.titleMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = viewModel::downloadAll, enabled = state.busy == null) { Text("Neue Aufnahmen laden") }
+                    OutlinedButton(onClick = viewModel::disconnect) { Text("Trennen") }
+                }
+                TextButton(onClick = onOpenRecordings) { Text("Zur Aufnahmeliste") }
+            }
+            val rows = state.rows.orEmpty()
+            if (rows.isEmpty()) item { Text("Keine Aufnahmen auf dem Rekorder.") }
+            items(rows, key = { it.recording.sessionId }) { row ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text(formatStart(row.recording.sessionId), style = MaterialTheme.typography.bodyLarge)
+                        val status = when {
+                            row.complete -> "auf dem Handy"
+                            row.onPhone > 0 -> "teilweise geladen (${row.onPhone * 100 / row.recording.sizeBytes.coerceAtLeast(1)} %)"
+                            else -> "neu"
+                        }
+                        Text("${formatSize(row.recording.sizeBytes)} · $status", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+        item { Spacer(Modifier.padding(16.dp)) }
+    }
+}
+
+private val START = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
+
+private fun formatStart(sessionId: Long) = START.format(Instant.ofEpochSecond(sessionId).atZone(ZoneId.systemDefault()))
+
+private fun formatSize(bytes: Long) = if (bytes >= 1_000_000) "%.1f MB".format(bytes / 1e6) else "${bytes / 1000} kB"

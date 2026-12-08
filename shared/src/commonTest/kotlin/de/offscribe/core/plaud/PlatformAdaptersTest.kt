@@ -1,0 +1,77 @@
+package de.offscribe.core.plaud
+
+import de.offscribe.core.testing.FakePlaudDevice
+import de.offscribe.core.testing.InMemoryLink
+import de.offscribe.core.testing.OggTestData
+import de.offscribe.core.testing.PlaudAudioTestData
+import de.offscribe.core.testing.ToyRsa
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class PlatformAdaptersTest {
+    private val serial = "8810ABCDEF012345"
+    private val signature = ByteArray(256) { (it * 11).toByte() }
+    private val identity = PlaudIdentity(serial, "user_9", signature, "-----BEGIN PUBLIC KEY-----\nX\n-----END PUBLIC KEY-----\n")
+    private val file = PlaudAudioTestData.encrypt(OggTestData.opusFile(frames = 60), ByteArray(32) { 4 }, ToyRsa::wrap)
+    private val recordings = mapOf(1_765_000_000L to file, 1_765_000_500L to ByteArray(333) { 8 })
+
+    /** Callback-style platform code in front of the fake device, the way the Swift side drives the link. */
+    private fun CoroutineScope.bridge(): Pair<CallbackPlaudLink, InMemoryLink> {
+        val wire = InMemoryLink()
+        lateinit var link: CallbackPlaudLink
+        link = CallbackPlaudLink(244, { packet, done -> wire.toDevice.trySend(packet); done(null) }, onClose = {})
+        launch { while (true) link.deliver(wire.toApp.receive()) }
+        return link to wire
+    }
+
+    class MemoryStore : BlockingPlaudTransferStore {
+        val partial = HashMap<Long, ByteArray>()
+        val originals = HashMap<Long, ByteArray>()
+        override fun isDownloaded(serial: String, sessionId: Long, sizeBytes: Long) = originals[sessionId]?.size?.toLong() == sizeBytes
+        override fun partialLength(serial: String, sessionId: Long) = (partial[sessionId]?.size ?: 0).toLong()
+        override fun discardPartial(serial: String, sessionId: Long) { partial.remove(sessionId) }
+        override fun append(serial: String, sessionId: Long, startedAtSeconds: Long, offset: Long, bytes: ByteArray) {
+            val current = partial[sessionId] ?: ByteArray(0)
+            check(current.size.toLong() == offset)
+            partial[sessionId] = current + bytes
+        }
+        override fun complete(serial: String, sessionId: Long, sizeBytes: Long, tailCheck: Int) {
+            originals[sessionId] = partial.remove(sessionId)!!
+        }
+    }
+
+    @Test
+    fun swiftStyleLinkAndStoreDownloadEverything() = runTest {
+        val (link, wire) = backgroundScope.bridge()
+        backgroundScope.launch { FakePlaudDevice(wire, ToyRsa::wrap, signature, "user_9", recordings).run() }
+        val store = MemoryStore()
+        val downloader = PlaudDownloader(link, identity, ToyRsa.decryptor, 20, serial, store)
+        assertEquals(20, downloader.unlock().protocolVersion)
+        val list = downloader.list()
+        assertEquals(0, downloader.onPhone(list[0]))
+        val progress = ArrayList<Int>()
+        val result = downloader.downloadPending { index, count, _, _ -> progress += index; assertEquals(2, count) }
+        assertNull(result.failure)
+        assertEquals(2, result.downloaded.size)
+        assertContentEquals(file, store.originals[1_765_000_000L])
+        assertTrue(progress.containsAll(listOf(1, 2)))
+        assertEquals(file.size.toLong(), downloader.onPhone(list.first { it.sessionId == 1_765_000_000L }))
+    }
+
+    @Test
+    fun failedLinkStopsWaitingReceivesAndWrites() = runTest {
+        val link = CallbackPlaudLink(244, { _, done -> done("Schreiben fehlgeschlagen") }, onClose = {})
+        assertFailsWith<PlaudLinkClosedException> { link.write(byteArrayOf(1)) }
+        link.fail("Rekorder getrennt")
+        val error = assertFailsWith<PlaudLinkClosedException> { link.receive() }
+        assertEquals("Rekorder getrennt", error.message)
+        assertFailsWith<PlaudLinkClosedException> { link.write(byteArrayOf(1)) }
+    }
+}

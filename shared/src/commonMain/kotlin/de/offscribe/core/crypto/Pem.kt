@@ -6,6 +6,7 @@ import kotlin.io.encoding.Base64
 object Pem {
     data class Block(val label: String, val der: ByteArray)
 
+    @Throws(IllegalArgumentException::class)
     fun decode(pem: String): Block {
         val begin = Regex("-----BEGIN ([A-Z0-9 ]+)-----").find(pem) ?: throw IllegalArgumentException("No PEM header")
         val label = begin.groupValues[1]
@@ -23,6 +24,7 @@ object Pem {
     }
 
     /** Returns PKCS#8 DER for an RSA private key given as `PRIVATE KEY` or `RSA PRIVATE KEY` PEM. */
+    @Throws(IllegalArgumentException::class)
     fun rsaPrivateKeyPkcs8(pem: String): ByteArray {
         val block = decode(pem)
         return when (block.label) {
@@ -41,6 +43,7 @@ object Pem {
     }
 
     /** Extracts the PKCS#1 RSAPrivateKey from PKCS#8 DER (needed by Apple's SecKeyCreateWithData). */
+    @Throws(IllegalArgumentException::class)
     fun unwrapPkcs8ToPkcs1(pkcs8: ByteArray): ByteArray {
         val reader = DerReader(pkcs8)
         val outer = reader.read(0x30)

@@ -4,9 +4,11 @@ import android.content.Context
 import de.offscribe.android.speakers.SpeakerStore
 import de.offscribe.core.asr.TranscriptSegment
 import de.offscribe.core.audio.Pcm16Wav
+import de.offscribe.core.audio.PlaudAudioHeader
 import de.offscribe.core.recording.RecordingFiles
 import de.offscribe.core.recording.RecordingInfo
 import de.offscribe.core.recording.RecordingInfoCodec
+import de.offscribe.core.recording.RecordingSource
 import de.offscribe.core.recording.TranscriptCodec
 import de.offscribe.core.recording.TranscriptionStatus
 import de.offscribe.core.recording.TranscriptionStatusCodec
@@ -24,7 +26,19 @@ data class StoredRecording(
     val speakers: RecordingSpeakerData? = null,
     /** Set while a transcription runs or after it was cancelled, failed or interrupted. */
     val transcriptionStatus: TranscriptionStatus? = null,
+    /** Plaud recordings only: how far download and conversion got. */
+    val plaud: PlaudFileState? = null,
 )
+
+/** Where a Plaud recording stands on the phone (E-016). */
+enum class PlaudFileState {
+    /** Partial download; the next sync continues it. */
+    INCOMPLETE,
+    /** Original downloaded, but `audio.ogg` is missing (conversion failed or was interrupted). */
+    NOT_CONVERTED,
+    /** `audio.ogg` is there and can be transcribed. */
+    READY,
+}
 
 /**
  * The recording folder in app-internal storage (layout: [RecordingFiles]). Phone recordings now, Plaud
@@ -39,7 +53,8 @@ class RecordingStore(context: Context) {
         return File(root, id)
     }
 
-    fun audioFile(id: String) = File(dir(id), RecordingFiles.AUDIO)
+    /** The audio to transcribe: `audio.ogg` of a Plaud recording, else the phone's `audio.wav`. */
+    fun audioFile(id: String): File = File(dir(id), RecordingFiles.PLAUD_AUDIO).takeIf { it.isFile } ?: File(dir(id), RecordingFiles.AUDIO)
     fun transcriptFile(id: String) = File(dir(id), RecordingFiles.TRANSCRIPT)
 
     /** Creates the folder and its info file; the recorder writes the audio. */
@@ -66,13 +81,41 @@ class RecordingStore(context: Context) {
         if (info.id != dir.name) return null
         val audio = File(dir, RecordingFiles.AUDIO)
         if (audio.exists()) repairHeader(audio)
+        val plaud = if (info.source == RecordingSource.PLAUD) plaudState(dir) else null
         val transcript = File(dir, RecordingFiles.TRANSCRIPT).takeIf { it.exists() }
             ?.let { runCatching { TranscriptCodec.decode(it.readText()) }.getOrNull() }
-        val seconds = if (audio.exists()) Pcm16Wav.durationSeconds(audio.length(), RecordingFiles.PHONE_SAMPLE_RATE) else 0.0
+        val seconds = when {
+            plaud != null -> plaudDuration(dir)
+            audio.exists() -> Pcm16Wav.durationSeconds(audio.length(), RecordingFiles.PHONE_SAMPLE_RATE)
+            else -> 0.0
+        }
         val speakers = if (transcript != null) SpeakerStore.loadRecording(dir) else null
         val status = File(dir, RecordingFiles.TRANSCRIPTION_STATUS).takeIf { it.exists() }
             ?.let { runCatching { TranscriptionStatusCodec.decode(it.readText()) }.getOrNull() }
-        return StoredRecording(info, seconds, transcript, speakers, status)
+        return StoredRecording(info, seconds, transcript, speakers, transcriptionStatus = status, plaud = plaud)
+    }
+
+    private fun plaudState(dir: File): PlaudFileState = when {
+        File(dir, RecordingFiles.PLAUD_AUDIO).isFile -> PlaudFileState.READY
+        File(dir, RecordingFiles.PLAUD_ORIGINAL).isFile -> PlaudFileState.NOT_CONVERTED
+        else -> PlaudFileState.INCOMPLETE
+    }
+
+    /** Duration from the recorder's file header (plaintext), without decrypting anything. */
+    private fun plaudDuration(dir: File): Double {
+        val file = listOf(RecordingFiles.PLAUD_ORIGINAL, RecordingFiles.PLAUD_PARTIAL).map { File(dir, it) }
+            .firstOrNull { it.length() >= PlaudAudioHeader.SIZE } ?: return 0.0
+        return runCatching {
+            val header = ByteArray(PlaudAudioHeader.SIZE)
+            RandomAccessFile(file, "r").use { it.readFully(header) }
+            PlaudAudioHeader.parse(header).durationSeconds.toDouble()
+        }.getOrDefault(0.0)
+    }
+
+    /** Folders and info of all Plaud recordings (to find a download again by serial and session). */
+    fun allPlaudInfos(): List<Pair<File, RecordingInfo>> = allDirs().mapNotNull { dir ->
+        val info = runCatching { RecordingInfoCodec.decode(File(dir, RecordingFiles.INFO).readText()) }.getOrNull()
+        if (info != null && info.id == dir.name && info.source == RecordingSource.PLAUD) dir to info else null
     }
 
     private fun repairHeader(audio: File) = runCatching {
