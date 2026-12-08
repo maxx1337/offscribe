@@ -285,3 +285,7 @@ extension PlaudBluetooth: @preconcurrency CBPeripheralDelegate {
         pump()
     }
 }
+
+/// The Kotlin link hands packets over through a coroutine channel and may be used from any thread
+/// (Kotlin/Native shares objects between threads); Swift cannot see that.
+extension CallbackPlaudLink: @unchecked @retroactive Sendable {}

@@ -17,7 +17,8 @@
 - [ ] Schlüssel-Einrichtung (E-002), Ablage in Keystore/Keychain, RSA-Decryptor je Plattform
 - [ ] Transfer mit Fortsetzen nach Abbruch, Originaldatei behalten
 - [ ] Am Gerät prüfen: siehe Liste in `plaud-protokoll.md`
-- [ ] Falls Flow Edition Protokoll 30 spricht: ECDH-Variante implementieren
+- [ ] Falls Flow Edition Protokoll 30 spricht: ECDH-Variante implementieren (wartet auf das Testgerät,
+  Entscheidung des Nutzers 2026-12-08: nicht blind nach Quellen bauen)
 
 ## Phase 2: Transkription
 
@@ -55,4 +56,36 @@
 
 ## Phase 4: WLAN-Schnelltransfer
 
+Wartet auf das Testgerät (Entscheidung des Nutzers 2026-12-08). Der Bluetooth-Befehl zum Öffnen des Hotspots
+ist in keiner Quelle beschrieben und bräuchte eine Freigabe nach harter Regel 2.
+
 - [ ] Protokoll aus [PD] am Gerät nachvollziehen, Hotspot-Beitritt, WebSocket-Server
+
+## Phase 5: Muss-Funktionen für den Alltag
+
+Auswahl des Nutzers (2026-12-08), in dieser Reihenfolge. Stand vorher: keine fertig; Fehlermeldungen und
+Sprecher-Umbenennen teilweise vorhanden. Punkte 3–5 erst nach dem Merge der Plaud-Branches (gleiche Dateien:
+`RecordingStore`, Aufnahmeliste).
+
+- [ ] App-Sperre: Face ID / Fingerabdruck (Gerätecode als Ausweichweg), Sperre nach Wechsel in den Hintergrund,
+  Inhalt im App-Umschalter verdecken; iOS: Dateischutzklasse der Aufnahmen prüfen
+- [ ] Klare Fehlerzustände: verständliche Meldungen statt Exception-Texten, freien Speicher vor Aufnahme und
+  Download prüfen, abgebrochene Transkription an der Aufnahme vermerken, Rekorder getrennt
+- [ ] Ansicht einer Aufnahme mit Abspielen und Mitlesen: Tippen auf einen Satz springt zur Stelle im Audio,
+  aktueller Satz hervorgehoben (iOS: Ogg-Opus-Wiedergabe unbestätigt, sonst über den vorhandenen Decoder)
+- [ ] Transkript bearbeiten: Text je Satz korrigieren, Originalfassung behalten, Warnung vor „Neu transkribieren“,
+  Titel der Aufnahme ändern (Sprecher umbenennen gibt es schon, E-015)
+- [ ] Suche über alle Transkripte (Kern), Filter nach Sprecher und Datum, Treffer öffnet die Stelle
+- [ ] Export und Teilen: TXT, SRT, VTT (Kern), PDF und Audio je Plattform. Braucht vorher eine Entscheidung
+  zu harter Regel 1 (Daten verlassen die App nur auf ausdrücklichen Tipp des Nutzers)
+- [ ] Später: verschlüsseltes Backup und Wiederherstellung (heute absichtlich von allen Backups ausgeschlossen;
+  braucht eine eigene Entscheidung, betrifft Krypto-Regel 5)
+
+## Später: UI/UX-Überarbeitung (auf Wunsch des Nutzers zurückgestellt)
+
+Erst angehen, wenn der Nutzer es anstößt. Mit dem UI/UX-Skill (`ui-ux-pro-max`):
+
+- [ ] Bestandsaufnahme: Screenshots aller Bildschirme aus Emulator (Android) und Simulator (iOS, CI)
+- [ ] Design-Vorschlag: Farben, Typografie, Navigation, Material 3 bzw. SwiftUI-Konventionen, Barrierefreiheit
+  (Kontrast, Schriftgröße, TalkBack/VoiceOver); Freigabe durch den Nutzer
+- [ ] Umsetzung in beiden Apps nach Freigabe

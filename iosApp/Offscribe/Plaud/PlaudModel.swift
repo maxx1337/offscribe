@@ -45,7 +45,7 @@ final class PlaudModel {
         self.store = store
         self.secrets = secrets
         files = PlaudRecordingFiles(store: store)
-        setUpSerials = Set(secrets.account()?.signatures.keys ?? [])
+        setUpSerials = Set(secrets.account().map { Array($0.signatures.keys) } ?? [])
         bluetooth.onDiscover = { [weak self] recorder in
             guard let self else { return }
             self.recorders = (self.recorders.filter { $0.id != recorder.id } + [recorder]).sorted { $0.rssi > $1.rssi }

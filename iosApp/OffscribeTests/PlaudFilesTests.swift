@@ -102,18 +102,29 @@ final class PlaudFilesTests: XCTestCase {
         let publicKey = try XCTUnwrap(SecKeyCopyPublicKey(privateKey))
         let pkcs1 = try XCTUnwrap(SecKeyCopyExternalRepresentation(privateKey, &error) as Data?)
         let pem = Pem.shared.encode(label: "PRIVATE KEY", der: Pem.shared.wrapPkcs1InPkcs8(pkcs1: KotlinByteArray(data: pkcs1)))
+        // Decryption with the key itself; also runs where the Keychain is missing (unsigned CI build).
+        let secret = Data((0..<80).map { UInt8($0) })
+        let wrapped = try XCTUnwrap(SecKeyCreateEncryptedData(publicKey, .rsaEncryptionPKCS1, secret as CFData, &error) as Data?)
+        XCTAssertEqual(KeychainRsaDecryptor(key: privateKey).decrypt(ciphertext: KotlinByteArray(data: wrapped)).data, secret)
+
         let secrets = PlaudSecrets.app
         secrets.clear()
         defer { secrets.clear() }
         XCTAssertNil(secrets.account())
         let account = try PlaudAccount(bindingToken: "u_test", publicKeyPem: "-----BEGIN PUBLIC KEY-----\nAA==\n-----END PUBLIC KEY-----\n",
                                        signatures: [serial: KotlinByteArray(data: Data(repeating: 5, count: 256))])
-        try secrets.save(account, privateKeyPem: pem)
+        do {
+            try secrets.save(account, privateKeyPem: pem)
+        } catch let error as SpeechToTextError where error.message.contains("\(errSecMissingEntitlement)") {
+            // The CI runs the simulator tests unsigned (CODE_SIGNING_ALLOWED=NO): no Keychain access there.
+            // Signed builds (Xcode, AltStore) have it.
+            throw XCTSkip("Kein Schlüsselbund ohne Signatur: \(error.message)")
+        } catch {
+            return XCTFail("save: \(error)")
+        }
         XCTAssertEqual(secrets.account()?.bindingToken, "u_test")
         XCTAssertNotNil(secrets.account()?.identity(serial: serial))
 
-        let secret = Data((0..<80).map { UInt8($0) })
-        let wrapped = try XCTUnwrap(SecKeyCreateEncryptedData(publicKey, .rsaEncryptionPKCS1, secret as CFData, &error) as Data?)
         let decryptor = try XCTUnwrap(secrets.decryptor())
         XCTAssertEqual(decryptor.decrypt(ciphertext: KotlinByteArray(data: wrapped)).data, secret)
     }

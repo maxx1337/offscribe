@@ -35,15 +35,18 @@ struct PlaudSecrets: Sendable {
         // Account file first as ".neu", key next, then the file is moved: a failed step never pairs a key with
         // another account's file.
         let staged = accountURL.appendingPathExtension("neu")
-        try Data(PlaudAccountCodec.shared.encode(account: account).utf8).write(to: staged, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        // Plain write: with a protection option Foundation failed in the simulator ("konto.txt.neu couldn't be
+        // removed"). iOS gives app files "complete until first user authentication" by default; the staged file
+        // plus rename below makes the switch atomic.
+        try? FileManager.default.removeItem(at: staged)
+        try Data(PlaudAccountCodec.shared.encode(account: account).utf8).write(to: staged)
         if let privateKeyPem {
             let pkcs8 = try Pem.shared.rsaPrivateKeyPkcs8(pem: privateKeyPem)
             let pkcs1 = try Pem.shared.unwrapPkcs8ToPkcs1(pkcs8: pkcs8).data
             _ = try Self.makeKey(pkcs1) // refuse a key Security.framework cannot use
             try writeKey(pkcs1)
         }
-        if FileManager.default.fileExists(atPath: accountURL.path) { try FileManager.default.removeItem(at: accountURL) }
-        try FileManager.default.moveItem(at: staged, to: accountURL)
+        try replaceFile(at: accountURL, with: staged)
     }
 
     /// RSA PKCS#1 v1.5 with the account key, or nil before the setup.
@@ -109,5 +112,12 @@ final class KeychainRsaDecryptor: NSObject, RsaPkcs1Decryptor, @unchecked Sendab
             return KotlinByteArray(size: 0)
         }
         return KotlinByteArray(data: plain)
+    }
+}
+
+/// Moves `staged` over `target` in one step (POSIX rename replaces an existing file atomically).
+func replaceFile(at target: URL, with staged: URL) throws {
+    guard rename(staged.path, target.path) == 0 else {
+        throw SpeechToTextError(message: "\(target.lastPathComponent) nicht gespeichert (\(String(cString: strerror(errno))))")
     }
 }
