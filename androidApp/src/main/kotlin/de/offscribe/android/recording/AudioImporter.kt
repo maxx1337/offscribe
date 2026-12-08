@@ -204,7 +204,11 @@ object AudioImporter {
                 } else {
                     val (id, title) = importOne(context, store, file, item.name, item.generation)
                     _state.update { it?.copy(imported = it.imported + 1, lastTitle = title) }
-                    runCatching { onImported?.invoke(context, id) }
+                    // The follow-up (transcription) must not turn a finished import into an error.
+                    try {
+                        onImported?.invoke(context, id)
+                    } catch (_: Exception) {
+                    }
                 }
             } catch (_: ImportCancelledException) {
                 // Reported once as "cancelled" for the run.
