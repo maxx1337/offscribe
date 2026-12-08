@@ -1,0 +1,43 @@
+package de.offscribe.core.asr
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+
+class TranscriptFollowerTest {
+    private val pieces = listOf(
+        TranscriptSegment(1.0, 3.0, "Hallo."),
+        TranscriptSegment(5.0, 8.0, "Wie geht's?"),
+        TranscriptSegment(8.0, 9.5, "Gut."),
+    )
+
+    @Test
+    fun highlightsTheLastStartedPiece() {
+        val f = TranscriptFollower(pieces)
+        assertEquals(-1, f.indexAt(0.5))
+        assertEquals(0, f.indexAt(1.0))
+        assertEquals(0, f.indexAt(4.0), "pause keeps the earlier piece")
+        assertEquals(1, f.indexAt(5.0))
+        assertEquals(2, f.indexAt(8.0))
+        assertEquals(2, f.indexAt(100.0))
+    }
+
+    @Test
+    fun emptyTranscriptHasNothingToHighlight() {
+        assertEquals(-1, TranscriptFollower(emptyList()).indexAt(3.0))
+    }
+
+    @Test
+    fun tapStartsShortlyBeforeThePiece() {
+        val f = TranscriptFollower(pieces)
+        assertEquals(4.7, f.seekTarget(1), 1e-9)
+        assertEquals(0.7, f.seekTarget(0), 1e-9)
+        assertEquals(0.0, TranscriptFollower(listOf(TranscriptSegment(0.1, 1.0, "x"))).seekTarget(0))
+        assertFailsWith<IllegalArgumentException> { f.seekTarget(3) }
+    }
+
+    @Test
+    fun rejectsUnsortedPieces() {
+        assertFailsWith<IllegalArgumentException> { TranscriptFollower(pieces.reversed()) }
+    }
+}
