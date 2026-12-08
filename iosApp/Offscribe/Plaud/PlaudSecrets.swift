@@ -35,7 +35,10 @@ struct PlaudSecrets: Sendable {
         // Account file first as ".neu", key next, then the file is moved: a failed step never pairs a key with
         // another account's file.
         let staged = accountURL.appendingPathExtension("neu")
-        try Data(PlaudAccountCodec.shared.encode(account: account).utf8).write(to: staged, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        // Not `.atomic`: together with a protection class it failed in the simulator ("konto.txt.neu couldn't be
+        // removed"); the staged file plus rename below already makes the switch atomic.
+        try? FileManager.default.removeItem(at: staged)
+        try Data(PlaudAccountCodec.shared.encode(account: account).utf8).write(to: staged, options: [.completeFileProtectionUntilFirstUserAuthentication])
         if let privateKeyPem {
             let pkcs8 = try Pem.shared.rsaPrivateKeyPkcs8(pem: privateKeyPem)
             let pkcs1 = try Pem.shared.unwrapPkcs8ToPkcs1(pkcs8: pkcs8).data
