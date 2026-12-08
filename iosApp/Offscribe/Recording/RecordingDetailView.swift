@@ -209,57 +209,93 @@ struct RecordingDetailView: View {
         }
     }
 
+    /// Notes above the player: edit hints, preparation, errors.
+    @ViewBuilder private var notices: some View {
+        if editMode {
+            Text("Tippe auf einen Satz, um ihn zu korrigieren.").font(.caption)
+        }
+        if recording.edited, editing != nil {
+            HStack {
+                Text("Von dir korrigiert.").font(.caption)
+                Spacer()
+                Button("Original wiederherstellen") { confirmRestore = true }.font(.caption)
+            }
+        }
+        if let preparing = player.preparing {
+            HStack { ProgressView(); Text(preparing) }
+        }
+        if let error = player.error {
+            Text(error).foregroundStyle(.red)
+        }
+        if audioURL == nil {
+            Text("Audiodatei nicht gefunden.").foregroundStyle(.red)
+        }
+        if exportBusy {
+            HStack { ProgressView(); Text("Datei zum Teilen wird vorbereitet …").font(.caption) }
+        }
+        if let exportError {
+            Text(exportError).foregroundStyle(.red)
+        }
+    }
+
+    /// Slider, play button and times; a note instead while a phone recording runs.
+    @ViewBuilder private var playerControls: some View {
+        if recordingNow {
+            Text("Während einer Aufnahme ist Abspielen nicht möglich.").font(.callout).foregroundStyle(.secondary)
+        } else if player.ready {
+            let total = max(player.duration, 0.001)
+            Slider(value: Binding(get: { dragging ?? player.position }, set: { dragging = $0 }), in: 0...total) { editing in
+                if !editing, let target = dragging {
+                    player.seek(to: target, play: player.playing)
+                    dragging = nil
+                }
+            }
+            .accessibilityLabel("Position in der Aufnahme")
+            HStack {
+                Text(TranscriptFormat.shared.timestamp(seconds: dragging ?? player.position)).monospacedDigit()
+                Spacer()
+                Button(player.playing ? "Pause" : "Abspielen") { player.toggle() }
+                    .buttonStyle(.borderedProminent)
+                Spacer()
+                Text(TranscriptFormat.shared.timestamp(seconds: player.duration)).monospacedDigit()
+            }
+        }
+    }
+
+    @ToolbarContentBuilder private var toolbarItems: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            Button {
+                exportError = nil
+                choosingExport = true
+            } label: {
+                Label("Teilen", systemImage: "square.and.arrow.up")
+            }
+            .disabled(editMode || exportBusy || availableExports.isEmpty)
+        }
+        if editing != nil {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Menu("Bearbeiten") {
+                    Button("Titel ändern") {
+                        newTitle = recording.title
+                        titleError = false
+                        renaming = true
+                    }
+                    if recording.transcript?.isEmpty == false {
+                        Button(editMode ? "Korrigieren beenden" : "Text korrigieren") { editMode.toggle() }
+                    }
+                }
+            }
+        }
+    }
+
     var body: some View {
         let pieces = recording.transcript ?? []
         let follower = follower
         let current = Int(follower.indexAt(positionSeconds: player.position))
         ScrollViewReader { proxy in
             VStack(alignment: .leading, spacing: 12) {
-                if editMode {
-                    Text("Tippe auf einen Satz, um ihn zu korrigieren.").font(.caption)
-                }
-                if recording.edited, editing != nil {
-                    HStack {
-                        Text("Von dir korrigiert.").font(.caption)
-                        Spacer()
-                        Button("Original wiederherstellen") { confirmRestore = true }.font(.caption)
-                    }
-                }
-                if let preparing = player.preparing {
-                    HStack { ProgressView(); Text(preparing) }
-                }
-                if let error = player.error {
-                    Text(error).foregroundStyle(.red)
-                }
-                if audioURL == nil {
-                    Text("Audiodatei nicht gefunden.").foregroundStyle(.red)
-                }
-                if exportBusy {
-                    HStack { ProgressView(); Text("Datei zum Teilen wird vorbereitet …").font(.caption) }
-                }
-                if let exportError {
-                    Text(exportError).foregroundStyle(.red)
-                }
-                if recordingNow {
-                    Text("Während einer Aufnahme ist Abspielen nicht möglich.").font(.callout).foregroundStyle(.secondary)
-                } else if player.ready {
-                    let total = max(player.duration, 0.001)
-                    Slider(value: Binding(get: { dragging ?? player.position }, set: { dragging = $0 }), in: 0...total) { editing in
-                        if !editing, let target = dragging {
-                            player.seek(to: target, play: player.playing)
-                            dragging = nil
-                        }
-                    }
-                    .accessibilityLabel("Position in der Aufnahme")
-                    HStack {
-                        Text(TranscriptFormat.shared.timestamp(seconds: dragging ?? player.position)).monospacedDigit()
-                        Spacer()
-                        Button(player.playing ? "Pause" : "Abspielen") { player.toggle() }
-                            .buttonStyle(.borderedProminent)
-                        Spacer()
-                        Text(TranscriptFormat.shared.timestamp(seconds: player.duration)).monospacedDigit()
-                    }
-                }
+                notices
+                playerControls
                 if pieces.isEmpty {
                     Text("Noch kein Transkript. Zum Mitlesen erst transkribieren.").font(.callout)
                 }
@@ -326,42 +362,8 @@ struct RecordingDetailView: View {
         }
         .navigationTitle(recording.title)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    exportError = nil
-                    choosingExport = true
-                } label: {
-                    Label("Teilen", systemImage: "square.and.arrow.up")
-                }
-                .disabled(editMode || exportBusy || availableExports.isEmpty)
-            }
-            if editing != nil {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Menu("Bearbeiten") {
-                        Button("Titel ändern") {
-                            newTitle = recording.title
-                            titleError = false
-                            renaming = true
-                        }
-                        if recording.transcript?.isEmpty == false {
-                            Button(editMode ? "Korrigieren beenden" : "Text korrigieren") { editMode.toggle() }
-                        }
-                    }
-                }
-            }
-        }
-        .confirmationDialog("Teilen", isPresented: $choosingExport, titleVisibility: .visible) {
-            ForEach(availableExports) { kind in
-                Button(kind.label) { share(kind) }
-            }
-            Button("Abbrechen", role: .cancel) {}
-        } message: {
-            Text("Die Datei verlässt Offscribe. Wohin, wählst du im nächsten Schritt; die Ziel-App kann sie behalten. Stimmabdrücke werden nie geteilt.")
-        }
-        .sheet(item: $sharedFile) { file in
-            ShareSheet(url: file.url) { sharedFile = nil }.presentationDetents([.medium, .large])
-        }
+        .toolbar { toolbarItems }
+        .modifier(ExportPresenter(choosing: $choosingExport, sharedFile: $sharedFile, kinds: availableExports, onPick: share))
         .alert("Satz korrigieren", isPresented: Binding(get: { editIndex != nil }, set: { if !$0 { editIndex = nil } })) {
             TextField("Text", text: $editText, axis: .vertical)
             Button("Speichern") {
@@ -390,5 +392,28 @@ struct RecordingDetailView: View {
             Text("Deine Korrekturen an diesem Transkript gehen verloren.")
         }
         .onDisappear { player.close() }
+    }
+}
+
+/// Format choice and share sheet (E-018), kept out of the detail view's body for the type checker.
+private struct ExportPresenter: ViewModifier {
+    @Binding var choosing: Bool
+    @Binding var sharedFile: SharedFile?
+    let kinds: [ExportKind]
+    let onPick: (ExportKind) -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .confirmationDialog("Teilen", isPresented: $choosing, titleVisibility: .visible) {
+                ForEach(kinds) { kind in
+                    Button(kind.label) { onPick(kind) }
+                }
+                Button("Abbrechen", role: .cancel) {}
+            } message: {
+                Text("Die Datei verlässt Offscribe. Wohin, wählst du im nächsten Schritt; die Ziel-App kann sie behalten. Stimmabdrücke werden nie geteilt.")
+            }
+            .sheet(item: $sharedFile) { file in
+                ShareSheet(url: file.url) { sharedFile = nil }.presentationDetents([.medium, .large])
+            }
     }
 }
