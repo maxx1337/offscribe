@@ -11,8 +11,10 @@ struct ContentView: View {
     @State private var transcription = TranscriptionTestModel()
     @State private var diagnostics = DiagnosticsModel()
     @State private var modelImportRequested = false
+    let appLock: AppLockModel
 
-    init() {
+    init(appLock: AppLockModel) {
+        self.appLock = appLock
         let recordings = RecordingsModel()
         _recordings = State(initialValue: recordings)
         _plaud = State(initialValue: PlaudModel(recordings: recordings))
@@ -36,6 +38,17 @@ struct ContentView: View {
                     .buttonStyle(.bordered)
                 Button("Gerätediagnose") { path.append(.diagnostics) }
                     .buttonStyle(.bordered)
+                Toggle(isOn: Binding(get: { appLock.enabled && appLock.deviceSecure }, set: { appLock.setEnabled($0) })) {
+                    VStack(alignment: .leading) {
+                        Text("App-Sperre")
+                        Text(appLock.deviceSecure ? "\(appLock.biometryName) oder Gerätecode nach jedem Wechsel in den Hintergrund"
+                                                  : "Braucht einen Gerätecode in den iOS-Einstellungen")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .disabled(!appLock.deviceSecure)
+                .padding(.top, 12)
                 Spacer()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -74,5 +87,5 @@ enum DeepLink {
 }
 
 #Preview {
-    ContentView()
+    ContentView(appLock: AppLockModel())
 }

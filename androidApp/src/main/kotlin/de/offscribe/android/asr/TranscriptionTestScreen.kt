@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import de.offscribe.android.security.AppLockGate
 import de.offscribe.core.asr.AsrModelSpec
 import de.offscribe.core.asr.TranscriptFormat
 
@@ -61,7 +62,7 @@ fun TranscriptionTestScreen(
     }
     // The progress notification needs this on Android 13+. Without it the transcription still runs, just silently.
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        picker.launch(arrayOf("audio/*", "application/ogg"))
+        AppLockGate.expectExternalActivity(); picker.launch(arrayOf("audio/*", "application/ogg"))
     }
     val pickAudio = {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -69,7 +70,7 @@ fun TranscriptionTestScreen(
         ) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            picker.launch(arrayOf("audio/*", "application/ogg"))
+            AppLockGate.expectExternalActivity(); picker.launch(arrayOf("audio/*", "application/ogg"))
         }
     }
     val modelPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
@@ -79,7 +80,7 @@ fun TranscriptionTestScreen(
     LaunchedEffect(startImport) {
         if (startImport) {
             onImportStarted()
-            modelPicker.launch(MODEL_MIME_TYPES)
+            AppLockGate.expectExternalActivity(); modelPicker.launch(MODEL_MIME_TYPES)
         }
     }
 
@@ -103,7 +104,7 @@ fun TranscriptionTestScreen(
             viewModel = viewModel,
             status = state.model,
             onDownload = { openDownloadPage(context) },
-            onImport = { modelPicker.launch(MODEL_MIME_TYPES) },
+            onImport = { AppLockGate.expectExternalActivity(); modelPicker.launch(MODEL_MIME_TYPES) },
         )
         if (state.importedDownloads.isNotEmpty()) {
             DeleteDownloadCard(state.importedDownloads, viewModel::deleteImportedDownloads, viewModel::dismissImportedDownloads)
