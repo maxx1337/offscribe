@@ -56,6 +56,8 @@ Nur intern, kein öffentlicher App-Store-Vertrieb. Android per APK, iOS per Test
 
 ## E-007: Spracherkennung mit sherpa-onnx und FastConformer DE (2026-12-07)
 
+> Ergänzt durch E-022: sherpa-onnx 1.13.4 (aus `csukuangfj2/sherpa-onnx-libs`), mehrere Modelle zur Auswahl.
+
 **Entscheidung:** Android nutzt sherpa-onnx 1.12.21 als vorkompilierte AAR mit dem Modell NVIDIA
 `stt_de_fastconformer_hybrid_large_pc` (Transducer, int8, 136 MB). Grundlage ist `docs/benchmark.md`.
 
@@ -549,3 +551,44 @@ Qualität deutscher Zusammenfassungen kleiner Modelle.
 
 **Unbestätigt:** Verhalten am Gerät (Teilen aus WhatsApp, Sprachmemos, Dateien; ob iOS Ogg/Opus im Picker anbietet;
 Dauer des Imports bei einer Stunde MP3).
+
+## E-022: Mehrere Sprachmodelle zur Auswahl, Cohere Transcribe 2 Nano, sherpa-onnx 1.13.4 (2026-12-08)
+
+**Anlass:** Der Nutzer war mit den Transkripten nicht zufrieden und wollte andere Modelle ausprobieren (2026-12-08).
+Das erste Benchmark-Set war vorgelesene Sprache nah am Mikrofon; Besprechungen mit dem Rekorder auf dem Tisch haben
+Nachhall, Nebengeräusche und freie Rede.
+
+**Messung:** Zweites Testset (VoxPopuli und FLEURS mit synthetischem Raum) und neun Modelle, `docs/benchmark.md`,
+Abschnitt „Zweite Runde“. Cohere Transcribe 2 Nano (450 M, 4 Bit, 480 MB, Apache-2.0) hat 8,0 % statt 13,0 % WER
+(FastConformer), im Raum 7,3 % statt 15,4 %, auf dem ersten Set 4,2 % statt 4,6 %, long-form 5,8 % statt 6,0 %;
+RTF 0,076 statt 0,028 auf 4 x86-Kernen. Whisper turbo Deutsch, Canary-1B-v2, Qwen3-ASR und Parakeet v3 sind schlechter.
+
+**Entscheidung:**
+- Die App kennt mehrere Modelle (`AsrModelSpec.ALL`), jedes mit eigenen Prüfsummen als Vertrauensanker und eigenem
+  Ordner `models/<id>`. Zwei Modelle: FastConformer DE (Standard, klein und schnell) und Cohere Transcribe 2 Nano
+  (empfohlen bei Hall, Nebengeräuschen, freier Rede). Ein Modell ist gewählt (Android `SharedPreferences`,
+  iOS `UserDefaults`), es transkribiert alles Neue. Andere bleiben installiert, bis der Nutzer sie löscht.
+  Vorhandene Transkripte bleiben unverändert, bis „Neu transkribieren“.
+- Auswahl, Import und Löschen unter Einstellungen → Sprachmodell. Der Import erkennt das Modell am Namen der ZIP
+  (`<id>-v<n>.zip`) oder der Dateien (`AsrModelSpec.forImportName`) und stellt auf dieses Modell um.
+  „Modell herunterladen“ öffnet die Download-Seite am Anker `#<id>`.
+- Weg aufs Handy wie E-007: Release-ZIP in `maxx1337/offscribe-models` (`models/<id>.json`), Download im Browser,
+  Import mit Prüfung. Kein Netzwerkcode, harte Regel 1 unverändert.
+- Kontext um VAD-Abschnitte je Modell (`AsrModelSpec.paddingSeconds`): beide Modelle ±0,3 s (Cohere 6,9 % → 5,8 %).
+  Whisper turbo würde 0 brauchen; das Feld bleibt deshalb je Modell.
+- **sherpa-onnx 1.12.21 → 1.13.4** auf beiden Plattformen, weil 1.12.21 kein `cohere_transcribe` kennt. 1.13.4 ist die
+  neueste Version, die der Maintainer für iOS **und** Android auf Hugging Face spiegelt, jetzt im Repo
+  `csukuangfj2/sherpa-onnx-libs` (Commit `211ea017`; AAR SHA-256 `3ac40d94…33eeea`, iOS-Archiv `e0360289…3b9b783199`,
+  onnxruntime 1.27.0 auf iOS). FastConformer liefert mit 1.13.4 (Python) für den Testsatz denselben Text; auf
+  20 FLEURS-Sätzen gegenüber 2.0.3 nur kleine Abweichungen (Leerzeichen am Anfang, vereinzelt ein Punkt oder Buchstabe).
+- Geräte-Tests in der CI (Android-Emulator, iOS-Simulator) laden beide Modelle und transkribieren den Testsatz mit
+  Cohere, weil nur so sichtbar wird, ob die mobile onnxruntime den 4-Bit-Operator `MatMulNBits` kann.
+
+**Einschränkungen:** Die 4-Bit-Gewichte von Cohere Nano kommen von Dritten (whisperian/melser, angeordnet von Sporer,
+laut NOTICE ohne Änderung der Gewichte), nicht von Cohere selbst; gemessen und eingebaut ist genau dieser Export.
+Ein ONNX-Modell führt keinen Code aus; das Risiko ist ein schlechteres Ergebnis, nicht ein Datenabfluss.
+Am Handy unbestätigt: Zeit und Speicher (geschätzt RTF ~0,2 auf dem iPhone 14, wenn das Verhältnis zu FastConformer
+gleich bleibt), Verhalten mit echten Plaud-Aufnahmen.
+
+**Verworfen:** Whisper turbo Deutsch (1 GB, ~4× langsamer als Nano, schreibt „ss“ statt „ß“), Cohere Transcribe 03-2026
+(2,9 GB, 3,9 GB Speicher), Modelldownload in der App (E-007).

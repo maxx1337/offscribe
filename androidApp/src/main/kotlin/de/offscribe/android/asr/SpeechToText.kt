@@ -2,10 +2,12 @@ package de.offscribe.android.asr
 
 import android.content.res.AssetManager
 import com.k2fsa.sherpa.onnx.FeatureConfig
+import com.k2fsa.sherpa.onnx.OfflineCohereTranscribeModelConfig
 import com.k2fsa.sherpa.onnx.OfflineModelConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig
+import de.offscribe.core.asr.AsrModelKind
 import de.offscribe.core.asr.AsrModelSpec
 import de.offscribe.core.audio.PcmAudio
 import de.offscribe.core.text.TranscriptText
@@ -28,22 +30,42 @@ class SpeechToText(
 ) : Closeable {
     private val recognizer: OfflineRecognizer
 
+    /** Context [LongFormTranscriber] adds around each piece; depends on the model (E-022). */
+    val paddingSamples: Long = model.paddingSamples
+
     init {
         fun path(name: String) = "$root/$name"
-        val config = OfflineRecognizerConfig(
-            featConfig = FeatureConfig(sampleRate = 16000, featureDim = 80),
-            modelConfig = OfflineModelConfig(
+        val modelConfig = when (model.kind) {
+            AsrModelKind.TRANSDUCER -> OfflineModelConfig(
                 transducer = OfflineTransducerModelConfig(
                     encoder = path(model.encoder),
                     decoder = path(model.decoder),
-                    joiner = path(model.joiner),
+                    joiner = path(requireNotNull(model.joiner)),
                 ),
                 tokens = path(model.tokens),
                 numThreads = numThreads,
                 modelType = model.modelType,
                 provider = "cpu",
                 debug = false,
-            ),
+            )
+            // Language fixed to German: the model does not detect it in sherpa-onnx (docs/benchmark.md).
+            AsrModelKind.COHERE -> OfflineModelConfig(
+                cohereTranscribe = OfflineCohereTranscribeModelConfig(
+                    encoder = path(model.encoder),
+                    decoder = path(model.decoder),
+                    language = "de",
+                    usePunct = true,
+                    useItn = true,
+                ),
+                tokens = path(model.tokens),
+                numThreads = numThreads,
+                provider = "cpu",
+                debug = false,
+            )
+        }
+        val config = OfflineRecognizerConfig(
+            featConfig = FeatureConfig(sampleRate = 16000, featureDim = model.featureDim),
+            modelConfig = modelConfig,
             decodingMethod = "greedy_search",
         )
         recognizer = if (assets != null) OfflineRecognizer(assets, config) else OfflineRecognizer(config = config)

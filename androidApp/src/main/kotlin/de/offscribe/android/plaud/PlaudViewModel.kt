@@ -380,8 +380,8 @@ class PlaudController private constructor(private val app: Application) {
             _state.update { it.copy(error = conversionFailed(dir, e)) }
             return
         }
-        if (Recordings.modelDir == null) {
-            Recordings.modelDir = withContext(TranscriptionJob.worker) { AsrModels.readyDir(getApplication()) }
+        if (Recordings.model == null) {
+            Recordings.model = withContext(TranscriptionJob.worker) { AsrModels.ready(getApplication()) }
         }
         // One transcription at a time; the others wait in the list for "Transkribieren".
         if (Recordings.transcribeAfterRecording && !TranscriptionJob.isRunning) {

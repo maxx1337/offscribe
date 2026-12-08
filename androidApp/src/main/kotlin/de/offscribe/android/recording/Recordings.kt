@@ -2,9 +2,9 @@ package de.offscribe.android.recording
 
 import android.content.Context
 import android.net.Uri
-import de.offscribe.android.asr.AsrModels
 import de.offscribe.android.asr.TranscriptionJob
 import de.offscribe.android.asr.TranscriptionService
+import de.offscribe.core.asr.AsrModelSpec
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -13,13 +13,16 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.io.File
 
+/** A speech model whose files were checked. */
+data class ReadyModel(val spec: AsrModelSpec, val dir: File)
+
 /** Glue between the recorder, the recording folder and the transcription job. */
 object Recordings {
     /**
-     * Folder of the checked speech model, set by the recordings screen after its check. Hashing the model takes
-     * seconds, so the end of a recording only uses this result.
+     * The selected speech model and its checked folder, set by the recordings screen after its check (and reset
+     * when the user picks another model). Hashing the model takes seconds, so the end of a recording only uses this.
      */
-    @Volatile var modelDir: File? = null
+    @Volatile var model: ReadyModel? = null
 
     /** Transcribe each phone recording right after it ends, if the model is there and nothing else runs. */
     @Volatile var transcribeAfterRecording: Boolean = true
@@ -66,8 +69,8 @@ object Recordings {
     fun startNextWaiting(context: Context) {
         while (true) {
             val id = synchronized(waiting) {
-                // Without a checked model the ids keep waiting (the check sets modelDir and calls this again).
-                if (TranscriptionJob.isRunning || modelDir == null) return
+                // Without a checked model the ids keep waiting (the check sets model and calls this again).
+                if (TranscriptionJob.isRunning || model == null) return
                 waiting.removeFirstOrNull()
             } ?: return
             if (transcribe(context, id)) return
@@ -84,12 +87,12 @@ object Recordings {
      * Returns false without a checked model or while another transcription runs.
      */
     fun transcribe(context: Context, id: String): Boolean {
-        val dir = modelDir?.takeIf { it.isDirectory } ?: return false
+        val ready = model?.takeIf { it.dir.isDirectory } ?: return false
         val store = RecordingStore(context)
         val recording = store.get(id) ?: return false
         val audio = store.audioFile(id)
         val started = TranscriptionJob.start(
-            context, AsrModels.spec, dir, Uri.fromFile(audio), recording.info.title,
+            context, ready.spec, ready.dir, Uri.fromFile(audio), recording.info.title,
             // Speakers are stored next to the transcript (sprecher.tsv) and named in the list (E-015).
             recognizeSpeakers = true, recordingId = id, transcriptFile = store.transcriptFile(id),
         )

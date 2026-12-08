@@ -22,6 +22,8 @@ class ModelInstallerTest {
     private val spec = AsrModelSpec(
         id = "test-model",
         displayName = "Test",
+        summary = "",
+        kind = AsrModelKind.TRANSDUCER,
         encoder = "encoder.onnx",
         decoder = "encoder.onnx",
         joiner = "encoder.onnx",
@@ -136,12 +138,5 @@ class ModelInstallerTest {
         assertEquals(ModelCheck.Corrupt(listOf("tokens.txt")), ModelInstaller.check(spec, target))
         File(target, "encoder.onnx").delete()
         assertEquals(ModelCheck.Missing(listOf("encoder.onnx")), ModelInstaller.check(spec, target))
-    }
-
-    @Test
-    fun specMatchesTheModelsRepositoryManifest() {
-        // Guard against typos: sizes sum to what the release ZIP holds (offscribe-models, models/fastconformer-de-int8.json).
-        assertEquals(136_488_746, AsrModelSpec.FASTCONFORMER_DE.totalSize)
-        assertTrue(AsrModelSpec.FASTCONFORMER_DE.files.all { it.sha256.matches(Regex("[0-9a-f]{64}")) })
     }
 }

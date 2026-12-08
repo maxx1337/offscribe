@@ -18,7 +18,7 @@ dependencyResolutionManagement {
         // (SHA-256 in docs/entscheidungen.md, E-007).
         ivy {
             name = "sherpaOnnxHuggingFace"
-            url = uri("https://huggingface.co/csukuangfj/sherpa-onnx-libs/resolve/da78432ea90a1fda33002e933825e3cbf3a5ac78/android/aar")
+            url = uri("https://huggingface.co/csukuangfj2/sherpa-onnx-libs/resolve/211ea017bb074571dc03aa134e5f334e9bc5a696/android/aar")
             patternLayout { artifact("[module]-[revision].[ext]") }
             metadataSources { artifact() }
             content { includeModule("k2fsa", "sherpa-onnx") }

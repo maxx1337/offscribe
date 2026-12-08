@@ -60,7 +60,7 @@ android {
 
 // The sherpa-onnx AAR comes from a pinned Hugging Face commit (settings.gradle.kts). Check its hash as well,
 // so a changed mirror or a man-in-the-middle cannot slip in different native code.
-val sherpaOnnxSha256 = "4ce353cda9ab9e4c2e398dfd45aeb43cca1b5f97279051d354ebcdbd043e74ef"
+val sherpaOnnxSha256 = "3ac40d941449283b8d46147cec2e6d4334aeb617e892f7ed71100557dc33eeea"
 val sherpaOnnxAar: Configuration = configurations.create("sherpaOnnxAar") {
     isCanBeConsumed = false
     isTransitive = false

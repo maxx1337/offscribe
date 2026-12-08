@@ -27,7 +27,10 @@ scripts/fetch-asr-model.sh
 
 ```bash
 adb push models/fastconformer-de-int8 /sdcard/Android/data/de.offscribe.android/files/models/
+adb push models/cohere-transcribe-2-nano-int4 /sdcard/Android/data/de.offscribe.android/files/models/  # optional, 480 MB
 ```
+
+Welches Modell transkribiert, stellt man unter Einstellungen → Sprachmodell ein (E-022).
 
 **iPhone:** gleicher Ablauf. Safari legt die ZIP unter *Dateien → Downloads* ab. Wählbar sind die ZIP selbst,
 der Ordner, den die Dateien-App beim Antippen der ZIP daraus entpackt, oder die vier Einzeldateien.

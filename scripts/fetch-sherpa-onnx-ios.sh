@@ -6,13 +6,14 @@
 #   scripts/fetch-sherpa-onnx-ios.sh
 #
 # sherpa-onnx publishes no Swift package. Its maintainer mirrors the release archives on Hugging Face
-# (csukuangfj/sherpa-onnx-libs); we take a pinned commit and check SHA-256, see docs/entscheidungen.md (E-008).
+# (csukuangfj2/sherpa-onnx-libs); we take a pinned commit and check SHA-256, see docs/entscheidungen.md (E-008).
 set -euo pipefail
 
-VERSION="1.12.21"
-COMMIT="6fb85123c86ab329d0d63453cec2db0808098d11"
-SHA256="5db7eac2e99c920135e5c47b71812efb91215d1dace701bde518fb8d04d3d9c4"
-URL="https://huggingface.co/csukuangfj/sherpa-onnx-libs/resolve/$COMMIT/sherpa-onnx-v$VERSION-ios.tar.bz2"
+VERSION="1.13.4"
+# Since 1.12.23 the maintainer mirrors the releases in csukuangfj2/sherpa-onnx-libs (E-022).
+COMMIT="211ea017bb074571dc03aa134e5f334e9bc5a696"
+SHA256="e03602895eee89aaac143848fa545f40f21376599e9116078e308c3b9b783199"
+URL="https://huggingface.co/csukuangfj2/sherpa-onnx-libs/resolve/$COMMIT/sherpa-onnx-v$VERSION-ios.tar.bz2"
 
 # Silero VAD (MIT), same file as bench/offbench/config.py and androidApp/build.gradle.kts (fetchSileroVad).
 VAD_URL="https://huggingface.co/csukuangfj/vad/resolve/fba88cd2e921609e7675c3aaf51e0b9b295da4bc/silero_vad.onnx"

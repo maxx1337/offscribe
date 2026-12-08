@@ -28,17 +28,48 @@ struct TranscriptionResult: Sendable, Equatable {
 /// Owns the recognizer and the model folder. sherpa-onnx recognizers are not thread-safe and imports must
 /// not race a decode, so both run here, one at a time.
 actor AsrWorker {
-    let spec: ModelSpec
-    let modelDir: URL
+    /// The selected model (E-022) and its folder. Changed with `select`, between transcriptions.
+    private(set) var spec: ModelSpec
+    private(set) var modelDir: URL
+    private let fixedDir: Bool
     private var speechToText: SpeechToText?
     private var speakerDiarizer: SpeakerDiarizer?
 
     /// The one recognizer of the app, shared by the test screen and the recordings: the model is large.
-    static let shared = AsrWorker(spec: .fastConformerDe, modelDir: defaultModelDir(for: .fastConformerDe))
+    static let shared = AsrWorker(spec: .selected)
 
-    init(spec: ModelSpec, modelDir: URL) {
+    /// `modelDir` only for tests: a fixed folder that `select` does not change.
+    init(spec: ModelSpec, modelDir: URL? = nil) {
         self.spec = spec
-        self.modelDir = modelDir
+        self.modelDir = modelDir ?? Self.defaultModelDir(for: spec)
+        fixedDir = modelDir != nil
+    }
+
+    /// Switches to another model; the next transcription loads it. Also stores the choice.
+    func select(_ newSpec: ModelSpec) {
+        guard newSpec != spec else { return }
+        ModelSpec.selected = newSpec
+        spec = newSpec
+        if !fixedDir { modelDir = Self.defaultModelDir(for: newSpec) }
+        speechToText = nil
+    }
+
+    /// Ids of the models whose files are there (sizes only, no hashing), for the list of models.
+    func installedIds() -> Set<String> {
+        Set(ModelSpec.all.filter { model in
+            let dir = Self.defaultModelDir(for: model)
+            return model.files.allSatisfy { file in
+                let size = (try? FileManager.default.attributesOfItem(atPath: dir.appendingPathComponent(file.name).path)[.size]) as? Int64
+                return size == file.size
+            }
+        }.map(\.id))
+    }
+
+    /// Deletes the files of a model that is not selected.
+    func delete(_ model: ModelSpec) throws {
+        guard model != spec else { return }
+        let dir = Self.defaultModelDir(for: model)
+        if FileManager.default.fileExists(atPath: dir.path) { try FileManager.default.removeItem(at: dir) }
     }
 
     /// App-internal folder, removed with the app and kept out of iCloud/device backups.

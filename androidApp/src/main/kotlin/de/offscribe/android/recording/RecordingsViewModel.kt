@@ -109,11 +109,11 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
     fun checkModel() {
         viewModelScope.launch {
             // Shares the job's worker: no hashing while an import replaces the files.
-            val dir = withContext(TranscriptionJob.worker) { AsrModels.readyDir(getApplication()) }
-            Recordings.modelDir = dir
-            _state.update { it.copy(modelReady = dir != null) }
+            val ready = withContext(TranscriptionJob.worker) { AsrModels.ready(getApplication()) }
+            Recordings.model = ready
+            _state.update { it.copy(modelReady = ready != null) }
             // Imports that finished while the model was being checked (or before the app was unlocked).
-            if (dir != null) withContext(Dispatchers.IO) { Recordings.startNextWaiting(getApplication()) }
+            if (ready != null) withContext(Dispatchers.IO) { Recordings.startNextWaiting(getApplication()) }
         }
     }
 
@@ -150,7 +150,7 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
             val started = withContext(Dispatchers.IO) { Recordings.transcribe(app, id) }
             if (!started) {
                 _state.update {
-                    it.copy(error = if (Recordings.modelDir == null) "Erst das Sprachmodell importieren" else "Es läuft schon eine Transkription")
+                    it.copy(error = if (Recordings.model == null) "Erst das Sprachmodell importieren" else "Es läuft schon eine Transkription")
                 }
             }
         }

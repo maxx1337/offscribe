@@ -13,7 +13,10 @@ enum ModelStatus: Equatable, Sendable {
 @MainActor
 @Observable
 final class TranscriptionTestModel {
-    let spec = ModelSpec.fastConformerDe
+    /// The model the app transcribes with (E-022).
+    private(set) var spec = ModelSpec.selected
+    /// Ids of the models whose files are there (sizes only; `status` has the full check of the selected one).
+    private(set) var installed: Set<String> = []
     private(set) var status: ModelStatus = .checking
     private(set) var busy: String?
     private(set) var result: TranscriptionResult?
@@ -53,17 +56,48 @@ final class TranscriptionTestModel {
         status = .checking
         error = nil
         Task {
+            spec = await worker.spec
             status = Self.status(of: await worker.check())
+            installed = await worker.installedIds()
         }
     }
 
-    /// Imports the model from picked files: the ZIP from the download page, its unpacked folder, or the model files.
+    /// Switches the app to `newSpec`; the recordings use it from their next transcription on.
+    func select(_ newSpec: ModelSpec) {
+        guard newSpec != spec, !isWorking else { return }
+        spec = newSpec
+        importedDownloads = []
+        status = .checking
+        Task {
+            await worker.select(newSpec)
+            checkModel()
+        }
+    }
+
+    /// Deletes the files of a model that is not selected (frees up to 1 GB).
+    func delete(_ model: ModelSpec) {
+        guard model != spec, !isWorking else { return }
+        Task {
+            do { try await worker.delete(model) } catch { self.error = "\(model.displayName) ließ sich nicht löschen: \(UserErrors.describe(error))" }
+            installed = await worker.installedIds()
+        }
+    }
+
+    /// Imports a model from picked files: the ZIP from the download page, its unpacked folder, or the model files.
+    /// The names say which model it is (`ModelSpec.forImportName`); that model becomes the selected one.
+    /// Otherwise the files go to the selected model.
     func importModel(_ urls: [URL]) {
         guard !urls.isEmpty, !isWorking else { return }
+        let detected = Set(urls.compactMap { ModelSpec.forImportName($0.lastPathComponent)?.id })
+        let target = detected.count == 1 ? ModelSpec.byId(detected.first) : nil
         status = .importing(0)
         error = nil
         importedDownloads = []
         Task {
+            if let target, target != spec {
+                await worker.select(target)
+                spec = target
+            }
             do {
                 try await worker.install(urls) { fraction in
                     Task { @MainActor in self.updateImportProgress(fraction) }
@@ -73,6 +107,7 @@ final class TranscriptionTestModel {
                 self.error = "Import fehlgeschlagen: \(UserErrors.describe(error))"
             }
             status = Self.status(of: await worker.check())
+            installed = await worker.installedIds()
         }
     }
 

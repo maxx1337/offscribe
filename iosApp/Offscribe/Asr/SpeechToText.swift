@@ -17,6 +17,8 @@ final class SpeechToText {
     static let maxSeconds: Double = 300
 
     private let recognizer: OpaquePointer
+    /// Context `LongFormTranscriber` adds around each piece; depends on the model (E-022).
+    let paddingSamples: Int64
 
     init(spec: ModelSpec, dir: URL, numThreads: Int32 = SpeechToText.defaultThreads) throws {
         // The config holds C strings; keep them alive until the recognizer has copied them.
@@ -31,10 +33,20 @@ final class SpeechToText {
 
         var config = SherpaOnnxOfflineRecognizerConfig()
         config.feat_config.sample_rate = 16000
-        config.feat_config.feature_dim = 80
-        config.model_config.transducer.encoder = path(spec.encoder)
-        config.model_config.transducer.decoder = path(spec.decoder)
-        config.model_config.transducer.joiner = path(spec.joiner)
+        config.feat_config.feature_dim = spec.featureDim
+        switch spec.kind {
+        case .transducer:
+            config.model_config.transducer.encoder = path(spec.encoder)
+            config.model_config.transducer.decoder = path(spec.decoder)
+            config.model_config.transducer.joiner = path(spec.joiner ?? "")
+        case .cohere:
+            // Language fixed to German: the model does not detect it in sherpa-onnx.
+            config.model_config.cohere_transcribe.encoder = path(spec.encoder)
+            config.model_config.cohere_transcribe.decoder = path(spec.decoder)
+            config.model_config.cohere_transcribe.language = c("de")
+            config.model_config.cohere_transcribe.use_punct = 1
+            config.model_config.cohere_transcribe.use_itn = 1
+        }
         config.model_config.tokens = path(spec.tokens)
         config.model_config.num_threads = numThreads
         config.model_config.provider = c("cpu")
@@ -46,6 +58,7 @@ final class SpeechToText {
             throw SpeechToTextError(message: "sherpa-onnx konnte das Modell nicht laden")
         }
         self.recognizer = recognizer
+        self.paddingSamples = spec.paddingSamples
     }
 
     deinit {

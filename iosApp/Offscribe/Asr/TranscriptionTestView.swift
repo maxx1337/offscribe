@@ -24,6 +24,8 @@ struct TranscriptionTestView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
 
+                modelChoiceSection
+
                 modelSection
 
                 if let error = model.error {
@@ -105,6 +107,48 @@ struct TranscriptionTestView: View {
         showPicker = true
     }
 
+    /// The models to choose from (E-022): one is used for every transcription, the others can stay installed.
+    private var modelChoiceSection: some View {
+        GroupBox("Modell für alle Transkriptionen") {
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(ModelSpec.all) { spec in
+                    let selected = spec == model.spec
+                    let installed = model.installed.contains(spec.id)
+                    HStack(alignment: .top, spacing: 12) {
+                        Button {
+                            model.select(spec)
+                        } label: {
+                            HStack(alignment: .top, spacing: 12) {
+                                Image(systemName: selected ? "largecircle.fill.circle" : "circle")
+                                    .foregroundStyle(selected ? Color.accentColor : .secondary)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(spec.displayName).foregroundStyle(.primary)
+                                    Text(spec.summary).font(.footnote).foregroundStyle(.secondary)
+                                    Text("\(spec.totalSize / 1_000_000) MB · \(installed ? "installiert" : "nicht installiert")")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(model.isWorking)
+                        .accessibilityAddTraits(selected ? [.isSelected] : [])
+                        if installed && !selected {
+                            Button("Löschen", role: .destructive) { model.delete(spec) }
+                                .font(.footnote)
+                                .disabled(model.isWorking)
+                        }
+                    }
+                }
+                Text("Neue Transkriptionen nutzen das gewählte Modell. Vorhandene Transkripte bleiben, bis du sie neu transkribierst.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
     @ViewBuilder
     private var modelSection: some View {
         GroupBox(model.spec.displayName) {
@@ -121,13 +165,13 @@ struct TranscriptionTestView: View {
                     if case .corrupt(let files) = model.status {
                         Text("Prüfsumme falsch: \(files.joined(separator: ", "))").foregroundStyle(.red)
                     } else {
-                        Text("Noch kein Modell installiert (\(model.spec.totalSize / 1_000_000) MB).")
+                        Text("Dieses Modell ist noch nicht installiert (\(model.spec.totalSize / 1_000_000) MB).")
                     }
                     Text("Einmalig nötig: Die Download-Seite öffnet sich im Browser. Nach dem Download führt " +
                          "„Offscribe öffnen“ hierher zurück.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
-                    Button("Modell herunterladen") { openURL(ModelSpec.downloadPage) }
+                    Button("Modell herunterladen") { openURL(model.spec.downloadURL) }
                         .buttonStyle(.borderedProminent)
                         .frame(maxWidth: .infinity)
                 }

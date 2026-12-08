@@ -100,7 +100,7 @@ final class LongFormTranscriber {
     private let windowSize = Int(LongFormSettings.shared.VAD_WINDOW_SIZE)
     private let stt: SpeechToText
     private let vad: VoiceActivityDetector
-    private let planner = SegmentPlanner(padding: LongFormSettings.shared.paddingSamples)
+    private let planner: SegmentPlanner
     private let onPiece: (TranscriptPiece) -> Void
     private let onAudio: ([Float]) -> Void
 
@@ -119,6 +119,7 @@ final class LongFormTranscriber {
         onAudio: @escaping ([Float]) -> Void = { _ in }
     ) throws {
         self.stt = stt
+        planner = SegmentPlanner(padding: stt.paddingSamples)
         self.onPiece = onPiece
         self.onAudio = onAudio
         vad = try VoiceActivityDetector(modelPath: try VoiceActivityDetector.bundledModelPath())

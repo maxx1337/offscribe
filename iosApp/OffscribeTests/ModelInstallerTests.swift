@@ -20,6 +20,8 @@ final class ModelInstallerTests: XCTestCase {
         spec = ModelSpec(
             id: "test-model",
             displayName: "Test",
+            summary: "",
+            kind: .transducer,
             encoder: "encoder.int8.onnx",
             decoder: "decoder.int8.onnx",
             joiner: "joiner.int8.onnx",
@@ -29,7 +31,9 @@ final class ModelInstallerTests: XCTestCase {
                 let data = contents[name]!
                 return ModelSpec.File(name: name, size: Int64(data.count), sha256: SHA256.hash(data: data).hex)
             },
-            attribution: ""
+            attribution: "",
+            featureDim: 80,
+            paddingSamples: 4800
         )
     }
 
@@ -43,6 +47,16 @@ final class ModelInstallerTests: XCTestCase {
         XCTAssertEqual(real.files.count, 4)
         XCTAssertEqual(real.file(named: "tokens.txt")?.sha256, "abb1136142604d6d1766ad5060bd4f4b1048d7a096cd094b2d40eec3e666be9f")
         XCTAssertEqual(ModelSpec.downloadPage.host(), "maxx1337.github.io")
+    }
+
+    func testModelListComesFromSharedKotlinCode() {
+        XCTAssertEqual(ModelSpec.default, ModelSpec.fastConformerDe)
+        let cohere = ModelSpec.byId("cohere-transcribe-2-nano-int4")
+        XCTAssertEqual(cohere?.kind, .cohere)
+        XCTAssertNil(cohere?.joiner)
+        XCTAssertEqual(cohere?.featureDim, 128)
+        XCTAssertEqual(ModelSpec.forImportName("cohere-transcribe-2-nano-int4-v1.zip"), cohere)
+        XCTAssertNil(ModelSpec.forImportName("tokens.txt"))
     }
 
     func testDeepLink() {

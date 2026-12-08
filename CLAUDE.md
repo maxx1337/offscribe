@@ -51,7 +51,7 @@ Lies vor größeren Änderungen: `docs/architektur.md`, `docs/plaud-protokoll.md
 | `androidApp/` | Android-App (Jetpack Compose), minSdk 31. `ble/` Scanner und GATT-Probe, `diagnostics/` Diagnose-Bildschirm, `asr/` Spracherkennung mit sherpa-onnx (E-007), `recording/` Aufnahme mit dem Mikrofon und Aufnahmeliste (E-012) |
 | `bench/` | Python-Benchmark der Sprach- und Sprechermodelle, Ergebnisse in `docs/benchmark.md` |
 | `scripts/fetch-speaker-model.sh` | CAM++ (28 MB) für Android-Debug per adb, Geräte-Tests (`--test`) und iOS (`--ios`); Android-Release holt es selbst (E-013) |
-| `scripts/fetch-asr-model.sh` | Lädt das Sprachmodell (feste Revision, SHA-256 geprüft). Modelle nie committen |
+| `scripts/fetch-asr-model.sh` | Lädt beide Sprachmodelle (FastConformer, Cohere Nano; feste Revision, SHA-256 geprüft). Modelle nie committen |
 | Repo `maxx1337/offscribe-models` | Öffentliche Download-Seite und Release-ZIP der Modelle. Neue Modellversion: dort `models/<id>.json` und hier `AsrModelSpec` gleich halten |
 | `.claude/skills/` | JetBrains-Skills: AGP-9-Hinweise (u. a. kein NDK/JNI im KMP-Android-Plugin → native Bibliotheken wie sherpa-onnx gehören in ein App- oder klassisches Library-Modul) und Kotlin/Native-Build-Performance |
 | `iosApp/` | iOS-App (SwiftUI), iOS 26+. Xcode-Projekt wird mit XcodeGen aus `project.yml` erzeugt. `Offscribe/Asr/` sherpa-onnx über die C-API (Bridging-Header), Modell-Import in Swift (E-008), lange Aufnahmen (E-009); `Offscribe/Diagnostics/` Gerätediagnose mit CoreBluetooth; `Offscribe/Recording/` Aufnahme mit AVAudioEngine und Aufnahmeliste (E-012); `OffscribeTests/` XCTest im Simulator |
@@ -120,6 +120,9 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
 - UI/UX (E-019): drei Reiter (Aufnahmen, Sprecher, Einstellungen), eigene Ansicht pro Aufnahme, leere Zustände,
   Türkis mit Dunkelmodus, App-Icon, Banner/Snackbar, Barrierefreiheit; Screenshot-Tests (`androidApp/screenshots/`,
   iOS-UI-Test). Prüfung am Gerät offen.
+- Sprachmodelle (E-022): mehrere zur Auswahl (`AsrModelSpec.ALL`), FastConformer DE (Standard) und Cohere Transcribe 2
+  Nano (4 Bit, 480 MB, halb so viele Fehler bei Hall und Lärm, `docs/benchmark.md` zweite Runde); Auswahl unter
+  Einstellungen → Sprachmodell, eigener Ordner je Modell. sherpa-onnx 1.13.4.
 - Nächste Schritte: siehe `docs/roadmap.md` (Prüfungen am Gerät, Plaud-Testgerät).
 
 ## Umgebung und Stolpersteine
@@ -131,11 +134,12 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
   Testfehler deshalb ins CI-Log schreiben lassen (Schritt "Print failed test details").
 - **Hugging Face** ist erlaubt (inkl. `us.aws.cdn.hf.co`, `cas-server.xethub.hf.co`). sherpa-onnx gibt es nicht
   auf Maven: die AAR kommt als Ivy-Repo von einem festen HF-Commit, SHA-256 prüft `verifySherpaOnnxAar`.
-  Der HF-Spiegel hinkt GitHub hinterher (Android 1.12.21, Python 2.0.3).
+  Neuere Versionen spiegelt der Maintainer in `csukuangfj2/sherpa-onnx-libs` (Android bis 2.0.3, iOS nur bis 1.13.4);
+  die App nutzt 1.13.4 auf beiden Plattformen (E-022).
 - **CAM++ (28 MB)** nur in Android-Release und iOS; Android-Debug braucht `adb push` (Nutzerwunsch, E-013).
 - **Kleine Modelle (< 10 MB)** kommen beim Bauen von HF (Android-Task `fetchSileroVad`, iOS-Skript) und liegen in
   der App; Hash steht dreimal (Gradle, Skript, `BundledModels`) und muss gleich bleiben.
-- **sherpa-onnx 1.12.21** setzt Leerzeichen vor Satzzeichen; `TranscriptText.normalize` behebt das.
+- **sherpa-onnx 1.12.21** setzte Leerzeichen vor Satzzeichen; `TranscriptText.normalize` behebt das (bleibt drin).
 - **Repo öffentlich (seit 2026-12-07):** neu angelegt ohne alte PR-Stände; das alte Repo hieß zuletzt `offscribe-alt`.
   Alles im Repo, in Commits und PR-Texten ist öffentlich: keine privaten E-Mail-Adressen, Namen oder Nutzerdaten.
 - **CI-Minuten:** Standard-Runner (auch macOS) sind für öffentliche Repos kostenlos; die Regeln unten sparen trotzdem Zeit. Reine Doku-Änderungen starten keine CI; ein Ubuntu-Job

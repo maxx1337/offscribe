@@ -6,7 +6,10 @@ import android.os.Build
 import android.provider.DocumentsContract
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import de.offscribe.android.recording.ReadyModel
+import de.offscribe.android.recording.Recordings
 import de.offscribe.android.speakers.SpeakerRecognitionResult
+import de.offscribe.core.asr.AsrModelSpec
 import de.offscribe.core.asr.ImportSource
 import de.offscribe.core.asr.ModelCheck
 import de.offscribe.core.asr.ModelImportException
@@ -14,6 +17,7 @@ import de.offscribe.core.asr.ModelInstaller
 import de.offscribe.core.asr.TranscriptFormat
 import de.offscribe.core.asr.TranscriptSegment
 import de.offscribe.core.speakers.SpeakerAttribution
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -52,6 +56,10 @@ data class ImportedDownload(val uri: Uri, val name: String)
 
 /** Model and import state of the screen. The transcription itself lives in [TranscriptionJob]. */
 data class TranscriptionTestState(
+    /** The model the app transcribes with (E-022). */
+    val selected: AsrModelSpec = AsrModelSpec.DEFAULT,
+    /** Ids of the models whose files are there (sizes only; [model] has the full check of the selected one). */
+    val installed: Set<String> = emptySet(),
     val model: ModelStatus = ModelStatus.Checking,
     val error: String? = null,
     val importedDownloads: List<ImportedDownload> = emptyList(),
@@ -60,15 +68,7 @@ data class TranscriptionTestState(
 )
 
 class TranscriptionTestViewModel(application: Application) : AndroidViewModel(application) {
-    val model = AsrModels.spec
-
-    /** Where imports go: app-internal storage, removed with the app. */
-    val modelDir: File = AsrModels.internalDir(application)
-
-    /** Developer shortcut: `adb push` into the app's external files directory (docs/transkription-test.md). */
-    val adbModelDir: File = AsrModels.adbDir(application)
-
-    private val _state = MutableStateFlow(TranscriptionTestState())
+    private val _state = MutableStateFlow(TranscriptionTestState(selected = AsrModels.selected(application)))
     val state: StateFlow<TranscriptionTestState> = _state.asStateFlow()
 
     /** The running or last transcription. It outlives this screen (E-010). */
@@ -84,15 +84,56 @@ class TranscriptionTestViewModel(application: Application) : AndroidViewModel(ap
     fun checkModel() {
         _state.update { it.copy(model = ModelStatus.Checking, error = null) }
         viewModelScope.launch {
-            val status = withContext(worker) { currentStatus() }
-            _state.update { it.copy(model = status) }
+            val spec = _state.value.selected
+            val (status, installed) = withContext(worker) { currentStatus(spec) to installedIds() }
+            _state.update { if (it.selected == spec) it.copy(model = status, installed = installed) else it }
         }
     }
 
-    private fun currentStatus(): ModelStatus {
-        val internal = ModelInstaller.check(model, modelDir)
+    /**
+     * Switches the app to [spec]. The recordings screen checks the new model again before the next transcription;
+     * a running transcription finishes with the model it started with.
+     */
+    fun select(spec: AsrModelSpec) {
+        if (spec == _state.value.selected || _state.value.model is ModelStatus.Importing) return
+        val app = getApplication<Application>()
+        AsrModels.select(app, spec)
+        Recordings.model = null
+        _state.update { it.copy(selected = spec, importedDownloads = emptyList()) }
+        checkModel()
+        // Reload the recordings' model in the background, so new recordings are transcribed with this one.
+        viewModelScope.launch {
+            val ready = withContext(worker) { AsrModels.ready(app) }
+            if (ready?.spec == AsrModels.selected(app)) {
+                Recordings.model = ready
+                withContext(Dispatchers.IO) { Recordings.startNextWaiting(app) }
+            }
+        }
+    }
+
+    /** Deletes the imported files of a model that is not selected (frees up to 1 GB). */
+    fun delete(spec: AsrModelSpec) {
+        if (spec == _state.value.selected || TranscriptionJob.isRunning) return
+        viewModelScope.launch {
+            TranscriptionJob.releaseRecognizer()
+            val ok = withContext(worker) { AsrModels.delete(getApplication(), spec) }
+            val installed = withContext(worker) { installedIds() }
+            _state.update {
+                it.copy(installed = installed, error = if (ok) null else "${spec.displayName} ließ sich nicht ganz löschen")
+            }
+        }
+    }
+
+    private fun installedIds(): Set<String> =
+        AsrModelSpec.ALL.filter { AsrModels.looksInstalled(getApplication(), it) }.map { it.id }.toSet()
+
+    private fun currentStatus(spec: AsrModelSpec): ModelStatus {
+        val app = getApplication<Application>()
+        val modelDir = AsrModels.internalDir(app, spec)
+        val adbModelDir = AsrModels.adbDir(app, spec)
+        val internal = ModelInstaller.check(spec, modelDir)
         if (internal == ModelCheck.Ready) return ModelStatus.Ready(modelDir, copiedByAdb = false)
-        if (ModelInstaller.check(model, adbModelDir) == ModelCheck.Ready) return ModelStatus.Ready(adbModelDir, copiedByAdb = true)
+        if (ModelInstaller.check(spec, adbModelDir) == ModelCheck.Ready) return ModelStatus.Ready(adbModelDir, copiedByAdb = true)
         return when (internal) {
             is ModelCheck.Missing -> ModelStatus.Missing(internal.files)
             is ModelCheck.Corrupt -> ModelStatus.Corrupt(internal.files)
@@ -100,9 +141,21 @@ class TranscriptionTestViewModel(application: Application) : AndroidViewModel(ap
         }
     }
 
-    /** Imports the model from picked files: the ZIP from the download page, or the single model files. */
+    /**
+     * Imports a model from picked files: the ZIP from the download page, or the single model files. The file names
+     * say which model it is ([AsrModelSpec.forImportName]); that model becomes the selected one. Otherwise the
+     * files go to the selected model.
+     */
     fun importModel(picked: List<Pair<Uri, String>>) {
         if (picked.isEmpty() || TranscriptionJob.isRunning || _state.value.model is ModelStatus.Importing) return
+        val detected = picked.mapNotNull { (_, name) -> AsrModelSpec.forImportName(name) }.distinct().singleOrNull()
+        if (detected != null && detected != _state.value.selected) {
+            AsrModels.select(getApplication(), detected)
+            Recordings.model = null
+            _state.update { it.copy(selected = detected) }
+        }
+        val model = _state.value.selected
+        val modelDir = AsrModels.internalDir(getApplication(), model)
         _state.update { it.copy(model = ModelStatus.Importing(0f), error = null, importedDownloads = emptyList()) }
         viewModelScope.launch {
             val resolver = getApplication<Application>().contentResolver
@@ -126,8 +179,13 @@ class TranscriptionTestViewModel(application: Application) : AndroidViewModel(ap
             } catch (e: Exception) {
                 _state.update { it.copy(error = "Import fehlgeschlagen: ${de.offscribe.android.errors.UserErrors.describe(e)}") }
             }
-            val status = withContext(worker) { currentStatus() }
-            _state.update { it.copy(model = status) }
+            val (status, installed) = withContext(worker) { currentStatus(model) to installedIds() }
+            _state.update { it.copy(model = status, installed = installed) }
+            // The recordings use the new model from now on (also when it replaced the old copy of the same one).
+            if (status is ModelStatus.Ready && AsrModels.selected(getApplication()) == model) {
+                Recordings.model = ReadyModel(model, status.dir)
+                withContext(Dispatchers.IO) { Recordings.startNextWaiting(getApplication()) }
+            }
         }
     }
 
@@ -156,7 +214,7 @@ class TranscriptionTestViewModel(application: Application) : AndroidViewModel(ap
     fun transcribe(uri: Uri, fileName: String) {
         val ready = _state.value.model as? ModelStatus.Ready ?: return
         val app = getApplication<Application>()
-        if (TranscriptionJob.start(app, model, ready.dir, uri, fileName, _state.value.recognizeSpeakers)) {
+        if (TranscriptionJob.start(app, _state.value.selected, ready.dir, uri, fileName, _state.value.recognizeSpeakers)) {
             _state.update { it.copy(error = null) }
             TranscriptionService.start(app)
         }

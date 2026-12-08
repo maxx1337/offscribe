@@ -46,7 +46,7 @@ class LongFormTranscriber(
             debug = false,
         ),
     )
-    private val planner = SegmentPlanner()
+    private val planner = SegmentPlanner(stt.paddingSamples)
     private val segments = mutableListOf<TranscriptSegment>()
     private var resampler: Resampler? = null
 

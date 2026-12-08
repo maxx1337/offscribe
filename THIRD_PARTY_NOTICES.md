@@ -74,11 +74,11 @@ RFC 8439 (ChaCha20 and Poly1305 for IETF Protocols), Abschnitte 2.3.2, 2.5.2 und
 stammen unverändert aus https://github.com/Kotlin/kotlin-agent-skills (Commit `087f568`),
 Apache License 2.0, Copyright JetBrains s.r.o. Nur Anleitungen für KI-Agenten, kein App-Code.
 
-## sherpa-onnx (Android-App, als Binärbibliothek)
+## sherpa-onnx (Android- und iOS-App, als Binärbibliothek)
 
-https://github.com/k2-fsa/sherpa-onnx, Version 1.12.21. Lizenz: Apache License 2.0
+https://github.com/k2-fsa/sherpa-onnx, Version 1.13.4. Lizenz: Apache License 2.0
 (geprüft an `LICENSE` im Repository). Rechteinhaber: die sherpa-onnx-Autoren (die `LICENSE` nennt keinen einzelnen).
-Die Android-AAR stammt vom Hugging-Face-Spiegel des Maintainers (`csukuangfj/sherpa-onnx-libs`), siehe E-007.
+Android-AAR und iOS-Archiv stammen vom Hugging-Face-Spiegel des Maintainers (`csukuangfj2/sherpa-onnx-libs`), siehe E-022.
 Volltext: https://www.apache.org/licenses/LICENSE-2.0
 
 ## ONNX Runtime (in der sherpa-onnx-AAR enthalten)
@@ -93,3 +93,10 @@ https://huggingface.co/nvidia/stt_de_fastconformer_hybrid_large_pc, int8-Export 
 Lizenz: CC-BY-4.0 (geprüft an den Hugging-Face-Metadaten). Das Modell liegt nicht im Repository.
 Es wird per Skript geladen und für Tests ins Test-APK gepackt. Wird es mit der App verteilt, muss die
 App diese Namensnennung anzeigen: "Model: NVIDIA stt_de_fastconformer_hybrid_large_pc, CC BY 4.0, converted to ONNX (int8)."
+
+## Sprachmodell Cohere Transcribe 2 Nano
+
+https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano (Cohere und Cohere Labs), Lizenz: Apache License 2.0
+(geprüft an den Hugging-Face-Metadaten). 4-Bit-ONNX von whisperian, neu veröffentlicht von melser, für sherpa-onnx
+angeordnet von Sporer (`Sporer/sherpa-onnx-cohere-transcribe-2.0-nano-int4`, Revision `3091c248`, mit `LICENSE` und
+`NOTICE.md`). Das Modell liegt nicht im Repository; die App zeigt die Namensnennung beim Modell an (E-022).

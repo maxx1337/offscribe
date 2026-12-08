@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -29,6 +31,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -96,10 +100,17 @@ fun TranscriptionTestScreen(
             style = MaterialTheme.typography.bodyMedium,
         )
 
+        ModelChoiceCard(
+            state = state,
+            enabled = !running && state.model !is ModelStatus.Importing,
+            onSelect = viewModel::select,
+            onDelete = viewModel::delete,
+        )
         ModelCard(
             viewModel = viewModel,
+            spec = state.selected,
             status = state.model,
-            onDownload = { openDownloadPage(context) },
+            onDownload = { openDownloadPage(context, state.selected) },
             onImport = { AppLockGate.expectExternalActivity(); modelPicker.launch(MODEL_MIME_TYPES) },
         )
         if (state.importedDownloads.isNotEmpty()) {
@@ -149,20 +160,74 @@ fun TranscriptionTestScreen(
 // Some file managers report .onnx and .txt with odd types; "*/*" keeps them selectable.
 private val MODEL_MIME_TYPES = arrayOf("application/zip", "application/octet-stream", "text/plain", "*/*")
 
-private fun openDownloadPage(context: Context) {
-    // The browser downloads the model; this app itself has no INTERNET permission.
+private fun openDownloadPage(context: Context, spec: AsrModelSpec) {
+    // The browser downloads the model; this app itself has no INTERNET permission. The anchor jumps to the model.
     try {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AsrModelSpec.DOWNLOAD_PAGE)))
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AsrModelSpec.DOWNLOAD_PAGE + "#" + spec.id)))
     } catch (e: ActivityNotFoundException) {
         Toast.makeText(context, "Kein Browser gefunden: ${AsrModelSpec.DOWNLOAD_PAGE}", Toast.LENGTH_LONG).show()
     }
 }
 
+/** The models to choose from (E-022): one is used for every transcription, the others can stay installed. */
 @Composable
-private fun ModelCard(viewModel: TranscriptionTestViewModel, status: ModelStatus, onDownload: () -> Unit, onImport: () -> Unit) {
+private fun ModelChoiceCard(
+    state: TranscriptionTestState,
+    enabled: Boolean,
+    onSelect: (AsrModelSpec) -> Unit,
+    onDelete: (AsrModelSpec) -> Unit,
+) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(vertical = 8.dp).selectableGroup()) {
+            Text(
+                "Modell für alle Transkriptionen",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+            for (spec in AsrModelSpec.ALL) {
+                val selected = spec == state.selected
+                val installed = spec.id in state.installed
+                Row(
+                    Modifier.fillMaxWidth()
+                        .selectable(selected = selected, enabled = enabled, role = Role.RadioButton) { onSelect(spec) }
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    RadioButton(selected = selected, onClick = null, enabled = enabled)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text(spec.displayName, style = MaterialTheme.typography.bodyLarge)
+                        Text(spec.summary, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            "${spec.totalSize / 1_000_000} MB · " + if (installed) "installiert" else "nicht installiert",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (installed && !selected) {
+                        TextButton(onClick = { onDelete(spec) }, enabled = enabled) { Text("Löschen") }
+                    }
+                }
+            }
+            Text(
+                "Neue Transkriptionen nutzen das gewählte Modell. Vorhandene Transkripte bleiben, bis du sie neu transkribierst.",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ModelCard(
+    viewModel: TranscriptionTestViewModel,
+    spec: AsrModelSpec,
+    status: ModelStatus,
+    onDownload: () -> Unit,
+    onImport: () -> Unit,
+) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(viewModel.model.displayName, style = MaterialTheme.typography.titleMedium)
+            Text(spec.displayName, style = MaterialTheme.typography.titleMedium)
             when (status) {
                 ModelStatus.Checking -> Text("Prüfe Modelldateien …")
                 is ModelStatus.Importing -> {
@@ -171,13 +236,13 @@ private fun ModelCard(viewModel: TranscriptionTestViewModel, status: ModelStatus
                 }
                 is ModelStatus.Ready -> {
                     Text("Bereit, Prüfsummen stimmen." + if (status.copiedByAdb) " (per adb kopiert)" else "")
-                    Text(viewModel.model.attribution, style = MaterialTheme.typography.bodySmall)
+                    Text(spec.attribution, style = MaterialTheme.typography.bodySmall)
                 }
                 is ModelStatus.Missing, is ModelStatus.Corrupt -> {
                     if (status is ModelStatus.Corrupt) {
                         Text("Prüfsumme falsch: ${status.files.joinToString()}", color = MaterialTheme.colorScheme.error)
                     } else {
-                        Text("Noch kein Modell installiert (${viewModel.model.totalSize / 1_000_000} MB).")
+                        Text("Dieses Modell ist noch nicht installiert (${spec.totalSize / 1_000_000} MB).")
                     }
                     Text(
                         "1. Modell im Browser herunterladen. 2. Hier importieren und die ZIP aus „Downloads“ wählen.",
