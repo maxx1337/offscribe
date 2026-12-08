@@ -8,9 +8,12 @@ import SwiftUI
 @MainActor
 @Observable
 final class AppLockModel {
-    private static let enabledKey = "appSperreAktiv"
+    private static let enabledKey = "appLockEnabled"
     private let lock: AppLock
     private var prompting = false
+    /// Prompt by itself only after a cold start or a real trip to the background, not when the app's own
+    /// prompt (which makes the scene inactive) was cancelled.
+    private var autoPrompt = true
 
     private(set) var locked: Bool
     private(set) var enabled: Bool
@@ -39,6 +42,7 @@ final class AppLockModel {
     }
 
     func setEnabled(_ value: Bool) {
+        guard !locked else { return }
         lock.changeEnabled(value: value)
         UserDefaults.standard.set(value, forKey: Self.enabledKey)
         sync()
@@ -49,6 +53,7 @@ final class AppLockModel {
         case .background:
             // The passcode sheet of the prompt only makes the app inactive; background means the user left.
             lock.onBackground(nowMillis: Self.now())
+            autoPrompt = true
             obscured = true
         case .inactive:
             obscured = true
@@ -57,7 +62,10 @@ final class AppLockModel {
             lock.onForeground(nowMillis: Self.now())
             obscured = false
             sync()
-            if locked { Task { await prompt() } }
+            if locked && autoPrompt {
+                autoPrompt = false
+                Task { await prompt() }
+            }
         @unknown default:
             break
         }
@@ -130,5 +138,27 @@ struct LockCover: View {
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.systemBackground))
+    }
+}
+
+/// Puts the cover over the app and follows the scene phase. Lives below the App so that lock changes only
+/// re-render this view, not the App body that builds ContentView.
+struct LockGate<Content: View>: View {
+    let model: AppLockModel
+    @ViewBuilder let content: Content
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        ZStack {
+            // While covered the app stays alive (state survives) but is hidden from VoiceOver.
+            content
+                .accessibilityHidden(model.showsCover)
+                .disabled(model.showsCover)
+            if model.showsCover {
+                LockCover(model: model)
+            }
+        }
+        // Initial call too: on a cold start the first prompt waits until the scene is active.
+        .onChange(of: scenePhase, initial: true) { _, phase in model.scenePhaseChanged(phase) }
     }
 }

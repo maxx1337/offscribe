@@ -6,7 +6,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,10 +21,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import de.offscribe.android.asr.TranscriptionTestScreen
 import de.offscribe.android.diagnostics.DiagnosticsScreen
@@ -45,13 +44,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        lockGate = AppLockGate(this)
+        lockGate = AppLockGate.get(this)
         if (savedInstanceState == null) handleDeepLink(intent)
         setContent {
             MaterialTheme {
-                Box(Modifier.fillMaxSize()) {
-                    // While locked the app stays composed (state survives) but is hidden from screen readers.
-                    Box(if (lockGate.locked) Modifier.clearAndSetSemantics { } else Modifier) {
+                // While locked the app is not composed at all (nothing to tap, focus or read aloud); its saved
+                // state and the view models survive.
+                val saved = rememberSaveableStateHolder()
+                if (!lockGate.locked) {
+                    saved.SaveableStateProvider("app") {
                         App(
                             modelImportRequested = modelImportRequested, onModelImportHandled = { modelImportRequested = false },
                             plaudRequested = plaudRequested, onPlaudHandled = { plaudRequested = false },
@@ -61,14 +62,13 @@ class MainActivity : ComponentActivity() {
                             ),
                         )
                     }
-                    if (lockGate.locked) {
-                        LaunchedEffect(Unit) { lockGate.prompt(this@MainActivity) }
-                        LockScreen(
-                            message = lockGate.message,
-                            onUnlock = { lockGate.prompt(this@MainActivity) },
-                            onBack = { moveTaskToBack(true) },
-                        )
-                    }
+                } else {
+                    LaunchedEffect(Unit) { lockGate.prompt(this@MainActivity) }
+                    LockScreen(
+                        message = lockGate.message,
+                        onUnlock = { lockGate.prompt(this@MainActivity) },
+                        onBack = { moveTaskToBack(true) },
+                    )
                 }
             }
         }
@@ -77,6 +77,11 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         lockGate.onStart(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        lockGate.onResume()
     }
 
     override fun onStop() {
