@@ -34,11 +34,11 @@ final class PhoneRecorder {
         error = nil
         note = nil
         let space = StorageCheck.shared.beforeRecording(freeBytes: UserErrors.freeBytes())
-        if let blocked = space as? StorageVerdictBlocked {
+        if let blocked = space as? StorageVerdict.Blocked {
             error = blocked.message
             return
         }
-        note = (space as? StorageVerdictOk)?.warning
+        note = (space as? StorageVerdict.Ok)?.warning
         guard await AVAudioApplication.requestRecordPermission() else {
             error = "Kein Zugriff aufs Mikrofon. Erlauben unter Einstellungen › Apps › Offscribe › Mikrofon."
             return
