@@ -25,12 +25,12 @@ final class PlaudRecordingFiles: NSObject, BlockingPlaudTransferStore {
         return found
     }
 
-    func isDownloaded(serial: String, sessionId: Int64, sizeBytes: Int64) throws -> Bool {
+    func isDownloaded(serial: String, sessionId: Int64, sizeBytes: Int64) -> Bool {
         guard let dir = folder(serial: serial, sessionId: sessionId) else { return false }
         return FileManager.default.fileExists(atPath: dir.appendingPathComponent(RecordingFiles.shared.PLAUD_ORIGINAL).path)
     }
 
-    func partialLength(serial: String, sessionId: Int64) throws -> Int64 {
+    func partialLength(serial: String, sessionId: Int64) -> Int64 {
         guard let dir = folder(serial: serial, sessionId: sessionId) else { return 0 }
         return Self.size(dir.appendingPathComponent(RecordingFiles.shared.PLAUD_PARTIAL))
     }

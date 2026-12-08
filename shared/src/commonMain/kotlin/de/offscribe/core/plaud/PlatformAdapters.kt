@@ -70,8 +70,9 @@ class PlaudLinkClosedException(message: String) : PlaudProtocolException(message
  * `throws`. [PlaudTransferStore.Companion.of] adapts it for [PlaudSync].
  */
 interface BlockingPlaudTransferStore {
-    @Throws(Exception::class) fun isDownloaded(serial: String, sessionId: Long, sizeBytes: Long): Boolean
-    @Throws(Exception::class) fun partialLength(serial: String, sessionId: Long): Long
+    // Not @Throws: Objective-C cannot map a throwing method that returns Boolean or Long.
+    fun isDownloaded(serial: String, sessionId: Long, sizeBytes: Long): Boolean
+    fun partialLength(serial: String, sessionId: Long): Long
     @Throws(Exception::class) fun discardPartial(serial: String, sessionId: Long)
     @Throws(Exception::class) fun append(serial: String, sessionId: Long, startedAtSeconds: Long, offset: Long, bytes: ByteArray)
     /** [tailCheck] < 0 means none (Swift has no nullable Int across the bridge without boxing). */

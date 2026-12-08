@@ -56,18 +56,18 @@ final class PlaudFilesTests: XCTestCase {
         let file = try plaudFile()
         let sessionId: Int64 = 1_765_000_000
         let files = PlaudRecordingFiles(store: store)
-        XCTAssertFalse(try files.isDownloaded(serial: serial, sessionId: sessionId, sizeBytes: Int64(file.count)))
+        XCTAssertFalse(files.isDownloaded(serial: serial, sessionId: sessionId, sizeBytes: Int64(file.count)))
         try files.append(serial: serial, sessionId: sessionId, startedAtSeconds: sessionId, offset: 0, bytes: KotlinByteArray(data: file.prefix(700)))
         files.closeOutput() // connection lost
 
         let again = PlaudRecordingFiles(store: store) // app restarted
-        XCTAssertEqual(try again.partialLength(serial: serial, sessionId: sessionId), 700)
+        XCTAssertEqual(again.partialLength(serial: serial, sessionId: sessionId), 700)
         let dir = try XCTUnwrap(again.folder(serial: serial, sessionId: sessionId))
         XCTAssertEqual(store.get(dir.lastPathComponent)?.plaud, .incomplete)
         try again.append(serial: serial, sessionId: sessionId, startedAtSeconds: sessionId, offset: 700,
                          bytes: KotlinByteArray(data: file.subdata(in: 700..<file.count)))
         try again.complete(serial: serial, sessionId: sessionId, sizeBytes: Int64(file.count), tailCheck: 0xffff)
-        XCTAssertTrue(try again.isDownloaded(serial: serial, sessionId: sessionId, sizeBytes: Int64(file.count)))
+        XCTAssertTrue(again.isDownloaded(serial: serial, sessionId: sessionId, sizeBytes: Int64(file.count)))
         XCTAssertEqual(store.get(dir.lastPathComponent)?.plaud, .notConverted)
 
         let seconds = try PlaudRecordingFiles.convert(dir, rsa: StandInRsa())
