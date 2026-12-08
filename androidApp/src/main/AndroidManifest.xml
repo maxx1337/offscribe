@@ -26,6 +26,9 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 
+    <!-- Downloads from the Plaud recorder continue in the background (connectedDevice service, E-016). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+
     <!-- INTERNET only for the one-time Plaud key setup (E-016): the login page web.plaud.ai and two API calls
          (sn-sign, gen_key) to *.plaud.ai in plaud/PlaudKeySetupRunner.kt. Audio, transcripts and voice prints never
          leave the phone (hard rule 1); no other code opens a connection. Cleartext traffic is off (targetSdk 28+). -->
@@ -57,6 +60,10 @@
             android:name=".asr.TranscriptionService"
             android:exported="false"
             android:foregroundServiceType="dataSync|mediaProcessing" />
+        <service
+            android:name=".plaud.PlaudTransferService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
         <service
             android:name=".recording.RecordingService"
             android:exported="false"

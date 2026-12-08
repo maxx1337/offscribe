@@ -13,10 +13,18 @@
 - [x] Diagnose-Bildschirm Android: scannen, Advertisement auswerten, GATT-Dienste lesen, Bericht kopieren ([Anleitung](geraetediagnose.md))
 - [ ] Diagnose am Testgerät ausführen
 - [x] Diagnose-Bildschirm iOS: CoreBluetooth-Scan, GATT-Dienste lesen, Bericht kopieren (gleiche Auswertung wie Android)
-- [ ] Android-BLE-`PlaudLink`, iOS-CoreBluetooth-`PlaudLink`
-- [ ] Schlüssel-Einrichtung (E-002), Ablage in Keystore/Keychain, RSA-Decryptor je Plattform
-- [ ] Transfer mit Fortsetzen nach Abbruch, Originaldatei behalten
-- [ ] Am Gerät prüfen: siehe Liste in `plaud-protokoll.md`
+- [x] Android-BLE-`PlaudLink`, iOS-CoreBluetooth-`PlaudLink` (E-016)
+- [x] Schlüssel-Einrichtung mit Plaud-Login in der App, Ablage in Keystore/Keychain, RSA-Decryptor je Plattform (E-016)
+- [x] Transfer mit Fortsetzen nach Abbruch, Originaldatei behalten, danach entschlüsseln und transkribieren;
+  Bildschirm „Plaud-Rekorder“ in beiden Apps (E-016)
+- [x] Android: Download läuft im Hintergrund weiter (Foreground-Service `connectedDevice`, E-016)
+- [ ] iOS: Download im Hintergrund (`bluetooth-central`), erst nach Test am Gerät sinnvoll
+- [ ] Am Gerät prüfen: siehe Liste in `plaud-protokoll.md`, dazu:
+  - Login auf web.plaud.ai in der App (Cookie `pld_ut`, auch mit Google/Apple-Anmeldung)
+  - Antworten von `sn-sign` und `gen_key` (Fernet, Region-Umleitung, ob `gen_key` jedes Mal ein neues Paar liefert)
+  - Entsperren, Liste, Download einer langen Aufnahme mit echtem Verbindungsabbruch und Fortsetzen
+  - Durchsatz (MTU, Schreibrate) und ob Status 2 („nimmt auf“) den Handshake blockiert
+  - iOS: Schlüsselbund im AltStore-Build (die CI testet unsigniert ohne Schlüsselbund), Download bei gesperrtem Bildschirm
 - [ ] Falls Flow Edition Protokoll 30 spricht: ECDH-Variante implementieren (wartet auf das Testgerät,
   Entscheidung des Nutzers 2026-12-08: nicht blind nach Quellen bauen)
 
