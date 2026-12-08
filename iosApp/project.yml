@@ -26,7 +26,7 @@ targets:
         type: folder
         buildPhase: resources
     scheme:
-      testTargets: [OffscribeTests]
+      testTargets: [OffscribeTests, OffscribeUITests]
     info:
       path: Offscribe/Info.plist
       properties:
@@ -103,3 +103,17 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: de.offscribe.ios.tests
         FRAMEWORK_SEARCH_PATHS: "$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
         HEADER_SEARCH_PATHS: "$(SRCROOT)/Vendor/include"
+
+  # Screenshots of the main screens (CI artifact offscribe-ios-screenshots), see OffscribeUITests/ScreenshotTests.swift.
+  OffscribeUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - OffscribeUITests
+    dependencies:
+      - target: Offscribe
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: de.offscribe.ios.uitests
+        TEST_TARGET_NAME: Offscribe

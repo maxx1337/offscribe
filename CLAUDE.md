@@ -66,6 +66,7 @@ Die gemeinsame Logik spricht mit ihm über schmale Schnittstellen (`PlaudLink`, 
 ./gradlew :shared:jvmTest              # alle Kern-Tests, läuft unter Linux (schnell)
 ./gradlew :shared:testAndroidHostTest  # gemeinsame Tests auf dem Android-Ziel
 ./gradlew :androidApp:assembleDebug    # Android-APK
+./gradlew :androidApp:verifyRoborazziDebug  # Screenshot-Tests der Android-Bildschirme (Robolectric, ohne Emulator); nach gewollter UI-Änderung recordRoborazziDebug und Bilder in androidApp/screenshots/ mitcommitten
 scripts/fetch-asr-model.sh --test && ./gradlew :androidApp:connectedDebugAndroidTest  # Geräte-Tests (Emulator mit KVM; die Cloud-Sandbox hat keins, die CI schon)
 ./gradlew :shared:iosSimulatorArm64Test  # Kern-Tests unter iOS (nur macOS)
 scripts/fetch-sherpa-onnx-ios.sh && cd iosApp && xcodegen generate  # Xcode-Projekt erzeugen (nur macOS)

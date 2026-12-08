@@ -242,6 +242,7 @@ struct RecordingDetailView: View {
         Text(RecordingText.meta(recording, transcribing: transcribing))
             .font(.caption)
             .foregroundStyle(.secondary)
+            .accessibilityLabel(RecordingText.spoken(RecordingText.meta(recording, transcribing: transcribing)))
         if transcribing, let stage = model.stage {
             HStack(spacing: 8) {
                 ProgressView()
@@ -320,8 +321,10 @@ struct RecordingDetailView: View {
             HStack {
                 Text(TranscriptFormat.shared.timestamp(seconds: dragging ?? player.position)).monospacedDigit()
                 Spacer()
-                Button(player.playing ? "Pause" : "Abspielen") { player.toggle() }
-                    .buttonStyle(.borderedProminent)
+                Button { player.toggle() } label: {
+                    Label(player.playing ? "Pause" : "Abspielen", systemImage: player.playing ? "pause.fill" : "play.fill")
+                }
+                .buttonStyle(.borderedProminent)
                 Spacer()
                 Text(TranscriptFormat.shared.timestamp(seconds: player.duration)).monospacedDigit()
             }
@@ -417,6 +420,7 @@ struct RecordingDetailView: View {
                             .buttonStyle(.plain)
                             .disabled(!editMode && (!player.ready || recordingNow))
                             .accessibilityAddTraits(highlighted ? .isSelected : [])
+                            .accessibilityHint(editMode ? "Satz korrigieren" : "Ab hier abspielen")
                             .id(index)
                         }
                     }

@@ -57,7 +57,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -216,11 +218,12 @@ fun RecordingDetail(
         },
     ) {
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val meta = recordingMeta(recording, transcribing)
             Text(
-                "${formatStart(recording.info.startedAtMillis)} · ${TranscriptFormat.timestamp(recording.durationSeconds)} · " +
-                    "${recordingSource(recording)} · ${recordingStatus(recording, transcribing)}",
+                meta,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.semantics { contentDescription = spoken(meta) },
             )
             manage.error?.let { NoticeBanner(it, onDismiss = manage.onDismissError) }
             manage.transcription?.let { RunningTranscription(it, manage.onCancelTranscription) }
@@ -277,7 +280,10 @@ fun RecordingDetail(
                     modifier = Modifier.semantics { contentDescription = "Position in der Aufnahme" },
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(TranscriptFormat.timestamp(dragging?.let { it * duration } ?: playback.positionSeconds))
+                    Text(
+                        TranscriptFormat.timestamp(dragging?.let { it * duration } ?: playback.positionSeconds),
+                        modifier = Modifier.semantics { contentDescription = "Position" },
+                    )
                     Spacer(Modifier.weight(1f))
                     Button(onClick = player::toggle) {
                         Icon(if (playback.playing) AppIcons.Pause else AppIcons.Play, contentDescription = null)
@@ -295,16 +301,23 @@ fun RecordingDetail(
             LazyColumn(state = list, modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 itemsIndexed(pieces) { index, piece ->
                     val highlighted = index == current
+                    val label = labels?.getOrNull(index)
                     Column(
                         Modifier
                             .fillMaxWidth()
                             .background(if (highlighted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
-                            .clickable(enabled = editMode || (playback.ready && !recordingNow)) {
+                            .semantics(mergeDescendants = true) {
+                                selected = highlighted
+                                label?.let { stateDescription = "spricht: $it" }
+                            }
+                            .clickable(
+                                enabled = editMode || (playback.ready && !recordingNow),
+                                onClickLabel = if (editMode) "Satz korrigieren" else "Ab hier abspielen",
+                            ) {
                                 if (editMode) editIndex = index else player.seekTo(follower.seekTarget(index), play = true)
                             }
                             .padding(8.dp),
                     ) {
-                        val label = labels?.getOrNull(index)
                         Text(
                             TranscriptFormat.timestamp(piece.startSeconds) + (label?.let { " · $it" } ?: ""),
                             style = MaterialTheme.typography.labelSmall,

@@ -24,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import de.offscribe.android.asr.TranscriptionTestScreen
 import de.offscribe.android.diagnostics.DiagnosticsScreen
 import de.offscribe.android.plaud.PlaudScreen
@@ -133,7 +134,7 @@ private fun SettingsTarget.title() = when (this) {
  * them, without the bar; back returns to the tab.
  */
 @Composable
-private fun App(
+internal fun App(
     modelImportRequested: Boolean,
     onModelImportHandled: () -> Unit,
     plaudRequested: Boolean,
@@ -169,7 +170,7 @@ private fun App(
                             selected = tab == t,
                             onClick = { tab = t },
                             icon = { Icon(t.icon, contentDescription = null) },
-                            label = { Text(t.label) },
+                            label = { Text(t.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         )
                     }
                 }

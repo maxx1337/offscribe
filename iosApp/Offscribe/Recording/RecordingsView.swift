@@ -132,13 +132,16 @@ struct RecordingsView: View {
         VStack(alignment: .leading, spacing: 8) {
             if model.recorder.isRecording {
                 HStack {
+                    let time = TranscriptFormat.shared.timestamp(seconds: model.recorder.seconds)
                     VStack(alignment: .leading, spacing: 2) {
                         Label("Aufnahme läuft", systemImage: "record.circle")
                             .foregroundStyle(.red)
                             .font(.headline)
-                        Text(TranscriptFormat.shared.timestamp(seconds: model.recorder.seconds))
+                        Text(time)
                             .font(.system(.title, design: .monospaced))
                     }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Aufnahme läuft, \(time)")
                     Spacer()
                     Button(role: .destructive) { model.stopRecording() } label: {
                         Label("Stoppen", systemImage: "stop.fill")
@@ -148,6 +151,8 @@ struct RecordingsView: View {
                 }
                 ProgressView(value: AudioLevel.shared.meterFraction(dbfs: model.recorder.levelDb))
                     .tint(.red)
+                    // The level changes many times a second: not read aloud.
+                    .accessibilityHidden(true)
             } else {
                 Button { model.startRecording() } label: {
                     Label("Aufnehmen", systemImage: "mic.fill").frame(maxWidth: .infinity)
@@ -193,11 +198,12 @@ struct RecordingsView: View {
                     HStack(alignment: .firstTextBaseline) {
                         Text(recording.title).font(.headline)
                         Spacer()
-                        Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.tertiary)
+                        Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.tertiary).accessibilityHidden(true)
                     }
                     Text(RecordingText.meta(recording, transcribing: transcribing))
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .accessibilityLabel(RecordingText.spoken(RecordingText.meta(recording, transcribing: transcribing)))
                     if !transcribing, let note = recording.transcriptionNote {
                         Text(note).font(.caption).foregroundStyle(.red)
                     }
@@ -213,6 +219,7 @@ struct RecordingsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityHint("Öffnet die Aufnahme")
     }
 }
 
@@ -277,6 +284,9 @@ enum RecordingText {
         default: return transcribing ? "wird transkribiert" : (recording.transcript == nil ? "nicht transkribiert" : "transkribiert")
         }
     }
+
+    /// For VoiceOver: pauses instead of the middle dot.
+    static func spoken(_ text: String) -> String { text.replacingOccurrences(of: " · ", with: ", ") }
 
     static func meta(_ recording: StoredRecording, transcribing: Bool) -> String {
         let source = recording.source == .phone ? "iPhone" : "Plaud"
