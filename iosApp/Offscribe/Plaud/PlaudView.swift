@@ -78,8 +78,8 @@ struct PlaudView: View {
         }
         .navigationTitle("Plaud-Rekorder")
         // A Bluetooth download stops when the iPhone locks with the app in front; keep the screen on meanwhile.
-        .onChange(of: model.busy != nil) { _, busy in UIApplication.shared.isIdleTimerDisabled = busy }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .onChange(of: model.busy != nil) { _, busy in ScreenAwake.set(.plaudDownload, busy) }
+        .onDisappear { ScreenAwake.set(.plaudDownload, false) }
         .sheet(item: $model.loginFor) { _ in
             NavigationStack {
                 VStack(alignment: .leading, spacing: 0) {

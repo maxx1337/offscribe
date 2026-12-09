@@ -87,11 +87,15 @@ struct RecordingsView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .task { model.refresh() }
-        // Without the background task (backgroundNote set), iOS suspends the app when the screen locks: keep it on.
-        .onChange(of: model.isTranscribing && model.backgroundNote != nil, initial: true) { _, screenOn in
-            UIApplication.shared.isIdleTimerDisabled = screenOn
+        // A just stopped or imported recording opens by itself: its transcript appears there, the list stays short.
+        .onAppear { model.listVisible = true }
+        .onDisappear { model.listVisible = false }
+        .onChange(of: model.openRequest) { _, id in
+            guard let id else { return }
+            model.openRequest = nil
+            openPiece = nil
+            openId = id
         }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
 
     private var searching: Bool { !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -111,9 +115,6 @@ struct RecordingsView: View {
     @ViewBuilder private var statusContent: some View {
         if let name = model.importer.fileName {
             importSection(name)
-        }
-        if let stage = model.stage {
-            transcriptionSection(stage)
         }
         if let error = model.error {
             NoticeBanner(text: error, onDismiss: { model.error = nil })
@@ -210,27 +211,6 @@ struct RecordingsView: View {
         }
     }
 
-    private func transcriptionSection(_ stage: String) -> some View {
-        GroupBox {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 8) {
-                    ProgressView()
-                    Text(stage).font(.footnote)
-                    Spacer()
-                    Button("Abbrechen", role: .cancel) { model.cancelTranscription() }
-                }
-                if let note = model.backgroundNote {
-                    Text(note).font(.footnote).foregroundStyle(.orange)
-                }
-                if !model.partial.isEmpty {
-                    Text(TranscriptPieces.withTimestamps(model.partial))
-                        .font(.callout)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
     private func row(_ recording: StoredRecording) -> some View {
         let transcribing = model.transcribingId == recording.id
         return Button {
@@ -251,7 +231,13 @@ struct RecordingsView: View {
                     if !transcribing, let note = recording.transcriptionNote {
                         Text(note).font(.caption).foregroundStyle(.red)
                     }
-                    if let transcript = recording.transcript {
+                    if transcribing {
+                        // Only the progress here; the text grows on the recording's own screen.
+                        TranscriptionProgressView(stage: model.stage, progress: model.progress)
+                        if let note = model.backgroundNote {
+                            Text(note).font(.caption).foregroundStyle(.orange)
+                        }
+                    } else if let transcript = recording.transcript {
                         let text = TranscriptPieces.plain(transcript)
                         Text(text.isEmpty ? "(kein Text erkannt)" : text)
                             .font(.callout)
@@ -264,6 +250,25 @@ struct RecordingsView: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint("Öffnet die Aufnahme")
+    }
+}
+
+/// Stage and progress bar of a running transcription, in a list row and on the recording's screen.
+struct TranscriptionProgressView: View {
+    let stage: String?
+    let progress: Double?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(stage ?? "Transkribiere …")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            // Empty until the transcription proper starts (loading the model); the stage text says what happens.
+            // The stage text carries the percentage for VoiceOver.
+            ProgressView(value: progress ?? 0)
+                .accessibilityHidden(true)
+        }
     }
 }
 

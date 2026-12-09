@@ -49,6 +49,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -94,6 +95,18 @@ fun RecordingsScreen(
     val job by viewModel.job.collectAsStateWithLifecycle()
     val importing by viewModel.importer.collectAsStateWithLifecycle()
     val recording = recorder?.running == true
+    val openRequest by viewModel.openRequest.collectAsStateWithLifecycle()
+
+    // A just stopped or imported recording opens by itself: its transcript appears there, the list stays short.
+    DisposableEffect(viewModel) {
+        viewModel.listVisible = true
+        onDispose { viewModel.listVisible = false }
+    }
+    LaunchedEffect(openRequest) {
+        val id = openRequest ?: return@LaunchedEffect
+        viewModel.openHandled()
+        onOpen(id, null)
+    }
 
     LaunchedEffect(Unit) {
         // The model may have been imported on the test screen in the meantime.
@@ -192,7 +205,6 @@ fun RecordingsScreen(
             }
 
             importing?.takeIf { it.running }?.let { RunningImport(it, viewModel::cancelImport) }
-            job?.takeIf { it.running && it.recordingId != null }?.let { RunningTranscription(it, viewModel::cancelTranscription) }
 
             state.error?.let { NoticeBanner(it, onDismiss = viewModel::dismissError) }
             state.speakerDbNote?.let { NoticeBanner("$it. Unter „Sprecher“ lässt sie sich löschen.") }
@@ -226,7 +238,7 @@ fun RecordingsScreen(
                 for (r in state.recordings) {
                     RecordingRow(
                         recording = r,
-                        transcribing = job?.let { it.running && it.recordingId == r.info.id } == true,
+                        transcription = job?.takeIf { it.running && it.recordingId == r.info.id },
                         onOpen = { onOpen(r.info.id, null) },
                     )
                 }
@@ -375,9 +387,13 @@ internal fun recordingSource(recording: StoredRecording): String = when (recordi
     RecordingSource.IMPORTED -> "Import"
 }
 
-/** One line in the list: title, date, length, source, status and the start of the transcript. */
+/**
+ * One line in the list: title, date, length, source, status and the start of the transcript. While it is being
+ * transcribed, only the stage and a progress bar; the text grows on the recording's own screen.
+ */
 @Composable
-private fun RecordingRow(recording: StoredRecording, transcribing: Boolean, onOpen: () -> Unit) {
+private fun RecordingRow(recording: StoredRecording, transcription: TranscriptionJobState?, onOpen: () -> Unit) {
+    val transcribing = transcription != null
     val transcript = recording.transcript
     Card(Modifier.fillMaxWidth().clickable(onClickLabel = "Aufnahme öffnen", onClick = onOpen)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -392,7 +408,9 @@ private fun RecordingRow(recording: StoredRecording, transcribing: Boolean, onOp
             recording.transcriptionStatus?.describe(jobRunning = transcribing)?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
-            if (transcript != null) {
+            if (transcription != null) {
+                TranscriptionProgress(transcription)
+            } else if (transcript != null) {
                 Text(
                     TranscriptFormat.plain(transcript).take(200).ifEmpty { "(kein Text erkannt)" },
                     style = MaterialTheme.typography.bodyMedium,
@@ -427,22 +445,33 @@ private fun RunningImport(state: ImportState, onCancel: () -> Unit) {
     }
 }
 
+/** Stage and progress bar of a running transcription, in a list row and on the recording's screen. */
+@Composable
+internal fun TranscriptionProgress(job: TranscriptionJobState) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            job.stage,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        val fraction = job.fraction
+        // The stage text carries the percentage for TalkBack; the bar itself is not read out on every step.
+        if (fraction != null) {
+            LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth().clearAndSetSemantics {})
+        } else {
+            LinearProgressIndicator(Modifier.fillMaxWidth().clearAndSetSemantics {})
+        }
+    }
+}
+
+/** The running transcription on the recording's screen: progress and a way to stop it. The text shows below. */
 @Composable
 internal fun RunningTranscription(job: TranscriptionJobState, onCancel: () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("${job.fileName}: ${job.stage}", style = MaterialTheme.typography.bodySmall)
-            val fraction = job.fraction
-            if (fraction != null) {
-                LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
-            } else {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-            }
-            if (job.partial.isNotEmpty()) {
-                Text(TranscriptFormat.withTimestamps(job.partial), style = MaterialTheme.typography.bodyMedium)
-            }
-            OutlinedButton(onClick = onCancel) { Text("Abbrechen") }
-        }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.weight(1f)) { TranscriptionProgress(job) }
+        OutlinedButton(onClick = onCancel) { Text("Abbrechen") }
     }
 }
 

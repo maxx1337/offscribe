@@ -55,6 +55,11 @@ struct ContentView: View {
                 }
             }
         }
+        // Without the background task (backgroundNote set), iOS suspends the app when the screen locks: keep it on
+        // while transcribing, on whichever screen (the list or the recording's own).
+        .onChange(of: keepsScreenOn, initial: true) { _, screenOn in
+            ScreenAwake.set(.recordingsTranscription, screenOn)
+        }
         .onOpenURL { url in
             // An audio file opened with or shared to Offscribe (E-021): import it like one from "Dateien".
             // Copies iOS made in the app's inbox are deleted once read.
@@ -69,6 +74,8 @@ struct ContentView: View {
             modelImportRequested = true
         }
     }
+
+    private var keepsScreenOn: Bool { recordings.isTranscribing && recordings.backgroundNote != nil }
 
     private func openSettings(_ page: SettingsPage) {
         tab = .settings

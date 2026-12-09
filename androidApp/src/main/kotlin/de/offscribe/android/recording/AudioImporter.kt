@@ -45,6 +45,8 @@ data class ImportState(
     val imported: Int = 0,
     /** Title of the last imported recording, for the note at the end. */
     val lastTitle: String? = null,
+    /** Id of the last imported recording, to open it after a single import. */
+    val lastId: String? = null,
     /** Files that failed, with the reason, shown after the run. */
     val errors: List<String> = emptyList(),
     /** Files left out because one share or pick had more than [AudioImport.MAX_FILES]. */
@@ -203,7 +205,7 @@ object AudioImporter {
                     _state.update { it?.copy(errors = it.errors + "$label: ${item.error}") }
                 } else {
                     val (id, title) = importOne(context, store, file, item.name, item.generation)
-                    _state.update { it?.copy(imported = it.imported + 1, lastTitle = title) }
+                    _state.update { it?.copy(imported = it.imported + 1, lastTitle = title, lastId = id) }
                     // The follow-up (transcription) must not turn a finished import into an error.
                     try {
                         onImported?.invoke(context, id)
