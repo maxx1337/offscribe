@@ -7,6 +7,8 @@ struct PlaudView: View {
     var onOpenRecordings: () -> Void
     var onOpenModelSetup: () -> Void
     @State private var confirmForget = false
+    @State private var showReports = false
+    private var idle: Bool { model.busy == nil && !model.refreshing }
 
     var body: some View {
         List {
@@ -32,11 +34,18 @@ struct PlaudView: View {
             }
             if let connected = model.connected {
                 Section("Verbunden: \(connected.name ?? "Plaud-Rekorder")") {
+                    ForEach(model.status, id: \.self) { line in
+                        Text(line).font(.caption).foregroundStyle(.secondary)
+                    }
                     Button("Neue Aufnahmen laden") { model.downloadAll() }
-                        .disabled(model.busy != nil)
+                        .disabled(!idle)
                     if !model.selected.isEmpty {
                         Button("Auswahl laden (\(model.selected.count))") { model.downloadSelected() }
-                            .disabled(model.busy != nil)
+                            .disabled(!idle)
+                    }
+                    HStack {
+                        Button("Liste aktualisieren") { model.refresh() }.disabled(!idle)
+                        if model.refreshing { ProgressView() }
                     }
                     Button("Trennen") { model.disconnect() }
                     Button("Zur Aufnahmeliste", action: onOpenRecordings)
@@ -78,6 +87,18 @@ struct PlaudView: View {
                 if !model.setUpSerials.isEmpty {
                     Section {
                         Button("Plaud-Zugang vom iPhone löschen", role: .destructive) { confirmForget = true }
+                    }
+                }
+            }
+            // What the recorder sent on its own (battery, status), newest first: helps to learn how it reports a
+            // started recording. "Kopieren" for a bug report; nothing leaves the iPhone by itself.
+            if !model.reports.isEmpty {
+                Section {
+                    DisclosureGroup("Meldungen des Rekorders (\(model.reports.count))", isExpanded: $showReports) {
+                        ForEach(Array(model.reports.enumerated()), id: \.offset) { _, line in
+                            Text(line).font(.caption2.monospaced()).foregroundStyle(.secondary)
+                        }
+                        Button("Kopieren") { UIPasteboard.general.string = model.reportsText() }
                     }
                 }
             }
@@ -135,7 +156,7 @@ struct PlaudView: View {
                     Image(systemName: selected ? "checkmark.circle.fill" : "circle").imageScale(.large)
                 }
                 .buttonStyle(.borderless)
-                .disabled(model.busy != nil)
+                .disabled(!idle)
                 .accessibilityLabel("\(title) auswählen")
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
@@ -150,7 +171,7 @@ struct PlaudView: View {
                 Button(row.playableId != nil ? "Abspielen" : "Laden und abspielen") { model.downloadAndPlay(row) }
                     .buttonStyle(.borderless)
                     .font(.callout)
-                    .disabled(model.busy != nil)
+                    .disabled(!idle)
             }
         }
     }

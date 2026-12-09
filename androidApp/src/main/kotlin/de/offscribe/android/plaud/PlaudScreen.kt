@@ -177,14 +177,20 @@ fun PlaudScreen(onOpenRecordings: () -> Unit, onOpenRecording: (String) -> Unit,
                 item { TextButton(onClick = { confirmForget = true }) { Text("Plaud-Zugang vom Handy löschen") } }
             }
         } else {
+            val idle = state.busy == null && !state.refreshing
             item {
                 Text("Verbunden: ${connected.name ?: "Plaud-Rekorder"}", style = MaterialTheme.typography.titleMedium)
+                state.status.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = viewModel::downloadAll, enabled = state.busy == null) { Text("Neue Aufnahmen laden") }
+                    Button(onClick = viewModel::downloadAll, enabled = idle) { Text("Neue Aufnahmen laden") }
                     OutlinedButton(onClick = viewModel::disconnect) { Text("Trennen") }
                 }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = viewModel::refresh, enabled = idle) { Text("Liste aktualisieren") }
+                    if (state.refreshing) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                }
                 if (state.selected.isNotEmpty()) {
-                    Button(onClick = viewModel::downloadSelected, enabled = state.busy == null) { Text("Auswahl laden (${state.selected.size})") }
+                    Button(onClick = viewModel::downloadSelected, enabled = idle) { Text("Auswahl laden (${state.selected.size})") }
                 } else if (state.rows.orEmpty().any { !it.complete && it.recording.sizeBytes > 0 }) {
                     Text("Haken setzen, um nur einzelne Aufnahmen zu laden.", style = MaterialTheme.typography.bodySmall)
                 }
@@ -196,13 +202,34 @@ fun PlaudScreen(onOpenRecordings: () -> Unit, onOpenRecording: (String) -> Unit,
                 PlaudRecordingCard(
                     row,
                     selected = row.recording.sessionId in state.selected,
-                    idle = state.busy == null,
+                    idle = idle,
                     onToggle = { viewModel.toggle(row.recording.sessionId) },
                     onPlay = { viewModel.downloadAndPlay(row) },
                 )
             }
         }
+        if (state.reports.isNotEmpty()) item { ReportLog(state.reports, viewModel::reportsText) }
         item { Spacer(Modifier.padding(16.dp)) }
+    }
+}
+
+/**
+ * What the recorder sent on its own (battery, status), newest first. Helps to learn how the recorder reports a
+ * started recording; "Kopieren" puts the lines on the clipboard for a bug report.
+ */
+@Composable
+private fun ReportLog(lines: List<String>, text: () -> String) {
+    var open by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { open = !open }) { Text(if (open) "Meldungen des Rekorders ausblenden" else "Meldungen des Rekorders (${lines.size})") }
+            if (open) TextButton(onClick = { 
+                context.getSystemService(android.content.ClipboardManager::class.java)
+                    .setPrimaryClip(android.content.ClipData.newPlainText("Plaud-Meldungen", text()))
+             }) { Text("Kopieren") }
+        }
+        if (open) lines.forEach { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 

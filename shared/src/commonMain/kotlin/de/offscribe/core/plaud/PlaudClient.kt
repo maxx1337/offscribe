@@ -38,6 +38,13 @@ class PlaudClient(
     var handshake: HandshakeInfo? = null
         private set
 
+    /** Called for every packet the recorder sends on its own while we wait for an answer (battery, status, ...). */
+    var onReport: ((DeviceReport) -> Unit)? = null
+
+    private fun report(packet: ByteArray) {
+        DeviceReport.from(packet)?.let { onReport?.invoke(it) }
+    }
+
     /** Runs the signature/key exchange and the handshake. Must succeed before anything else. */
     suspend fun unlock(): HandshakeInfo {
         check(cipher == null) { "Already unlocked" }
@@ -84,8 +91,10 @@ class PlaudClient(
                 send(PlaudPackets.handshake(identity.bindingToken, protocolVersion, confirm = true))
             } else if (reply.isResponse(PlaudCommand.HANDSHAKE)) {
                 result = HandshakeInfo.parse(reply)
+            } else {
+                // An unsolicited status report (battery etc.).
+                report(reply)
             }
-            // Anything else is an unsolicited status report (battery etc.) and is skipped.
         }
         result
     }
@@ -98,7 +107,7 @@ class PlaudClient(
             var result: List<DeviceRecording>? = null
             while (result == null) {
                 val packet = receive()
-                if (packet.isResponse(PlaudCommand.SESSION_LIST)) result = assembler.add(packet)
+                if (packet.isResponse(PlaudCommand.SESSION_LIST)) result = assembler.add(packet) else report(packet)
             }
             result
         }
@@ -126,7 +135,7 @@ class PlaudClient(
                     onProgress(tracker.position, recording.sizeBytes)
                 }
                 is DownloadTracker.Event.Completed -> return event.tailCheck
-                DownloadTracker.Event.Ignored -> Unit
+                DownloadTracker.Event.Ignored -> if (!packet.isResponse(PlaudCommand.DOWNLOAD) && !packet.isResponse(PlaudCommand.DOWNLOAD_TAIL)) report(packet)
             }
         }
     }

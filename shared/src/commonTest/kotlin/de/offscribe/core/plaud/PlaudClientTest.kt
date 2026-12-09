@@ -39,6 +39,18 @@ class PlaudClientTest {
     }
 
     @Test
+    fun unsolicitedPacketsAreReported() = runTest {
+        val (client, _, _) = connect()
+        val reports = mutableListOf<DeviceReport>()
+        client.onReport = { reports += it }
+        client.unlock()
+        assertEquals(listOf(DeviceReport.BATTERY), reports.map { it.command })
+        val list = client.listRecordings()
+        client.download(list[1], { _, _ -> })
+        assertEquals(listOf(DeviceReport.BATTERY, 141), reports.map { it.command })
+    }
+
+    @Test
     fun unlockListDownloadAndDecrypt() = runTest {
         val (client, _, link) = connect()
         val handshake = client.unlock()
