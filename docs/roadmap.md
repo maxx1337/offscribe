@@ -52,6 +52,8 @@ Ablauf vor jeder Code-Arbeit:
   Mitschnitt der Plaud-App, Befehle laut Firmware-Analyse 20–23. Rauschunterdrückung/Aufnahmemodus umstellen: nicht freigegeben
 - [ ] **[wartet: Nutzer am Gerät]** Firmware-Update V1.1.6 erst nach Test mit der jetzigen Firmware (ändert laut Hinweis die
   Verschlüsselung, evtl. Protokoll 30); vorher Diagnosebericht mit Protokollversion festhalten
+- [ ] **[frei]** Fehler (Nutzer, 2026-12-09): Eine geladene Plaud-Aufnahme, die in der App gelöscht wurde, lässt sich
+  nicht erneut vom Rekorder laden; die App hält sie weiter für „auf dem Handy“. Ursache ungeprüft
 - [ ] **[wartet: Nutzer am Gerät]** Markierungen per Knopfdruck während der Aufnahme finden (Nutzer, 2026-12-09):
   Aufnahme mit und ohne Markierung vergleichen (Zusatzbytes, Container-Kopf), danach im Player anzeigen
 - [ ] **[wartet: Nutzer am Gerät]** Am Gerät prüfen: siehe Liste in `plaud-protokoll.md`, dazu:
