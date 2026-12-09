@@ -51,6 +51,28 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
     val job: StateFlow<TranscriptionJobState?> = TranscriptionJob.state
     val importer: StateFlow<ImportState?> = AudioImporter.state
 
+    /**
+     * A recording to open now: the one the user just stopped or imported (a single file), so its transcript
+     * appears live on its own screen and not in the list. Taken with [openHandled].
+     */
+    private val _openRequest = MutableStateFlow<String?>(null)
+    val openRequest: StateFlow<String?> = _openRequest.asStateFlow()
+
+    /** The list is on screen; only then does a finished recording or import open by itself. */
+    @Volatile var listVisible = false
+
+    /** Waits until the recording shows up in the list (the detail screen closes for an unknown id). */
+    private var pendingOpen: Pair<String, Long>? = null
+
+    fun openHandled() = _openRequest.update { null }
+
+    /** Opens [id] after the next reload, if it will be transcribed now (model there, nothing else running). */
+    private fun openAfterReload(id: String) {
+        val busyElsewhere = TranscriptionJob.state.value?.let { it.running && it.recordingId != id } == true
+        if (!Recordings.transcribeAfterRecording || _state.value.modelReady != true || busyElsewhere) return
+        pendingOpen = id to System.currentTimeMillis()
+    }
+
     init {
         Recordings.install(application)
         // Half-built imports left behind when the app ended while importing.
@@ -125,6 +147,14 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
                 store.list(skipId = PhoneRecorder.state.value?.takeIf { it.running }?.id) to SpeakerStore.load(getApplication())
             }
             _state.update { it.copy(recordings = list, speakerDb = db.first, speakerDbNote = db.second, loaded = true) }
+            pendingOpen?.let { (id, since) ->
+                if (System.currentTimeMillis() - since > OPEN_WINDOW_MILLIS) {
+                    pendingOpen = null
+                } else if (list.any { it.info.id == id }) {
+                    pendingOpen = null
+                    if (listVisible) _openRequest.value = id
+                }
+            }
         }
     }
 
@@ -141,7 +171,10 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun stopRecording() = PhoneRecorder.stop()
+    fun stopRecording() {
+        PhoneRecorder.state.value?.takeIf { it.running }?.let { openAfterReload(it.id) }
+        PhoneRecorder.stop()
+    }
 
     /** The playable audio of a recording (`audio.wav`, or `audio.ogg` for Plaud). */
     fun audioFile(id: String) = store.audioFile(id)
@@ -255,5 +288,10 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
                 .onFailure { e -> _state.update { it.copy(error = UserErrors.describe(e)) } }
             refresh()
         }
+    }
+
+    private companion object {
+        /** A recording that takes longer to show up in the list no longer opens by itself. */
+        const val OPEN_WINDOW_MILLIS = 15_000L
     }
 }

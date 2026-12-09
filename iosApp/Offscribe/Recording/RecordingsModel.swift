@@ -16,6 +16,15 @@ final class RecordingsModel {
     private(set) var transcribingId: String?
     private(set) var stage: String?
     private(set) var partial: [TranscriptPiece] = []
+    /// Share of the audio transcribed so far; nil before the transcription proper starts.
+    private(set) var progress: Double?
+    /// A recording to open now: the one the user just stopped or imported (a single file), so its transcript
+    /// appears live on its own screen and not in the list. The list takes it and sets it back to nil.
+    var openRequest: String?
+    /// The list is on screen; only then does a finished recording or import open by itself.
+    var listVisible = false
+    /// Waits until the recording shows up in the list (the detail screen shows nothing for an unknown id).
+    private var pendingOpen: (id: String, since: Date)?
     private(set) var backgroundNote: String?
     var error: String?
     /// Short note after a speaker decision, e.g. "Stimmabdruck ergänzt".
@@ -56,6 +65,7 @@ final class RecordingsModel {
         Task.detached(priority: .utility) { RecordingExport.clear(keep: RecordingExport.keepAtStart) }
         recorder.onFinished = { [weak self] id in
             guard let self else { return }
+            self.openAfterReload(id)
             self.reload()
             if self.transcribeAfterRecording, self.modelReady == true, self.transcribingId == nil {
                 self.transcribe(id)
@@ -86,6 +96,9 @@ final class RecordingsModel {
             let prefix = summary.errors.count == 1 ? "Import fehlgeschlagen" : "\(summary.errors.count) Dateien nicht importiert"
             error = "\(prefix): \(summary.errors.joined(separator: "; "))"
         }
+        if summary.imported == 1, summary.errors.isEmpty, !summary.cancelled, let id = summary.lastId {
+            openAfterReload(id)
+        }
         if summary.imported > 0, let title = summary.lastTitle {
             info = AudioImport.shared.doneMessage(count: Int32(summary.imported), lastTitle: title,
                                                   transcribing: transcribeAfterRecording && modelReady != false)
@@ -93,6 +106,12 @@ final class RecordingsModel {
             info = "Import abgebrochen"
         }
         reload()
+    }
+
+    /// Opens `id` after the next reload, if it is transcribed now (model there, nothing else running).
+    private func openAfterReload(_ id: String) {
+        guard transcribeAfterRecording, modelReady == true, transcribingId == nil || transcribingId == id else { return }
+        pendingOpen = (id, Date())
     }
 
     /// After an import: transcribe now, or after the running transcription. While the model is still being
@@ -126,6 +145,14 @@ final class RecordingsModel {
             await MainActor.run {
                 self.recordings = list
                 self.loadSpeakers()
+                if let pending = self.pendingOpen {
+                    if Date().timeIntervalSince(pending.since) > 15 {
+                        self.pendingOpen = nil
+                    } else if list.contains(where: { $0.id == pending.id }) {
+                        self.pendingOpen = nil
+                        if self.listVisible { self.openRequest = pending.id }
+                    }
+                }
             }
         }
     }
@@ -261,6 +288,7 @@ final class RecordingsModel {
         transcribingId = id
         stage = "Lese Audio …"
         partial = []
+        progress = nil
         error = nil
         switch background.begin(title: "Transkription", subtitle: recording.title, onExpire: { [weak self] in
             self?.cancelTranscription()
@@ -278,7 +306,10 @@ final class RecordingsModel {
                 let result = try await worker.transcribe(url, recognizeSpeakers: true, stage: { stage in
                     Task { @MainActor in self.updateStage(stage) }
                 }, progress: { fraction in
-                    Task { @MainActor in self.background.update(fraction: fraction, subtitle: "\(Int(fraction * 100)) %") }
+                    Task { @MainActor in
+                        self.background.update(fraction: fraction, subtitle: "\(Int(fraction * 100)) %")
+                        if self.transcribingId == id { self.progress = fraction }
+                    }
                 }, piece: { piece in
                     Task { @MainActor in self.addPartial(piece) }
                 })
@@ -304,6 +335,7 @@ final class RecordingsModel {
             transcribingId = nil
             stage = nil
             partial = []
+            progress = nil
             transcription = nil
             reload()
             startNextWaiting()

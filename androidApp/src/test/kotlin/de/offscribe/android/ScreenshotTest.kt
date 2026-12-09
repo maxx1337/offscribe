@@ -10,7 +10,12 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
+import androidx.compose.material3.SnackbarHostState
+import de.offscribe.android.asr.TranscriptionJobState
 import de.offscribe.android.recording.PlaybackState
+import de.offscribe.android.recording.RecordingDetail
+import de.offscribe.android.recording.RecordingManagement
+import de.offscribe.android.recording.StoredRecording
 import de.offscribe.android.recording.RecordingStore
 import de.offscribe.android.recording.WaveformPlayer
 import de.offscribe.core.audio.Waveform
@@ -42,6 +47,8 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.shadows.ShadowMediaPlayer
+import org.robolectric.shadows.util.DataSource
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
@@ -199,6 +206,48 @@ class ScreenshotTest {
             }
         }
         compose.waitForIdle()
+    }
+
+    /**
+     * A recording while it is being transcribed: progress at the top, the recognized sentences grow below
+     * (the list only shows the progress). The job is made up; Robolectric cannot run the recognizer.
+     */
+    @Test
+    fun liveTranscription() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val store = RecordingStore(app)
+        add(store, "20261209-100000-6a7b", "Sprachnotiz 09.12. 10:00", LocalDateTime.of(2026, 12, 9, 10, 0), 12 * 60.0, null)
+        val recording = store.get("20261209-100000-6a7b")!!
+        // Robolectric's MediaPlayer needs to be told about the file; then the player shows as on a phone.
+        val audio = store.audioFile(recording.info.id)
+        ShadowMediaPlayer.addMediaInfo(DataSource.toDataSource(audio.path), ShadowMediaPlayer.MediaInfo(12 * 60_000, 0))
+        val job = TranscriptionJobState(
+            fileName = recording.info.title, running = true, stage = "Transkribiere … 35 % (252 s Audio)", fraction = 0.35f,
+            partial = listOf(
+                TranscriptSegment(0.0, 6.0, "Kurze Notiz zum Kundentermin von heute Vormittag."),
+                TranscriptSegment(6.0, 13.5, "Der Kunde möchte die Auswertung bis Ende der Woche, am liebsten als PDF."),
+                TranscriptSegment(13.5, 19.0, "Offen ist noch, wer die Zahlen aus dem dritten Quartal liefert."),
+            ),
+            recordingId = recording.info.id,
+        )
+        val owner = TestViewModelOwner(app)
+        compose.setContent {
+            CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+                OffscribeTheme {
+                    RecordingDetail(
+                        recording, audio, review = null, onClose = {}, recordingNow = false,
+                        editing = null,
+                        manage = RecordingManagement(
+                            transcription = job, audioReady = true, canTranscribe = false, modelMissing = false, speakerError = null,
+                            onTranscribe = {}, onCancelTranscription = {}, onCopy = {}, onDelete = {}, onEditSpeaker = {},
+                            onConfirmSuggestion = {}, onOpenModelSetup = {}, error = null, onDismissError = {},
+                            snackbar = SnackbarHostState(),
+                        ),
+                    )
+                }
+            }
+        }
+        capture("aufnahme-live-transkription")
     }
 
     @Test

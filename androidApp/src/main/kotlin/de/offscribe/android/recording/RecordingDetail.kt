@@ -98,9 +98,13 @@ fun RecordingDetail(
     val playback0: PlaybackViewModel = viewModel()
     val player = remember(playback0) { playback0.player() }
     val playback by player.state.collectAsStateWithLifecycle()
-    val pieces = recording.transcript.orEmpty()
+    val stored = recording.transcript.orEmpty()
+    // While transcribing, the pieces recognized so far grow here (the list only shows the progress).
+    val live = manage.transcription
+    val pieces = live?.partial ?: stored
     val follower = remember(pieces) { TranscriptFollower(pieces) }
-    val labels = remember(pieces, review) { review?.pieceLabels(pieces) }
+    // The stored speakers belong to the stored transcript: no labels on the growing one.
+    val labels = remember(pieces, review, live != null) { if (live != null) null else review?.pieceLabels(pieces) }
     val list = rememberLazyListState()
     var editMode by rememberSaveable { mutableStateOf(false) }
     var editIndex by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -113,7 +117,7 @@ fun RecordingDetail(
     var showSpeakers by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val hasText = remember(pieces) { pieces.any { it.text.isNotBlank() } }
+    val hasText = remember(stored) { stored.any { it.text.isNotBlank() } }
     val canShare = hasText || audio.isFile
     val export: (ExportKind) -> Unit = { kind ->
         choosingExport = false
@@ -164,7 +168,14 @@ fun RecordingDetail(
             delay(200)
         }
     }
-    val current = follower.indexAt(playback.positionSeconds)
+    // Live text: a sentence is marked only while playing (the start of the audio is not "current" then).
+    val current = if (live != null && !playback.playing) -1 else follower.indexAt(playback.positionSeconds)
+    // New text keeps the end in view, unless the user scrolled up to read (or listens somewhere else).
+    LaunchedEffect(live?.partial?.size) {
+        val size = live?.partial?.size ?: return@LaunchedEffect
+        val last = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+        if (size > 0 && !playback.playing && last >= size - 3) list.animateScrollToItem(size - 1)
+    }
     LaunchedEffect(current, playback.playing) {
         if (playback.playing && current >= 0) {
             val visible = list.layoutInfo.visibleItemsInfo.map { it.index }
@@ -188,7 +199,7 @@ fun RecordingDetail(
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     if (editing != null) {
                         DropdownMenuItem(text = { Text("Titel ändern") }, onClick = { menuOpen = false; renaming = true })
-                        if (pieces.isNotEmpty()) {
+                        if (stored.isNotEmpty()) {
                             DropdownMenuItem(
                                 text = { Text(if (editMode) "Korrigieren beenden" else "Text korrigieren") },
                                 onClick = { menuOpen = false; editMode = !editMode },
@@ -278,7 +289,13 @@ fun RecordingDetail(
                 )
             }
 
-            if (pieces.isEmpty()) {
+            if (live != null && pieces.isEmpty()) {
+                Text(
+                    "Der Text erscheint hier, sobald die ersten Sätze erkannt sind.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else if (pieces.isEmpty()) {
                 Text("Noch kein Transkript. Zum Mitlesen erst transkribieren.", style = MaterialTheme.typography.bodyMedium)
             }
             LazyColumn(state = list, modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -333,10 +350,10 @@ fun RecordingDetail(
     }
 
     if (editing != null) {
-        editIndex?.takeIf { it in pieces.indices }?.let { index ->
+        editIndex?.takeIf { it in stored.indices }?.let { index ->
             TextEditDialog(
-                title = "Satz bei ${TranscriptFormat.timestamp(pieces[index].startSeconds)} korrigieren",
-                initial = pieces[index].text,
+                title = "Satz bei ${TranscriptFormat.timestamp(stored[index].startSeconds)} korrigieren",
+                initial = stored[index].text,
                 onDismiss = { editIndex = null },
                 onSave = { text -> editing.editPiece(index, text); editIndex = null; null },
             )

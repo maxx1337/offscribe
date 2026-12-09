@@ -245,6 +245,8 @@ struct RecordingDetailView: View {
     @State private var sharedFile: SharedFile?
     @State private var exportError: String?
     @State private var exportBusy = false
+    /// The transcript is scrolled to its end: new live text keeps the end in view.
+    @State private var followsEnd = true
 
     init(recording: StoredRecording, audioURL: URL?, review: SpeakerReview?, recordingNow: Bool, editing: RecordingsModel?,
          model: RecordingsModel, onOpenModelSetup: @escaping () -> Void, startAtPiece: Int? = nil) {
@@ -256,12 +258,12 @@ struct RecordingDetailView: View {
         self.model = model
         self.onOpenModelSetup = onOpenModelSetup
         self.startAtPiece = startAtPiece
-        let segments = (recording.transcript ?? []).map {
-            TranscriptSegment(startSeconds: $0.startSeconds, endSeconds: $0.endSeconds, text: $0.text)
-        }
+        // Opened while it is being transcribed: the live text, without the old speakers' labels (see `rebuild`).
+        let live = model.transcribingId == recording.id
+        let segments = Self.segments(live ? model.partial : (recording.transcript ?? []))
         _follower = State(initialValue: TranscriptFollower(segments: segments))
 
-        let raw = review?.pieceLabels(segments: segments) ?? []
+        let raw = live ? [] : (review?.pieceLabels(segments: segments) ?? [])
         _labels = State(initialValue: raw.map { $0 as? String })
     }
 
@@ -287,6 +289,21 @@ struct RecordingDetailView: View {
 
     private var transcribing: Bool { model.transcribingId == recording.id }
 
+    /// While transcribing, the pieces recognized so far (the list only shows the progress); otherwise the stored transcript.
+    private var shownPieces: [TranscriptPiece] { transcribing ? model.partial : (recording.transcript ?? []) }
+
+    private static func segments(_ pieces: [TranscriptPiece]) -> [TranscriptSegment] {
+        pieces.map { TranscriptSegment(startSeconds: $0.startSeconds, endSeconds: $0.endSeconds, text: $0.text) }
+    }
+
+    /// Follower and speaker labels for the pieces now shown (live text, or the new transcript once it is saved).
+    private func rebuild(_ pieces: [TranscriptPiece]) {
+        let segments = Self.segments(pieces)
+        follower = TranscriptFollower(segments: segments)
+        // The stored speakers belong to the stored transcript: no labels on the growing one.
+        labels = transcribing ? [] : (review?.pieceLabels(segments: segments) ?? []).map { $0 as? String }
+    }
+
     /// Transcribing makes sense when the audio is there and nothing else uses the recognizer or the microphone.
     private var canTranscribe: Bool {
         recording.audioReady && model.modelReady == true && !model.isTranscribing && !model.recorder.isRecording
@@ -307,12 +324,14 @@ struct RecordingDetailView: View {
             .font(.caption)
             .foregroundStyle(.secondary)
             .accessibilityLabel(RecordingText.spoken(RecordingText.meta(recording, transcribing: transcribing)))
-        if transcribing, let stage = model.stage {
-            HStack(spacing: 8) {
-                ProgressView()
-                Text(stage).font(.footnote)
-                Spacer()
+        if transcribing {
+            HStack(spacing: 12) {
+                TranscriptionProgressView(stage: model.stage, progress: model.progress)
                 Button("Abbrechen", role: .cancel) { model.cancelTranscription() }
+                    .buttonStyle(.bordered)
+            }
+            if let note = model.backgroundNote {
+                Text(note).font(.caption).foregroundStyle(.orange)
             }
         }
         if !transcribing, let note = recording.transcriptionNote {
@@ -374,10 +393,7 @@ struct RecordingDetailView: View {
         if recordingNow {
             Text("Während einer Aufnahme ist Abspielen nicht möglich.").font(.callout).foregroundStyle(.secondary)
         } else if player.ready {
-            let segments = (recording.transcript ?? []).map {
-                TranscriptSegment(startSeconds: $0.startSeconds, endSeconds: $0.endSeconds, text: $0.text)
-            }
-            WaveformPlayerView(player: player, segments: segments, currentPiece: current)
+            WaveformPlayerView(player: player, segments: Self.segments(shownPieces), currentPiece: current)
         }
     }
 
@@ -429,7 +445,7 @@ struct RecordingDetailView: View {
     }
 
     var body: some View {
-        let pieces = recording.transcript ?? []
+        let pieces = shownPieces
         let follower = follower
         let current = Int(follower.indexAt(positionSeconds: player.position))
         ScrollViewReader { proxy in
@@ -438,7 +454,11 @@ struct RecordingDetailView: View {
                 notices
                 playerControls(current: current)
                 if pieces.isEmpty {
-                    Text("Noch kein Transkript. Zum Mitlesen erst transkribieren.").font(.callout)
+                    if transcribing {
+                        Text("Der Text erscheint hier, sobald die ersten Sätze erkannt sind.").font(.callout).foregroundStyle(.secondary)
+                    } else {
+                        Text("Noch kein Transkript. Zum Mitlesen erst transkribieren.").font(.callout)
+                    }
                 }
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 2) {
@@ -475,8 +495,20 @@ struct RecordingDetailView: View {
                         }
                     }
                 }
+                .onScrollGeometryChange(for: Bool.self) { geometry in
+                    geometry.contentOffset.y + geometry.containerSize.height >= geometry.contentSize.height - 80
+                } action: { _, atEnd in
+                    followsEnd = atEnd
+                }
             }
             .padding(.horizontal)
+            .onChange(of: pieces) { _, new in
+                rebuild(new)
+                // New live text keeps the end in view, unless the user scrolled up to read or is listening.
+                if transcribing, followsEnd, !player.playing, !new.isEmpty {
+                    withAnimation { proxy.scrollTo(new.count - 1, anchor: .bottom) }
+                }
+            }
             .onChange(of: current) { _, index in
                 if player.playing && index >= 0 { withAnimation { proxy.scrollTo(index, anchor: .center) } }
             }

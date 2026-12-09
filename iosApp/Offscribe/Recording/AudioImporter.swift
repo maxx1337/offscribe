@@ -107,6 +107,7 @@ final class AudioImporter {
                 }
                 summary.imported += 1
                 summary.lastTitle = title
+                summary.lastId = id
                 onImported?(id)
             } catch is CancellationError {
                 summary.cancelled = true
@@ -215,6 +216,8 @@ final class AudioImporter {
 struct ImportSummary: Sendable {
     var imported = 0
     var lastTitle: String?
+    /// Id of the last imported recording, to open it after a single import.
+    var lastId: String?
     var errors: [String] = []
     var cancelled = false
 }
