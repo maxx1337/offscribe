@@ -152,6 +152,9 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
 - **iOS-CI testet unsigniert:** kein Schlüsselbund im Simulator (`errSecMissingEntitlement`), Tests überspringen das.
   Swift-Fehler (ObjC-Brücke: kein `throws` mit `Bool`/`Int64`-Rückgabe; Swift 6 `Sendable`) sieht man nur dort;
   gemeinsamen Code vorher mit `./gradlew :shared:metadataCommonMainClasses` prüfen (fängt JVM-only-APIs).
+- **Kotlin-Maps mit Zahl-Schlüsseln (`Map<Int, …>`) nicht in Swift durchlaufen oder sortieren:** die Schlüssel kommen
+  als `NSNumber` statt `KotlinInt`, Swift bricht mit `swift_dynamicCastFailure` ab (Absturz der Gerätediagnose,
+  2026-12-09). Stattdessen Listen oder fertige Zeilen aus dem Kern liefern (`PlaudDiagnostics.manufacturerLines`).
 - **iOS-CI:** Job „iOS tests + unsigned .ipa“ (macOS, nur wenn iOS-relevante Dateien geändert sind, in PRs nur mit Label `ios`) cacht
   `iosApp/Vendor` und das Testmodell. Kompilieren von Swift geht nur dort, nicht in der Cloud-Sandbox.
 - **CI-Runner:** Emulator braucht mehr Platz als frei ist; der Workflow löscht vorher ungenutzte Toolchains.

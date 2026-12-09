@@ -189,9 +189,11 @@ Vom Nutzer am 2026-12-08 angestoßen. Mit dem UI/UX-Skill (`ui-ux-pro-max`):
 - [x] Fehler am iPhone (Nutzer, 2026-12-09): „Bestätigen“ im Sprecher-Blatt der Aufnahme aktualisierte die Liste nicht;
   nach der Transkription zeigte die Aufnahme-Ansicht fälschlich „Transkription unterbrochen (App wurde beendet)“.
   Ursache: die Ansicht bekam Aufnahme und Sprecher beim Öffnen als festen Stand; jetzt liest sie beides aus dem Modell
-- [ ] **[wartet: Absturzbericht vom iPhone]** Fehler am iPhone (Nutzer, 2026-12-09): Gerätediagnose schließt die App.
-  Im Simulator kein Absturz (UI-Test `testDeviceDiagnosisStaysOpen`). Vorsorglich: höchstens ein Update pro Gerät und
-  Sekunde (`BluetoothCentral`). Ursache unbestätigt
+- [x] Fehler am iPhone (Nutzer, 2026-12-09): Gerätediagnose schloss die App, sobald ein Gerät mit Herstellerdaten
+  angezeigt wurde. Ursache laut Absturzbericht: `swift_dynamicCastFailure` beim Sortieren von
+  `ScanObservation.manufacturerData` in Swift (Schlüssel kommen als `NSNumber`, nicht `KotlinInt`). Die Zeilen baut
+  jetzt `PlaudDiagnostics.manufacturerLines`; dazu höchstens ein Bluetooth-Update pro Gerät und Sekunde und UI-Test
+  `testDeviceDiagnosisStaysOpen`
 - [x] Fehler am iPhone (Nutzer, 2026-12-09): Bestätigung „Aufnahme löschen?“ erschien als Popover mitten über dem
   Player. Die Dialoge hängen jetzt am auslösenden Knopf („…“-Menü, Teilen, Original wiederherstellen). Am Gerät ungeprüft
 - [ ] **[wartet: Nutzer am Gerät]** Neue Oberfläche am Gerät prüfen (Reiter, Aufnahme-Ansicht, Dunkelmodus, App-Icon, TalkBack/VoiceOver, große Schrift)
