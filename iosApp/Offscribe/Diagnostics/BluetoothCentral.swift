@@ -14,6 +14,10 @@ final class BluetoothCentral: NSObject {
 
     private var manager: CBCentralManager?
     private var peripherals: [UUID: CBPeripheral] = [:]
+    /// When each device was last handed to `onDiscover`. With duplicates on, busy places deliver hundreds of
+    /// advertisements a second; one update per device and second keeps RSSI current without flooding the UI.
+    private var lastForwarded: [UUID: ContinuousClock.Instant] = [:]
+    static let updateInterval: Duration = .seconds(1)
     private var stateWaiters: [CheckedContinuation<CBManagerState, Never>] = []
     private var probe: Probe?
 
@@ -143,7 +147,11 @@ extension BluetoothCentral: @preconcurrency CBCentralManagerDelegate {
 
     func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral, advertisementData: [String: Any], rssi RSSI: NSNumber) {
         guard RSSI.intValue != AdvertisementMapping.rssiUnavailable else { return }
-        peripherals[peripheral.identifier] = peripheral
+        let id = peripheral.identifier
+        peripherals[id] = peripheral
+        let now = ContinuousClock.now
+        if let last = lastForwarded[id], now - last < Self.updateInterval { return }
+        lastForwarded[id] = now
         let observation = AdvertisementMapping.observation(
             deviceId: peripheral.identifier.uuidString,
             peripheralName: peripheral.name,
