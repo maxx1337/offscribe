@@ -120,6 +120,8 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
 - UI/UX (E-019): drei Reiter (Aufnahmen, Sprecher, Einstellungen), eigene Ansicht pro Aufnahme, leere Zustände,
   Türkis mit Dunkelmodus, App-Icon, Banner/Snackbar, Barrierefreiheit; Screenshot-Tests (`androidApp/screenshots/`,
   iOS-UI-Test). Prüfung am Gerät offen.
+- Zu viele Sprecher (E-023): ähnliche Stimmen werden nach `RecognitionPolicy` zusammengelegt; von Hand „Zu viele?“
+  (Sprecherzahl) und „dieselbe Stimme wie“ (`RecordingSpeakerData.reducedTo`/`merged`). Raum-Test `bench/offbench/diarize_room.py`.
 - Sprachmodelle (E-022): mehrere zur Auswahl (`AsrModelSpec.ALL`), FastConformer DE (Standard) und Cohere Transcribe 2
   Nano (4 Bit, 480 MB, halb so viele Fehler bei Hall und Lärm, `docs/benchmark.md` zweite Runde); Auswahl unter
   Einstellungen → Sprachmodell, eigener Ordner je Modell. sherpa-onnx 1.13.4.

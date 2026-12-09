@@ -140,6 +140,21 @@ enum SpeakerStore {
         }
     }
 
+    /// Changes a recording's speakers without the database (joining speakers); returns the new speakers.
+    @discardableResult
+    static func changeRecording(
+        _ recordingDir: URL, _ change: (RecordingSpeakerData) throws -> RecordingSpeakerData
+    ) throws -> RecordingSpeakerData {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let text = try? String(contentsOf: recordingFile(recordingDir), encoding: .utf8) else {
+            throw SpeakerStoreError(message: "Keine Sprecher zu dieser Aufnahme gespeichert")
+        }
+        let data = try change(try RecordingSpeakersCodec.shared.decode(text: text))
+        try saveRecordingTextUnlocked(RecordingSpeakersCodec.shared.encode(data: data), in: recordingDir)
+        return data
+    }
+
     /// Like `updateRecording`, for taking back a decision (no database change).
     static func unassign(_ recordingDir: URL, index: Int) throws {
         lock.lock()

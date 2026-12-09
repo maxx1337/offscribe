@@ -17,6 +17,11 @@ Aufnahmeliste (siehe unten). Alles läuft auf dem Handy, ohne Netz (E-013).
    Stimmabdruck sofort), Stimmabdruck löschen, Person löschen, alle Stimmdaten löschen. Android: Person antippen;
    iPhone: lange drücken (oder wischen zum Löschen).
 
+**Zu viele Sprecher?** In einem Raum mit Nachhall zerfällt eine Stimme manchmal in mehrere Sprecher (E-023).
+In der Sprecher-Ansicht fragt **Zu viele?**, wie viele Personen sprechen, und legt die ähnlichsten Stimmen
+zusammen, bis es so viele sind. Für einzelne Sprecher: **Benennen**/**Ändern**, dann „dieselbe Stimme wie S1“.
+Beides ist sofort fertig (ohne neue Analyse). **Neu transkribieren** stellt die automatische Erkennung wieder her.
+
 Ein bestätigter Sprecher lernt einmal: danach ist sein Embedding aus der Aufnahme gelöscht. Wurde jemand falsch
 bestätigt, unter **Sprecher** dessen Stimmabdruck löschen; er baut sich mit den nächsten Bestätigungen neu auf.
 
@@ -52,8 +57,9 @@ von dort kommt es ins App-Bundle. Die CI macht das für Tests und `.ipa`.
 ## Lange Aufnahmen
 
 sherpa-onnx verarbeitet ein Audio-Array auf einmal. Damit der Speicher nicht mit der Länge wächst, wird in
-Stücken von 10 min gearbeitet (38 MB Audio). Innerhalb eines Stücks entscheidet sherpa-onnx; über Stücke hinweg
-werden Sprecher nach Ähnlichkeit zusammengeführt (`RecordingSpeakers`). Aufnahmen bis 10 min laufen genau wie im
+Stücken von 10 min gearbeitet (38 MB Audio). Innerhalb eines Stücks entscheidet sherpa-onnx; danach werden Sprecher
+nach Ähnlichkeit zusammengeführt (`RecordingSpeakers`, Schwelle nach Sprechdauer wie bei der Wiedererkennung),
+über Stücke hinweg und seit E-023 auch innerhalb eines Stücks. Aufnahmen bis 10 min laufen genau wie im
 Benchmark. Ob das Zusammenführen bei echten Meetings über 10 min trägt, ist **unbestätigt**.
 
 Abbrechen greift zwischen zwei Stücken: Während ein 10-min-Stück analysiert wird (grob 1 min, RTF ~0,1 im

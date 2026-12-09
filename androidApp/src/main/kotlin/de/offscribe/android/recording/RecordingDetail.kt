@@ -16,6 +16,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import de.offscribe.android.asr.TranscriptionJobState
 import de.offscribe.android.speakers.AssignSpeakerDialog
+import de.offscribe.android.speakers.SpeakerCountDialog
 import de.offscribe.android.speakers.SpeakerSection
 import de.offscribe.android.ui.AppIcons
 import de.offscribe.android.ui.NoticeBanner
@@ -346,7 +347,7 @@ fun RecordingDetail(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                SpeakerSection(review, manage.onEditSpeaker, manage.onConfirmSuggestion)
+                SpeakerSection(review, manage.onEditSpeaker, manage.onConfirmSuggestion, manage.onLimitSpeakers)
             }
         }
     }
@@ -429,6 +430,8 @@ class RecordingManagement(
     val onDelete: () -> Unit,
     val onEditSpeaker: (SpeakerRow) -> Unit,
     val onConfirmSuggestion: (SpeakerRow) -> Unit,
+    /** Opens "Wie viele Personen sprechen?" (too many speakers found). */
+    val onLimitSpeakers: (() -> Unit)? = null,
     val onOpenModelSetup: () -> Unit,
     /** An error of the last action on recordings (e.g. a speaker could not be saved). */
     val error: String?,
@@ -456,6 +459,7 @@ fun RecordingDetailRoute(
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var confirmRetranscribe by rememberSaveable { mutableStateOf(false) }
     var editSpeaker by remember { mutableStateOf<SpeakerRow?>(null) }
+    var limitSpeakers by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(state.info) {
         val info = state.info ?: return@LaunchedEffect
@@ -506,6 +510,7 @@ fun RecordingDetailRoute(
             onDelete = { confirmDelete = true },
             onEditSpeaker = { editSpeaker = it },
             onConfirmSuggestion = { row -> row.suggestedPersonId?.let { viewModel.assignSpeaker(id, row.index, it) } },
+            onLimitSpeakers = { limitSpeakers = true },
             onOpenModelSetup = onOpenModelSetup,
             error = state.error,
             onDismissError = viewModel::dismissError,
@@ -521,6 +526,15 @@ fun RecordingDetailRoute(
             onPick = { personId -> viewModel.assignSpeaker(id, row.index, personId); editSpeaker = null },
             onNew = { name, consent -> viewModel.assignNewSpeaker(id, row.index, name, consent); editSpeaker = null },
             onUnassign = { viewModel.unassignSpeaker(id, row.index); editSpeaker = null },
+            others = review?.rows().orEmpty().filter { it.index != row.index && review?.data?.canMerge(row.index, it.index) == true },
+            onMerge = { other -> viewModel.mergeSpeakers(id, row.index, other.index); editSpeaker = null },
+        )
+    }
+    if (limitSpeakers && review != null) {
+        SpeakerCountDialog(
+            current = review.data.speakers.size,
+            onDismiss = { limitSpeakers = false },
+            onPick = { n -> viewModel.limitSpeakers(id, n); limitSpeakers = false },
         )
     }
     if (confirmRetranscribe) {

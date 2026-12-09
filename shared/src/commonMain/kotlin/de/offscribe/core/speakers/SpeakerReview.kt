@@ -96,11 +96,137 @@ class RecordingSpeakerData(
         return RecordingSpeakerData(
             modelId,
             speakers.mapIndexed { n, s ->
-                val old = match[n]?.let { previous.speakers[it] } ?: return@mapIndexed s
-                s.with(personId = old.personId, keepEmbedding = old.hasEmbedding)
+                val old = match[n]?.let { previous.speakers[it] }
+                if (old != null) return@mapIndexed s.with(personId = old.personId, keepEmbedding = old.hasEmbedding)
+                // Unmatched, e.g. two speakers the user had joined by hand and the new diarization splits again: if it
+                // mostly overlaps a speaker whose embedding was already used or dropped, its voice must not be learned again.
+                val main = pairs.filter { it.new == n }.maxByOrNull { it.seconds }
+                val mine = turns.filter { it.speaker == n }.sumOf { it.seconds }
+                val learned = main != null && main.seconds >= mine / 2 && !previous.speakers[main.old].hasEmbedding &&
+                    (previous.speakers[main.old].personId != null ||
+                        previous.speakers[main.old].speechSeconds >= RecognitionPolicy.MIN_SPEECH_SECONDS)
+                if (learned) s.with(keepEmbedding = false) else s
             },
             turns,
         )
+    }
+
+    /** Whether "Zu viele?" can change anything: some two speakers may be joined. */
+    val canReduce: Boolean
+        get() = speakers.indices.any { a -> (a + 1 until speakers.size).any { b -> canMerge(a, b) } }
+
+    /** Whether speakers [a] and [b] may be one person: not two different confirmed people. */
+    fun canMerge(a: Int, b: Int): Boolean {
+        if (a == b || a !in speakers.indices || b !in speakers.indices) return false
+        val pa = speakers[a].personId
+        val pb = speakers[b].personId
+        return pa == null || pb == null || pa == pb
+    }
+
+    /**
+     * Speakers [a] and [b] are one person (the user says so, or [reducedTo] decides): their turns become one speaker.
+     * A confirmed person carries over. Both undecided: the embeddings are averaged weighted by speech, like a cluster
+     * embedding. When one of them is decided, the result has no embedding, because a decided speaker's embedding was
+     * already used or dropped and the same voice must never be learned twice (E-015). The same when only one has an
+     * embedding and the other has real speech without one (embedding dropped earlier): the kept embedding would stand
+     * for speech it does not contain. Speech adds up; overlapping turns of both count twice. Keys are renumbered
+     * "S1", "S2", … by first appearance.
+     */
+    @Throws(IllegalArgumentException::class)
+    fun merged(a: Int, b: Int): RecordingSpeakerData {
+        require(canMerge(a, b)) { "Speakers $a and $b cannot be merged" }
+        val sa = speakers[a]
+        val sb = speakers[b]
+        val decided = sa.personId != null || sb.personId != null
+        val embedding = if (decided) null else when {
+            sa.hasEmbedding && sb.hasEmbedding && sa.embedding!!.size == sb.embedding!!.size &&
+                sa.speechSeconds > 0 && sb.speechSeconds > 0 ->
+                ClusterEmbedding().apply {
+                    add(sa.embedding!!, sa.speechSeconds)
+                    add(sb.embedding!!, sb.speechSeconds)
+                }.result()
+            sa.hasEmbedding && sb.speechSeconds < RecognitionPolicy.MIN_SPEECH_SECONDS -> sa.embedding
+            sb.hasEmbedding && sa.speechSeconds < RecognitionPolicy.MIN_SPEECH_SECONDS -> sb.embedding
+            else -> null
+        }
+        val keep = minOf(a, b)
+        val drop = maxOf(a, b)
+        val joined = StoredSpeaker(sa.key, sa.speechSeconds + sb.speechSeconds, sa.personId ?: sb.personId, embedding)
+        val rest = speakers.mapIndexedNotNull { i, s -> if (i == drop) null else if (i == keep) joined else s }
+        val index = { old: Int -> if (old == drop) keep else if (old > drop) old - 1 else old }
+        return renumbered(rest, turns.map { SpeakerTurn(it.startSeconds, it.endSeconds, index(it.speaker)) })
+    }
+
+    /**
+     * At most [count] speakers, for when the user knows how many people spoke and the diarization found more.
+     * Merges step by step: first undecided speakers with too little speech to compare (no embedding, under
+     * [RecognitionPolicy.MIN_SPEECH_SECONDS]) into the speaker nearest in time; then the two most similar embeddings;
+     * speakers that cannot be compared (decided or with a dropped embedding) last, the one with the least speech into
+     * the speaker nearest in time. Two different
+     * confirmed people are never merged, so the result can have more than [count] speakers.
+     */
+    @Throws(IllegalArgumentException::class)
+    fun reducedTo(count: Int): RecordingSpeakerData {
+        require(count >= 1) { "At least one speaker" }
+        var data = this
+        while (data.speakers.size > count) data = data.mergeStep() ?: break
+        return data
+    }
+
+    private fun mergeStep(): RecordingSpeakerData? {
+        val n = speakers.size
+        val tiny = speakers.indices.filter {
+            speakers[it].personId == null && !speakers[it].hasEmbedding && speakers[it].speechSeconds < RecognitionPolicy.MIN_SPEECH_SECONDS
+        }.minByOrNull { speakers[it].speechSeconds }
+        if (tiny != null) nearestInTime(tiny)?.let { return merged(tiny, it) }
+        var best: Pair<Int, Int>? = null
+        var bestSimilarity = Double.NEGATIVE_INFINITY
+        for (a in 0 until n) for (b in a + 1 until n) {
+            if (!canMerge(a, b)) continue
+            val ea = speakers[a].embedding ?: continue
+            val eb = speakers[b].embedding ?: continue
+            if (ea.size != eb.size) continue
+            val sim = cosineSimilarity(ea, eb)
+            if (sim > bestSimilarity) {
+                bestSimilarity = sim
+                best = a to b
+            }
+        }
+        best?.let { return merged(it.first, it.second) }
+        for (s in speakers.indices.sortedBy { speakers[it].speechSeconds }) {
+            nearestInTime(s)?.let { return merged(s, it) }
+        }
+        return null
+    }
+
+    /** The speaker that [index] may merge with whose turns come closest in time to one of [index]'s turns. */
+    private fun nearestInTime(index: Int): Int? {
+        val mine = turns.filter { it.speaker == index }
+        var best: Int? = null
+        var bestGap = Double.POSITIVE_INFINITY
+        for (t in turns) {
+            if (t.speaker == index || !canMerge(index, t.speaker)) continue
+            for (m in mine) {
+                val gap = maxOf(t.startSeconds - m.endSeconds, m.startSeconds - t.endSeconds, 0.0)
+                if (gap < bestGap || (gap == bestGap && speakers[t.speaker].speechSeconds > speakers[best!!].speechSeconds)) {
+                    bestGap = gap
+                    best = t.speaker
+                }
+            }
+        }
+        if (best != null) return best
+        // No turns to compare: the speaker with the most speech that it may merge with.
+        return speakers.indices.filter { canMerge(index, it) }.maxByOrNull { speakers[it].speechSeconds }
+    }
+
+    private fun renumbered(list: List<StoredSpeaker>, newTurns: List<SpeakerTurn>): RecordingSpeakerData {
+        val first = list.indices.associateWith { i -> newTurns.filter { it.speaker == i }.minOfOrNull { it.startSeconds } ?: Double.MAX_VALUE }
+        val order = list.indices.sortedWith(compareBy({ first.getValue(it) }, { it }))
+        val position = order.withIndex().associate { (pos, old) -> old to pos }
+        val ordered = order.mapIndexed { pos, old -> list[old].let { StoredSpeaker("S${pos + 1}", it.speechSeconds, it.personId, it.embedding) } }
+        val sorted = newTurns.map { SpeakerTurn(it.startSeconds, it.endSeconds, position.getValue(it.speaker)) }
+            .sortedWith(compareBy({ it.startSeconds }, { it.endSeconds }))
+        return RecordingSpeakerData(modelId, ordered, sorted)
     }
 
     internal fun replace(index: Int, speaker: StoredSpeaker) =

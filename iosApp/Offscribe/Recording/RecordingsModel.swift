@@ -212,6 +212,45 @@ final class RecordingsModel {
         reload()
     }
 
+    /// The user knows how many people spoke: join the most similar speakers until at most `count` are left.
+    func limitSpeakers(_ id: String, to count: Int) {
+        changeRecordingSpeakers(id) { data in
+            let next = try data.reducedTo(count: Int32(count))
+            let left = next.speakers.count
+            let note = left > count
+                ? "\(left) Sprecher bleiben: verschiedene bestätigte Personen werden nicht zusammengelegt"
+                : "Jetzt \(left) Sprecher"
+            return (next, note)
+        }
+    }
+
+    /// Speakers `a` and `b` of recording `id` are the same voice.
+    func mergeSpeakers(_ id: String, _ a: Int, _ b: Int) {
+        changeRecordingSpeakers(id) { data in (try data.merged(a: Int32(a), b: Int32(b)), "Sprecher zusammengelegt") }
+    }
+
+    private func changeRecordingSpeakers(
+        _ id: String, _ change: (RecordingSpeakerData) throws -> (RecordingSpeakerData, String)
+    ) {
+        guard transcribingId != id else {
+            error = "Die Aufnahme wird gerade transkribiert"
+            return
+        }
+        do {
+            var note = ""
+            try SpeakerStore.changeRecording(try store.dir(id)) { data in
+                let (next, n) = try change(data)
+                note = n
+                return next
+            }
+            info = note
+            error = nil
+        } catch {
+            self.error = UserErrors.describe(error)
+        }
+        reload()
+    }
+
     private func changeSpeakers(_ id: String, _ change: (RecordingSpeakerData, SpeakerDatabase) throws -> AssignResult) {
         guard transcribingId != id else {
             error = "Die Aufnahme wird gerade transkribiert"

@@ -620,6 +620,9 @@ private struct RecordingManagementPresenter: ViewModifier {
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) { Button("Fertig") { showSpeakers = false } }
+                        if let data = review?.data, data.canReduce {
+                            ToolbarItem(placement: .cancellationAction) { speakerCountMenu(data.speakers.count) }
+                        }
                     }
                     .sheet(item: $speakerEdit) { edit in
                         AssignSpeakerSheet(
@@ -631,7 +634,13 @@ private struct RecordingManagementPresenter: ViewModifier {
                             onNew: { name, consentNote in
                                 model.assignNewSpeaker(edit.recordingId, index: Int(edit.row.index), name: name, consentNote: consentNote)
                             },
-                            onUnassign: { model.unassignSpeaker(edit.recordingId, index: Int(edit.row.index)) }
+                            onUnassign: { model.unassignSpeaker(edit.recordingId, index: Int(edit.row.index)) },
+                            others: (review?.rows() ?? []).filter { other in
+                                other.index != edit.row.index && review?.data.canMerge(a: edit.row.index, b: other.index) == true
+                            },
+                            onMerge: { other in
+                                model.mergeSpeakers(edit.recordingId, Int(edit.row.index), Int(other.index))
+                            }
                         )
                     }
                 }
@@ -650,6 +659,18 @@ private struct RecordingManagementPresenter: ViewModifier {
             } message: {
                 Text("Audio, Transkript und Sprecher der Aufnahme werden von diesem iPhone gelöscht. Das lässt sich nicht rückgängig machen.")
             }
+    }
+
+    /// "Wie viele Personen sprechen?": the recognition sometimes splits one voice (room, distance); the most similar
+    /// speakers are joined until the chosen number is left. Transcribing again restores the automatic result.
+    private func speakerCountMenu(_ count: Int) -> some View {
+        Menu("Zu viele?") {
+            Section("Wie viele Personen sprechen?") {
+                ForEach(Array(1..<count), id: \.self) { n in
+                    Button(n == 1 ? "1 Person" : "\(n) Personen") { model.limitSpeakers(recording.id, to: n) }
+                }
+            }
+        }
     }
 
     private func speakerRow(_ row: SpeakerRow) -> some View {

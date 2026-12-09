@@ -278,6 +278,33 @@ Bewertung:
 - Sprecherverwechslung, die Größe, auf die das Embedding wirkt, liegt bei 4–5 %. Auf Telefon mit nur zwei Seiten
   ist das die leichte Variante; in einem Raum mit 4–6 Personen und einem Mikrofon wird sie höher sein.
 
+## Zu viele Sprecher im Raum (2026-12-09)
+
+Anlass: Am iPhone fand die App in 6 min Besprechung mit 4 Personen 7 Sprecher. Skript `bench/offbench/diarize_room.py`,
+Ergebnisse `bench/results/diarization/room.json` und `room_rules.txt`. Pipeline wie in der App (pyannote
+segmentation-3.0, CAM++ zh_en, FastClustering, Cluster-Embedding wie `ClusterEmbedding`), sherpa-onnx 2.0.3.
+
+**Raum-Variante der 14 synthetischen Meetings:** jeder Sprecher mit eigener Raumimpulsantwort (RT60 0,5 s, Abstand über
+das Verhältnis Direktschall zu Nachhall 0,3–1,0), Pegel ±6 dB, rosa Rauschen und Gemurmel bei 15 dB SNR (wie das
+ASR-Raum-Set). Gegenprobe: CallHome Deutsch (8 echte Telefonate, je 2 Personen, siehe unten).
+
+| Schwelle 0,8, danach | Sauber DER | zu viel / zu wenig | Raum DER | zu viel / zu wenig | CallHome DER | zu viel / zu wenig |
+|---|---|---|---|---|---|---|
+| nichts (bisher) | 4,1 % | 1 / 1 | 16,0 % | 12 / 0 | 19,4 % | 0 / 3 |
+| Zusammenlegen ab Kosinus 0,6 | 3,8 % | 0 / 1 | 11,4 % | 5 / 0 | 27,4 % | 0 / 6 |
+| Zusammenlegen nach `RecognitionPolicy` (App) | 3,8 % | 0 / 1 | 15,1 % | 9 / 0 | 19,4 % | 0 / 3 |
+| nur kleine Sprecher (< 30 s) ab 0,5 | 3,8 % | 0 / 1 | 12,9 % | 6 / 0 | 19,4 % | 0 / 3 |
+
+- Im Raum zerfallen Sprecher wie am iPhone (12 zu viel in 14 Meetings). Eine andere Cluster-Schwelle löst das nicht:
+  0,9 lässt im Raum noch 6 zu viel und auf sauberen Meetings 4 fehlen (`room.json`).
+- Eine feste Schwelle 0,6 wäre im Raum am besten (auf den Meetings 1–7 gewählt; auf 8–14 DER 13,1 → 11,3 %), legt aber
+  in 6 von 8 echten Telefonaten beide Personen zusammen: Im selben Kanal sind sich die Embeddings verschiedener
+  Menschen oft ähnlicher als im synthetischen Raum, wo jeder Sprecher aus einer anderen Hörbuch-Aufnahme stammt.
+- Die App nimmt deshalb die Regel von `RecognitionPolicy` (dauerabhängig, 0,45 bei 3 s bis 0,8 ab 30 s), die schon
+  zwischen 10-min-Stücken galt: kleiner Gewinn, kein Schaden auf CallHome. „Nur kleine Sprecher“ wäre im Raum
+  besser, ist aber auf CallHome kaum prüfbar (dort sprechen 15 von 16 Personen über 90 s, eine 30 s) und würde eine leise Person mit wenig
+  Sprache leicht einer anderen zuschlagen. Den Rest erledigt der Nutzer von Hand (Sprecherzahl, E-023).
+
 ## Einschränkungen
 
 - **Synthetische Meetings sind viel zu leicht:** vorgelesene Hörbuch-Sprache, lange Beiträge (10–20 s), keine

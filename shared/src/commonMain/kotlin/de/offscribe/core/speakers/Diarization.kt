@@ -69,6 +69,15 @@ class ClusterEmbedding {
         weight += seconds
     }
 
+    /** Adds everything [other] collected, as if its turns had been added here. */
+    fun addAll(other: ClusterEmbedding) {
+        val o = other.sum ?: return
+        val s = sum ?: FloatArray(o.size).also { sum = it }
+        require(s.size == o.size) { "Embedding has ${o.size} values, expected ${s.size}" }
+        for (i in s.indices) s[i] += o[i]
+        weight += other.weight
+    }
+
     /** Weighted mean, or null if nothing was added. */
     fun result(): FloatArray? {
         val s = sum ?: return null
@@ -138,7 +147,8 @@ class RecordingSpeaker(
 /**
  * Collects the speakers of a recording that is diarized chunk by chunk ([DiarizationSettings.CHUNK_SECONDS]).
  *
- * Within a chunk, sherpa-onnx's clustering decides. Across chunks, a chunk's speaker joins an earlier speaker of the
+ * Within a chunk, sherpa-onnx's clustering decides first; [result] then joins speakers with very similar
+ * embeddings (same rule as across chunks). Across chunks, a chunk's speaker joins an earlier speaker of the
  * recording when the cosine of their embeddings reaches [RecognitionPolicy.threshold] for the shorter of the two,
  * the same rule as recognizing a speaker from an earlier recording (E-011). Two speakers of one chunk never join
  * the same speaker (the diarization separated them), assigned greedily by similarity like [SpeakerDatabase.suggest].
@@ -198,16 +208,57 @@ class RecordingSpeakers {
         return mapping
     }
 
-    /** All speakers so far, numbered by first appearance. */
+    /**
+     * All speakers so far, numbered by first appearance. Before that, two speakers are joined when their embeddings
+     * reach [RecognitionPolicy.threshold] for the shorter of the two, most similar pair first; the joined embedding is
+     * the speech-weighted mean. That is the rule across chunks, now also within one: FastClustering splits one voice
+     * into several speakers in a reverberant room (iPhone, 2026-12-09: 7 instead of 4 people). Benchmark
+     * (`bench/offbench/diarize_room.py`, docs/benchmark.md "Zu viele Sprecher im Raum"): synthetic room DER 16.0 →
+     * 15.1 %, 12 → 9 surplus speakers, clean meetings and CallHome not worse. A fixed threshold of 0.6 helped more in
+     * the synthetic room but joined real people in 6 of 8 phone calls. Speakers without an embedding stay apart.
+     */
     fun result(): RecordingDiarization {
         val used = turns.map { it.speaker }.toSet()
-        val order = globals.indices.filter { it in used }.sortedBy { globals[it].firstStart }
+        // Joined copies, so that more chunks can still be added afterwards.
+        val groups = globals.indices.filter { it in used }.associateWith { i ->
+            val g = globals[i]
+            Global(g.embedding?.let { e -> ClusterEmbedding().also { it.addAll(e) } }, g.speech, g.firstStart)
+        }.toMutableMap()
+        val target = groups.keys.associateWith { it }.toMutableMap()
+        while (true) {
+            var best: Pair<Int, Int>? = null
+            var bestSimilarity = Double.NEGATIVE_INFINITY
+            val keys = groups.keys.sorted()
+            for ((n, a) in keys.withIndex()) {
+                val ga = groups.getValue(a)
+                val ea = ga.embedding?.result() ?: continue
+                for (b in keys.subList(n + 1, keys.size)) {
+                    val gb = groups.getValue(b)
+                    val eb = gb.embedding?.result() ?: continue
+                    if (eb.size != ea.size) continue
+                    val threshold = RecognitionPolicy.threshold(minOf(ga.speech, gb.speech)) ?: continue
+                    val sim = cosineSimilarity(ea, eb)
+                    if (sim >= threshold && sim > bestSimilarity) {
+                        bestSimilarity = sim
+                        best = a to b
+                    }
+                }
+            }
+            val (a, b) = best ?: break
+            val ga = groups.getValue(a)
+            val gb = groups.remove(b)!!
+            ga.embedding!!.addAll(gb.embedding!!)
+            ga.speech += gb.speech // overlapping turns of both count twice, as across chunks
+            ga.firstStart = minOf(ga.firstStart, gb.firstStart)
+            for ((k, v) in target) if (v == b) target[k] = a
+        }
+        val order = groups.keys.sortedBy { groups.getValue(it).firstStart }
         val renumber = order.withIndex().associate { (newIndex, old) -> old to newIndex }
         val speakers = order.mapIndexed { i, old ->
-            val g = globals[old]
+            val g = groups.getValue(old)
             RecordingSpeaker("S${i + 1}", g.speech, g.embedding?.result())
         }
-        val sorted = turns.map { SpeakerTurn(it.startSeconds, it.endSeconds, renumber.getValue(it.speaker)) }
+        val sorted = turns.map { SpeakerTurn(it.startSeconds, it.endSeconds, renumber.getValue(target.getValue(it.speaker))) }
             .sortedWith(compareBy({ it.startSeconds }, { it.endSeconds }))
         return RecordingDiarization(sorted, speakers)
     }
