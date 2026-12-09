@@ -1,10 +1,7 @@
 import Shared
 import SwiftUI
-<<<<<<< HEAD
 import UIKit
-=======
 import UniformTypeIdentifiers
->>>>>>> claude/project-thread-m1fmf6
 
 /// Plaud recorder: find, set up once with the Plaud login, connect, download, transcribe (E-016).
 struct PlaudView: View {
@@ -12,7 +9,6 @@ struct PlaudView: View {
     var onOpenRecordings: () -> Void
     var onOpenModelSetup: () -> Void
     @State private var confirmForget = false
-<<<<<<< HEAD
     @State private var details: FileDetails?
 
     private struct FileDetails: Identifiable {
@@ -20,10 +16,8 @@ struct PlaudView: View {
         let title: String
         let text: String
     }
-=======
     @State private var showReports = false
     private var idle: Bool { model.busy == nil && !model.refreshing }
->>>>>>> claude/project-thread-m1fmf6
 
     var body: some View {
         List {

@@ -190,7 +190,6 @@ final class PlaudModel {
         }
     }
 
-<<<<<<< HEAD
     /// Header fields and Ogg streams of a downloaded recording as text (`PlaudFileDetails`), to find the marks set
     /// with the recorder's button. Nil if the recording is not on the iPhone.
     func fileDetails(_ row: DeviceRecordingRow) async -> String? {
@@ -210,7 +209,8 @@ final class PlaudModel {
             if let ogg, ogg.count >= limit { text += "\n(nur die ersten \(limit / 1_000_000) MB gelesen)" }
             return text
         }.value
-=======
+    }
+
     private static let reportTime: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "HH:mm:ss"
@@ -291,7 +291,6 @@ final class PlaudModel {
                     : "Liste nicht aktualisiert: \(UserErrors.describe(error))"
             }
         }
->>>>>>> claude/project-thread-m1fmf6
     }
 
     /// Ticks or unticks a recording for "Auswahl laden".

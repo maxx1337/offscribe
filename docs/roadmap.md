@@ -45,7 +45,7 @@ Ablauf vor jeder Code-Arbeit:
 - [ ] **[wartet: Nutzer am Gerät]** iOS: Prüfen, ob das Laden beim App-Wechsel und bei gesperrtem Bildschirm weiterläuft
 - [x] Plaud-Liste: einzelne Aufnahmen auswählen und laden, „Laden und abspielen“ für eine Aufnahme (nur Befehle 26/28),
   beide Apps; Attributbytes der Liste als „Zusatzbytes“ sichtbar
-- [ ] **[in Arbeit: Rauschunterdrückung am Plaud-Gerät steuern, 2026-12-09, claude/project-thread-m1fmf6]** Plaud-Bildschirm
+- [x] Plaud-Bildschirm
   (Nutzer, 2026-12-09): „Liste aktualisieren“ ohne neues Verbinden, NS/AGC-Byte aus dem Handshake anzeigen, ungefragte
   Meldungen des Rekorders protokollieren (für Aufnahmestatus). Nur lesend.
 - [ ] **[wartet: Bluetooth-Mitschnitt]** Aufnahme am Rekorder starten/pausieren/beenden (freigegeben, E-024); braucht einen
