@@ -1,5 +1,7 @@
 package de.offscribe.core.plaud
 
+import kotlin.time.Duration.Companion.milliseconds
+
 import de.offscribe.core.errors.StorageCheck
 import de.offscribe.core.errors.StorageVerdict
 import de.offscribe.core.errors.UserMessages
@@ -142,6 +144,12 @@ class PlaudDownloader(
 
     @Throws(Exception::class)
     suspend fun unlock(): HandshakeInfo = client.unlock()
+
+    /** See [PlaudClient.pollReports]; call in a loop while idle. Fails when the connection is gone. */
+    @Throws(Exception::class)
+    suspend fun pollReports(windowMillis: Long) {
+        client.pollReports(windowMillis.milliseconds)
+    }
 
     /** Status lines for the connected recorder ([PlaudStatus.lines]); empty before [unlock]. */
     fun statusLines(): List<String> = client.handshake?.let(PlaudStatus::lines) ?: emptyList()

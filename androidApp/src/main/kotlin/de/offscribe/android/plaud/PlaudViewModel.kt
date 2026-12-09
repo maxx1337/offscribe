@@ -22,6 +22,7 @@ import de.offscribe.core.plaud.DeviceReportLog
 import de.offscribe.core.plaud.PlaudLinkClosedException
 import de.offscribe.core.plaud.PlaudStatus
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.seconds
 import de.offscribe.core.recording.RecordingFiles
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -132,6 +133,7 @@ class PlaudController private constructor(private val app: Application) {
     private var scanJob: Job? = null
     private var work: Job? = null
     private var refreshLoop: Job? = null
+    private var refreshJob: Job? = null
     private val reportLog = DeviceReportLog()
     private val reportTime = java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss")
     private var session: Pair<AndroidPlaudLink, PlaudClient>? = null
@@ -264,35 +266,61 @@ class PlaudController private constructor(private val app: Application) {
 
     fun reportsText(): String = synchronized(reportLog) { reportLog.text() }
 
-    /** While the screen is open and connected, read the list again now and then so new recordings show up. */
+    /**
+     * While connected: listen for what the recorder sends on its own (so the log shows when it arrives), and while
+     * the screen is open, read the list again every [PlaudStatus.REFRESH_SECONDS] s so new recordings show up.
+     */
     private fun startRefreshLoop() {
         if (refreshLoop?.isActive == true) return
         refreshLoop = viewModelScope.launch {
+            var sinceRefresh = 0L
             while (true) {
-                delay(PlaudStatus.REFRESH_SECONDS * 1000L)
-                if (_state.value.connected == null) break
-                if (screenOpen && appInForeground()) refreshList(manual = false)
+                val recorder = _state.value.connected ?: break
+                val client = session?.second ?: break
+                val started = System.currentTimeMillis()
+                val s = _state.value
+                if (s.busy == null && !s.refreshing && work?.isActive != true) {
+                    try {
+                        client.pollReports(1.seconds)
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        lostWhileRefreshing(recorder, if (e is PlaudLinkClosedException) UserMessages.RECORDER_DISCONNECTED else UserErrors.describe(e))
+                        break
+                    }
+                } else {
+                    delay(1000)
+                }
+                sinceRefresh += System.currentTimeMillis() - started
+                if (sinceRefresh >= PlaudStatus.REFRESH_SECONDS * 1000L) {
+                    sinceRefresh = 0
+                    if (screenOpen && appInForeground()) refreshList(manual = false)
+                }
             }
         }
     }
 
     /**
      * Reads the recorder's list again without reconnecting (only command 26). [manual]: the user tapped
-     * "Liste aktualisieren"; the automatic refresh stays quiet unless the connection breaks.
+     * "Liste aktualisieren"; the automatic refresh stays quiet unless the connection breaks. Downloads wait for it
+     * ([download] checks `refreshing`).
      */
     fun refreshList(manual: Boolean) {
         val recorder = _state.value.connected ?: return
         val (_, client) = session ?: return
         if (_state.value.busy != null || _state.value.refreshing || work?.isActive == true) return
         _state.update { it.copy(refreshing = true, error = if (manual) null else it.error) }
-        work = viewModelScope.launch {
+        refreshJob = viewModelScope.launch {
             try {
                 val listing = client.listRecordings()
                 val newRows = rows(recorder, listing)
                 val ids = newRows.map { it.recording.sessionId }.toSet()
                 _state.update { it.copy(refreshing = false, rows = newRows, selected = it.selected intersect ids) }
             } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
-                lostWhileRefreshing(recorder, "Der Rekorder hat auf die Liste nicht geantwortet. Nimmt er gerade auf?")
+                // The connection stays (a late answer is skipped); only a manual refresh says so.
+                _state.update {
+                    it.copy(refreshing = false, error = if (manual) "Der Rekorder hat auf die Liste nicht geantwortet. Nimmt er gerade auf?" else it.error)
+                }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 _state.update { it.copy(refreshing = false) }
                 throw e
@@ -317,7 +345,7 @@ class PlaudController private constructor(private val app: Application) {
         val toPlayer = openedRecording
         openedRecording = false
         _state.update { it.copy(openRecording = null) }
-        if (_state.value.refreshing) work?.cancel()
+        if (_state.value.refreshing) refreshJob?.cancel()
         if (_state.value.busy == null) closeIdleSession(clearMessages = true, offerReconnect = toPlayer)
     }
 
@@ -473,10 +501,12 @@ class PlaudController private constructor(private val app: Application) {
 
     fun cancel() {
         work?.cancel()
+        refreshJob?.cancel()
     }
 
     fun disconnect() {
         work?.cancel()
+        refreshJob?.cancel()
         viewModelScope.launch {
             disconnectNow()
             _state.update { it.copy(connected = null, rows = null, busy = null, progress = null) }

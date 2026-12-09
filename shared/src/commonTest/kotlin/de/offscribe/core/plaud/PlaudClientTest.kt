@@ -18,6 +18,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 class PlaudClientTest {
     private val signature = ByteArray(256) { (it * 3).toByte() }
@@ -48,6 +49,20 @@ class PlaudClientTest {
         val list = client.listRecordings()
         client.download(list[1], { _, _ -> })
         assertEquals(listOf(DeviceReport.BATTERY, 141), reports.map { it.command })
+    }
+
+    @Test
+    fun pollReportsSeesIdleReportsAndLeavesRequestsIntact() = runTest {
+        val (client, device, _) = connect(FakePlaudDevice.Options(sendsUnsolicitedReports = false))
+        val reports = mutableListOf<DeviceReport>()
+        client.onReport = { reports += it }
+        client.unlock()
+        device.sendUnsolicited(byteArrayOf(1, 3, 0, 1, 2))
+        client.pollReports(1.seconds)
+        assertEquals(listOf("Meldung 3: 0102"), reports.map { it.describe() })
+        // Nothing pending: returns after the window, the next request still works.
+        client.pollReports(1.seconds)
+        assertEquals(recordings.keys.toList(), client.listRecordings().map { it.sessionId })
     }
 
     @Test

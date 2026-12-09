@@ -40,6 +40,10 @@ class PlaudStatusTest {
         assertEquals("Meldung 141: 00000000", DeviceReport.from(bytes("018d0000000000"))!!.describe())
         assertEquals("Meldung 3: (leer)", DeviceReport.from(bytes("010300"))!!.describe())
         assertNull(DeviceReport.from(bytes("0201020304")))
+        // Late answers to our own commands are not reports.
+        assertNull(DeviceReport.from(bytes(observed)))
+        assertNull(DeviceReport.from(bytes("011a0001000000")))
+        assertEquals("Akku 80 % (lädt)", DeviceReport.from(bytes("01090001500000"))!!.describe())
     }
 
     @Test

@@ -1,5 +1,6 @@
 package de.offscribe.core.plaud
 
+import de.offscribe.core.bytes.toHex
 import de.offscribe.core.bytes.u16le
 import de.offscribe.core.bytes.u32le
 import de.offscribe.core.bytes.u8
@@ -74,20 +75,26 @@ class DeviceReport(val command: Int, val payload: ByteArray) {
     fun describe(): String = when {
         // [PA]: `010900005d` = battery 93 %; [PD] USB-WIFI-RE: cmd 9 = (charging, percent). unbestätigt.
         command == BATTERY && payload.size >= 2 ->
-            "Akku ${payload.u8(payload.size - 1)} %" + if (payload.u8(payload.size - 2) != 0) " (lädt)" else ""
+            "Akku ${payload.u8(1)} %" + if (payload.u8(0) != 0) " (lädt)" else ""
         else -> "Meldung $command: ${hex.ifEmpty { "(leer)" }}"
     }
 
     companion object {
         const val BATTERY = 9
 
-        /** Null for packets that are not command responses (e.g. audio data). */
-        fun from(packet: ByteArray): DeviceReport? =
-            if (packet.size >= 3 && packet.u8(0) == PlaudPackets.TYPE_RESPONSE) DeviceReport(packet.u16le(1), packet.copyOfRange(3, packet.size)) else null
+        /** Answers to commands Offscribe sends itself; a late or repeated one is not a report. */
+        private val OWN = setOf(
+            PlaudCommand.HANDSHAKE, PlaudCommand.SERIAL_CHECK, PlaudCommand.SESSION_LIST, PlaudCommand.DOWNLOAD, PlaudCommand.DOWNLOAD_TAIL,
+        )
+
+        /** Null for packets that are not command responses (e.g. audio data) and for answers to our own commands. */
+        fun from(packet: ByteArray): DeviceReport? {
+            if (packet.size < 3 || packet.u8(0) != PlaudPackets.TYPE_RESPONSE) return null
+            val command = packet.u16le(1)
+            return if (command in OWN) null else DeviceReport(command, packet.copyOfRange(3, packet.size))
+        }
     }
 }
-
-internal fun ByteArray.toHex(): String = joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
 
 /** One recording as listed by the device. [sessionId] is the start time in Unix seconds. */
 data class DeviceRecording(

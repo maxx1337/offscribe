@@ -1,7 +1,10 @@
 package de.offscribe.core.plaud
 
 import de.offscribe.core.bytes.u16le
+import de.offscribe.core.bytes.u32le
 import de.offscribe.core.crypto.RsaPkcs1Decryptor
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
@@ -38,15 +41,20 @@ class PlaudClient(
     var handshake: HandshakeInfo? = null
         private set
 
-    /** Called for every packet the recorder sends on its own while we wait for an answer (battery, status, ...). */
+    /** Called for every packet the recorder sends on its own (battery, status, ...), see also [pollReports]. */
     var onReport: ((DeviceReport) -> Unit)? = null
+
+    /** One exchange at a time: [pollReports] must not take a packet that answers a request. */
+    private val exchange = Mutex()
 
     private fun report(packet: ByteArray) {
         DeviceReport.from(packet)?.let { onReport?.invoke(it) }
     }
 
     /** Runs the signature/key exchange and the handshake. Must succeed before anything else. */
-    suspend fun unlock(): HandshakeInfo {
+    suspend fun unlock(): HandshakeInfo = exchange.withLock { unlockLocked() }
+
+    private suspend fun unlockLocked(): HandshakeInfo {
         check(cipher == null) { "Already unlocked" }
         if (link.maxWriteLength < PlaudLink.MIN_WRITE_LENGTH) {
             throw PlaudProtocolException("Bluetooth packets too small (${link.maxWriteLength} bytes)")
@@ -99,7 +107,22 @@ class PlaudClient(
         result
     }
 
-    suspend fun listRecordings(): List<DeviceRecording> {
+    /**
+     * While idle: reads what the recorder sends on its own for up to [window] and hands it to [onReport], so a
+     * report is seen when it arrives, not at the next request. Waits for a running request first.
+     */
+    suspend fun pollReports(window: Duration) {
+        exchange.withLock {
+            requireCipher()
+            withTimeoutOrNull(window) {
+                while (true) report(receive())
+            }
+        }
+    }
+
+    suspend fun listRecordings(): List<DeviceRecording> = exchange.withLock { listLocked() }
+
+    private suspend fun listLocked(): List<DeviceRecording> {
         val requestId = nextRequestId++
         val assembler = SessionListAssembler(requestId, protocolVersion)
         send(PlaudPackets.sessionList(requestId))
@@ -107,7 +130,12 @@ class PlaudClient(
             var result: List<DeviceRecording>? = null
             while (result == null) {
                 val packet = receive()
-                if (packet.isResponse(PlaudCommand.SESSION_LIST)) result = assembler.add(packet) else report(packet)
+                when {
+                    // A late page of an earlier list that timed out: skip it.
+                    packet.isResponse(PlaudCommand.SESSION_LIST) && packet.size >= 7 && packet.u32le(3) != requestId -> Unit
+                    packet.isResponse(PlaudCommand.SESSION_LIST) -> result = assembler.add(packet)
+                    else -> report(packet)
+                }
             }
             result
         }
@@ -122,6 +150,13 @@ class PlaudClient(
         sink: RecordingSink,
         fromOffset: Long = 0,
         onProgress: (received: Long, total: Long) -> Unit = { _, _ -> },
+    ): Int = exchange.withLock { downloadLocked(recording, sink, fromOffset, onProgress) }
+
+    private suspend fun downloadLocked(
+        recording: DeviceRecording,
+        sink: RecordingSink,
+        fromOffset: Long,
+        onProgress: (received: Long, total: Long) -> Unit,
     ): Int {
         val tracker = DownloadTracker(recording.sessionId, fromOffset, recording.sizeBytes, protocolVersion)
         send(PlaudPackets.download(recording.sessionId, fromOffset, recording.sizeBytes))
@@ -135,7 +170,7 @@ class PlaudClient(
                     onProgress(tracker.position, recording.sizeBytes)
                 }
                 is DownloadTracker.Event.Completed -> return event.tailCheck
-                DownloadTracker.Event.Ignored -> if (!packet.isResponse(PlaudCommand.DOWNLOAD) && !packet.isResponse(PlaudCommand.DOWNLOAD_TAIL)) report(packet)
+                DownloadTracker.Event.Ignored -> report(packet)
             }
         }
     }

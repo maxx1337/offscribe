@@ -1,5 +1,6 @@
 import Shared
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Plaud recorder: find, set up once with the Plaud login, connect, download, transcribe (E-016).
 struct PlaudView: View {
@@ -91,14 +92,18 @@ struct PlaudView: View {
                 }
             }
             // What the recorder sent on its own (battery, status), newest first: helps to learn how it reports a
-            // started recording. "Kopieren" for a bug report; nothing leaves the iPhone by itself.
+            // started recording. "Kopieren" for a bug report (local clipboard only).
             if !model.reports.isEmpty {
                 Section {
                     DisclosureGroup("Meldungen des Rekorders (\(model.reports.count))", isExpanded: $showReports) {
                         ForEach(Array(model.reports.enumerated()), id: \.offset) { _, line in
                             Text(line).font(.caption2.monospaced()).foregroundStyle(.secondary)
                         }
-                        Button("Kopieren") { UIPasteboard.general.string = model.reportsText() }
+                        Button("Kopieren") {
+                            // Local only: no Universal Clipboard to other devices (hard rule 1).
+                            UIPasteboard.general.setItems([[UTType.plainText.identifier: model.reportsText()]],
+                                                          options: [.localOnly: true])
+                        }
                     }
                 }
             }

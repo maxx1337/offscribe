@@ -204,15 +204,37 @@ final class PlaudModel {
     /// For "Kopieren": oldest first, one line each.
     func reportsText() -> String { reportLog.text() }
 
-    /// While connected, read the list again now and then (only when the screen is shown and the app active), so
-    /// recordings made since connecting show up.
+    /// While connected: listen for what the recorder sends on its own (so the log shows when it arrives), and while
+    /// the screen is shown and the app active, read the list again every `REFRESH_SECONDS` s so new recordings show up.
     private func startRefreshLoop() {
         guard refreshLoop == nil else { return }
         refreshLoop = Task { [weak self] in
+            var sinceRefresh: Duration = .zero
+            let clock = ContinuousClock()
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(Int(PlaudStatus.shared.REFRESH_SECONDS)))
-                guard let self, !Task.isCancelled, self.connected != nil else { return }
-                if self.screenVisible && UIApplication.shared.applicationState == .active { self.refresh(manual: false) }
+                guard let self, let recorder = self.connected, let downloader = self.downloader else { return }
+                let started = clock.now
+                if self.busy == nil && !self.refreshing {
+                    do {
+                        try await downloader.pollReports(windowMillis: 1000)
+                    } catch {
+                        guard !Task.isCancelled, !(error is CancellationError), self.downloader === downloader else { return }
+                        await self.closeDownloader()
+                        self.connected = nil
+                        self.rows = nil
+                        self.lost = recorder
+                        self.error = (error as NSError).userInfo["KotlinException"] is PlaudLinkClosedException
+                            ? UserMessages.shared.RECORDER_DISCONNECTED : UserErrors.describe(error)
+                        return
+                    }
+                } else {
+                    try? await Task.sleep(for: .seconds(1))
+                }
+                sinceRefresh += clock.now - started
+                if sinceRefresh >= .seconds(Int(PlaudStatus.shared.REFRESH_SECONDS)) {
+                    sinceRefresh = .zero
+                    if self.screenVisible && UIApplication.shared.applicationState == .active { self.refresh(manual: false) }
+                }
             }
         }
     }
@@ -233,15 +255,17 @@ final class PlaudModel {
                 selected.formIntersection(rows.map(\.sessionId))
             } catch {
                 guard !Task.isCancelled, !(error is CancellationError) else { return }
-                // The session may still carry a late answer: start fresh with "Erneut verbinden".
+                let kotlin = (error as NSError).userInfo["KotlinException"]
+                if kotlin is PlaudTimeoutException {
+                    // The connection stays (a late answer is skipped); only a manual refresh says so.
+                    if manual { self.error = "Der Rekorder hat auf die Liste nicht geantwortet. Nimmt er gerade auf?" }
+                    return
+                }
                 await closeDownloader()
                 connected = nil
                 rows = nil
                 lost = recorder
-                let kotlin = (error as NSError).userInfo["KotlinException"]
-                self.error = kotlin is PlaudTimeoutException
-                    ? "Der Rekorder hat auf die Liste nicht geantwortet. Nimmt er gerade auf?"
-                    : kotlin is PlaudLinkClosedException
+                self.error = kotlin is PlaudLinkClosedException
                     ? UserMessages.shared.RECORDER_DISCONNECTED
                     : "Liste nicht aktualisiert: \(UserErrors.describe(error))"
             }
