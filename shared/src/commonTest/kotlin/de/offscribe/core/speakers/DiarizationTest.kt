@@ -77,20 +77,21 @@ class DiarizationTest {
     }
 
     @Test
-    fun twoSpeakersOfOneChunkNeverJoinTheSameSpeaker() {
+    fun twoSpeakersOfOneChunkNeverJoinTheSameSpeakerAcrossChunks() {
         val rs = RecordingSpeakers()
         rs.add(ChunkSpeakers(0.0, listOf(SpeakerTurn(0.0, 60.0, 0)), mapOf(0 to alice)))
-        // Both look like alice, but the diarization kept them apart: only the closer one joins.
+        // Both look like alice, but the diarization kept them apart: only the closer one joins across chunks.
+        // The other has too much speech for its similarity (60 s needs 0.8) and stays a speaker of its own.
         rs.add(
             ChunkSpeakers(
                 600.0,
                 listOf(SpeakerTurn(0.0, 60.0, 0), SpeakerTurn(60.0, 120.0, 1)),
-                mapOf(0 to unit(1f, 0.3f, 0f), 1 to unit(1f, 0.1f, 0f)),
+                mapOf(0 to unit(1f, 0.1f, 0f), 1 to unit(1f, -0.8f, 0f)),
             ),
         )
         val r = rs.result()
         assertEquals(2, r.speakers.size)
-        assertEquals(listOf(0, 1, 0), r.turns.map { it.speaker })
+        assertEquals(listOf(0, 0, 1), r.turns.map { it.speaker })
     }
 
     @Test
@@ -102,6 +103,30 @@ class DiarizationTest {
         assertEquals(3, r.speakers.size)
         assertNull(r.speakers[2].embedding)
         assertEquals(2, r.voiceClusters.size)
+    }
+
+    @Test
+    fun similarSpeakersOfOneChunkAreJoined() {
+        val rs = RecordingSpeakers()
+        // One voice split in two by the clustering (cosine 0.8), and a different voice (cosine 0.5 to it).
+        val split = unit(0.8f, 0.6f, 0f)
+        val other = unit(0.5f, -0.2f, 0.84f)
+        rs.add(
+            ChunkSpeakers(
+                0.0,
+                listOf(SpeakerTurn(0.0, 30.0, 0), SpeakerTurn(30.0, 40.0, 1), SpeakerTurn(40.0, 50.0, 2), SpeakerTurn(50.0, 60.0, 0)),
+                mapOf(0 to alice, 1 to other, 2 to split),
+            ),
+        )
+        val r = rs.result()
+        assertEquals(listOf("S1", "S2"), r.speakers.map { it.key })
+        assertEquals(listOf(0, 1, 0, 0), r.turns.map { it.speaker })
+        assertEquals(50.0, r.speakers[0].speechSeconds, 1e-9)
+        // Speech-weighted mean of both: 40 s alice, 10 s split.
+        val e = r.speakers[0].embedding!!
+        assertEquals((40 * 1.0 + 10 * 0.8) / 50, e[0].toDouble(), 1e-6)
+        assertEquals(10 * 0.6 / 50, e[1].toDouble(), 1e-6)
+        assertTrue(cosineSimilarity(other, alice) < RecognitionPolicy.threshold(10.0)!!)
     }
 
     @Test

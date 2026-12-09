@@ -18,6 +18,9 @@ struct AssignSpeakerSheet: View {
     let onPick: (Int64) -> Void
     let onNew: (String, String?) -> Void
     let onUnassign: () -> Void
+    /// Other speakers of the recording that `row` may be joined with (same voice, split by the recognition).
+    let others: [SpeakerRow]
+    let onMerge: (SpeakerRow) -> Void
 
     @Environment(\.dismiss) private var dismiss
     /// nil = new person
@@ -28,9 +31,12 @@ struct AssignSpeakerSheet: View {
 
     init(
         row: SpeakerRow, people: [SpeakerProfile], onPick: @escaping (Int64) -> Void,
-        onNew: @escaping (String, String?) -> Void, onUnassign: @escaping () -> Void
+        onNew: @escaping (String, String?) -> Void, onUnassign: @escaping () -> Void,
+        others: [SpeakerRow] = [], onMerge: @escaping (SpeakerRow) -> Void = { _ in }
     ) {
         self.row = row
+        self.others = others
+        self.onMerge = onMerge
         self.people = people
         self.onPick = onPick
         self.onNew = onNew
@@ -64,6 +70,16 @@ struct AssignSpeakerSheet: View {
                         } else {
                             Text("Ohne Einwilligung wird nur der Name verwendet; die Person wird später nicht wiedererkannt.")
                                 .font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                if !others.isEmpty {
+                    Section("Oder: dieselbe Stimme wie") {
+                        ForEach(others, id: \.index) { other in
+                            Button(other.confirmedName.map { "\(other.key) · \($0)" } ?? other.key) {
+                                onMerge(other)
+                                dismiss()
+                            }
                         }
                     }
                 }

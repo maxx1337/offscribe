@@ -109,6 +109,13 @@ object SpeakerStore {
         saveRecording(recordingDir, SpeakerAssignment.unassign(data, index))
     }
 
+    /** Changes a recording's speakers without the database, e.g. joining two speakers; returns the new speakers. */
+    fun changeRecording(recordingDir: File, change: (RecordingSpeakerData) -> RecordingSpeakerData): RecordingSpeakerData =
+        synchronized(this) {
+            val data = loadRecording(recordingDir) ?: throw IOException("Keine Sprecher zu dieser Aufnahme gespeichert")
+            change(data).also { saveRecording(recordingDir, it) }
+        }
+
     /**
      * One decision about a recording's speakers: database and recording file change together under the lock.
      * [change] gets the recording's current speakers and returns the new ones.

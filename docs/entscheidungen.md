@@ -592,3 +592,35 @@ gleich bleibt), Verhalten mit echten Plaud-Aufnahmen.
 
 **Verworfen:** Whisper turbo Deutsch (1 GB, ~4× langsamer als Nano, schreibt „ss“ statt „ß“), Cohere Transcribe 03-2026
 (2,9 GB, 3,9 GB Speicher), Modelldownload in der App (E-007).
+
+## E-023: Zu viele Sprecher: ähnliche Stimmen zusammenlegen, Sprecherzahl wählbar (2026-12-09)
+
+**Anlass:** Erste Messung am iPhone 14 (Nutzer, 2026-12-09): 6 min Besprechung mit 4 Personen, die App fand 7 Sprecher.
+Die Cluster-Schwelle 0,8 (E-013) stammt von sauberen synthetischen Meetings.
+
+**Messung:** `bench/offbench/diarize_room.py`, `docs/benchmark.md` Abschnitt „Zu viele Sprecher im Raum“. Die 14
+synthetischen Meetings mit Raum (jeder Sprecher an eigener Stelle, Nachhall 0,5 s, Rauschen und Gemurmel bei 15 dB):
+bei Schwelle 0,8 zusammen 12 Sprecher zu viel, DER 16,0 %. Das Problem lässt sich also nachstellen. Nachträglich
+Cluster mit ähnlichem Embedding zusammenlegen hilft dort (fest 0,6: 12 → 5 zu viel, DER 11,4 %), legt aber in echten
+Telefonaten (CallHome, 8 Gespräche) bei 6 von 8 die beiden Personen zusammen (DER 19,4 → 27,4 %).
+
+**Entscheidung:**
+- Automatisch: Nach dem Clustern werden Sprecher einer Aufnahme zusammengelegt, wenn ihre Embeddings die Schwelle von
+  `RecognitionPolicy` für den kürzeren der beiden erreichen, ähnlichstes Paar zuerst (`RecordingSpeakers.result`).
+  Das ist dieselbe Regel, die schon zwischen den 10-min-Stücken galt, jetzt auch innerhalb eines Stücks. Raum: 12 → 9
+  zu viel, DER 16,0 → 15,1 %; saubere Meetings und CallHome nicht schlechter. Keine neue Schwelle, nichts auf den
+  Testdaten eingestellt.
+- Von Hand, in der Sprecher-Ansicht einer Aufnahme: „Zu viele?“ fragt, wie viele Personen sprechen, und legt die
+  ähnlichsten Stimmen zusammen, bis es so viele sind (`RecordingSpeakerData.reducedTo`). Im Dialog „Wer ist S3?“
+  legt „dieselbe Stimme wie S1“ zwei Sprecher zusammen (`merged`). Beides arbeitet nur mit `sprecher.tsv` (Zeiten und
+  Embeddings), ohne das Audio neu zu analysieren, und ist sofort fertig. „Neu transkribieren“ stellt die automatische
+  Erkennung wieder her.
+- Regeln beim Zusammenlegen: Zwei verschiedene bestätigte Personen werden nie zusammengelegt. Ist einer der beiden
+  schon bestätigt, behält der neue Sprecher die Person und hat kein Embedding (eine Stimme lernt nie zweimal, E-015).
+  Zwei offene Sprecher: Embedding als nach Sprechdauer gewichteter Mittelwert. Sprecher ohne Embedding (zu kurz) gehen
+  an den zeitlich nächsten Sprecher.
+
+**Einschränkungen:** Der synthetische Raum hat je Sprecher eine andere Original-Aufnahme (Hörbuch), echte Besprechungen
+nur ein Mikrofon; deshalb trennen die Embeddings dort vermutlich schlechter, wie CallHome zeigt. Eine bessere
+automatische Regel braucht echte, beschriftete Raumaufnahmen. Am Gerät unbestätigt.
+

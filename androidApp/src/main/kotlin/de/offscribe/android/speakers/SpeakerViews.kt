@@ -31,11 +31,19 @@ import de.offscribe.core.speakers.SpeakerRow
 
 /** The speakers of a recording under its transcript: who is who, suggestions to confirm (E-015). */
 @Composable
-fun SpeakerSection(review: SpeakerReview, onEdit: (SpeakerRow) -> Unit, onConfirm: (SpeakerRow) -> Unit) {
+fun SpeakerSection(
+    review: SpeakerReview,
+    onEdit: (SpeakerRow) -> Unit,
+    onConfirm: (SpeakerRow) -> Unit,
+    onLimit: (() -> Unit)? = null,
+) {
     val rows = review.rows()
     if (rows.isEmpty()) return
     HorizontalDivider()
-    Text("Sprecher", style = MaterialTheme.typography.titleSmall)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Sprecher", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        if (onLimit != null && rows.size > 1) TextButton(onClick = onLimit) { Text("Zu viele?") }
+    }
     for (row in rows) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -50,6 +58,36 @@ fun SpeakerSection(review: SpeakerReview, onEdit: (SpeakerRow) -> Unit, onConfir
 }
 
 /**
+ * How many people spoke? The speaker recognition sometimes splits one voice into several speakers (room, distance):
+ * the most similar ones are joined until [current] drops to the chosen number ([RecordingSpeakerData.reducedTo]).
+ */
+@Composable
+fun SpeakerCountDialog(current: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+    var count by remember { mutableStateOf((current - 1).coerceAtLeast(1)) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Wie viele Personen sprechen?") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    "Erkannt wurden $current Sprecher. Die ähnlichsten Stimmen werden zusammengelegt, bis es so viele " +
+                        "sind wie gewählt. Neu transkribieren stellt die automatische Erkennung wieder her.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                for (n in 1 until current) {
+                    Row(Modifier.fillMaxWidth().clickable { count = n }, verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = count == n, onClick = { count = n })
+                        Text(if (n == 1) "1 Person" else "$n Personen")
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onPick(count) }) { Text("Zusammenlegen") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+    )
+}
+
+/**
  * Who is speaker [row]? A known person, or a new one. A voice print is only stored for a new person when the user
  * records their consent here (GDPR Art. 9); without it, only the name is used.
  */
@@ -61,6 +99,9 @@ fun AssignSpeakerDialog(
     onPick: (Long) -> Unit,
     onNew: (String, Consent?) -> Unit,
     onUnassign: () -> Unit,
+    /** Other speakers of the recording that [row] may be joined with (same voice, split by the recognition). */
+    others: List<SpeakerRow> = emptyList(),
+    onMerge: (SpeakerRow) -> Unit = {},
 ) {
     // null = new person. Never preselect an arbitrary person: "Übernehmen" could teach that person a stranger's voice.
     val current = row.personId?.takeIf { id -> people.any { it.id == id } }
@@ -102,6 +143,13 @@ fun AssignSpeakerDialog(
                             "Ohne Einwilligung wird nur der Name verwendet; die Person wird später nicht wiedererkannt.",
                             style = MaterialTheme.typography.bodySmall,
                         )
+                    }
+                }
+                if (others.isNotEmpty()) {
+                    HorizontalDivider()
+                    Text("Oder: dieselbe Stimme wie", style = MaterialTheme.typography.bodySmall)
+                    for (o in others) {
+                        TextButton(onClick = { onMerge(o) }) { Text(o.confirmedName?.let { "${o.key} · $it" } ?: o.key) }
                     }
                 }
                 if (!row.canLearn) {

@@ -243,6 +243,40 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    /** The user knows how many people spoke: join the most similar speakers until at most [count] are left. */
+    fun limitSpeakers(id: String, count: Int) = changeRecordingSpeakers(id) { data ->
+        val next = data.reducedTo(count)
+        next to if (next.speakers.size > count) {
+            "${next.speakers.size} Sprecher bleiben: verschiedene bestätigte Personen werden nicht zusammengelegt"
+        } else {
+            "Jetzt ${next.speakers.size} Sprecher"
+        }
+    }
+
+    /** Speakers [a] and [b] of recording [id] are the same voice. */
+    fun mergeSpeakers(id: String, a: Int, b: Int) = changeRecordingSpeakers(id) { data ->
+        data.merged(a, b) to "Sprecher zusammengelegt"
+    }
+
+    private fun changeRecordingSpeakers(id: String, change: (RecordingSpeakerData) -> Pair<RecordingSpeakerData, String>) {
+        if (TranscriptionJob.state.value?.let { it.running && it.recordingId == id } == true) {
+            _state.update { it.copy(error = "Die Aufnahme wird gerade transkribiert") }
+            return
+        }
+        viewModelScope.launch {
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching {
+                    var note = ""
+                    SpeakerStore.changeRecording(store.dir(id)) { data -> change(data).let { (next, n) -> note = n; next } }
+                    note
+                }
+            }
+            outcome.onSuccess { note -> _state.update { it.copy(info = note, error = null) } }
+                .onFailure { e -> _state.update { it.copy(error = UserErrors.describe(e)) } }
+            refresh()
+        }
+    }
+
     private fun changeSpeakers(id: String, change: (RecordingSpeakerData, SpeakerDatabase) -> Pair<RecordingSpeakerData, String?>) {
         if (TranscriptionJob.state.value?.let { it.running && it.recordingId == id } == true) {
             _state.update { it.copy(error = "Die Aufnahme wird gerade transkribiert") }
