@@ -182,8 +182,8 @@ Vom Nutzer am 2026-12-08 angestoßen. Mit dem UI/UX-Skill (`ui-ux-pro-max`):
 - [ ] **[wartet: Absturzbericht vom iPhone]** Fehler am iPhone (Nutzer, 2026-12-09): Gerätediagnose schließt die App.
   Im Simulator kein Absturz (UI-Test `testDeviceDiagnosisStaysOpen`). Vorsorglich: höchstens ein Update pro Gerät und
   Sekunde (`BluetoothCentral`). Ursache unbestätigt
-- [ ] **[in Arbeit: Löschen-Dialog-Thread, 2026-12-09, claude/project-thread-kmw70f]** Fehler am iPhone (Nutzer, 2026-12-09):
-  Bestätigung „Aufnahme löschen?“ erscheint als Popover mitten über dem Player statt am „…“-Menü
+- [x] Fehler am iPhone (Nutzer, 2026-12-09): Bestätigung „Aufnahme löschen?“ erschien als Popover mitten über dem
+  Player. Die Dialoge hängen jetzt am auslösenden Knopf („…“-Menü, Teilen, Original wiederherstellen). Am Gerät ungeprüft
 - [ ] **[wartet: Nutzer am Gerät]** Neue Oberfläche am Gerät prüfen (Reiter, Aufnahme-Ansicht, Dunkelmodus, App-Icon, TalkBack/VoiceOver, große Schrift)
 - [x] iOS-Screenshots zeigen überall die App-Sperre (Gerätecode-Abfrage im Simulator, Hinweis des Nutzers
   2026-12-08): im UI-Test die Sperre über das Argument-Domain von `UserDefaults` abschalten (Launch-Argument mit dem
