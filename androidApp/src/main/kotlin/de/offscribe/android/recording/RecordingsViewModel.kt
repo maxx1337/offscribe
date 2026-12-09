@@ -153,18 +153,21 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun refresh() {
-        viewModelScope.launch {
-            val (list, db) = withContext(Dispatchers.IO) {
-                store.list(skipId = PhoneRecorder.state.value?.takeIf { it.running }?.id) to SpeakerStore.load(getApplication())
-            }
-            _state.update { it.copy(recordings = list, speakerDb = db.first, speakerDbNote = db.second, loaded = true) }
-            pendingOpen?.let { (id, since) ->
-                if (System.currentTimeMillis() - since > OPEN_WINDOW_MILLIS) {
-                    pendingOpen = null
-                } else if (list.any { it.info.id == id }) {
-                    pendingOpen = null
-                    if (listVisible) _openRequest.value = id
-                }
+        viewModelScope.launch { reload() }
+    }
+
+    /** Reads the recordings and the speaker database again; returns when the state has the new list. */
+    suspend fun reload() {
+        val (list, db) = withContext(Dispatchers.IO) {
+            store.list(skipId = PhoneRecorder.state.value?.takeIf { it.running }?.id) to SpeakerStore.load(getApplication())
+        }
+        _state.update { it.copy(recordings = list, speakerDb = db.first, speakerDbNote = db.second, loaded = true) }
+        pendingOpen?.let { (id, since) ->
+            if (System.currentTimeMillis() - since > OPEN_WINDOW_MILLIS) {
+                pendingOpen = null
+            } else if (list.any { it.info.id == id }) {
+                pendingOpen = null
+                if (listVisible) _openRequest.value = id
             }
         }
     }

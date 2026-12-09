@@ -75,6 +75,21 @@ class PlatformAdaptersTest {
     }
 
     @Test
+    fun swiftStyleDownloadOfOneSelectedRecording() = runTest {
+        val (link, wire) = backgroundScope.bridge()
+        backgroundScope.launch { FakePlaudDevice(wire, ToyRsa::wrap, signature, "user_9", recordings).run() }
+        val store = MemoryStore()
+        val downloader = PlaudDownloader(link, identity, ToyRsa.decryptor, 20, serial, store)
+        downloader.unlock()
+        val result = downloader.downloadOnly(listOf(1_765_000_000L), Long.MAX_VALUE) { index, count, _, _ -> assertEquals(1, index); assertEquals(1, count) }
+        assertNull(result.failure)
+        assertEquals(listOf(1_765_000_000L), result.downloaded.map { it.sessionId })
+        assertEquals(setOf(1_765_000_000L), store.originals.keys)
+        // Already on the phone: nothing to do.
+        assertEquals(0, downloader.downloadOnly(listOf(1_765_000_000L), Long.MAX_VALUE) { _, _, _, _ -> error("no download expected") }.pendingCount)
+    }
+
+    @Test
     fun failedLinkStopsWaitingReceivesAndWrites() = runTest {
         val link = CallbackPlaudLink(244, { _, done -> done("Schreiben fehlgeschlagen") }, onClose = {})
         assertFailsWith<PlaudLinkClosedException> { link.write(byteArrayOf(1)) }

@@ -68,6 +68,20 @@ class PlaudSyncTest {
     }
 
     @Test
+    fun downloadsOnlyTheSelectedRecordings() = runTest {
+        val store = MemoryStore()
+        val client = connect()
+        val sync = PlaudSync(client, serial, store)
+        // A vanished ID and an empty recording in the selection are ignored.
+        val pending = sync.pending(client.listRecordings(), only = setOf(1_765_000_100L, 1_765_000_200L, 42L))
+        assertEquals(listOf(1_765_000_100L), pending.map { it.sessionId })
+        sync.download(pending)
+        assertEquals(setOf(1_765_000_100L), store.originals.keys)
+        assertEquals(emptyList(), sync.pending(client.listRecordings(), only = setOf(1_765_000_100L)))
+        assertEquals(listOf(1_765_000_000L), sync.pending(client.listRecordings()).map { it.sessionId })
+    }
+
+    @Test
     fun resumesAfterALostConnection() = runTest {
         val store = MemoryStore()
         val broken = connect(FakePlaudDevice.Options(goSilentAtOffset = 400))

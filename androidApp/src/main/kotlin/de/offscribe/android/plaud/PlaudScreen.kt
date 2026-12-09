@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -33,11 +34,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,7 +55,7 @@ private val PERMISSIONS = arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.p
 private fun Context.hasPermissions() = PERMISSIONS.all { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }
 
 @Composable
-fun PlaudScreen(onOpenRecordings: () -> Unit, viewModel: PlaudViewModel = viewModel()) {
+fun PlaudScreen(onOpenRecordings: () -> Unit, onOpenRecording: (String) -> Unit, viewModel: PlaudViewModel = viewModel()) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     var granted by remember { mutableStateOf(context.hasPermissions()) }
@@ -60,6 +64,11 @@ fun PlaudScreen(onOpenRecordings: () -> Unit, viewModel: PlaudViewModel = viewMo
         viewModel.screenShown()
         // Rotation recreates the activity: that is not leaving the screen.
         onDispose { if ((context as? android.app.Activity)?.isChangingConfigurations != true) viewModel.screenLeft() }
+    }
+    LaunchedEffect(state.openRecording) {
+        val id = state.openRecording ?: return@LaunchedEffect
+        viewModel.openHandled()
+        onOpenRecording(id)
     }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         granted = result.values.all { it }
@@ -174,25 +183,65 @@ fun PlaudScreen(onOpenRecordings: () -> Unit, viewModel: PlaudViewModel = viewMo
                     Button(onClick = viewModel::downloadAll, enabled = state.busy == null) { Text("Neue Aufnahmen laden") }
                     OutlinedButton(onClick = viewModel::disconnect) { Text("Trennen") }
                 }
+                if (state.selected.isNotEmpty()) {
+                    Button(onClick = viewModel::downloadSelected, enabled = state.busy == null) { Text("Auswahl laden (${state.selected.size})") }
+                } else if (state.rows.orEmpty().any { !it.complete && it.recording.sizeBytes > 0 }) {
+                    Text("Haken setzen, um nur einzelne Aufnahmen zu laden.", style = MaterialTheme.typography.bodySmall)
+                }
                 TextButton(onClick = onOpenRecordings) { Text("Zur Aufnahmeliste") }
             }
             val rows = state.rows.orEmpty()
             if (rows.isEmpty()) item { Text("Keine Aufnahmen auf dem Rekorder.") }
             items(rows, key = { it.recording.sessionId }) { row ->
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp)) {
-                        Text(formatStart(row.recording.sessionId), style = MaterialTheme.typography.bodyLarge)
-                        val status = when {
-                            row.complete -> "auf dem Handy"
-                            row.onPhone > 0 -> "teilweise geladen (${row.onPhone * 100 / row.recording.sizeBytes.coerceAtLeast(1)} %)"
-                            else -> "neu"
-                        }
-                        Text("${formatSize(row.recording.sizeBytes)} · $status", style = MaterialTheme.typography.bodySmall)
-                    }
-                }
+                PlaudRecordingCard(
+                    row,
+                    selected = row.recording.sessionId in state.selected,
+                    idle = state.busy == null,
+                    onToggle = { viewModel.toggle(row.recording.sessionId) },
+                    onPlay = { viewModel.downloadAndPlay(row) },
+                )
             }
         }
         item { Spacer(Modifier.padding(16.dp)) }
+    }
+}
+
+/** One recording on the recorder: tick to select it for "Auswahl laden", or load and play just this one. */
+@Composable
+internal fun PlaudRecordingCard(row: DeviceRecordingRow, selected: Boolean, idle: Boolean, onToggle: () -> Unit, onPlay: () -> Unit) {
+    val title = formatStart(row.recording.sessionId)
+    Card(Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (row.complete || row.recording.sizeBytes <= 0) {
+                Spacer(Modifier.size(48.dp))
+            } else {
+                Checkbox(
+                    checked = selected,
+                    onCheckedChange = { onToggle() },
+                    enabled = idle,
+                    modifier = Modifier.semantics { contentDescription = "$title auswählen" },
+                )
+            }
+            Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge)
+                val status = when {
+                    row.complete -> "auf dem Handy"
+                    row.onPhone > 0 -> "teilweise geladen (${row.onPhone * 100 / row.recording.sizeBytes.coerceAtLeast(1)} %)"
+                    else -> "neu"
+                }
+                Text("${formatSize(row.recording.sizeBytes)} · $status", style = MaterialTheme.typography.bodySmall)
+                // The two list bytes whose meaning is unconfirmed (docs/plaud-protokoll.md), shown to compare recordings
+                // with and without marks on the device.
+                Text(
+                    "Zusatzbytes %02X %02X".format(row.recording.attribute and 0xFF, row.recording.scene and 0xFF),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (row.recording.sizeBytes > 0) {
+                TextButton(onClick = onPlay, enabled = idle) { Text(if (row.playableId != null) "Abspielen" else "Laden und abspielen") }
+            }
+        }
     }
 }
 

@@ -2,6 +2,7 @@ import CoreBluetooth
 import Foundation
 import Observation
 import Shared
+import UIKit
 
 /// One recording on the recorder and how much of it the iPhone has.
 struct DeviceRecordingRow: Identifiable, Equatable {
@@ -9,7 +10,15 @@ struct DeviceRecordingRow: Identifiable, Equatable {
     let sessionId: Int64
     let sizeBytes: Int64
     let onPhone: Int64
+    /// The two list bytes whose meaning is unconfirmed (docs/plaud-protokoll.md), in wire order; shown to compare
+    /// recordings with and without marks on the device.
+    var attribute: Int32 = 0
+    var scene: Int32 = 0
+    /// The recording's folder once it is downloaded and decrypted: it opens in the player right away.
+    var playableId: String? = nil
     var complete: Bool { onPhone >= sizeBytes }
+    /// Empty recordings cannot be downloaded (`PlaudSync.pending` skips them).
+    var selectable: Bool { !complete && sizeBytes > 0 }
 }
 
 /// The Plaud screen: find recorders, set up once with the Plaud login (E-016), connect, list and download into the
@@ -31,16 +40,24 @@ final class PlaudModel {
     var info: String?
     /// The connection to this recorder was lost: offer "Erneut verbinden".
     private(set) var lost: FoundRecorder?
+    /// Session IDs the user ticked for "Auswahl laden".
+    private(set) var selected: Set<Int64> = []
+    /// "Laden und abspielen" finished: the Plaud screen opens this recording (folder name) in the player.
+    var openRecording: String?
+    /// The Plaud screen is on top; only then does a finished "Laden und abspielen" open the player.
+    var screenVisible = false
+    /// The recordings model, for the player opened from this screen.
+    let recordings: RecordingsModel
 
     private let bluetooth = PlaudBluetooth()
     private let secrets: PlaudSecrets
     private let store: RecordingStore
     private let files: PlaudRecordingFiles
-    private let recordings: RecordingsModel
     private var downloader: PlaudDownloader?
     private var scanTask: Task<Void, Never>?
     private var scanGeneration = 0
     private var work: Task<Void, Never>?
+    private let backgroundTime = BackgroundTime()
 
     init(recordings: RecordingsModel, store: RecordingStore = .app, secrets: PlaudSecrets = .app) {
         self.recordings = recordings
@@ -128,6 +145,7 @@ final class PlaudModel {
 
     func connect(_ recorder: FoundRecorder) {
         busy = "Verbinde mit \(recorder.name ?? "Plaud") …"
+        selected = []
         error = nil
         lost = nil
         progress = nil
@@ -145,7 +163,7 @@ final class PlaudModel {
                 busy = "Entsperre …"
                 _ = try await downloader.unlock()
                 let listing = try await downloader.list()
-                let rows = try await makeRows(downloader, listing)
+                let rows = try await makeRows(downloader, listing, serial: recorder.serial)
                 try Task.checkCancellation()
                 self.rows = rows
                 connected = recorder
@@ -161,21 +179,57 @@ final class PlaudModel {
         }
     }
 
-    /// Downloads every recording the iPhone does not have completely, decrypts it and starts transcribing.
-    func downloadAll() {
+    /// Ticks or unticks a recording for "Auswahl laden".
+    func toggle(_ sessionId: Int64) {
+        if selected.contains(sessionId) { selected.remove(sessionId) } else { selected.insert(sessionId) }
+    }
+
+    /// Downloads every recording the iPhone does not have completely. See `download`.
+    func downloadAll() { download(only: nil, play: nil) }
+
+    /// Downloads only the ticked recordings. See `download`.
+    func downloadSelected() {
+        guard !selected.isEmpty else { return }
+        download(only: selected, play: nil)
+    }
+
+    /// "Laden und abspielen": a recording already on the iPhone opens right away; otherwise just this one is
+    /// downloaded and decrypted, then opens in the player. No source describes a command that plays a file on the
+    /// recorder (unbestätigt).
+    func downloadAndPlay(_ row: DeviceRecordingRow) {
+        if let ready = row.playableId {
+            openRecording = ready
+            return
+        }
+        download(only: [row.sessionId], play: row.sessionId)
+    }
+
+    /// Downloads the recordings the iPhone does not have completely (`only` limits them to these session IDs),
+    /// decrypts them and starts transcribing; with `play`, opens that recording when it is ready. Asks iOS for
+    /// time in the background: with `bluetooth-central` the Bluetooth transfer itself may go on there
+    /// (unconfirmed on the device).
+    private func download(only: Set<Int64>?, play: Int64?) {
         guard let recorder = connected, let downloader, busy == nil else { return }
         busy = "Lade …"
         error = nil
         info = nil
         progress = 0
+        backgroundTime.begin("Plaud-Download")
         work = Task {
+            defer { backgroundTime.end() }
             do {
                 guard let rsa = secrets.decryptor() else { throw SpeechToTextError(message: "Schlüssel fehlt") }
                 await convertLeftovers(serial: recorder.serial, rsa: rsa)
-                let result = try await downloader.downloadPending(freeBytes: UserErrors.freeBytes(), progress: ProgressRelay { [weak self] index, count, received, total in
+                let relay = ProgressRelay { [weak self] index, count, received, total in
                     self?.busy = "Lade Aufnahme \(index) von \(count) …"
                     self?.progress = total > 0 ? Double(received) / Double(total) : nil
-                })
+                }
+                let freeBytes = UserErrors.freeBytes()
+                let result = if let only {
+                    try await downloader.downloadOnly(sessionIds: only.sorted().map { KotlinLong(value: $0) }, freeBytes: freeBytes, progress: relay)
+                } else {
+                    try await downloader.downloadPending(freeBytes: freeBytes, progress: relay)
+                }
                 files.closeOutput()
                 for recording in result.downloaded {
                     if let dir = files.folder(serial: recorder.serial, sessionId: recording.sessionId) {
@@ -183,7 +237,12 @@ final class PlaudModel {
                     }
                 }
                 let pending = Int(result.pendingCount)
-                info = pending == 0 ? "Alle Aufnahmen sind schon auf dem iPhone." : "\(result.downloaded.count) von \(pending) Aufnahmen geladen."
+                info = switch (pending, only, play) {
+                case (_, _, .some): info
+                case (0, .none, _): "Alle Aufnahmen sind schon auf dem iPhone."
+                case (0, .some, _): "Die Auswahl ist schon auf dem iPhone."
+                default: "\(result.downloaded.count) von \(pending) Aufnahmen geladen."
+                }
                 if let failure = result.failure, result.outOfSpace {
                     // Nothing started: stay connected.
                     info = nil
@@ -195,7 +254,18 @@ final class PlaudModel {
                     connected = nil
                     rows = nil
                 } else if let listing = try? await downloader.list() {
-                    rows = try await makeRows(downloader, listing)
+                    let rows = try await makeRows(downloader, listing, serial: recorder.serial)
+                    self.rows = rows
+                    selected.subtract(rows.filter(\.complete).map(\.sessionId))
+                    if let play {
+                        if let id = rows.first(where: { $0.sessionId == play })?.playableId {
+                            if screenVisible { openRecording = id }
+                        } else {
+                            info = "Die Aufnahme ist geladen, aber noch nicht abspielbar."
+                        }
+                    }
+                } else if play != nil {
+                    info = "Die Aufnahme ist geladen und steht in der Aufnahmeliste."
                 }
             } catch {
                 files.closeOutput()
@@ -219,6 +289,7 @@ final class PlaudModel {
             await closeDownloader()
             connected = nil
             rows = nil
+            selected = []
             busy = nil
             progress = nil
         }
@@ -263,11 +334,17 @@ final class PlaudModel {
         bluetooth.disconnect()
     }
 
-    private func makeRows(_ downloader: PlaudDownloader, _ listing: [DeviceRecording]) async throws -> [DeviceRecordingRow] {
+    private func makeRows(_ downloader: PlaudDownloader, _ listing: [DeviceRecording], serial: String) async throws -> [DeviceRecordingRow] {
         var rows: [DeviceRecordingRow] = []
         for recording in listing.sorted(by: { $0.sessionId > $1.sessionId }) {
-            let onPhone = try await downloader.onPhone(recording: recording)
-            rows.append(DeviceRecordingRow(sessionId: recording.sessionId, sizeBytes: recording.sizeBytes, onPhone: onPhone.int64Value))
+            let onPhone = try await downloader.onPhone(recording: recording).int64Value
+            var playableId: String?
+            if onPhone >= recording.sizeBytes, let dir = files.folder(serial: serial, sessionId: recording.sessionId),
+               FileManager.default.fileExists(atPath: dir.appendingPathComponent(RecordingFiles.shared.PLAUD_AUDIO).path) {
+                playableId = dir.lastPathComponent
+            }
+            rows.append(DeviceRecordingRow(sessionId: recording.sessionId, sizeBytes: recording.sizeBytes, onPhone: onPhone,
+                                           attribute: recording.attribute, scene: recording.scene, playableId: playableId))
         }
         return rows
     }
@@ -307,6 +384,26 @@ final class PlaudModel {
             return UserMessages.shared.handshake(status: rejected.status)
         }
         return "Verbindung fehlgeschlagen: \(UserErrors.describe(error))"
+    }
+}
+
+/// Time in the background for a running download (`UIApplication.beginBackgroundTask`); iOS ends it when the
+/// time is up, the Bluetooth background mode may still wake the app for incoming packets.
+@MainActor
+private final class BackgroundTime {
+    private var id: UIBackgroundTaskIdentifier = .invalid
+
+    func begin(_ name: String) {
+        guard id == .invalid else { return }
+        id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
+            MainActor.assumeIsolated { self?.end() }
+        }
+    }
+
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
     }
 }
 

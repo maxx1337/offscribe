@@ -5,12 +5,13 @@ import SwiftUI
 struct PlaudView: View {
     @Bindable var model: PlaudModel
     var onOpenRecordings: () -> Void
+    var onOpenModelSetup: () -> Void
     @State private var confirmForget = false
 
     var body: some View {
         List {
             Section {
-                Text("Lädt Aufnahmen per Bluetooth vom Rekorder aufs iPhone und transkribiert sie hier. Offscribe löscht nichts auf dem Rekorder. Vorher die Plaud-App schließen und am Rekorder „Sync in idle“ ausschalten.")
+                Text("Lädt Aufnahmen per Bluetooth vom Rekorder aufs iPhone und transkribiert sie hier. Offscribe löscht nichts auf dem Rekorder. Vorher die Plaud-App schließen und am Rekorder „Sync in idle“ ausschalten. Wechselst du die App, lädt Offscribe weiter, solange iOS es zulässt; sonst geht es beim nächsten Mal an derselben Stelle weiter.")
                     .font(.callout)
                 if let busy = model.busy {
                     VStack(alignment: .leading, spacing: 6) {
@@ -33,17 +34,22 @@ struct PlaudView: View {
                 Section("Verbunden: \(connected.name ?? "Plaud-Rekorder")") {
                     Button("Neue Aufnahmen laden") { model.downloadAll() }
                         .disabled(model.busy != nil)
+                    if !model.selected.isEmpty {
+                        Button("Auswahl laden (\(model.selected.count))") { model.downloadSelected() }
+                            .disabled(model.busy != nil)
+                    }
                     Button("Trennen") { model.disconnect() }
                     Button("Zur Aufnahmeliste", action: onOpenRecordings)
                 }
-                Section("Auf dem Rekorder") {
+                Section {
                     let rows = model.rows ?? []
                     if rows.isEmpty { Text("Keine Aufnahmen auf dem Rekorder.") }
-                    ForEach(rows) { row in
-                        VStack(alignment: .leading) {
-                            Text(Date(timeIntervalSince1970: TimeInterval(row.sessionId)).formatted(date: .numeric, time: .shortened))
-                            Text("\(Self.size(row.sizeBytes)) · \(Self.status(row))").font(.caption).foregroundStyle(.secondary)
-                        }
+                    ForEach(rows) { row in recordingRow(row) }
+                } header: {
+                    Text("Auf dem Rekorder")
+                } footer: {
+                    if model.rows?.contains(where: \.selectable) == true {
+                        Text("Kreis antippen, um nur einzelne Aufnahmen zu laden.")
                     }
                 }
             } else {
@@ -77,6 +83,17 @@ struct PlaudView: View {
             }
         }
         .navigationTitle("Plaud-Rekorder")
+        // "Laden und abspielen": the recording opens on top of this screen; back returns here.
+        .navigationDestination(item: $model.openRecording) { id in
+            if let recording = model.recordings.recordings.first(where: { $0.id == id }) {
+                RecordingDetailView(recording: recording, audioURL: try? model.recordings.audioURL(id), model: model.recordings,
+                                    onOpenModelSetup: onOpenModelSetup)
+            } else {
+                OpeningRecordingPlaceholder(recordings: model.recordings)
+            }
+        }
+        .onAppear { model.screenVisible = true }
+        .onDisappear { model.screenVisible = false }
         // A Bluetooth download stops when the iPhone locks with the app in front; keep the screen on meanwhile.
         .onChange(of: model.busy != nil) { _, busy in ScreenAwake.set(.plaudDownload, busy) }
         .onDisappear { ScreenAwake.set(.plaudDownload, false) }
@@ -105,6 +122,39 @@ struct PlaudView: View {
         }
     }
 
+    private func recordingRow(_ row: DeviceRecordingRow) -> some View {
+        let title = Date(timeIntervalSince1970: TimeInterval(row.sessionId)).formatted(date: .numeric, time: .shortened)
+        let selected = model.selected.contains(row.sessionId)
+        return HStack(spacing: 12) {
+            if row.complete {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(.secondary).accessibilityHidden(true)
+            } else if !row.selectable {
+                Image(systemName: "circle").imageScale(.large).hidden()
+            } else {
+                Button { model.toggle(row.sessionId) } label: {
+                    Image(systemName: selected ? "checkmark.circle.fill" : "circle").imageScale(.large)
+                }
+                .buttonStyle(.borderless)
+                .disabled(model.busy != nil)
+                .accessibilityLabel("\(title) auswählen")
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+            VStack(alignment: .leading) {
+                Text(title)
+                Text("\(Self.size(row.sizeBytes)) · \(Self.status(row))").font(.caption).foregroundStyle(.secondary)
+                Text(String(format: "Zusatzbytes %02X %02X", row.attribute & 0xFF, row.scene & 0xFF))
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
+            Spacer()
+            if row.sizeBytes > 0 {
+                Button(row.playableId != nil ? "Abspielen" : "Laden und abspielen") { model.downloadAndPlay(row) }
+                    .buttonStyle(.borderless)
+                    .font(.callout)
+                    .disabled(model.busy != nil)
+            }
+        }
+    }
+
     private static func size(_ bytes: Int64) -> String {
         bytes >= 1_000_000 ? String(format: "%.1f MB", Double(bytes) / 1e6) : "\(bytes / 1000) kB"
     }
@@ -113,5 +163,27 @@ struct PlaudView: View {
         if row.complete { return "auf dem iPhone" }
         if row.onPhone > 0 { return "teilweise geladen (\(row.onPhone * 100 / max(row.sizeBytes, 1)) %)" }
         return "neu"
+    }
+}
+
+/// Shown while the recordings list is read again after a download; says so if the recording still is not there.
+private struct OpeningRecordingPlaceholder: View {
+    let recordings: RecordingsModel
+    @State private var missing = false
+
+    var body: some View {
+        Group {
+            if missing {
+                ContentUnavailableView("Aufnahme nicht gefunden", systemImage: "waveform.slash",
+                                       description: Text("Sie steht in der Aufnahmeliste, sobald sie entschlüsselt ist."))
+            } else {
+                ProgressView()
+            }
+        }
+        .task {
+            recordings.reload()
+            try? await Task.sleep(for: .seconds(5))
+            missing = true
+        }
     }
 }
