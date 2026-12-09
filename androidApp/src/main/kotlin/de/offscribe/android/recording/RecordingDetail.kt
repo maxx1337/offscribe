@@ -50,6 +50,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -117,7 +118,8 @@ fun RecordingDetail(
     var showSpeakers by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val hasText = remember(stored) { stored.any { it.text.isNotBlank() } }
+    // During a new transcription the stored text is about to be replaced: no copying or sharing of it then.
+    val hasText = remember(stored, live != null) { live == null && stored.any { it.text.isNotBlank() } }
     val canShare = hasText || audio.isFile
     val export: (ExportKind) -> Unit = { kind ->
         choosingExport = false
@@ -171,10 +173,14 @@ fun RecordingDetail(
     // Live text: a sentence is marked only while playing (the start of the audio is not "current" then).
     val current = if (live != null && !playback.playing) -1 else follower.indexAt(playback.positionSeconds)
     // New text keeps the end in view, unless the user scrolled up to read (or listens somewhere else).
+    var followsEnd by remember { mutableStateOf(true) }
+    LaunchedEffect(list) {
+        snapshotFlow { list.isScrollInProgress to list.canScrollForward }
+            .collect { (scrolling, canScrollForward) -> if (scrolling) followsEnd = !canScrollForward }
+    }
     LaunchedEffect(live?.partial?.size) {
         val size = live?.partial?.size ?: return@LaunchedEffect
-        val last = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
-        if (size > 0 && !playback.playing && last >= size - 3) list.animateScrollToItem(size - 1)
+        if (size > 0 && followsEnd && !playback.playing) list.animateScrollToItem(size - 1)
     }
     LaunchedEffect(current, playback.playing) {
         if (playback.playing && current >= 0) {

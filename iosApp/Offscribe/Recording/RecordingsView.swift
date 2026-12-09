@@ -234,6 +234,9 @@ struct RecordingsView: View {
                     if transcribing {
                         // Only the progress here; the text grows on the recording's own screen.
                         TranscriptionProgressView(stage: model.stage, progress: model.progress)
+                        if let note = model.backgroundNote {
+                            Text(note).font(.caption).foregroundStyle(.orange)
+                        }
                     } else if let transcript = recording.transcript {
                         let text = TranscriptPieces.plain(transcript)
                         Text(text.isEmpty ? "(kein Text erkannt)" : text)

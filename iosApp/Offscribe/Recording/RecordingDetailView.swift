@@ -247,6 +247,8 @@ struct RecordingDetailView: View {
     @State private var exportBusy = false
     /// The transcript is scrolled to its end: new live text keeps the end in view.
     @State private var followsEnd = true
+    /// The transcript is scrolled to its end right now (from the scroll geometry).
+    @State private var atEnd = true
 
     init(recording: StoredRecording, audioURL: URL?, review: SpeakerReview?, recordingNow: Bool, editing: RecordingsModel?,
          model: RecordingsModel, onOpenModelSetup: @escaping () -> Void, startAtPiece: Int? = nil) {
@@ -269,7 +271,8 @@ struct RecordingDetailView: View {
 
     /// Formats that make sense for this recording: transcript formats need text, audio a file.
     private var availableExports: [ExportKind] {
-        let hasTranscript = recording.transcript?.contains { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } == true
+        // During a new transcription the stored text is about to be replaced: only the audio can be shared then.
+        let hasTranscript = !transcribing && recording.transcript?.contains { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } == true
         let hasAudio = audioURL.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
         return ExportKind.allCases.filter { $0.needsTranscript ? hasTranscript : hasAudio }
     }
@@ -419,7 +422,7 @@ struct RecordingDetailView: View {
                         Button(editMode ? "Korrigieren beenden" : "Text korrigieren", systemImage: "text.cursor") { editMode.toggle() }
                     }
                 }
-                if let transcript = recording.transcript, !transcript.isEmpty {
+                if !transcribing, let transcript = recording.transcript, !transcript.isEmpty {
                     // The clipboard stays on the phone; the user decides where to paste it.
                     Button("Text kopieren", systemImage: "doc.on.doc") { UIPasteboard.general.string = transcriptText(transcript) }
                 }
@@ -447,7 +450,8 @@ struct RecordingDetailView: View {
     var body: some View {
         let pieces = shownPieces
         let follower = follower
-        let current = Int(follower.indexAt(positionSeconds: player.position))
+        // Live text: a sentence is marked only while playing (the start of the audio is not "current" then).
+        let current = transcribing && !player.playing ? -1 : Int(follower.indexAt(positionSeconds: player.position))
         ScrollViewReader { proxy in
             VStack(alignment: .leading, spacing: 12) {
                 header
@@ -497,8 +501,13 @@ struct RecordingDetailView: View {
                 }
                 .onScrollGeometryChange(for: Bool.self) { geometry in
                     geometry.contentOffset.y + geometry.containerSize.height >= geometry.contentSize.height - 80
-                } action: { _, atEnd in
-                    followsEnd = atEnd
+                } action: { _, end in
+                    atEnd = end
+                }
+                // Only the user's own scrolling decides whether new text is followed, not the growing content.
+                .onScrollPhaseChange { old, new in
+                    if new == .interacting { followsEnd = false }
+                    if new == .idle, old == .interacting || old == .decelerating { followsEnd = atEnd }
                 }
             }
             .padding(.horizontal)
@@ -509,6 +518,7 @@ struct RecordingDetailView: View {
                     withAnimation { proxy.scrollTo(new.count - 1, anchor: .bottom) }
                 }
             }
+            .onChange(of: review) { _, _ in rebuild(shownPieces) }
             .onChange(of: current) { _, index in
                 if player.playing && index >= 0 { withAnimation { proxy.scrollTo(index, anchor: .center) } }
             }

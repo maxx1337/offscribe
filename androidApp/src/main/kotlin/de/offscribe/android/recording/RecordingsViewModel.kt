@@ -84,8 +84,18 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
         checkModel()
         refresh()
         // Reload when a recording or a transcription ends.
+        // However it was stopped (button, notification, ended by itself): the stopped recording opens, then the reload.
         viewModelScope.launch {
-            PhoneRecorder.state.map { it?.running }.distinctUntilChanged().collect { if (it == false) refresh() }
+            var runningId: String? = null
+            PhoneRecorder.state.collect { s ->
+                if (s?.running == true) {
+                    runningId = s.id
+                } else if (runningId != null) {
+                    if (s != null && s.id == runningId && s.error == null) openAfterReload(s.id)
+                    runningId = null
+                    refresh()
+                }
+            }
         }
         viewModelScope.launch {
             TranscriptionJob.state.map { it?.running }.distinctUntilChanged().collect { if (it == false) refresh() }
@@ -114,6 +124,7 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
             _state.update { it.copy(error = "$prefix: ${s.errors.joinToString("; ")}") }
         }
         val title = s.lastTitle
+        if (s.imported == 1 && s.errors.isEmpty() && !s.cancelled) s.lastId?.let(::openAfterReload)
         val note = when {
             s.imported > 0 && title != null -> {
                 // Waits for the model check if it is still running; without a model nothing is transcribed.
@@ -171,10 +182,7 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun stopRecording() {
-        PhoneRecorder.state.value?.takeIf { it.running }?.let { openAfterReload(it.id) }
-        PhoneRecorder.stop()
-    }
+    fun stopRecording() = PhoneRecorder.stop()
 
     /** The playable audio of a recording (`audio.wav`, or `audio.ogg` for Plaud). */
     fun audioFile(id: String) = store.audioFile(id)

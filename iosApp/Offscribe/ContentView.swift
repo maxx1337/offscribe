@@ -1,6 +1,5 @@
 import Shared
 import SwiftUI
-import UIKit
 
 /// Three tabs: recordings, speakers, settings. Plaud, speech model and diagnosis open from the settings.
 struct ContentView: View {
@@ -58,8 +57,8 @@ struct ContentView: View {
         }
         // Without the background task (backgroundNote set), iOS suspends the app when the screen locks: keep it on
         // while transcribing, on whichever screen (the list or the recording's own).
-        .onChange(of: recordings.isTranscribing && recordings.backgroundNote != nil, initial: true) { _, screenOn in
-            UIApplication.shared.isIdleTimerDisabled = screenOn
+        .onChange(of: keepsScreenOn, initial: true) { _, screenOn in
+            ScreenAwake.set(.recordingsTranscription, screenOn)
         }
         .onOpenURL { url in
             // An audio file opened with or shared to Offscribe (E-021): import it like one from "Dateien".
@@ -75,6 +74,8 @@ struct ContentView: View {
             modelImportRequested = true
         }
     }
+
+    private var keepsScreenOn: Bool { recordings.isTranscribing && recordings.backgroundNote != nil }
 
     private func openSettings(_ page: SettingsPage) {
         tab = .settings

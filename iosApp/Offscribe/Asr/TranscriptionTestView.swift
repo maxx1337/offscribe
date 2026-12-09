@@ -90,9 +90,9 @@ struct TranscriptionTestView: View {
         .task { model.checkModelOnce() }
         // Without the background task (backgroundNote set), iOS suspends the app when the screen locks: keep it on.
         .onChange(of: model.busy != nil && model.backgroundNote != nil, initial: true) { _, screenOn in
-            UIApplication.shared.isIdleTimerDisabled = screenOn
+            ScreenAwake.set(.testTranscription, screenOn)
         }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .onDisappear { ScreenAwake.set(.testTranscription, false) }
         .task(id: modelImportRequested) {
             guard modelImportRequested else { return }
             modelImportRequested = false
