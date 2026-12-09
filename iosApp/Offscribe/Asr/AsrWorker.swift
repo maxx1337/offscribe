@@ -3,6 +3,8 @@ import Shared
 
 struct TranscriptionResult: Sendable, Equatable {
     let fileName: String
+    /// Display name of the speech model that produced the result.
+    let modelName: String
     let pieces: [TranscriptPiece]
     let audioSeconds: Double
     let loadMillis: Int?
@@ -189,6 +191,7 @@ actor AsrWorker {
         let decodeMillis = (clock.now - start).millis - (longFormDiarizer?.millis ?? 0)
         return TranscriptionResult(
             fileName: url.lastPathComponent,
+            modelName: spec.displayName,
             pieces: pieces,
             audioSeconds: transcriber.seconds,
             loadMillis: loadMillis,

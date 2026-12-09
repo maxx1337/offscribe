@@ -36,6 +36,8 @@ sealed interface ModelStatus {
 
 data class TranscriptionResult(
     val fileName: String,
+    /** Display name of the speech model that produced the result. */
+    val modelName: String,
     val segments: List<TranscriptSegment>,
     val audioSeconds: Double,
     val loadMillis: Long?,

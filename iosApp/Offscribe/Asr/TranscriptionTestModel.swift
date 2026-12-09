@@ -197,6 +197,7 @@ final class TranscriptionTestModel {
         guard let result else { return nil }
         var lines = [
             "Datei: \(result.fileName)",
+            "Modell: \(result.modelName)",
             "Audio: \(String(format: "%.1f", result.audioSeconds)) s",
         ]
         if let load = result.loadMillis { lines.append("Modell laden: \(load) ms") }

@@ -253,7 +253,7 @@ object TranscriptionJob {
         }
         // Transcription time without speaker recognition, so the RTF stays comparable with the benchmark.
         val decodeMillis = SystemClock.elapsedRealtime() - start - (lfd?.millis ?: 0L)
-        return TranscriptionResult(fileName, segments, seconds, loadMillis, decodeMillis, peakRssMb(), speakers, speakerError)
+        return TranscriptionResult(fileName, model.displayName, segments, seconds, loadMillis, decodeMillis, peakRssMb(), speakers, speakerError)
     }
 
     /** Peak resident memory of the app process (VmHWM), the figure the benchmark reports as "Peak RSS". */
