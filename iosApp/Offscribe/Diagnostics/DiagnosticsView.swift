@@ -114,13 +114,8 @@ private struct DeviceRow: View {
         .padding(.vertical, 4)
     }
 
+    /// From the shared code: iterating `manufacturerData` in Swift casts its keys to `KotlinInt` and aborts the app.
     private var manufacturerLines: [String] {
-        diagnosis.observation.manufacturerData
-            .sorted { $0.key.intValue < $1.key.intValue }
-            .map { id, value in
-                let label = id.intValue == Int(ScanObservation.Companion.shared.MALFORMED_COMPANY_ID)
-                    ? "ohne ID" : String(format: "0x%04x", id.intValue)
-                return "\(label): \(value.hex)"
-            }
+        PlaudDiagnostics.shared.manufacturerLines(observation: diagnosis.observation)
     }
 }
