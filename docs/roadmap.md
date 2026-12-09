@@ -48,8 +48,8 @@ Ablauf vor jeder Code-Arbeit:
 - [ ] **[in Arbeit: Rauschunterdrückung am Plaud-Gerät steuern, 2026-12-09, claude/project-thread-m1fmf6]** Plaud-Bildschirm
   (Nutzer, 2026-12-09): „Liste aktualisieren“ ohne neues Verbinden, NS/AGC-Byte aus dem Handshake anzeigen, ungefragte
   Meldungen des Rekorders protokollieren (für Aufnahmestatus). Nur lesend.
-- [ ] **[wartet: Nutzer]** Aufnahme am Rekorder pausieren/beenden und Rauschunterdrückung/Aufnahmemodus umstellen:
-  braucht Freigabe (Regel 2) und einen Bluetooth-Mitschnitt der Plaud-App, Befehle laut Firmware-Analyse 20–23 bzw. 24/25, 101–109
+- [ ] **[wartet: Bluetooth-Mitschnitt]** Aufnahme am Rekorder starten/pausieren/beenden (freigegeben, E-024); braucht einen
+  Mitschnitt der Plaud-App, Befehle laut Firmware-Analyse 20–23. Rauschunterdrückung/Aufnahmemodus umstellen: nicht freigegeben
 - [ ] **[wartet: Nutzer am Gerät]** Firmware-Update V1.1.6 erst nach Test mit der jetzigen Firmware (ändert laut Hinweis die
   Verschlüsselung, evtl. Protokoll 30); vorher Diagnosebericht mit Protokollversion festhalten
 - [ ] **[wartet: Nutzer am Gerät]** Markierungen per Knopfdruck während der Aufnahme finden (Nutzer, 2026-12-09):

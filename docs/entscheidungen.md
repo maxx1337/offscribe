@@ -624,3 +624,17 @@ Telefonaten (CallHome, 8 Gespräche) bei 6 von 8 die beiden Personen zusammen (D
 nur ein Mikrofon; deshalb trennen die Embeddings dort vermutlich schlechter, wie CallHome zeigt. Eine bessere
 automatische Regel braucht echte, beschriftete Raumaufnahmen. Am Gerät unbestätigt.
 
+
+## E-024: Aufnahme am Rekorder steuern (Start, Pause, Stopp) wird erlaubt (2026-12-09)
+
+**Kontext:** Die Plaud-App erkennt, wenn am Rekorder eine Aufnahme startet, und kann sie pausieren und beenden.
+Offscribe sendet bisher nur lesende Befehle (Regel 2 in `CLAUDE.md`: Handshake 1, Liste 26, Download 28).
+
+**Entscheidung (Nutzer, 2026-12-09):** Offscribe darf Aufnahmen am Rekorder starten, pausieren und beenden. Nur das:
+Löschen, Reset, Binden, Firmware und Geräteeinstellungen (Rauschunterdrückung, Aufnahmemodus) bleiben verboten.
+Die Befehle kommen erst in `PlaudPackets` (eigene, kleine Erlaubnisliste), wenn ihr Format belegt ist: laut
+Firmware-Analyse ([PD], `firmware-research/USB-WIFI-RE-20261020.md`) heißen 20–23 „Aufnahmesteuerung“, Nutzdaten
+unbekannt. Quelle soll ein Bluetooth-Mitschnitt der Plaud-App am eigenen Rekorder sein. Nicht nach Vermutung bauen.
+
+**Folgen:** Regel 2 in `CLAUDE.md` wird beim Einbau entsprechend ergänzt. Bis dahin nur lesend: Liste aktualisieren,
+Statusmeldungen des Rekorders protokollieren.
