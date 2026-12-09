@@ -48,6 +48,14 @@ final class PlaudModel {
     var screenVisible = false
     /// The recordings model, for the player opened from this screen.
     let recordings: RecordingsModel
+    /// What the connected recorder reports about itself (`PlaudStatus.lines`).
+    private(set) var status: [String] = []
+    /// Packets the recorder sent on its own, newest first (`DeviceReportLog`, only in memory).
+    private(set) var reports: [String] = []
+    /// The list is being read again (manually or every `PlaudStatus.REFRESH_SECONDS` s).
+    private(set) var refreshing = false
+    private let reportLog = DeviceReportLog(limit: 50)
+    private var refreshLoop: Task<Void, Never>?
 
     private let bluetooth = PlaudBluetooth()
     private let secrets: PlaudSecrets
@@ -160,14 +168,17 @@ final class PlaudModel {
                 let downloader = PlaudDownloader(link: link, identity: identity, rsa: rsa, protocolVersion: Int32(recorder.protocolVersion),
                                                  serial: recorder.serial, store: files)
                 self.downloader = downloader
+                downloader.setReportListener(listener: ReportRelay { [weak self] report in self?.addReport(report) })
                 busy = "Entsperre …"
                 _ = try await downloader.unlock()
+                status = downloader.statusLines()
                 let listing = try await downloader.list()
                 let rows = try await makeRows(downloader, listing, serial: recorder.serial)
                 try Task.checkCancellation()
                 self.rows = rows
                 connected = recorder
                 busy = nil
+                startRefreshLoop()
             } catch {
                 await closeDownloader()
                 // Cancelled by the user: no error message (cancel() resets the screen).
@@ -179,6 +190,7 @@ final class PlaudModel {
         }
     }
 
+<<<<<<< HEAD
     /// Header fields and Ogg streams of a downloaded recording as text (`PlaudFileDetails`), to find the marks set
     /// with the recorder's button. Nil if the recording is not on the iPhone.
     func fileDetails(_ row: DeviceRecordingRow) async -> String? {
@@ -198,6 +210,88 @@ final class PlaudModel {
             if let ogg, ogg.count >= limit { text += "\n(nur die ersten \(limit / 1_000_000) MB gelesen)" }
             return text
         }.value
+=======
+    private static let reportTime: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "HH:mm:ss"
+        return f
+    }()
+
+    private func addReport(_ description: String) {
+        reportLog.addDescribed(description: description, timeLabel: Self.reportTime.string(from: Date()))
+        reports = reportLog.entries
+    }
+
+    /// For "Kopieren": oldest first, one line each.
+    func reportsText() -> String { reportLog.text() }
+
+    /// While connected: listen for what the recorder sends on its own (so the log shows when it arrives), and while
+    /// the screen is shown and the app active, read the list again every `REFRESH_SECONDS` s so new recordings show up.
+    private func startRefreshLoop() {
+        guard refreshLoop == nil else { return }
+        refreshLoop = Task { [weak self] in
+            var sinceRefresh: Duration = .zero
+            let clock = ContinuousClock()
+            while !Task.isCancelled {
+                guard let self, let recorder = self.connected, let downloader = self.downloader else { return }
+                let started = clock.now
+                if self.busy == nil && !self.refreshing {
+                    do {
+                        try await downloader.pollReports(windowMillis: 1000)
+                    } catch {
+                        guard !Task.isCancelled, !(error is CancellationError), self.downloader === downloader else { return }
+                        await self.closeDownloader()
+                        self.connected = nil
+                        self.rows = nil
+                        self.lost = recorder
+                        self.error = (error as NSError).userInfo["KotlinException"] is PlaudLinkClosedException
+                            ? UserMessages.shared.RECORDER_DISCONNECTED : UserErrors.describe(error)
+                        return
+                    }
+                } else {
+                    try? await Task.sleep(for: .seconds(1))
+                }
+                sinceRefresh += clock.now - started
+                if sinceRefresh >= .seconds(Int(PlaudStatus.shared.REFRESH_SECONDS)) {
+                    sinceRefresh = .zero
+                    if self.screenVisible && UIApplication.shared.applicationState == .active { self.refresh(manual: false) }
+                }
+            }
+        }
+    }
+
+    /// "Liste aktualisieren": reads the recorder's list again without reconnecting (only command 26). The automatic
+    /// refresh (`manual` false) stays quiet unless the connection breaks.
+    func refresh(manual: Bool = true) {
+        guard let recorder = connected, let downloader, busy == nil, !refreshing else { return }
+        refreshing = true
+        if manual { error = nil }
+        work = Task {
+            defer { refreshing = false }
+            do {
+                let listing = try await downloader.refresh()
+                let rows = try await makeRows(downloader, listing, serial: recorder.serial)
+                guard !Task.isCancelled else { return }
+                self.rows = rows
+                selected.formIntersection(rows.map(\.sessionId))
+            } catch {
+                guard !Task.isCancelled, !(error is CancellationError) else { return }
+                let kotlin = (error as NSError).userInfo["KotlinException"]
+                if kotlin is PlaudTimeoutException {
+                    // The connection stays (a late answer is skipped); only a manual refresh says so.
+                    if manual { self.error = "Der Rekorder hat auf die Liste nicht geantwortet. Nimmt er gerade auf?" }
+                    return
+                }
+                await closeDownloader()
+                connected = nil
+                rows = nil
+                lost = recorder
+                self.error = kotlin is PlaudLinkClosedException
+                    ? UserMessages.shared.RECORDER_DISCONNECTED
+                    : "Liste nicht aktualisiert: \(UserErrors.describe(error))"
+            }
+        }
+>>>>>>> claude/project-thread-m1fmf6
     }
 
     /// Ticks or unticks a recording for "Auswahl laden".
@@ -230,7 +324,7 @@ final class PlaudModel {
     /// time in the background: with `bluetooth-central` the Bluetooth transfer itself may go on there
     /// (unconfirmed on the device).
     private func download(only: Set<Int64>?, play: Int64?) {
-        guard let recorder = connected, let downloader, busy == nil else { return }
+        guard let recorder = connected, let downloader, busy == nil, !refreshing else { return }
         busy = "Lade …"
         error = nil
         info = nil
@@ -335,6 +429,8 @@ final class PlaudModel {
     func forgetAccount() {
         cancel()
         secrets.clear()
+        reportLog.clear()
+        reports = []
         setUpSerials = []
         info = "Plaud-Zugang gelöscht."
     }
@@ -349,6 +445,8 @@ final class PlaudModel {
     }
 
     private func closeDownloader() async {
+        refreshLoop?.cancel()
+        refreshLoop = nil
         guard let current = downloader else { return }
         downloader = nil
         _ = try? await current.close()
@@ -425,6 +523,22 @@ private final class BackgroundTime {
         guard id != .invalid else { return }
         UIApplication.shared.endBackgroundTask(id)
         id = .invalid
+    }
+}
+
+/// Kotlin report callback → main-actor closure (the downloader calls it on the main thread). Only the text crosses
+/// over: `DeviceReport` is not `Sendable`.
+private final class ReportRelay: NSObject, PlaudDownloaderReportListener {
+    private let action: @MainActor (String) -> Void
+
+    init(_ action: @escaping @MainActor (String) -> Void) {
+        self.action = action
+    }
+
+    func report(report: DeviceReport) {
+        let action = action
+        let description = report.describe()
+        MainActor.assumeIsolated { action(description) }
     }
 }
 

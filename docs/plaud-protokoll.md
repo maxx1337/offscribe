@@ -45,8 +45,10 @@ MTU 247 anfordern; das Protokoll braucht mindestens 104 Byte pro Schreibvorgang.
    auf 32 Zeichen aufgefüllt. Antwortet das Gerät mit Befehl 2 (Serienprüfung), erneut mit `P=1` senden. [PA]
    Antwort: `[3]` Status (0 ok, 1 Token passt nicht, 2 Aufnahme läuft, 3 am Gerät abgelehnt,
    4 Serienprüfung fehlgeschlagen, 255 nicht im Pairing-Modus), `[4..5]` Protokoll, `[6..7]` Zeitzone,
-   `[8]` Kanäle, `[9]` WLAN, `[11]` Ogg. [PA]
-   Beobachtet: `010100001400051e0101000156000701`. [PA]
+   `[8]` Kanäle, `[9]` WLAN, `[10]` „no NS/AGC“ (gesetzt = ohne Rauschunterdrückung und Pegelregelung),
+   `[11]` Ogg, letzte 4 Byte „version type and version code“. [PA]
+   Beobachtet: `010100001400051e0101000156000701` (also NS/AGC an). [PA]
+   Die App zeigt `[10]` und die letzten 4 Byte (roh) auf dem Plaud-Bildschirm (`PlaudStatus`), am eigenen Gerät unbestätigt.
 6. **Liste** (Befehl 26): Anfrage `id u32, start u32, flag u8`. Antwort `[3..6]` id-Echo, `[7..8]` Anzahl,
    `[9..10]` Index des ersten Eintrags, dann je 10 Byte: `session_id u32` (= Startzeit, Unix-Sekunden),
    `size u32`, 2 Attributbytes. Mehrere Antwortpakete möglich. [PA], [OP]
@@ -54,7 +56,16 @@ MTU 247 anfordern; das Protokoll braucht mindestens 104 Byte pro Schreibvorgang.
    Datenpakete `[0x02][session_id u32][offset u32][len u8][Daten]`, Endmarke mit Offset `0xFFFFFFFF`
    und Code 1, dann Befehl 29 mit `session_id` und 16-Bit-Prüfwert. [PA], [OP]
    **Algorithmus des Prüfwerts unbestätigt** (beobachtet `0xFFFF`); wird nur protokolliert.
-8. Ungefragte Pakete kommen zwischendurch (z. B. Befehl 9 Akku, Befehl 141) und werden ignoriert. [PA]
+8. Ungefragte Pakete kommen zwischendurch (z. B. Befehl 9 Akku, Befehl 141). [PA] Befehl 9 = `[3]` lädt,
+   `[4]` Prozent ([PD] `firmware-research/USB-WIFI-RE-20261020.md`, NotePin S). Die App sammelt sie unter
+   „Meldungen des Rekorders“ (nur im Speicher, `DeviceReport`), um zu lernen, was beim Aufnahmestart kommt.
+
+**Weitere Befehle der Firmware** (nicht gesendet; [PD] `firmware-research/USB-WIFI-RE-20261020.md`, Befehlstabelle
+aus der NotePin-S-Firmware 1.2.7, Bedeutungen dort aus dem Code geschlossen, Nutzdaten unbekannt): 3 Status,
+6 Speicher, 10/14/15/18/21 WLAN, 20–23 Aufnahmesteuerung, 24/25, 101–104 und 107–109 Einstellungen (103 und 109
+schreiben einen Wert), 30 Löschen, 38 Markierung, 50/51 Firmware-Update, 128 „Wo ist?“. Aufnahmesteuerung ist nach
+E-024 erlaubt, sobald ihr Format belegt ist; Einstellungen (z. B. Rauschunterdrückung) nicht. Die Plaud-App bietet
+laut Plaud-Support nur den Aufnahmemodus Enhance/Endurance/Adaptive, keinen Schalter für die Rauschunterdrückung.
 
 **Offene Fragen (unbestätigt):** Keine Quelle beschreibt einen Befehl, der eine Aufnahme am Rekorder abspielt oder Audio
 live überträgt; „Laden und abspielen“ lädt deshalb die eine Aufnahme mit Befehl 28 und spielt sie auf dem Handy ab.

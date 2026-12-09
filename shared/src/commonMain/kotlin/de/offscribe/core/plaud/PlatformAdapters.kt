@@ -1,5 +1,7 @@
 package de.offscribe.core.plaud
 
+import kotlin.time.Duration.Companion.milliseconds
+
 import de.offscribe.core.errors.StorageCheck
 import de.offscribe.core.errors.StorageVerdict
 import de.offscribe.core.errors.UserMessages
@@ -131,11 +133,40 @@ class PlaudDownloader(
         val outOfSpace: Boolean,
     )
 
+    /** Receives packets the recorder sends on its own ([DeviceReport]), on the calling (main) thread. */
+    fun interface ReportListener {
+        fun report(report: DeviceReport)
+    }
+
+    fun setReportListener(listener: ReportListener?) {
+        client.onReport = listener?.let { l -> { r: DeviceReport -> l.report(r) } }
+    }
+
     @Throws(Exception::class)
     suspend fun unlock(): HandshakeInfo = client.unlock()
 
+    /** See [PlaudClient.pollReports]; call in a loop while idle. Fails when the connection is gone. */
+    @Throws(Exception::class)
+    suspend fun pollReports(windowMillis: Long) {
+        client.pollReports(windowMillis.milliseconds)
+    }
+
+    /** Status lines for the connected recorder ([PlaudStatus.lines]); empty before [unlock]. */
+    fun statusLines(): List<String> = client.handshake?.let(PlaudStatus::lines) ?: emptyList()
+
     @Throws(Exception::class)
     suspend fun list(): List<DeviceRecording> = client.listRecordings()
+
+    /**
+     * Like [list], for "Liste aktualisieren" on an open connection: no answer in time becomes a
+     * [PlaudTimeoutException] instead of a cancellation, so Swift can tell it from the user's "Abbrechen".
+     */
+    @Throws(Exception::class)
+    suspend fun refresh(): List<DeviceRecording> = try {
+        client.listRecordings()
+    } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+        throw PlaudTimeoutException("No list answer: ${e.message}")
+    }
 
     /** Bytes of [recording] already on the phone. */
     @Throws(Exception::class)

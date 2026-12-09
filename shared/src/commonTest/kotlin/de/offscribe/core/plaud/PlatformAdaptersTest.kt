@@ -54,8 +54,14 @@ class PlatformAdaptersTest {
         backgroundScope.launch { FakePlaudDevice(wire, ToyRsa::wrap, signature, "user_9", recordings).run() }
         val store = MemoryStore()
         val downloader = PlaudDownloader(link, identity, ToyRsa.decryptor, 20, serial, store)
+        val reports = ArrayList<String>()
+        downloader.setReportListener { reports += it.describe() }
+        assertTrue(downloader.statusLines().isEmpty())
         assertEquals(20, downloader.unlock().protocolVersion)
+        assertEquals("Rauschunterdrückung und Pegelregelung: an", downloader.statusLines().first())
+        assertEquals(listOf("Akku 93 %"), reports)
         val list = downloader.list()
+        assertEquals(list.map { it.sessionId }, downloader.refresh().map { it.sessionId })
         assertEquals(0, downloader.onPhone(list[0]))
         val progress = ArrayList<Int>()
         // Not enough room: nothing is downloaded, the reason is a text for the user.

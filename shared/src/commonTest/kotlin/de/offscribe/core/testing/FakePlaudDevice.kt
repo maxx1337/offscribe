@@ -149,6 +149,9 @@ class FakePlaudDevice(
         send(byteArrayOf(1, PlaudCommand.DOWNLOAD_TAIL.toByte(), 0) + u32le(sessionId) + u16le(0xffff))
     }
 
+    /** A packet the device sends on its own, e.g. a status change while idle. */
+    suspend fun sendUnsolicited(packet: ByteArray) = send(packet)
+
     private suspend fun send(packet: ByteArray) {
         sendCounter++
         link.toApp.send(ChaCha20Poly1305.seal(key, nonce, aad, u32le(sendCounter) + packet))

@@ -1,5 +1,6 @@
 package de.offscribe.core.plaud
 
+import de.offscribe.core.bytes.toHex
 import de.offscribe.core.bytes.u16le
 import de.offscribe.core.bytes.u32le
 import de.offscribe.core.bytes.u8
@@ -24,7 +25,11 @@ class PlaudHandshakeRejected(val status: Int) : PlaudProtocolException(
 fun ByteArray.isResponse(command: Int): Boolean =
     size >= 3 && u8(0) == PlaudPackets.TYPE_RESPONSE && u16le(1) == command
 
-/** Handshake response (command 1), field layout from plaude-archiver's protocol notes. */
+/**
+ * Handshake response (command 1), field layout from plaude-archiver's protocol notes ([PA],
+ * `PLAUD_NOTE_PRO_PROTOCOL.md`): `[10]` "no NS/AGC", last 4 bytes "version type and version code".
+ * Meaning of both at our own recorder unbestätigt; [versionHex] stays raw for that reason.
+ */
 data class HandshakeInfo(
     val status: Int,
     val protocolVersion: Int,
@@ -33,6 +38,10 @@ data class HandshakeInfo(
     val audioChannels: Int,
     val wifiSupported: Boolean,
     val oggAudio: Boolean,
+    /** Byte 10 is set: the recorder records without noise suppression and automatic gain control. */
+    val withoutNoiseSuppression: Boolean = false,
+    /** The last 4 bytes as hex ("version type and version code" per [PA]). */
+    val versionHex: String = "",
 ) {
     companion object {
         fun parse(packet: ByteArray): HandshakeInfo {
@@ -48,7 +57,41 @@ data class HandshakeInfo(
                 audioChannels = packet.u8(8),
                 wifiSupported = packet.u8(9) != 0,
                 oggAudio = packet.u8(11) == 1,
+                withoutNoiseSuppression = packet.u8(10) != 0,
+                versionHex = if (packet.size >= 16) packet.copyOfRange(packet.size - 4, packet.size).toHex() else "",
             )
+        }
+    }
+}
+
+/**
+ * A packet the recorder sent on its own (not an answer to our request), e.g. battery level. Kept so the user
+ * can see what the recorder reports, for example when a recording starts ([PA] lists cmd 9 and 141 as such).
+ */
+class DeviceReport(val command: Int, val payload: ByteArray) {
+    val hex: String get() = payload.toHex()
+
+    /** Short German text for the log on the Plaud screen. */
+    fun describe(): String = when {
+        // [PA]: `010900005d` = battery 93 %; [PD] USB-WIFI-RE: cmd 9 = (charging, percent). unbestätigt.
+        command == BATTERY && payload.size >= 2 ->
+            "Akku ${payload.u8(1)} %" + if (payload.u8(0) != 0) " (lädt)" else ""
+        else -> "Meldung $command: ${hex.ifEmpty { "(leer)" }}"
+    }
+
+    companion object {
+        const val BATTERY = 9
+
+        /** Answers to commands Offscribe sends itself; a late or repeated one is not a report. */
+        private val OWN = setOf(
+            PlaudCommand.HANDSHAKE, PlaudCommand.SERIAL_CHECK, PlaudCommand.SESSION_LIST, PlaudCommand.DOWNLOAD, PlaudCommand.DOWNLOAD_TAIL,
+        )
+
+        /** Null for packets that are not command responses (e.g. audio data) and for answers to our own commands. */
+        fun from(packet: ByteArray): DeviceReport? {
+            if (packet.size < 3 || packet.u8(0) != PlaudPackets.TYPE_RESPONSE) return null
+            val command = packet.u16le(1)
+            return if (command in OWN) null else DeviceReport(command, packet.copyOfRange(3, packet.size))
         }
     }
 }

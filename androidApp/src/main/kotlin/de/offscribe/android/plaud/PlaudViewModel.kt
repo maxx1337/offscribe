@@ -17,6 +17,12 @@ import de.offscribe.core.errors.StorageVerdict
 import de.offscribe.core.errors.UserMessages
 import de.offscribe.android.errors.UserErrors
 import de.offscribe.core.plaud.PlaudSync
+import de.offscribe.core.plaud.DeviceReport
+import de.offscribe.core.plaud.DeviceReportLog
+import de.offscribe.core.plaud.PlaudLinkClosedException
+import de.offscribe.core.plaud.PlaudStatus
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.seconds
 import de.offscribe.core.recording.RecordingFiles
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -61,6 +67,12 @@ data class PlaudState(
     val selected: Set<Long> = emptySet(),
     /** "Laden und abspielen" finished: the screen opens this recording (folder name) and calls `openHandled`. */
     val openRecording: String? = null,
+    /** What the connected recorder reports about itself ([PlaudStatus.lines]). */
+    val status: List<String> = emptyList(),
+    /** Packets the recorder sent on its own, newest first ([DeviceReportLog]). */
+    val reports: List<String> = emptyList(),
+    /** The list is being read again (manually or every [PlaudStatus.REFRESH_SECONDS] s). */
+    val refreshing: Boolean = false,
 )
 
 /** The Plaud screen's view model; the work lives in the process-wide [PlaudController]. */
@@ -84,6 +96,8 @@ class PlaudViewModel(application: Application) : AndroidViewModel(application) {
     fun screenLeft() = controller.screenLeft()
     fun cancel() = controller.cancel()
     fun reconnect() = controller.reconnect()
+    fun refresh() = controller.refreshList(manual = true)
+    fun reportsText() = controller.reportsText()
     fun disconnect() = controller.disconnect()
     fun forgetAccount() = controller.forgetAccount()
     fun undecryptedOriginals() = controller.undecryptedOriginals()
@@ -119,6 +133,10 @@ class PlaudController private constructor(private val app: Application) {
     }
     private var scanJob: Job? = null
     private var work: Job? = null
+    private var refreshLoop: Job? = null
+    private var refreshJob: Job? = null
+    private val reportLog = DeviceReportLog()
+    private val reportTime = java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss")
     private var session: Pair<AndroidPlaudLink, PlaudClient>? = null
     /** The Plaud screen is in the composition (it may still be in the background). */
     private var screenOpen = false
@@ -210,11 +228,14 @@ class PlaudController private constructor(private val app: Application) {
                 val rsa = withContext(Dispatchers.IO) { checkNotNull(secrets.decryptor()) { "Schlüssel fehlt" } }
                 val link = AndroidPlaudLink.connect(getApplication(), recorder.address)
                 val client = PlaudClient(link, identity, rsa, recorder.advertisement.protocolVersion)
+                client.onReport = ::onReport
                 session = link to client
                 _state.update { it.copy(busy = "Entsperre …") }
-                client.unlock()
+                val info = client.unlock()
+                _state.update { it.copy(status = PlaudStatus.lines(info)) }
                 val listing = client.listRecordings()
                 _state.update { it.copy(connected = recorder, rows = rows(recorder, listing), busy = null) }
+                startRefreshLoop()
             } catch (e: PlaudHandshakeRejected) {
                 disconnectNow()
                 _state.update { it.copy(busy = null, error = UserMessages.handshake(e.status)) }
@@ -231,6 +252,89 @@ class PlaudController private constructor(private val app: Application) {
 
     fun screenShown() {
         screenOpen = true
+        if (_state.value.connected != null) startRefreshLoop()
+    }
+
+    /** Called from the Bluetooth thread or a worker: [DeviceReportLog] is not thread-safe on its own. */
+    private fun onReport(report: DeviceReport) {
+        val time = java.time.LocalTime.now().format(reportTime)
+        val entries = synchronized(reportLog) {
+            reportLog.add(report, time)
+            reportLog.entries
+        }
+        _state.update { it.copy(reports = entries) }
+    }
+
+    fun reportsText(): String = synchronized(reportLog) { reportLog.text() }
+
+    /**
+     * While connected: listen for what the recorder sends on its own (so the log shows when it arrives), and while
+     * the screen is open, read the list again every [PlaudStatus.REFRESH_SECONDS] s so new recordings show up.
+     */
+    private fun startRefreshLoop() {
+        if (refreshLoop?.isActive == true) return
+        refreshLoop = viewModelScope.launch {
+            var sinceRefresh = 0L
+            while (true) {
+                val recorder = _state.value.connected ?: break
+                val client = session?.second ?: break
+                val started = System.currentTimeMillis()
+                val s = _state.value
+                if (s.busy == null && !s.refreshing && work?.isActive != true) {
+                    try {
+                        client.pollReports(1.seconds)
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        lostWhileRefreshing(recorder, if (e is PlaudLinkClosedException) UserMessages.RECORDER_DISCONNECTED else UserErrors.describe(e))
+                        break
+                    }
+                } else {
+                    delay(1000)
+                }
+                sinceRefresh += System.currentTimeMillis() - started
+                if (sinceRefresh >= PlaudStatus.REFRESH_SECONDS * 1000L) {
+                    sinceRefresh = 0
+                    if (screenOpen && appInForeground()) refreshList(manual = false)
+                }
+            }
+        }
+    }
+
+    /**
+     * Reads the recorder's list again without reconnecting (only command 26). [manual]: the user tapped
+     * "Liste aktualisieren"; the automatic refresh stays quiet unless the connection breaks. Downloads wait for it
+     * ([download] checks `refreshing`).
+     */
+    fun refreshList(manual: Boolean) {
+        val recorder = _state.value.connected ?: return
+        val (_, client) = session ?: return
+        if (_state.value.busy != null || _state.value.refreshing || work?.isActive == true) return
+        _state.update { it.copy(refreshing = true, error = if (manual) null else it.error) }
+        refreshJob = viewModelScope.launch {
+            try {
+                val listing = client.listRecordings()
+                val newRows = rows(recorder, listing)
+                val ids = newRows.map { it.recording.sessionId }.toSet()
+                _state.update { it.copy(refreshing = false, rows = newRows, selected = it.selected intersect ids) }
+            } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+                // The connection stays (a late answer is skipped); only a manual refresh says so.
+                _state.update {
+                    it.copy(refreshing = false, error = if (manual) "Der Rekorder hat auf die Liste nicht geantwortet. Nimmt er gerade auf?" else it.error)
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                _state.update { it.copy(refreshing = false) }
+                throw e
+            } catch (e: Exception) {
+                lostWhileRefreshing(recorder, if (e is PlaudLinkClosedException) UserMessages.RECORDER_DISCONNECTED else "Liste nicht aktualisiert: ${UserErrors.describe(e)}")
+            }
+        }
+    }
+
+    /** The session may still carry a late answer: start fresh with "Erneut verbinden". */
+    private suspend fun lostWhileRefreshing(recorder: FoundRecorder, message: String) {
+        disconnectNow()
+        _state.update { it.copy(refreshing = false, connected = null, rows = null, lost = recorder, error = message) }
     }
 
     /**
@@ -242,6 +346,7 @@ class PlaudController private constructor(private val app: Application) {
         val toPlayer = openedRecording
         openedRecording = false
         _state.update { it.copy(openRecording = null) }
+        if (_state.value.refreshing) refreshJob?.cancel()
         if (_state.value.busy == null) closeIdleSession(clearMessages = true, offerReconnect = toPlayer)
     }
 
@@ -326,7 +431,7 @@ class PlaudController private constructor(private val app: Application) {
     private fun download(context: android.content.Context, only: Set<Long>?, play: Long?) {
         val recorder = _state.value.connected ?: return
         val (_, client) = session ?: return
-        if (_state.value.busy != null) return
+        if (_state.value.busy != null || _state.value.refreshing) return
         val serial = recorder.advertisement.serial
         _state.update { it.copy(busy = "Lade …", error = null, info = null, progress = 0f) }
         waitingForTranscription = 0
@@ -420,10 +525,12 @@ class PlaudController private constructor(private val app: Application) {
 
     fun cancel() {
         work?.cancel()
+        refreshJob?.cancel()
     }
 
     fun disconnect() {
         work?.cancel()
+        refreshJob?.cancel()
         viewModelScope.launch {
             disconnectNow()
             _state.update { it.copy(connected = null, rows = null, busy = null, progress = null) }
@@ -434,7 +541,8 @@ class PlaudController private constructor(private val app: Application) {
     fun forgetAccount() {
         disconnect()
         secrets.clear()
-        _state.update { it.copy(setUpSerials = emptySet(), info = "Plaud-Zugang gelöscht.") }
+        synchronized(reportLog) { reportLog.clear() }
+        _state.update { it.copy(setUpSerials = emptySet(), reports = emptyList(), info = "Plaud-Zugang gelöscht.") }
     }
 
     /** Downloaded originals without `audio.ogg`: they need the current key (forgetting it loses them). */
@@ -445,6 +553,8 @@ class PlaudController private constructor(private val app: Application) {
     fun dismiss() = _state.update { it.copy(error = null, info = null, lost = null) }
 
     private suspend fun disconnectNow() {
+        refreshLoop?.cancel()
+        refreshLoop = null
         val current = session ?: return
         session = null
         runCatching { current.second.close() }
