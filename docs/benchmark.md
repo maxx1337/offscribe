@@ -84,6 +84,10 @@ Bewertung:
   von melser, für sherpa-onnx angeordnet von Sporer, laut NOTICE ohne Änderung der Gewichte); gemessen ist genau dieser
   Export (Hashes fest). Es braucht sherpa-onnx mit `cohere_transcribe` und den onnxruntime-Operator `MatMulNBits`:
   mit 1.13.4 (Python) geprüft, nicht mit 1.12.21. Am Handy unbestätigt (Zeit, Speicher, iOS-onnxruntime).
+- **Erste Messung am Handy (Nutzer, 2026-12-09):** iPhone 14 (iPhone14,7), iOS 27.2.1, 4 Threads, 6:12 min
+  eigene Aufnahme: Modell laden 3,4 s, RTF 0,079 (so schnell wie auf der VM), Peak-RSS 1352 MB. Dass Cohere Nano lief,
+  ist aus dem Speicher geschlossen (unbestätigt; die Messung nennt das Modell bisher nicht). Sprechererkennung zusätzlich
+  30,4 s, 7 Sprecher erkannt (tatsächliche Zahl offen). Textqualität noch nicht bewertet.
 - **Whisper turbo Deutsch** ist zweitbestes kleines Modell, aber doppelt so groß und ~4× langsamer als Nano und
   schreibt fast immer „ss“ statt „ß“ (7 von 55). Nicht in die App übernommen.
 - **Canary-1B-v2** bringt gegenüber Canary-180m nichts und läuft erst ab sherpa-onnx 1.13.x. **Qwen3-ASR** und

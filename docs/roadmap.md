@@ -66,7 +66,10 @@ Ablauf vor jeder Code-Arbeit:
 - [ ] **[wartet: Nutzer am Gerät]** Favorit FastConformer DE (int8) auf echten Handys messen, Whisper large-v3-turbo als Gegenprobe
 - [x] Bessere Transkriptionsmodelle (2026-12-08): neun Modelle auf freier Rede und Besprechungsraum verglichen
   (`benchmark.md`, zweite Runde); Cohere Transcribe 2 Nano (4 Bit) als zweites Modell in beiden Apps wählbar (E-022)
-- [ ] **[wartet: Nutzer am Gerät]** Cohere Nano am Handy prüfen: Qualität, Geschwindigkeit, Speicher (480 MB)
+- [ ] **[wartet: Nutzer am Gerät]** Cohere Nano am Handy prüfen: Qualität (Geschwindigkeit und Speicher am iPhone 14
+  gemessen, `benchmark.md`)
+- [ ] **[in Arbeit: Messung nennt Modell, 2026-12-09, claude/project-thread-o1rqhc]** Testbildschirm: Messung zeigt das
+  verwendete Sprachmodell (Android und iOS)
 - [x] Hintergrundverarbeitung: Android Foreground-Service, iOS `BGContinuedProcessingTask`, Abbrechen (E-010)
 - [ ] **[wartet: Nutzer am Gerät]** Hintergrundverarbeitung am Gerät prüfen (Android gesperrt, iOS mit AltStore-Bundle-ID)
 - [x] Aufnahme in der App: mit dem Handy-Mikrofon aufnehmen (16 kHz mono WAV, direkt im ASR-Format), danach automatisch
