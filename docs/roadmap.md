@@ -45,6 +45,13 @@ Ablauf vor jeder Code-Arbeit:
 - [ ] **[wartet: Nutzer am Gerät]** iOS: Prüfen, ob das Laden beim App-Wechsel und bei gesperrtem Bildschirm weiterläuft
 - [x] Plaud-Liste: einzelne Aufnahmen auswählen und laden, „Laden und abspielen“ für eine Aufnahme (nur Befehle 26/28),
   beide Apps; Attributbytes der Liste als „Zusatzbytes“ sichtbar
+- [ ] **[in Arbeit: Rauschunterdrückung am Plaud-Gerät steuern, 2026-12-09, claude/project-thread-m1fmf6]** Plaud-Bildschirm
+  (Nutzer, 2026-12-09): „Liste aktualisieren“ ohne neues Verbinden, NS/AGC-Byte aus dem Handshake anzeigen, ungefragte
+  Meldungen des Rekorders protokollieren (für Aufnahmestatus). Nur lesend.
+- [ ] **[wartet: Nutzer]** Aufnahme am Rekorder pausieren/beenden und Rauschunterdrückung/Aufnahmemodus umstellen:
+  braucht Freigabe (Regel 2) und einen Bluetooth-Mitschnitt der Plaud-App, Befehle laut Firmware-Analyse 20–23 bzw. 24/25, 101–109
+- [ ] **[wartet: Nutzer am Gerät]** Firmware-Update V1.1.6 erst nach Test mit der jetzigen Firmware (ändert laut Hinweis die
+  Verschlüsselung, evtl. Protokoll 30); vorher Diagnosebericht mit Protokollversion festhalten
 - [ ] **[wartet: Nutzer am Gerät]** Markierungen per Knopfdruck während der Aufnahme finden (Nutzer, 2026-12-09):
   Aufnahme mit und ohne Markierung vergleichen (Zusatzbytes, Container-Kopf), danach im Player anzeigen
 - [ ] **[wartet: Nutzer am Gerät]** Am Gerät prüfen: siehe Liste in `plaud-protokoll.md`, dazu:
