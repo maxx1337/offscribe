@@ -79,9 +79,7 @@ struct RecordingsView: View {
         .navigationTitle("Aufnahmen")
         .navigationDestination(item: $openId) { id in
             if let recording = model.recordings.first(where: { $0.id == id }) {
-                RecordingDetailView(recording: recording, audioURL: try? model.audioURL(id), review: model.reviews[id],
-                                    recordingNow: model.recorder.isRecording,
-                                    editing: model.transcribingId == id ? nil : model, model: model,
+                RecordingDetailView(recording: recording, audioURL: try? model.audioURL(id), model: model,
                                     onOpenModelSetup: onOpenModelSetup, startAtPiece: openPiece)
             }
         }
