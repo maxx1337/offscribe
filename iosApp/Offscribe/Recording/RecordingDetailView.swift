@@ -380,7 +380,13 @@ struct RecordingDetailView: View {
             HStack {
                 Text("Von dir korrigiert.").font(.caption)
                 Spacer()
-                Button("Original wiederherstellen") { confirmRestore = true }.font(.caption)
+                Button("Original wiederherstellen") { confirmRestore = true }
+                    .font(.caption)
+                    .confirmationDialog("Original wiederherstellen?", isPresented: $confirmRestore, titleVisibility: .visible) {
+                        Button("Wiederherstellen", role: .destructive) { editing?.restoreOriginal(recording.id) }
+                    } message: {
+                        Text("Deine Korrekturen an diesem Transkript gehen verloren.")
+                    }
             }
         }
         if let preparing = player.preparing {
@@ -418,6 +424,14 @@ struct RecordingDetailView: View {
                 Label("Teilen", systemImage: "square.and.arrow.up")
             }
             .disabled(editMode || exportBusy || availableExports.isEmpty)
+            .confirmationDialog("Teilen", isPresented: $choosingExport, titleVisibility: .visible) {
+                ForEach(availableExports) { kind in
+                    Button(kind.label) { share(kind) }
+                }
+                Button("Abbrechen", role: .cancel) {}
+            } message: {
+                Text("Die Datei verlässt Offscribe. Wohin, wählst du im nächsten Schritt; die Ziel-App kann sie behalten. Stimmabdrücke werden nie geteilt.")
+            }
         }
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
@@ -444,6 +458,20 @@ struct RecordingDetailView: View {
                 }
             } label: {
                 Label("Weitere Aktionen", systemImage: "ellipsis.circle")
+            }
+            // Attached to the button so iOS shows the question as a popover at the "…" menu, not over the player.
+            .confirmationDialog("Neu transkribieren?", isPresented: $confirmRetranscribe, titleVisibility: .visible) {
+                Button("Neu transkribieren", role: .destructive) { model.transcribe(recording.id) }
+            } message: {
+                Text("Du hast dieses Transkript korrigiert. Ein neues Transkript ersetzt deine Korrekturen und die Originalfassung.")
+            }
+            .confirmationDialog("Aufnahme löschen?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Löschen", role: .destructive) {
+                    model.delete(recording.id)
+                    dismiss()
+                }
+            } message: {
+                Text("Audio, Transkript und Sprecher der Aufnahme werden von diesem iPhone gelöscht. Das lässt sich nicht rückgängig machen.")
             }
         }
     }
@@ -566,7 +594,7 @@ struct RecordingDetailView: View {
         .navigationTitle(recording.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbarItems }
-        .modifier(ExportPresenter(choosing: $choosingExport, sharedFile: $sharedFile, kinds: availableExports, onPick: share))
+        .modifier(ExportPresenter(sharedFile: $sharedFile))
         .alert("Satz korrigieren", isPresented: Binding(get: { editIndex != nil }, set: { if !$0 { editIndex = nil } })) {
             TextField("Text", text: $editText, axis: .vertical)
             Button("Speichern") {
@@ -589,30 +617,19 @@ struct RecordingDetailView: View {
         } message: {
             Text("Der Titel muss 1 bis \(TranscriptEdits.shared.MAX_TITLE_LENGTH) Zeichen lang sein.")
         }
-        .confirmationDialog("Original wiederherstellen?", isPresented: $confirmRestore, titleVisibility: .visible) {
-            Button("Wiederherstellen", role: .destructive) { editing?.restoreOriginal(recording.id) }
-        } message: {
-            Text("Deine Korrekturen an diesem Transkript gehen verloren.")
-        }
         .onDisappear { player.close() }
         .modifier(RecordingManagementPresenter(recording: recording, review: review, model: model,
-                                               showSpeakers: $showSpeakers, speakerEdit: $speakerEdit,
-                                               confirmDelete: $confirmDelete, confirmRetranscribe: $confirmRetranscribe,
-                                               onDeleted: { dismiss() }))
+                                               showSpeakers: $showSpeakers, speakerEdit: $speakerEdit))
     }
 }
 
-/// Speakers sheet, naming a speaker, and the questions before deleting and re-transcribing; kept out of the
-/// detail view's body for the type checker.
+/// Speakers sheet and naming a speaker; kept out of the detail view's body for the type checker.
 private struct RecordingManagementPresenter: ViewModifier {
     let recording: StoredRecording
     let review: SpeakerReview?
     let model: RecordingsModel
     @Binding var showSpeakers: Bool
     @Binding var speakerEdit: SpeakerEdit?
-    @Binding var confirmDelete: Bool
-    @Binding var confirmRetranscribe: Bool
-    let onDeleted: () -> Void
 
     func body(content: Content) -> some View {
         content
@@ -655,19 +672,6 @@ private struct RecordingManagementPresenter: ViewModifier {
                 }
                 .presentationDetents([.medium, .large])
             }
-            .confirmationDialog("Neu transkribieren?", isPresented: $confirmRetranscribe, titleVisibility: .visible) {
-                Button("Neu transkribieren", role: .destructive) { model.transcribe(recording.id) }
-            } message: {
-                Text("Du hast dieses Transkript korrigiert. Ein neues Transkript ersetzt deine Korrekturen und die Originalfassung.")
-            }
-            .confirmationDialog("Aufnahme löschen?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Löschen", role: .destructive) {
-                    model.delete(recording.id)
-                    onDeleted()
-                }
-            } message: {
-                Text("Audio, Transkript und Sprecher der Aufnahme werden von diesem iPhone gelöscht. Das lässt sich nicht rückgängig machen.")
-            }
     }
 
     /// "Wie viele Personen sprechen?": the recognition sometimes splits one voice (room, distance); the most similar
@@ -703,23 +707,12 @@ private struct RecordingManagementPresenter: ViewModifier {
     }
 }
 
-/// Format choice and share sheet (E-018), kept out of the detail view's body for the type checker.
+/// Share sheet (E-018); the format choice sits at the share button.
 private struct ExportPresenter: ViewModifier {
-    @Binding var choosing: Bool
     @Binding var sharedFile: SharedFile?
-    let kinds: [ExportKind]
-    let onPick: (ExportKind) -> Void
 
     func body(content: Content) -> some View {
         content
-            .confirmationDialog("Teilen", isPresented: $choosing, titleVisibility: .visible) {
-                ForEach(kinds) { kind in
-                    Button(kind.label) { onPick(kind) }
-                }
-                Button("Abbrechen", role: .cancel) {}
-            } message: {
-                Text("Die Datei verlässt Offscribe. Wohin, wählst du im nächsten Schritt; die Ziel-App kann sie behalten. Stimmabdrücke werden nie geteilt.")
-            }
             .sheet(item: $sharedFile) { file in
                 ShareSheet(url: file.url) { sharedFile = nil }.presentationDetents([.medium, .large])
             }
