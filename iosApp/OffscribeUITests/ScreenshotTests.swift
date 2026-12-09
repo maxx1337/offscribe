@@ -27,6 +27,35 @@ final class ScreenshotTests: XCTestCase {
         snap(app, "sprachmodell")
     }
 
+    /// Opens the device diagnosis and starts a scan (user report 2026-12-09: the app closed there). The simulator has
+    /// no Bluetooth, so the scan ends with a message; the app must still be running and showing the screen.
+    @MainActor
+    func testDeviceDiagnosisStaysOpen() {
+        let app = Self.unlockedApp()
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Einstellungen"].waitForExistence(timeout: 30))
+        assertNotLocked(app)
+        app.tabBars.buttons["Einstellungen"].tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Gerätediagnose")).firstMatch.tap()
+
+        let start = app.buttons["Suche starten"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        snap(app, "geraetediagnose")
+        start.tap()
+        // Answer the Bluetooth permission prompt if the simulator shows one.
+        let alert = app.alerts.firstMatch
+        if alert.waitForExistence(timeout: 3) {
+            alert.buttons.element(boundBy: alert.buttons.count - 1).tap()
+        }
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertEqual(app.state, .runningForeground, "App closed after starting the scan")
+        app.switches.firstMatch.tap()
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertEqual(app.state, .runningForeground, "App closed after showing all devices")
+        XCTAssertTrue(app.buttons["Bericht kopieren"].exists)
+        snap(app, "geraetediagnose-nach-suche")
+    }
+
     @MainActor
     func testDarkAndLargeText() {
         let app = Self.unlockedApp()
