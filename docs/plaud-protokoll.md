@@ -56,6 +56,12 @@ MTU 247 anfordern; das Protokoll braucht mindestens 104 Byte pro Schreibvorgang.
    **Algorithmus des Prüfwerts unbestätigt** (beobachtet `0xFFFF`); wird nur protokolliert.
 8. Ungefragte Pakete kommen zwischendurch (z. B. Befehl 9 Akku, Befehl 141) und werden ignoriert. [PA]
 
+**Offene Fragen (unbestätigt):** Keine Quelle beschreibt einen Befehl, der eine Aufnahme am Rekorder abspielt oder Audio
+live überträgt; „Laden und abspielen“ lädt deshalb die eine Aufnahme mit Befehl 28 und spielt sie auf dem Handy ab.
+Wo die Markierungen stehen, die man während der Aufnahme per Knopfdruck setzt, ist unbekannt (Kandidaten: die zwei
+Attributbytes der Liste, unbekannte Felder im Container-Kopf). Die App zeigt die Attributbytes je Aufnahme als
+„Zusatzbytes“ an, um Aufnahmen mit und ohne Markierung am Gerät zu vergleichen.
+
 **Nicht verwendete Befehle:** 30 (Datei löschen) und alles, was bindet, resettet oder Firmware ändert.
 Offscribe sendet sie nicht (`PlaudPackets.command` lässt sie nicht zu).
 

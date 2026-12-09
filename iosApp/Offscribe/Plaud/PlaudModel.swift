@@ -10,9 +10,15 @@ struct DeviceRecordingRow: Identifiable, Equatable {
     let sessionId: Int64
     let sizeBytes: Int64
     let onPhone: Int64
+    /// The two list bytes whose meaning is unconfirmed (docs/plaud-protokoll.md), in wire order; shown to compare
+    /// recordings with and without marks on the device.
+    var attribute: Int32 = 0
+    var scene: Int32 = 0
     /// The recording's folder once it is downloaded and decrypted: it opens in the player right away.
     var playableId: String? = nil
     var complete: Bool { onPhone >= sizeBytes }
+    /// Empty recordings cannot be downloaded (`PlaudSync.pending` skips them).
+    var selectable: Bool { !complete && sizeBytes > 0 }
 }
 
 /// The Plaud screen: find recorders, set up once with the Plaud login (E-016), connect, list and download into the
@@ -38,6 +44,8 @@ final class PlaudModel {
     private(set) var selected: Set<Int64> = []
     /// "Laden und abspielen" finished: the Plaud screen opens this recording (folder name) in the player.
     var openRecording: String?
+    /// The Plaud screen is on top; only then does a finished "Laden und abspielen" open the player.
+    var screenVisible = false
     /// The recordings model, for the player opened from this screen.
     let recordings: RecordingsModel
 
@@ -137,6 +145,7 @@ final class PlaudModel {
 
     func connect(_ recorder: FoundRecorder) {
         busy = "Verbinde mit \(recorder.name ?? "Plaud") …"
+        selected = []
         error = nil
         lost = nil
         progress = nil
@@ -185,7 +194,8 @@ final class PlaudModel {
     }
 
     /// "Laden und abspielen": a recording already on the iPhone opens right away; otherwise just this one is
-    /// downloaded and decrypted, then opens in the player. The recorder has no command to play a file itself.
+    /// downloaded and decrypted, then opens in the player. No source describes a command that plays a file on the
+    /// recorder (unbestätigt).
     func downloadAndPlay(_ row: DeviceRecordingRow) {
         if let ready = row.playableId {
             openRecording = ready
@@ -228,7 +238,7 @@ final class PlaudModel {
                 }
                 let pending = Int(result.pendingCount)
                 info = switch (pending, only, play) {
-                case (_, _, .some): nil
+                case (_, _, .some): info
                 case (0, .none, _): "Alle Aufnahmen sind schon auf dem iPhone."
                 case (0, .some, _): "Die Auswahl ist schon auf dem iPhone."
                 default: "\(result.downloaded.count) von \(pending) Aufnahmen geladen."
@@ -249,11 +259,13 @@ final class PlaudModel {
                     selected.subtract(rows.filter(\.complete).map(\.sessionId))
                     if let play {
                         if let id = rows.first(where: { $0.sessionId == play })?.playableId {
-                            openRecording = id
+                            if screenVisible { openRecording = id }
                         } else {
                             info = "Die Aufnahme ist geladen, aber noch nicht abspielbar."
                         }
                     }
+                } else if play != nil {
+                    info = "Die Aufnahme ist geladen und steht in der Aufnahmeliste."
                 }
             } catch {
                 files.closeOutput()
@@ -331,7 +343,8 @@ final class PlaudModel {
                FileManager.default.fileExists(atPath: dir.appendingPathComponent(RecordingFiles.shared.PLAUD_AUDIO).path) {
                 playableId = dir.lastPathComponent
             }
-            rows.append(DeviceRecordingRow(sessionId: recording.sessionId, sizeBytes: recording.sizeBytes, onPhone: onPhone, playableId: playableId))
+            rows.append(DeviceRecordingRow(sessionId: recording.sessionId, sizeBytes: recording.sizeBytes, onPhone: onPhone,
+                                           attribute: recording.attribute, scene: recording.scene, playableId: playableId))
         }
         return rows
     }

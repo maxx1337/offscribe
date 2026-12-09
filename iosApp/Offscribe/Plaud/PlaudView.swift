@@ -48,7 +48,7 @@ struct PlaudView: View {
                 } header: {
                     Text("Auf dem Rekorder")
                 } footer: {
-                    if model.rows?.contains(where: { !$0.complete }) == true {
+                    if model.rows?.contains(where: \.selectable) == true {
                         Text("Kreis antippen, um nur einzelne Aufnahmen zu laden.")
                     }
                 }
@@ -89,10 +89,11 @@ struct PlaudView: View {
                 RecordingDetailView(recording: recording, audioURL: try? model.recordings.audioURL(id), model: model.recordings,
                                     onOpenModelSetup: onOpenModelSetup)
             } else {
-                // The list is read again after the download; it shows up in a moment.
-                ProgressView().task { model.recordings.reload() }
+                OpeningRecordingPlaceholder(recordings: model.recordings)
             }
         }
+        .onAppear { model.screenVisible = true }
+        .onDisappear { model.screenVisible = false }
         // A Bluetooth download stops when the iPhone locks with the app in front; keep the screen on meanwhile.
         .onChange(of: model.busy != nil) { _, busy in ScreenAwake.set(.plaudDownload, busy) }
         .onDisappear { ScreenAwake.set(.plaudDownload, false) }
@@ -127,6 +128,8 @@ struct PlaudView: View {
         return HStack(spacing: 12) {
             if row.complete {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.secondary).accessibilityHidden(true)
+            } else if !row.selectable {
+                Image(systemName: "circle").imageScale(.large).hidden()
             } else {
                 Button { model.toggle(row.sessionId) } label: {
                     Image(systemName: selected ? "checkmark.circle.fill" : "circle").imageScale(.large)
@@ -139,6 +142,8 @@ struct PlaudView: View {
             VStack(alignment: .leading) {
                 Text(title)
                 Text("\(Self.size(row.sizeBytes)) · \(Self.status(row))").font(.caption).foregroundStyle(.secondary)
+                Text(String(format: "Zusatzbytes %02X %02X", row.attribute & 0xFF, row.scene & 0xFF))
+                    .font(.caption2).foregroundStyle(.secondary)
             }
             Spacer()
             if row.sizeBytes > 0 {
@@ -158,5 +163,27 @@ struct PlaudView: View {
         if row.complete { return "auf dem iPhone" }
         if row.onPhone > 0 { return "teilweise geladen (\(row.onPhone * 100 / max(row.sizeBytes, 1)) %)" }
         return "neu"
+    }
+}
+
+/// Shown while the recordings list is read again after a download; says so if the recording still is not there.
+private struct OpeningRecordingPlaceholder: View {
+    let recordings: RecordingsModel
+    @State private var missing = false
+
+    var body: some View {
+        Group {
+            if missing {
+                ContentUnavailableView("Aufnahme nicht gefunden", systemImage: "waveform.slash",
+                                       description: Text("Sie steht in der Aufnahmeliste, sobald sie entschlüsselt ist."))
+            } else {
+                ProgressView()
+            }
+        }
+        .task {
+            recordings.reload()
+            try? await Task.sleep(for: .seconds(5))
+            missing = true
+        }
     }
 }

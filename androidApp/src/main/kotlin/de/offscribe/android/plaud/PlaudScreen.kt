@@ -185,7 +185,7 @@ fun PlaudScreen(onOpenRecordings: () -> Unit, onOpenRecording: (String) -> Unit,
                 }
                 if (state.selected.isNotEmpty()) {
                     Button(onClick = viewModel::downloadSelected, enabled = state.busy == null) { Text("Auswahl laden (${state.selected.size})") }
-                } else if (state.rows.orEmpty().any { !it.complete }) {
+                } else if (state.rows.orEmpty().any { !it.complete && it.recording.sizeBytes > 0 }) {
                     Text("Haken setzen, um nur einzelne Aufnahmen zu laden.", style = MaterialTheme.typography.bodySmall)
                 }
                 TextButton(onClick = onOpenRecordings) { Text("Zur Aufnahmeliste") }
@@ -212,7 +212,7 @@ internal fun PlaudRecordingCard(row: DeviceRecordingRow, selected: Boolean, idle
     val title = formatStart(row.recording.sessionId)
     Card(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (row.complete) {
+            if (row.complete || row.recording.sizeBytes <= 0) {
                 Spacer(Modifier.size(48.dp))
             } else {
                 Checkbox(
@@ -230,6 +230,13 @@ internal fun PlaudRecordingCard(row: DeviceRecordingRow, selected: Boolean, idle
                     else -> "neu"
                 }
                 Text("${formatSize(row.recording.sizeBytes)} · $status", style = MaterialTheme.typography.bodySmall)
+                // The two list bytes whose meaning is unconfirmed (docs/plaud-protokoll.md), shown to compare recordings
+                // with and without marks on the device.
+                Text(
+                    "Zusatzbytes %02X %02X".format(row.recording.attribute and 0xFF, row.recording.scene and 0xFF),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             if (row.recording.sizeBytes > 0) {
                 TextButton(onClick = onPlay, enabled = idle) { Text(if (row.playableId != null) "Abspielen" else "Laden und abspielen") }

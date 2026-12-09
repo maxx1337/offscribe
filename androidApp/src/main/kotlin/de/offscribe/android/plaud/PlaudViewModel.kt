@@ -196,7 +196,12 @@ class PlaudController private constructor(private val app: Application) {
     }
 
     fun connect(recorder: FoundRecorder) {
-        _state.update { it.copy(busy = "Verbinde mit ${recorder.name ?: "Plaud"} …", error = null, progress = null, lost = null) }
+        _state.update {
+            it.copy(
+                busy = "Verbinde mit ${recorder.name ?: "Plaud"} …", error = null, progress = null, lost = null,
+                selected = if (it.connected?.advertisement?.serial == recorder.advertisement.serial) it.selected else emptySet(),
+            )
+        }
         work = viewModelScope.launch {
             try {
                 disconnectNow()
@@ -278,7 +283,7 @@ class PlaudController private constructor(private val app: Application) {
 
     /**
      * "Laden und abspielen": a recording already on the phone opens right away; otherwise just this one is downloaded
-     * and decrypted, then opens in the player. The recorder has no command to play a file itself (docs/plaud-protokoll.md).
+     * and decrypted, then opens in the player. No source describes a command that plays a file on the recorder (unbestätigt).
      */
     fun downloadAndPlay(context: android.content.Context, row: DeviceRecordingRow) {
         val ready = row.playableId
@@ -342,7 +347,7 @@ class PlaudController private constructor(private val app: Application) {
                     is PlaudSync.Outcome.Failed -> failure = UserErrors.describe(outcome.error)
                 }
                 var info = when {
-                    play != null && failure == null -> null
+                    play != null && failure == null -> _state.value.info
                     pending.isEmpty() && only == null -> "Alle Aufnahmen sind schon auf dem Handy."
                     pending.isEmpty() -> "Die Auswahl ist schon auf dem Handy."
                     else -> "$done von ${pending.size} Aufnahmen geladen."
