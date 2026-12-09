@@ -5,12 +5,13 @@ import SwiftUI
 struct PlaudView: View {
     @Bindable var model: PlaudModel
     var onOpenRecordings: () -> Void
+    var onOpenModelSetup: () -> Void
     @State private var confirmForget = false
 
     var body: some View {
         List {
             Section {
-                Text("Lädt Aufnahmen per Bluetooth vom Rekorder aufs iPhone und transkribiert sie hier. Offscribe löscht nichts auf dem Rekorder. Vorher die Plaud-App schließen und am Rekorder „Sync in idle“ ausschalten.")
+                Text("Lädt Aufnahmen per Bluetooth vom Rekorder aufs iPhone und transkribiert sie hier. Offscribe löscht nichts auf dem Rekorder. Vorher die Plaud-App schließen und am Rekorder „Sync in idle“ ausschalten. Wechselst du die App, lädt Offscribe weiter, solange iOS es zulässt; sonst geht es beim nächsten Mal an derselben Stelle weiter.")
                     .font(.callout)
                 if let busy = model.busy {
                     VStack(alignment: .leading, spacing: 6) {
@@ -33,17 +34,22 @@ struct PlaudView: View {
                 Section("Verbunden: \(connected.name ?? "Plaud-Rekorder")") {
                     Button("Neue Aufnahmen laden") { model.downloadAll() }
                         .disabled(model.busy != nil)
+                    if !model.selected.isEmpty {
+                        Button("Auswahl laden (\(model.selected.count))") { model.downloadSelected() }
+                            .disabled(model.busy != nil)
+                    }
                     Button("Trennen") { model.disconnect() }
                     Button("Zur Aufnahmeliste", action: onOpenRecordings)
                 }
-                Section("Auf dem Rekorder") {
+                Section {
                     let rows = model.rows ?? []
                     if rows.isEmpty { Text("Keine Aufnahmen auf dem Rekorder.") }
-                    ForEach(rows) { row in
-                        VStack(alignment: .leading) {
-                            Text(Date(timeIntervalSince1970: TimeInterval(row.sessionId)).formatted(date: .numeric, time: .shortened))
-                            Text("\(Self.size(row.sizeBytes)) · \(Self.status(row))").font(.caption).foregroundStyle(.secondary)
-                        }
+                    ForEach(rows) { row in recordingRow(row) }
+                } header: {
+                    Text("Auf dem Rekorder")
+                } footer: {
+                    if model.rows?.contains(where: { !$0.complete }) == true {
+                        Text("Kreis antippen, um nur einzelne Aufnahmen zu laden.")
                     }
                 }
             } else {
@@ -77,6 +83,16 @@ struct PlaudView: View {
             }
         }
         .navigationTitle("Plaud-Rekorder")
+        // "Laden und abspielen": the recording opens on top of this screen; back returns here.
+        .navigationDestination(item: $model.openRecording) { id in
+            if let recording = model.recordings.recordings.first(where: { $0.id == id }) {
+                RecordingDetailView(recording: recording, audioURL: try? model.recordings.audioURL(id), model: model.recordings,
+                                    onOpenModelSetup: onOpenModelSetup)
+            } else {
+                // The list is read again after the download; it shows up in a moment.
+                ProgressView().task { model.recordings.reload() }
+            }
+        }
         // A Bluetooth download stops when the iPhone locks with the app in front; keep the screen on meanwhile.
         .onChange(of: model.busy != nil) { _, busy in ScreenAwake.set(.plaudDownload, busy) }
         .onDisappear { ScreenAwake.set(.plaudDownload, false) }
@@ -102,6 +118,35 @@ struct PlaudView: View {
             let pending = model.undecryptedOriginals()
             Text("Signaturen und Schlüssel werden vom iPhone gelöscht. Danach ist eine neue Anmeldung bei Plaud nötig. Die Aufnahmen bleiben."
                  + (pending > 0 ? " Achtung: \(pending) Aufnahmen sind noch nicht entschlüsselt und lassen sich danach nicht mehr öffnen." : ""))
+        }
+    }
+
+    private func recordingRow(_ row: DeviceRecordingRow) -> some View {
+        let title = Date(timeIntervalSince1970: TimeInterval(row.sessionId)).formatted(date: .numeric, time: .shortened)
+        let selected = model.selected.contains(row.sessionId)
+        return HStack(spacing: 12) {
+            if row.complete {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(.secondary).accessibilityHidden(true)
+            } else {
+                Button { model.toggle(row.sessionId) } label: {
+                    Image(systemName: selected ? "checkmark.circle.fill" : "circle").imageScale(.large)
+                }
+                .buttonStyle(.borderless)
+                .disabled(model.busy != nil)
+                .accessibilityLabel("\(title) auswählen")
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+            VStack(alignment: .leading) {
+                Text(title)
+                Text("\(Self.size(row.sizeBytes)) · \(Self.status(row))").font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            if row.sizeBytes > 0 {
+                Button(row.playableId != nil ? "Abspielen" : "Laden und abspielen") { model.downloadAndPlay(row) }
+                    .buttonStyle(.borderless)
+                    .font(.callout)
+                    .disabled(model.busy != nil)
+            }
         }
     }
 

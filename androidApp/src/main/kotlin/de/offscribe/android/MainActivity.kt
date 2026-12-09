@@ -238,7 +238,11 @@ internal fun App(
                     BackHandler { page = null }
                     ScreenScaffold(target.title(), onBack = { page = null }) {
                         when (target) {
-                            SettingsTarget.PLAUD -> PlaudScreen(onOpenRecordings = { page = null; tab = Tab.RECORDINGS })
+                            SettingsTarget.PLAUD -> PlaudScreen(
+                                onOpenRecordings = { page = null; tab = Tab.RECORDINGS },
+                                // Back from the recording returns to the Plaud screen (page stays).
+                                onOpenRecording = { recordingId -> openPiece = null; openId = recordingId },
+                            )
                             SettingsTarget.SPEECH_MODEL -> TranscriptionTestScreen(
                                 startImport = modelImportRequested,
                                 onImportStarted = onModelImportHandled,

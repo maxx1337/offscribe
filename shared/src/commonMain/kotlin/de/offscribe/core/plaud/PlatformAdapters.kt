@@ -147,8 +147,18 @@ class PlaudDownloader(
      * recordings ([StorageCheck.beforeDownload]) nothing is downloaded and [Result.failure] says why.
      */
     @Throws(Exception::class)
-    suspend fun downloadPending(freeBytes: Long, progress: Progress): Result {
-        val pending = sync.pending(client.listRecordings())
+    suspend fun downloadPending(freeBytes: Long, progress: Progress): Result = download(null, freeBytes, progress)
+
+    /**
+     * Like [downloadPending], but only the recordings with these session IDs (the user's selection, or the one
+     * recording for "Laden und abspielen"). Recordings already on the phone are skipped.
+     */
+    @Throws(Exception::class)
+    suspend fun downloadOnly(sessionIds: List<Long>, freeBytes: Long, progress: Progress): Result =
+        download(sessionIds.toSet(), freeBytes, progress)
+
+    private suspend fun download(only: Set<Long>?, freeBytes: Long, progress: Progress): Result {
+        val pending = sync.pending(client.listRecordings(), only)
         val missing = pending.sumOf { maxOf(0L, it.sizeBytes - transferStore.partialLength(serial, it)) }
         val space = StorageCheck.beforeDownload(freeBytes, missing, pending.sumOf { it.sizeBytes })
         if (space is StorageVerdict.Blocked) return Result(emptyList(), pending.size, space.message, disconnected = false, outOfSpace = true)

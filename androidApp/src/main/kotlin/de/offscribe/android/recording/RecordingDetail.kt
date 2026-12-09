@@ -466,17 +466,22 @@ fun RecordingDetailRoute(
         snackbar.showSnackbar(info)
         viewModel.dismissInfo()
     }
-    LaunchedEffect(Unit) {
+    // False while the list is read again for a recording it does not have yet (just downloaded from the Plaud screen).
+    var listChecked by remember(id) {
+        mutableStateOf(viewModel.state.value.let { s -> s.loaded && s.recordings.any { it.info.id == id } })
+    }
+    LaunchedEffect(id) {
         // Opened after the app was restarted: read the list first.
-        if (!viewModel.state.value.loaded) {
-            viewModel.checkModel()
-            viewModel.refresh()
+        if (!viewModel.state.value.loaded) viewModel.checkModel()
+        if (!listChecked) {
+            viewModel.reload()
+            listChecked = true
         }
     }
     val open = state.recordings.firstOrNull { it.info.id == id }
     if (open == null) {
         // Deleted, or gone after a restart: back to the list.
-        if (state.loaded) LaunchedEffect(id) { onClose() }
+        if (state.loaded && listChecked) LaunchedEffect(id) { onClose() }
         return
     }
     val recordingNow = recorder?.running == true

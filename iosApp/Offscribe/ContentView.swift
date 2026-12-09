@@ -45,7 +45,7 @@ struct ContentView: View {
                                 PlaudView(model: plaud, onOpenRecordings: {
                                     settingsPath = []
                                     tab = .recordings
-                                })
+                                }, onOpenModelSetup: { settingsPath = [.speechModel] })
                             case .speechModel:
                                 TranscriptionTestView(model: transcription, modelImportRequested: $modelImportRequested)
                             case .diagnostics:

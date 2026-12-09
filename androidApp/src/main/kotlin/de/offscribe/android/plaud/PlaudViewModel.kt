@@ -35,8 +35,11 @@ import java.io.File
 /** A recorder seen in the scan. */
 data class FoundRecorder(val address: String, val name: String?, val advertisement: PlaudAdvertisement, val rssi: Int)
 
-/** One recording on the recorder and how much of it the phone has. */
-data class DeviceRecordingRow(val recording: DeviceRecording, val onPhone: Long, val complete: Boolean)
+/**
+ * One recording on the recorder and how much of it the phone has. [playableId] is the recording's folder once it is
+ * downloaded and decrypted (it opens in the player right away).
+ */
+data class DeviceRecordingRow(val recording: DeviceRecording, val onPhone: Long, val complete: Boolean, val playableId: String? = null)
 
 data class PlaudState(
     val scanning: Boolean = false,
@@ -54,6 +57,10 @@ data class PlaudState(
     val info: String? = null,
     /** The connection to this recorder was lost: offer "Erneut verbinden". */
     val lost: FoundRecorder? = null,
+    /** Session IDs the user ticked for "Auswahl laden". */
+    val selected: Set<Long> = emptySet(),
+    /** "Laden und abspielen" finished: the screen opens this recording (folder name) and calls `openHandled`. */
+    val openRecording: String? = null,
 )
 
 /** The Plaud screen's view model; the work lives in the process-wide [PlaudController]. */
@@ -68,6 +75,10 @@ class PlaudViewModel(application: Application) : AndroidViewModel(application) {
     fun cancelLogin() = controller.cancelLogin()
     fun onToken(token: String) = controller.onToken(token)
     fun downloadAll() = controller.downloadAll(getApplication())
+    fun downloadSelected() = controller.downloadSelected(getApplication())
+    fun downloadAndPlay(row: DeviceRecordingRow) = controller.downloadAndPlay(getApplication(), row)
+    fun toggle(sessionId: Long) = controller.toggle(sessionId)
+    fun openHandled() = controller.openHandled()
     fun screenShown() = controller.screenShown()
     fun screenLeft() = controller.screenLeft()
     fun cancel() = controller.cancel()
@@ -110,6 +121,8 @@ class PlaudController private constructor(private val app: Application) {
     private var session: Pair<AndroidPlaudLink, PlaudClient>? = null
     /** The Plaud screen is in the composition (it may still be in the background). */
     private var screenOpen = false
+    /** The screen just handed a recording to the player (see [screenLeft]). */
+    private var openedRecording = false
     /** Recordings downloaded while the app was in the background, not yet handed to the transcription. */
     private var waitingForTranscription = 0
 
@@ -220,27 +233,68 @@ class PlaudController private constructor(private val app: Application) {
      */
     fun screenLeft() {
         screenOpen = false
-        if (_state.value.busy == null) closeIdleSession(clearMessages = true)
+        val toPlayer = openedRecording
+        openedRecording = false
+        _state.update { it.copy(openRecording = null) }
+        if (_state.value.busy == null) closeIdleSession(clearMessages = true, offerReconnect = toPlayer)
     }
 
-    private fun closeIdleSession(clearMessages: Boolean) {
+    /**
+     * [offerReconnect]: the user went to the player from here; back on this screen, "Erneut verbinden" connects to
+     * the same recorder without a new search.
+     */
+    private fun closeIdleSession(clearMessages: Boolean, offerReconnect: Boolean = false) {
         stopScan()
         viewModelScope.launch {
             disconnectNow()
             _state.update {
                 it.copy(
-                    connected = null, rows = null, loginFor = null, recorders = emptyList(), progress = null,
+                    connected = null, rows = null, loginFor = null, recorders = emptyList(), progress = null, selected = emptySet(),
                     error = if (clearMessages) null else it.error, info = if (clearMessages) null else it.info,
+                    lost = if (offerReconnect) it.connected ?: it.lost else it.lost,
                 )
             }
         }
     }
 
+    /** Ticks or unticks a recording for "Auswahl laden". */
+    fun toggle(sessionId: Long) = _state.update {
+        it.copy(selected = if (sessionId in it.selected) it.selected - sessionId else it.selected + sessionId)
+    }
+
+    fun openHandled() {
+        openedRecording = true
+        _state.update { it.copy(openRecording = null) }
+    }
+
+    /** Downloads every recording the phone does not have completely. See [download]. */
+    fun downloadAll(context: android.content.Context) = download(context, only = null, play = null)
+
+    /** Downloads only the ticked recordings. See [download]. */
+    fun downloadSelected(context: android.content.Context) {
+        val selected = _state.value.selected
+        if (selected.isNotEmpty()) download(context, only = selected, play = null)
+    }
+
     /**
-     * Downloads every recording the phone does not have completely, decrypts it and starts transcribing.
+     * "Laden und abspielen": a recording already on the phone opens right away; otherwise just this one is downloaded
+     * and decrypted, then opens in the player. The recorder has no command to play a file itself (docs/plaud-protokoll.md).
+     */
+    fun downloadAndPlay(context: android.content.Context, row: DeviceRecordingRow) {
+        val ready = row.playableId
+        if (ready != null) {
+            _state.update { it.copy(openRecording = ready) }
+            return
+        }
+        download(context, only = setOf(row.recording.sessionId), play = row.recording.sessionId)
+    }
+
+    /**
+     * Downloads the recordings the phone does not have completely ([only] limits them to these session IDs),
+     * decrypts them and starts transcribing. With [play], opens that recording when it is ready.
      * Call while the app is visible: Android only lets the foreground service start then.
      */
-    fun downloadAll(context: android.content.Context) {
+    private fun download(context: android.content.Context, only: Set<Long>?, play: Long?) {
         val recorder = _state.value.connected ?: return
         val (_, client) = session ?: return
         if (_state.value.busy != null) return
@@ -259,7 +313,7 @@ class PlaudController private constructor(private val app: Application) {
                 val sync = PlaudSync(client, serial, files)
                 val listing = client.listRecordings()
                 val (pending, pendingBytes) = withContext(Dispatchers.IO) {
-                    val pending = sync.pending(listing)
+                    val pending = sync.pending(listing, only)
                     pending to pending.sumOf { r -> maxOf(0L, r.sizeBytes - files.partialLength(serial, r)) }
                 }
                 val space = StorageCheck.beforeDownload(UserErrors.freeBytes(getApplication()), pendingBytes, pending.sumOf { it.sizeBytes })
@@ -287,8 +341,13 @@ class PlaudController private constructor(private val app: Application) {
                     }
                     is PlaudSync.Outcome.Failed -> failure = UserErrors.describe(outcome.error)
                 }
-                var info = if (pending.isEmpty()) "Alle Aufnahmen sind schon auf dem Handy." else "$done von ${pending.size} Aufnahmen geladen."
-                if (waitingForTranscription > 0) info += " Transkribieren bitte in der Aufnahmeliste starten (lief im Hintergrund)."
+                var info = when {
+                    play != null && failure == null -> null
+                    pending.isEmpty() && only == null -> "Alle Aufnahmen sind schon auf dem Handy."
+                    pending.isEmpty() -> "Die Auswahl ist schon auf dem Handy."
+                    else -> "$done von ${pending.size} Aufnahmen geladen."
+                }
+                if (waitingForTranscription > 0) info = listOfNotNull(info, "Transkribieren bitte in der Aufnahmeliste starten (lief im Hintergrund).").joinToString(" ")
                 if (failure != null) {
                     // The session may still carry packets of the aborted transfer: reconnect for the next run.
                     disconnectNow()
@@ -300,7 +359,16 @@ class PlaudController private constructor(private val app: Application) {
                     }
                 } else {
                     val refreshed = runCatching { client.listRecordings() }.getOrNull() ?: listing
-                    _state.update { it.copy(busy = null, progress = null, rows = rows(recorder, refreshed), info = info) }
+                    val newRows = rows(recorder, refreshed)
+                    val finished = newRows.filter { it.complete }.map { it.recording.sessionId }.toSet()
+                    // Open only while the screen is shown: after a background download the user is elsewhere.
+                    val open = play?.let { id -> newRows.firstOrNull { it.recording.sessionId == id }?.playableId }?.takeIf { screenOpen }
+                    if (play != null && open == null && screenOpen) {
+                        info = listOfNotNull(info, "Die Aufnahme ist geladen, aber noch nicht abspielbar.").joinToString(" ")
+                    }
+                    _state.update {
+                        it.copy(busy = null, progress = null, rows = newRows, info = info, selected = it.selected - finished, openRecording = open)
+                    }
                     // Finished while nobody looks at the screen: do not keep the recorder tied to the phone.
                     if (!screenOpen) closeIdleSession(clearMessages = false)
                 }
@@ -358,7 +426,8 @@ class PlaudController private constructor(private val app: Application) {
         val serial = recorder.advertisement.serial
         listing.sortedByDescending { it.sessionId }.map { r ->
             val complete = files.isDownloaded(serial, r)
-            DeviceRecordingRow(r, if (complete) r.sizeBytes else files.partialLength(serial, r), complete)
+            val playable = if (complete) files.folder(serial, r.sessionId)?.takeIf { File(it, RecordingFiles.PLAUD_AUDIO).isFile }?.name else null
+            DeviceRecordingRow(r, if (complete) r.sizeBytes else files.partialLength(serial, r), complete, playable)
         }
     }
 

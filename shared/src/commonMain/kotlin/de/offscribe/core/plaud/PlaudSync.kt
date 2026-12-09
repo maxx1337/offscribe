@@ -27,7 +27,7 @@ interface PlaudTransferStore {
 }
 
 /**
- * Downloads every recording that is not on the phone yet, resuming interrupted downloads at the
+ * Downloads every recording that is not on the phone yet (or a selection of them), resuming interrupted downloads at the
  * length of their partial file. Never deletes anything on the recorder (hard rule 2).
  *
  * A failed download ends the run: the Bluetooth session may still carry packets of the aborted
@@ -50,9 +50,14 @@ class PlaudSync(
         data class Failed(override val recording: DeviceRecording, val error: Throwable) : Outcome
     }
 
-    /** Recordings the phone does not have completely yet, oldest first. Empty recordings are skipped. */
-    suspend fun pending(listing: List<DeviceRecording>): List<DeviceRecording> =
-        listing.filter { it.sizeBytes > 0 && !store.isDownloaded(serial, it) }.sortedBy { it.sessionId }
+    /**
+     * Recordings the phone does not have completely yet, oldest first. Empty recordings are skipped.
+     * With [only], just the recordings with these session IDs (the user's selection); IDs the listing
+     * does not have any more are ignored.
+     */
+    suspend fun pending(listing: List<DeviceRecording>, only: Set<Long>? = null): List<DeviceRecording> =
+        listing.filter { (only == null || it.sessionId in only) && it.sizeBytes > 0 && !store.isDownloaded(serial, it) }
+            .sortedBy { it.sessionId }
 
     /**
      * Downloads [recordings] in order and stops at the first failure.
