@@ -70,6 +70,8 @@ Ablauf vor jeder Code-Arbeit:
   gemessen, `benchmark.md`)
 - [x] Testbildschirm: Messung zeigt das
   verwendete Sprachmodell (Android und iOS)
+- [ ] **[in Arbeit: Zu viele Sprecher im Raum, 2026-12-09, claude/project-thread-o1rqhc]** Am iPhone 7 statt 4 Sprecher
+  (Nutzer, 2026-12-09): Raum-Test im Benchmark, ähnliche Cluster zusammenfassen, Sprecherzahl je Aufnahme wählbar
 - [x] Hintergrundverarbeitung: Android Foreground-Service, iOS `BGContinuedProcessingTask`, Abbrechen (E-010)
 - [ ] **[wartet: Nutzer am Gerät]** Hintergrundverarbeitung am Gerät prüfen (Android gesperrt, iOS mit AltStore-Bundle-ID)
 - [x] Aufnahme in der App: mit dem Handy-Mikrofon aufnehmen (16 kHz mono WAV, direkt im ASR-Format), danach automatisch
