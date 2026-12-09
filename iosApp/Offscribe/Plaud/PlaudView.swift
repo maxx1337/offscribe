@@ -1,5 +1,6 @@
 import Shared
 import SwiftUI
+import UIKit
 
 /// Plaud recorder: find, set up once with the Plaud login, connect, download, transcribe (E-016).
 struct PlaudView: View {
@@ -7,6 +8,13 @@ struct PlaudView: View {
     var onOpenRecordings: () -> Void
     var onOpenModelSetup: () -> Void
     @State private var confirmForget = false
+    @State private var details: FileDetails?
+
+    private struct FileDetails: Identifiable {
+        let id = UUID()
+        let title: String
+        let text: String
+    }
 
     var body: some View {
         List {
@@ -112,6 +120,25 @@ struct PlaudView: View {
                 }
             }
         }
+        .sheet(item: $details) { shown in
+            NavigationStack {
+                ScrollView {
+                    Text(shown.text).font(.caption.monospaced()).textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding()
+                }
+                .navigationTitle("Dateidetails \(shown.title)")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Schließen") { details = nil } }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Kopieren") {
+                            UIPasteboard.general.string = shown.text
+                            details = nil
+                        }
+                    }
+                }
+            }
+        }
         .alert("Plaud-Zugang löschen?", isPresented: $confirmForget) {
             Button("Löschen", role: .destructive) { model.forgetAccount() }
             Button("Abbrechen", role: .cancel) {}
@@ -144,6 +171,17 @@ struct PlaudView: View {
                 Text("\(Self.size(row.sizeBytes)) · \(Self.status(row))").font(.caption).foregroundStyle(.secondary)
                 Text(String(format: "Zusatzbytes %02X %02X", row.attribute & 0xFF, row.scene & 0xFF))
                     .font(.caption2).foregroundStyle(.secondary)
+                // Header and Ogg streams of the downloaded file, to find where the recorder stores marks.
+                if row.complete {
+                    Button("Dateidetails") {
+                        Task {
+                            let text = await model.fileDetails(row) ?? "Die Aufnahme ist nicht auf dem iPhone."
+                            details = FileDetails(title: title, text: text)
+                        }
+                    }
+                    .buttonStyle(.borderless)
+                    .font(.caption2)
+                }
             }
             Spacer()
             if row.sizeBytes > 0 {
