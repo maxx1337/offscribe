@@ -281,6 +281,7 @@ private fun DeleteDownloadCard(downloads: List<ImportedDownload>, onDelete: () -
 private fun ResultCard(result: TranscriptionResult, device: String, context: Context) {
     val summary = buildString {
         appendLine("Datei: ${result.fileName}")
+        appendLine("Modell: ${result.modelName}")
         appendLine("Audio: ${"%.1f".format(result.audioSeconds)} s")
         result.loadMillis?.let { appendLine("Modell laden: $it ms") }
         appendLine("Abschnitte: ${result.segments.size}")
