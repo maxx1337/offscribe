@@ -447,6 +447,59 @@ struct RecordingDetailView: View {
         })
     }
 
+    /// The sentences, tappable to play from there (or to correct them); follows new live text at the end.
+    private func transcriptList(_ pieces: [TranscriptPiece], current: Int) -> some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 2) {
+                ForEach(Array(pieces.enumerated()), id: \.offset) { index, piece in
+                    pieceRow(index: index, piece: piece, highlighted: index == current)
+                }
+            }
+        }
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.containerSize.height >= geometry.contentSize.height - 80
+        } action: { _, end in
+            atEnd = end
+        }
+        // Only the user's own scrolling decides whether new text is followed, not the growing content.
+        .onScrollPhaseChange { old, new in
+            if new == .interacting { followsEnd = false }
+            if new == .idle, old == .interacting || old == .decelerating { followsEnd = atEnd }
+        }
+    }
+
+    private func pieceRow(index: Int, piece: TranscriptPiece, highlighted: Bool) -> some View {
+        let label: String? = index < labels.count ? labels[index] : nil
+        let time = TranscriptFormat.shared.timestamp(seconds: piece.startSeconds) + (label.map { " · \($0)" } ?? "")
+        return Button {
+            if editMode {
+                editText = piece.text
+                editIndex = index
+            } else {
+                player.seek(to: follower.seekTarget(index: Int32(index)), play: true)
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(time)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Text(piece.text)
+                    .font(.body)
+                    .foregroundStyle(.primary)
+                    .multilineTextAlignment(.leading)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(8)
+            .background(highlighted ? Color.accentColor.opacity(0.18) : Color.clear)
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+        }
+        .buttonStyle(.plain)
+        .disabled(!editMode && (!player.ready || recordingNow))
+        .accessibilityAddTraits(highlighted ? .isSelected : [])
+        .accessibilityHint(editMode ? "Satz korrigieren" : "Ab hier abspielen")
+        .id(index)
+    }
+
     var body: some View {
         let pieces = shownPieces
         let follower = follower
@@ -464,51 +517,7 @@ struct RecordingDetailView: View {
                         Text("Noch kein Transkript. Zum Mitlesen erst transkribieren.").font(.callout)
                     }
                 }
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 2) {
-                        ForEach(Array(pieces.enumerated()), id: \.offset) { index, piece in
-                            let highlighted = index == current
-                            let label = index < labels.count ? labels[index] : nil
-                            Button {
-                                if editMode {
-                                    editText = piece.text
-                                    editIndex = index
-                                } else {
-                                    player.seek(to: follower.seekTarget(index: Int32(index)), play: true)
-                                }
-                            } label: {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(TranscriptFormat.shared.timestamp(seconds: piece.startSeconds) + (label.map { " · \($0)" } ?? ""))
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                    Text(piece.text)
-                                        .font(.body)
-                                        .foregroundStyle(.primary)
-                                        .multilineTextAlignment(.leading)
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(8)
-                                .background(highlighted ? Color.accentColor.opacity(0.18) : Color.clear)
-                                .clipShape(RoundedRectangle(cornerRadius: 6))
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(!editMode && (!player.ready || recordingNow))
-                            .accessibilityAddTraits(highlighted ? .isSelected : [])
-                            .accessibilityHint(editMode ? "Satz korrigieren" : "Ab hier abspielen")
-                            .id(index)
-                        }
-                    }
-                }
-                .onScrollGeometryChange(for: Bool.self) { geometry in
-                    geometry.contentOffset.y + geometry.containerSize.height >= geometry.contentSize.height - 80
-                } action: { _, end in
-                    atEnd = end
-                }
-                // Only the user's own scrolling decides whether new text is followed, not the growing content.
-                .onScrollPhaseChange { old, new in
-                    if new == .interacting { followsEnd = false }
-                    if new == .idle, old == .interacting || old == .decelerating { followsEnd = atEnd }
-                }
+                transcriptList(pieces, current: current)
             }
             .padding(.horizontal)
             .onChange(of: pieces) { _, new in
@@ -518,7 +527,8 @@ struct RecordingDetailView: View {
                     withAnimation { proxy.scrollTo(new.count - 1, anchor: .bottom) }
                 }
             }
-            .onChange(of: review) { _, _ in rebuild(shownPieces) }
+            // A new review (speaker named or confirmed) after each reload: labels anew.
+            .onChange(of: review.map(ObjectIdentifier.init)) { _, _ in rebuild(shownPieces) }
             .onChange(of: current) { _, index in
                 if player.playing && index >= 0 { withAnimation { proxy.scrollTo(index, anchor: .center) } }
             }
