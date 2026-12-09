@@ -189,8 +189,14 @@ final class PlaudModel {
             guard let handle = try? FileHandle(forReadingFrom: original) else { return nil }
             defer { try? handle.close() }
             let header = (try? handle.read(upToCount: Int(PlaudAudioHeader.Companion.shared.SIZE))) ?? Data()
-            let ogg = try? Data(contentsOf: audio)
-            return PlaudFileDetails.shared.describe(header: KotlinByteArray(data: header), ogg: ogg.map { KotlinByteArray(data: $0) })
+            // Bounded: a very long recording is only read in part.
+            let limit = Int(PlaudFileDetails.shared.MAX_OGG_BYTES)
+            let oggHandle = try? FileHandle(forReadingFrom: audio)
+            defer { try? oggHandle?.close() }
+            let ogg = (try? oggHandle?.read(upToCount: limit)) ?? nil
+            var text = PlaudFileDetails.shared.describe(header: KotlinByteArray(data: header), ogg: ogg.map { KotlinByteArray(data: $0) })
+            if let ogg, ogg.count >= limit { text += "\n(nur die ersten \(limit / 1_000_000) MB gelesen)" }
+            return text
         }.value
     }
 

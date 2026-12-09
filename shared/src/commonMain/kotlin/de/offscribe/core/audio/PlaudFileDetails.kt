@@ -19,6 +19,9 @@ object PlaudFileDetails {
     private const val PACKET_PREVIEW_BYTES = 24
     private const val MAX_PACKETS_KEPT = 50
 
+    /** The platforms read at most this much of `audio.ogg` (about 4 hours at 32 kbit/s); a longer file is cut. */
+    const val MAX_OGG_BYTES = 64 * 1024 * 1024
+
     fun describe(header: ByteArray, ogg: ByteArray?): String = buildString {
         appendLine(headerLine(header))
         if (ogg == null) {
@@ -95,19 +98,19 @@ object PlaudFileDetails {
     /** Vendor and user comments of an OpusTags packet (RFC 7845, 5.2). */
     private fun opusComments(packet: ByteArray): String {
         if (packet.size < 16) return "–"
-        val vendorLength = packet.u32le(8).toInt()
-        var at = 12 + vendorLength
-        if (vendorLength < 0 || at + 4 > packet.size) return "–"
+        val vendorLength = packet.u32le(8)
+        if (vendorLength > packet.size - 16) return "–"
+        var at = 12 + vendorLength.toInt()
         val parts = arrayListOf("Hersteller „${packet.decodeToString(12, at)}“")
         val count = packet.u32le(at).toInt()
         at += 4
         repeat(minOf(count, 20)) {
             if (at + 4 > packet.size) return@repeat
-            val length = packet.u32le(at).toInt()
+            val length = packet.u32le(at)
             at += 4
-            if (length < 0 || at + length > packet.size) return@repeat
-            parts += "„${packet.decodeToString(at, at + length).take(80)}“"
-            at += length
+            if (length > packet.size - at) return@repeat
+            parts += "„${packet.decodeToString(at, at + length.toInt()).take(80)}“"
+            at += length.toInt()
         }
         return parts.joinToString(", ")
     }
