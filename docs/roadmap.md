@@ -70,8 +70,10 @@ Ablauf vor jeder Code-Arbeit:
   gemessen, `benchmark.md`)
 - [x] Testbildschirm: Messung zeigt das
   verwendete Sprachmodell (Android und iOS)
-- [ ] **[in Arbeit: Zu viele Sprecher im Raum, 2026-12-09, claude/project-thread-o1rqhc]** Am iPhone 7 statt 4 Sprecher
-  (Nutzer, 2026-12-09): Raum-Test im Benchmark, ähnliche Cluster zusammenfassen, Sprecherzahl je Aufnahme wählbar
+- [x] Zu viele Sprecher im Raum (E-023): Raum-Test im Benchmark, ähnliche Stimmen nach `RecognitionPolicy` zusammenlegen,
+  „Zu viele?“ (Sprecherzahl) und „dieselbe Stimme wie“ in beiden Apps
+- [ ] **[wartet: Nutzer am Gerät]** „Zu viele?“ an der 4-Personen-Aufnahme prüfen; echte beschriftete Raumaufnahmen für eine
+  bessere automatische Regel
 - [x] Hintergrundverarbeitung: Android Foreground-Service, iOS `BGContinuedProcessingTask`, Abbrechen (E-010)
 - [ ] **[wartet: Nutzer am Gerät]** Hintergrundverarbeitung am Gerät prüfen (Android gesperrt, iOS mit AltStore-Bundle-ID)
 - [x] Aufnahme in der App: mit dem Handy-Mikrofon aufnehmen (16 kHz mono WAV, direkt im ASR-Format), danach automatisch
