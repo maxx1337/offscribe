@@ -10,12 +10,11 @@ import de.offscribe.core.bytes.u8
  *
  * Shows only what no source explains: non-zero bytes of the unknown header fields (offsets 12–47, 58–127,
  * 148–255; never the wrapped key at 256), the comments of the Opus stream and the streams that are not Opus
- * (pages, packet sizes, start of the first packets). No audio, no key material.
+ * (pages, the first packet, every later packet that is not all zero). No audio, no key material.
  */
 object PlaudFileDetails {
     private val UNKNOWN_HEADER = listOf(12 until 48, 58 until 128, 148 until 256)
     private const val MAX_HEADER_ENTRIES = 48
-    private const val MAX_PACKETS_SHOWN = 6
     private const val PACKET_PREVIEW_BYTES = 24
     private const val MAX_PACKETS_KEPT = 50
 
@@ -41,11 +40,19 @@ object PlaudFileDetails {
         return "Kopf: $shown" + if (more > 0) " (+$more)" else ""
     }
 
+    /** A packet that is not all zero, with its number (from 1) and the granule position of its page. */
+    private class Marked(val number: Int, val granule: Long, val bytes: ByteArray)
+
     private class Stream(val serial: Long) {
         var pages = 0
         var packetCount = 0
         val packets = ArrayList<ByteArray>()
+        /** Other streams: packets after the first that are not all zero (the first [MAX_PACKETS_KEPT]). */
+        val nonZero = ArrayList<Marked>()
+        var nonZeroCount = 0
+        var zeroCount = 0
         var open: ByteArray? = null
+        var lastGranule = 0L
     }
 
     /** One block per logical stream: Opus with its comments, every other stream with its first packets. */
@@ -59,7 +66,9 @@ object PlaudFileDetails {
             var body = at + 27 + segments
             val stream = streams.getOrPut(ogg.u32le(at + 14)) { Stream(ogg.u32le(at + 14)) }
             stream.pages++
-            val keepPackets = stream.packets.size < 2 || (!isOpus(stream) && stream.packets.size < MAX_PACKETS_KEPT)
+            val granule = ogg.u32le(at + 6) or (ogg.u32le(at + 10) shl 32)
+            stream.lastGranule = granule
+            val keepPackets = stream.packets.size < 2 || !isOpus(stream)
             var piece = stream.open ?: ByteArray(0)
             for (i in 0 until segments) {
                 val length = ogg.u8(at + 27 + i)
@@ -68,7 +77,16 @@ object PlaudFileDetails {
                 body += length
                 if (length < 255) {
                     stream.packetCount++
-                    if (keepPackets) stream.packets += piece
+                    if (keepPackets) {
+                        if (stream.packets.isEmpty() || (isOpus(stream) && stream.packets.size < 2)) {
+                            stream.packets += piece
+                        } else if (piece.any { it.toInt() != 0 }) {
+                            stream.nonZeroCount++
+                            if (stream.nonZero.size < MAX_PACKETS_KEPT) stream.nonZero += Marked(stream.packetCount, granule, piece)
+                        } else {
+                            stream.zeroCount++
+                        }
+                    }
                     piece = ByteArray(0)
                 }
             }
@@ -87,11 +105,12 @@ object PlaudFileDetails {
             append("Opus-Stream $id: ${stream.pages} Seiten")
             stream.packets.getOrNull(1)?.takeIf { it.startsWith("OpusTags") }?.let { append("; Kommentare: ${opusComments(it)}") }
         } else {
-            append("Anderer Stream $id: ${stream.pages} Seiten, ${stream.packetCount} Pakete")
-            if (stream.packets.isNotEmpty()) {
-                append(" (Größen ${stream.packets.take(MAX_PACKETS_SHOWN * 2).joinToString(",") { it.size.toString() }})")
+            append("Anderer Stream $id: ${stream.pages} Seiten, ${stream.packetCount} Pakete, letzte Granule ${stream.lastGranule}")
+            stream.packets.firstOrNull()?.let { first ->
+                append("\n  Paket 1 (${first.size} Byte), nicht 0: ${nonZeroBytes(first, skip = 8)}")
             }
-            stream.packets.take(MAX_PACKETS_SHOWN).forEachIndexed { index, packet -> append("\n  Paket ${index + 1}: ${preview(packet)}") }
+            append("\n  Pakete ab 2: ${stream.nonZeroCount} nicht 0, ${stream.zeroCount} nur 0")
+            stream.nonZero.forEach { append("\n  Paket ${it.number} (Granule ${it.granule}, ${it.bytes.size} Byte): ${hexAll(it.bytes)}") }
         }
     }
 
@@ -115,12 +134,15 @@ object PlaudFileDetails {
         return parts.joinToString(", ")
     }
 
-    private fun preview(packet: ByteArray): String {
-        val head = packet.copyOfRange(0, minOf(packet.size, PACKET_PREVIEW_BYTES))
-        val hexText = head.joinToString(" ") { hex(it.toInt() and 0xff, 2) }
-        val text = head.map { val c = it.toInt() and 0xff; if (c in 0x20..0x7e) c.toChar() else '.' }.joinToString("")
-        return "$hexText  |$text|" + if (packet.size > head.size) " …" else ""
+    /** `offset=value` (hex) of the non-zero bytes, after the first [skip] bytes (the magic). */
+    private fun nonZeroBytes(packet: ByteArray, skip: Int): String {
+        val entries = (skip until packet.size).filter { packet[it].toInt() != 0 }
+        if (entries.isEmpty()) return "keine"
+        return entries.take(MAX_HEADER_ENTRIES).joinToString(" ") { "${hex(it, 3)}=${hex(packet.u8(it), 2)}" } +
+            if (entries.size > MAX_HEADER_ENTRIES) " (+${entries.size - MAX_HEADER_ENTRIES})" else ""
     }
+
+    private fun hexAll(packet: ByteArray): String = packet.joinToString(" ") { hex(it.toInt() and 0xff, 2) }
 
     private fun ByteArray.startsWith(prefix: String): Boolean {
         val p = prefix.encodeToByteArray()
