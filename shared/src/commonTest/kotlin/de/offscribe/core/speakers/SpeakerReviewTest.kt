@@ -327,4 +327,47 @@ class SpeakerReviewTest {
         assertEquals(2, one.speakers.size, "Anna and Emil stay apart")
         assertEquals(setOf("Anna", "Emil"), SpeakerReview(one, db).labels.toSet())
     }
+
+    @Test
+    fun mergingWithADroppedEmbeddingKeepsNoEmbedding() {
+        // S1 has a lot of speech but its embedding was dropped (e.g. learned, then unassigned); S2 is undecided.
+        val data = RecordingSpeakerData(
+            model,
+            listOf(StoredSpeaker("S1", 300.0, null, null), StoredSpeaker("S2", 10.0, null, voice()), StoredSpeaker("S3", 1.0, null, null)),
+            listOf(SpeakerTurn(0.0, 300.0, 0), SpeakerTurn(300.0, 310.0, 1), SpeakerTurn(310.0, 311.0, 2)),
+        )
+        assertFalse(data.merged(0, 1).speakers[0].hasEmbedding, "10 s of embedding must not stand for 310 s")
+        // A speaker too short to embed may join and keeps the other's embedding.
+        assertTrue(data.merged(1, 2).speakers[1].hasEmbedding)
+        // "Zu viele?": the long speaker without embedding is no "tiny" speaker; the 1-s one goes first, by time.
+        val two = data.reducedTo(2)
+        assertEquals(listOf(0, 1, 1), two.turns.map { it.speaker })
+        assertTrue(data.canReduce)
+    }
+
+    @Test
+    fun splitAgainAfterAManualJoinNeverLearnsTwice() {
+        val db = SpeakerDatabase(model, dim)
+        val anna = voice()
+        // S1 and S3 are Anna, split by the diarization; the user joins them and confirms Anna with consent.
+        val split = recording(sample(anna, 0.2) to 30.0, voice() to 30.0, sample(anna, 0.2) to 20.0)
+        val joined = split.merged(0, 2)
+        val confirmed = SpeakerAssignment.assignNew(joined, 0, "Anna", consent, db, 1).data
+        // Transcribing again splits Anna once more: neither half may keep its embedding.
+        val again = split.carryOver(confirmed)
+        assertEquals(db.speakers.single().id, again.speakers[0].personId)
+        assertFalse(again.speakers[0].hasEmbedding)
+        assertNull(again.speakers[2].personId)
+        assertFalse(again.speakers[2].hasEmbedding, "the other half of Anna was learned too")
+        assertTrue(again.speakers[1].hasEmbedding)
+    }
+
+    @Test
+    fun twoConfirmedPeopleCannotBeReduced() {
+        val db = SpeakerDatabase(model, dim)
+        var data = recording(voice() to 40.0, voice() to 30.0)
+        data = SpeakerAssignment.assignNew(data, 0, "Anna", null, db, 1).data
+        data = SpeakerAssignment.assignNew(data, 1, "Emil", null, db, 2).data
+        assertFalse(data.canReduce)
+    }
 }

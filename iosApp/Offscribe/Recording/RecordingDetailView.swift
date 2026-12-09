@@ -568,8 +568,8 @@ private struct RecordingManagementPresenter: ViewModifier {
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) { Button("Fertig") { showSpeakers = false } }
-                        if let count = review?.data.speakers.count, count > 1 {
-                            ToolbarItem(placement: .cancellationAction) { speakerCountMenu(count) }
+                        if let data = review?.data, data.canReduce {
+                            ToolbarItem(placement: .cancellationAction) { speakerCountMenu(data.speakers.count) }
                         }
                     }
                     .sheet(item: $speakerEdit) { edit in

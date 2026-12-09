@@ -140,7 +140,6 @@ enum SpeakerStore {
         }
     }
 
-    /// Like `updateRecording`, for taking back a decision (no database change).
     /// Changes a recording's speakers without the database (joining speakers); returns the new speakers.
     @discardableResult
     static func changeRecording(
@@ -156,6 +155,7 @@ enum SpeakerStore {
         return data
     }
 
+    /// Like `updateRecording`, for taking back a decision (no database change).
     static func unassign(_ recordingDir: URL, index: Int) throws {
         lock.lock()
         defer { lock.unlock() }

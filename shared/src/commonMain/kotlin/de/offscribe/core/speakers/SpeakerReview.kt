@@ -96,12 +96,24 @@ class RecordingSpeakerData(
         return RecordingSpeakerData(
             modelId,
             speakers.mapIndexed { n, s ->
-                val old = match[n]?.let { previous.speakers[it] } ?: return@mapIndexed s
-                s.with(personId = old.personId, keepEmbedding = old.hasEmbedding)
+                val old = match[n]?.let { previous.speakers[it] }
+                if (old != null) return@mapIndexed s.with(personId = old.personId, keepEmbedding = old.hasEmbedding)
+                // Unmatched, e.g. two speakers the user had joined by hand and the new diarization splits again: if it
+                // mostly overlaps a speaker whose embedding was already used or dropped, its voice must not be learned again.
+                val main = pairs.filter { it.new == n }.maxByOrNull { it.seconds }
+                val mine = turns.filter { it.speaker == n }.sumOf { it.seconds }
+                val learned = main != null && main.seconds >= mine / 2 && !previous.speakers[main.old].hasEmbedding &&
+                    (previous.speakers[main.old].personId != null ||
+                        previous.speakers[main.old].speechSeconds >= RecognitionPolicy.MIN_SPEECH_SECONDS)
+                if (learned) s.with(keepEmbedding = false) else s
             },
             turns,
         )
     }
+
+    /** Whether "Zu viele?" can change anything: some two speakers may be joined. */
+    val canReduce: Boolean
+        get() = speakers.indices.any { a -> (a + 1 until speakers.size).any { b -> canMerge(a, b) } }
 
     /** Whether speakers [a] and [b] may be one person: not two different confirmed people. */
     fun canMerge(a: Int, b: Int): Boolean {
@@ -115,8 +127,10 @@ class RecordingSpeakerData(
      * Speakers [a] and [b] are one person (the user says so, or [reducedTo] decides): their turns become one speaker.
      * A confirmed person carries over. Both undecided: the embeddings are averaged weighted by speech, like a cluster
      * embedding. When one of them is decided, the result has no embedding, because a decided speaker's embedding was
-     * already used or dropped and the same voice must never be learned twice (E-015). Keys are renumbered "S1", "S2",
-     * … by first appearance.
+     * already used or dropped and the same voice must never be learned twice (E-015). The same when only one has an
+     * embedding and the other has real speech without one (embedding dropped earlier): the kept embedding would stand
+     * for speech it does not contain. Speech adds up; overlapping turns of both count twice. Keys are renumbered
+     * "S1", "S2", … by first appearance.
      */
     @Throws(IllegalArgumentException::class)
     fun merged(a: Int, b: Int): RecordingSpeakerData {
@@ -131,8 +145,9 @@ class RecordingSpeakerData(
                     add(sa.embedding!!, sa.speechSeconds)
                     add(sb.embedding!!, sb.speechSeconds)
                 }.result()
-            sa.speechSeconds >= sb.speechSeconds -> sa.embedding ?: sb.embedding
-            else -> sb.embedding ?: sa.embedding
+            sa.hasEmbedding && sb.speechSeconds < RecognitionPolicy.MIN_SPEECH_SECONDS -> sa.embedding
+            sb.hasEmbedding && sa.speechSeconds < RecognitionPolicy.MIN_SPEECH_SECONDS -> sb.embedding
+            else -> null
         }
         val keep = minOf(a, b)
         val drop = maxOf(a, b)
@@ -144,9 +159,10 @@ class RecordingSpeakerData(
 
     /**
      * At most [count] speakers, for when the user knows how many people spoke and the diarization found more.
-     * Merges step by step: first undecided speakers without an embedding (too little speech to compare) into the
-     * speaker nearest in time; then the two most similar embeddings; speakers that cannot be compared (decided ones
-     * have no embedding any more) last, the one with the least speech into the speaker nearest in time. Two different
+     * Merges step by step: first undecided speakers with too little speech to compare (no embedding, under
+     * [RecognitionPolicy.MIN_SPEECH_SECONDS]) into the speaker nearest in time; then the two most similar embeddings;
+     * speakers that cannot be compared (decided or with a dropped embedding) last, the one with the least speech into
+     * the speaker nearest in time. Two different
      * confirmed people are never merged, so the result can have more than [count] speakers.
      */
     @Throws(IllegalArgumentException::class)
@@ -159,8 +175,9 @@ class RecordingSpeakerData(
 
     private fun mergeStep(): RecordingSpeakerData? {
         val n = speakers.size
-        val tiny = speakers.indices.filter { speakers[it].personId == null && !speakers[it].hasEmbedding }
-            .minByOrNull { speakers[it].speechSeconds }
+        val tiny = speakers.indices.filter {
+            speakers[it].personId == null && !speakers[it].hasEmbedding && speakers[it].speechSeconds < RecognitionPolicy.MIN_SPEECH_SECONDS
+        }.minByOrNull { speakers[it].speechSeconds }
         if (tiny != null) nearestInTime(tiny)?.let { return merged(tiny, it) }
         var best: Pair<Int, Int>? = null
         var bestSimilarity = Double.NEGATIVE_INFINITY

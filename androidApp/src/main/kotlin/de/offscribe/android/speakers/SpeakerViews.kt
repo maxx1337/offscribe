@@ -42,7 +42,7 @@ fun SpeakerSection(
     HorizontalDivider()
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Sprecher", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-        if (onLimit != null && rows.size > 1) TextButton(onClick = onLimit) { Text("Zu viele?") }
+        if (onLimit != null && review.data.canReduce) TextButton(onClick = onLimit) { Text("Zu viele?") }
     }
     for (row in rows) {
         Row(verticalAlignment = Alignment.CenterVertically) {

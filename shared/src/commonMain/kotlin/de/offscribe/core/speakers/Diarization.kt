@@ -248,7 +248,7 @@ class RecordingSpeakers {
             val ga = groups.getValue(a)
             val gb = groups.remove(b)!!
             ga.embedding!!.addAll(gb.embedding!!)
-            ga.speech += gb.speech
+            ga.speech += gb.speech // overlapping turns of both count twice, as across chunks
             ga.firstStart = minOf(ga.firstStart, gb.firstStart)
             for ((k, v) in target) if (v == b) target[k] = a
         }
