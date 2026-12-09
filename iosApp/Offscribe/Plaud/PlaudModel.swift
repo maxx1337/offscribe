@@ -196,8 +196,8 @@ final class PlaudModel {
         return f
     }()
 
-    private func addReport(_ report: DeviceReport) {
-        reportLog.add(report: report, timeLabel: Self.reportTime.string(from: Date()))
+    private func addReport(_ description: String) {
+        reportLog.addDescribed(description: description, timeLabel: Self.reportTime.string(from: Date()))
         reports = reportLog.entries
     }
 
@@ -504,17 +504,19 @@ private final class BackgroundTime {
     }
 }
 
-/// Kotlin report callback → main-actor closure (the downloader calls it on the main thread).
+/// Kotlin report callback → main-actor closure (the downloader calls it on the main thread). Only the text crosses
+/// over: `DeviceReport` is not `Sendable`.
 private final class ReportRelay: NSObject, PlaudDownloaderReportListener {
-    private let action: @MainActor (DeviceReport) -> Void
+    private let action: @MainActor (String) -> Void
 
-    init(_ action: @escaping @MainActor (DeviceReport) -> Void) {
+    init(_ action: @escaping @MainActor (String) -> Void) {
         self.action = action
     }
 
     func report(report: DeviceReport) {
         let action = action
-        MainActor.assumeIsolated { action(report) }
+        let description = report.describe()
+        MainActor.assumeIsolated { action(description) }
     }
 }
 

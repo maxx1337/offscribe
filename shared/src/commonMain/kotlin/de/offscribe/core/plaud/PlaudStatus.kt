@@ -25,8 +25,11 @@ class DeviceReportLog(private val limit: Int = 50) {
 
     val entries: List<String> get() = items.toList()
 
-    fun add(report: DeviceReport, timeLabel: String) {
-        items.addFirst("$timeLabel  ${report.describe()}")
+    fun add(report: DeviceReport, timeLabel: String) = addDescribed(report.describe(), timeLabel)
+
+    /** Same as [add] with [DeviceReport.describe] already done (Swift hands over only the text across threads). */
+    fun addDescribed(description: String, timeLabel: String) {
+        items.addFirst("$timeLabel  $description")
         while (items.size > limit) items.removeLast()
     }
 
