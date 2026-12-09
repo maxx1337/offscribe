@@ -212,12 +212,9 @@ final class RecordingPlayer {
 /// One recording: play it and read along. The current piece is highlighted and kept in view while playing;
 /// tapping a piece jumps there. `startAtPiece` opens at a piece (e.g. from the search).
 struct RecordingDetailView: View {
-    let recording: StoredRecording
+    /// The recording as it was when the screen opened; `recording` reads the model's current state.
+    private let opened: StoredRecording
     let audioURL: URL?
-    let review: SpeakerReview?
-    let recordingNow: Bool
-    /// Nil while the recording is being transcribed (nothing to edit then).
-    let editing: RecordingsModel?
     /// Transcribe, speakers, copy, delete.
     let model: RecordingsModel
     let onOpenModelSetup: () -> Void
@@ -250,13 +247,10 @@ struct RecordingDetailView: View {
     /// The transcript is scrolled to its end right now (from the scroll geometry).
     @State private var atEnd = true
 
-    init(recording: StoredRecording, audioURL: URL?, review: SpeakerReview?, recordingNow: Bool, editing: RecordingsModel?,
-         model: RecordingsModel, onOpenModelSetup: @escaping () -> Void, startAtPiece: Int? = nil) {
-        self.recording = recording
+    init(recording: StoredRecording, audioURL: URL?, model: RecordingsModel, onOpenModelSetup: @escaping () -> Void,
+         startAtPiece: Int? = nil) {
+        opened = recording
         self.audioURL = audioURL
-        self.review = review
-        self.recordingNow = recordingNow
-        self.editing = editing
         self.model = model
         self.onOpenModelSetup = onOpenModelSetup
         self.startAtPiece = startAtPiece
@@ -265,9 +259,24 @@ struct RecordingDetailView: View {
         let segments = Self.segments(live ? model.partial : (recording.transcript ?? []))
         _follower = State(initialValue: TranscriptFollower(segments: segments))
 
-        let raw = live ? [] : (review?.pieceLabels(segments: segments) ?? [])
+        let raw = live ? [] : (model.reviews[recording.id]?.pieceLabels(segments: segments) ?? [])
         _labels = State(initialValue: raw.map { $0 as? String })
     }
+
+    // Read from the model in this view's body, so the screen follows every reload (transcript saved, speaker
+    // confirmed). The navigation destination that builds this view is not re-run on model changes, so values
+    // handed in there stay as they were when the screen opened.
+
+    /// The current state of the recording; the opened one until it shows up in the list.
+    private var recording: StoredRecording { model.recordings.first { $0.id == opened.id } ?? opened }
+
+    /// Speakers with names and suggestions, rebuilt by the model after each change.
+    private var review: SpeakerReview? { model.reviews[opened.id] }
+
+    private var recordingNow: Bool { model.recorder.isRecording }
+
+    /// Nil while the recording is being transcribed (nothing to edit then).
+    private var editing: RecordingsModel? { transcribing ? nil : model }
 
     /// Formats that make sense for this recording: transcript formats need text, audio a file.
     private var availableExports: [ExportKind] {

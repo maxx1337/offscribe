@@ -157,6 +157,13 @@ final class RecordingsModel {
         }
     }
 
+    /// Reads one recording again right away (the full `reload` runs in the background).
+    private func refreshNow(_ id: String) {
+        guard let index = recordings.firstIndex(where: { $0.id == id }), let fresh = store.get(id) else { return }
+        recordings[index] = fresh
+        loadSpeakers()
+    }
+
     private func loadSpeakers() {
         let (db, note) = SpeakerStore.load()
         speakerDb = db
@@ -371,6 +378,9 @@ final class RecordingsModel {
                 self.error = message
             }
             background.end(success: success)
+            // This recording at once, before the screen stops showing the job: otherwise its open screen briefly
+            // shows the state from before (no transcript, "unterbrochen") until the reload below is done.
+            refreshNow(id)
             transcribingId = nil
             stage = nil
             partial = []
