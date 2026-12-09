@@ -74,6 +74,11 @@ Attributbytes der Liste, unbekannte Felder im Container-Kopf). Die App zeigt die
 „Zusatzbytes“ an, um Aufnahmen mit und ohne Markierung am Gerät zu vergleichen.
 Beobachtet (Nutzer, 2026-12-09, Firmware unbekannt, Protokoll 20 laut App): Die Attributbytes sind bei allen
 Aufnahmen `01 00`, mit und ohne Markierung. Die Markierungen stehen also nicht in der Liste.
+Beobachtet (Nutzer, 2026-12-09, Firmware unbekannt, Protokoll 20, zwei Aufnahmen à ~30 s, eine mit zwei Markierungen):
+Kopf-Offset 0x0C–0x0D unterscheidet sich je Datei (Bedeutung unbestätigt), 0x10–0x2F enthält einen festen
+Platzhalter-Text, sonst sind die unbekannten Felder 0. Opus-Kommentar `VENDOR=PALUD.AI` (sic). Der Zusatz-Stream
+(eigene Seriennummer) hat ein Paket je Opus-Seite: zuerst 300 Byte mit `PLAUD.AI` am Anfang, dann je 23 Byte; die
+ersten sechs waren bei beiden Aufnahmen nur 0. Markierungen dort sind noch unbestätigt.
 Nächster Kandidat: Kopf und Ogg-Streams der Datei. „Dateidetails“ je geladener Aufnahme zeigt die unbekannten
 Kopffelder (ohne Schlüssel), die Opus-Kommentare und den Zusatz-Stream (`PlaudFileDetails`).
 
