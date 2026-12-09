@@ -65,6 +65,17 @@ final class DiagnosticsMappingTests: XCTestCase {
         XCTAssertEqual(PlaudDiagnostics.shared.diagnose(observation: headphones).verdict, Verdict.notPlaud)
     }
 
+    /// The row's manufacturer lines come from the shared code. Iterating `manufacturerData` in Swift aborted the app on
+    /// the iPhone (keys arrive as `NSNumber`, not `KotlinInt`).
+    @MainActor
+    func testManufacturerLinesForAnAppleDevice() {
+        let observation = AdvertisementMapping.observation(
+            deviceId: "D", peripheralName: nil, rssi: -50,
+            advertisementData: [CBAdvertisementDataManufacturerDataKey: Data([0x4c, 0x00, 0x10, 0x05])]
+        )
+        XCTAssertEqual(PlaudDiagnostics.shared.manufacturerLines(observation: observation), ["0x004c: 1005"])
+    }
+
     func testCharacteristicPropertiesUseTheAndroidNames() {
         XCTAssertEqual(AdvertisementMapping.propertyNames([.notify]), ["notify"])
         XCTAssertEqual(AdvertisementMapping.propertyNames([.write, .writeWithoutResponse, .read]), ["write", "writeWithoutResponse", "read"])

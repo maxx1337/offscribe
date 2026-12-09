@@ -58,6 +58,17 @@ object PlaudDiagnostics {
         return DeviceDiagnosis(observation, advertisement, verdict, findings)
     }
 
+    /**
+     * One line per manufacturer-data entry for the screen ("0x005d: 0203…", "ohne ID: 01"), sorted by company ID.
+     * Built here because Swift cannot iterate [ScanObservation.manufacturerData] safely: the bridged map's keys are
+     * plain `NSNumber`s, and casting them to `KotlinInt` aborted the iOS app (crash report from the iPhone, 2026-12-09).
+     */
+    fun manufacturerLines(observation: ScanObservation): List<String> =
+        observation.manufacturerData.entries.sortedBy { it.key }.map { (id, value) ->
+            val label = if (id == ScanObservation.MALFORMED_COMPANY_ID) "ohne ID" else "0x${id.toString(16).padStart(4, '0')}"
+            "$label: ${value.toHex()}"
+        }
+
     /** Checks a GATT probe against the layout the protocol needs. */
     fun gattFindings(report: GattReport): List<String> {
         if (report.error != null) return listOf("GATT-Prüfung fehlgeschlagen: ${report.error}")

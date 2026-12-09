@@ -109,6 +109,14 @@ class PlaudDiagnosticsTest {
     }
 
     @Test
+    fun manufacturerLinesAreSortedAndLabelled() {
+        val obs = ScanObservation("X", null, -50, mapOf(0x004C to byteArrayOf(0x10, 0x05), 0x0006 to byteArrayOf(0x01)), emptyList())
+        assertEquals(listOf("0x0006: 01", "0x004c: 1005"), PlaudDiagnostics.manufacturerLines(obs))
+        val truncated = ScanObservation.fromRawManufacturerData("Y", null, -50, byteArrayOf(0x5d), emptyList())
+        assertEquals(listOf("ohne ID: 5d"), PlaudDiagnostics.manufacturerLines(truncated))
+    }
+
+    @Test
     fun gattLayoutWithIosShortUuidsIsChecked() {
         // CoreBluetooth prints 16-bit UUIDs in short, upper-case form.
         val report = GattReport(

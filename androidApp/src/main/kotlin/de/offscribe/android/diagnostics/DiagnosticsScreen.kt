@@ -43,7 +43,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import de.offscribe.core.bytes.toHex
 import de.offscribe.core.diagnostics.DeviceDiagnosis
 import de.offscribe.core.diagnostics.GattReport
 import de.offscribe.core.diagnostics.PlaudDiagnostics
@@ -134,8 +133,8 @@ private fun DeviceCard(diagnosis: DeviceDiagnosis, gatt: GattReport?, probing: B
             }
             Text("Signal ${o.rssi} dBm · ${o.deviceId}", style = MaterialTheme.typography.bodySmall)
             diagnosis.findings.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
-            o.manufacturerData.forEach { (id, value) ->
-                Text("0x${id.toString(16).padStart(4, '0')}: ${value.toHex()}", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+            PlaudDiagnostics.manufacturerLines(o).forEach {
+                Text(it, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
             }
             if (diagnosis.verdict != Verdict.NOT_PLAUD) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
