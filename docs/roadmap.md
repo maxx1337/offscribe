@@ -167,6 +167,9 @@ Vom Nutzer am 2026-12-08 angestoßen. Mit dem UI/UX-Skill (`ui-ux-pro-max`):
     Snackbar/Banner, gleiche Begriffe auf beiden Plattformen
   - [x] Barrierefreiheit: Beschreibungen für TalkBack/VoiceOver, Schriftgröße bis 200 %, Kontrast
   - [x] Screenshot-Tests Android ohne Emulator, iOS-Screenshots aus der CI
+- [ ] **[in Arbeit: Live-Transkription in Detailansicht, 2026-12-09, claude/project-thread-vea23m]** Laufende Transkription
+  nicht mehr in der Aufnahmeliste ausschreiben (Nutzer, 2026-12-09): Liste zeigt nur kompakten Status mit Fortschritt,
+  der Live-Text steht in der Ansicht der Aufnahme; nach Aufnahme/Import direkt dorthin, beide Apps
 - [ ] **[wartet: Nutzer am Gerät]** Neue Oberfläche am Gerät prüfen (Reiter, Aufnahme-Ansicht, Dunkelmodus, App-Icon, TalkBack/VoiceOver, große Schrift)
 - [x] iOS-Screenshots zeigen überall die App-Sperre (Gerätecode-Abfrage im Simulator, Hinweis des Nutzers
   2026-12-08): im UI-Test die Sperre über das Argument-Domain von `UserDefaults` abschalten (Launch-Argument mit dem
