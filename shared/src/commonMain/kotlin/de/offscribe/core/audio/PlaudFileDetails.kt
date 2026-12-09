@@ -49,6 +49,8 @@ object PlaudFileDetails {
         val packets = ArrayList<ByteArray>()
         /** Other streams: packets after the first that are not all zero (the first [MAX_PACKETS_KEPT]). */
         val nonZero = ArrayList<Marked>()
+        var nonZeroCount = 0
+        var zeroCount = 0
         var open: ByteArray? = null
         var lastGranule = 0L
     }
@@ -76,10 +78,13 @@ object PlaudFileDetails {
                 if (length < 255) {
                     stream.packetCount++
                     if (keepPackets) {
-                        if (stream.packets.size < 2) {
+                        if (stream.packets.isEmpty() || (isOpus(stream) && stream.packets.size < 2)) {
                             stream.packets += piece
-                        } else if (piece.any { it.toInt() != 0 } && stream.nonZero.size < MAX_PACKETS_KEPT) {
-                            stream.nonZero += Marked(stream.packetCount, granule, piece)
+                        } else if (piece.any { it.toInt() != 0 }) {
+                            stream.nonZeroCount++
+                            if (stream.nonZero.size < MAX_PACKETS_KEPT) stream.nonZero += Marked(stream.packetCount, granule, piece)
+                        } else {
+                            stream.zeroCount++
                         }
                     }
                     piece = ByteArray(0)
@@ -104,8 +109,7 @@ object PlaudFileDetails {
             stream.packets.firstOrNull()?.let { first ->
                 append("\n  Paket 1 (${first.size} Byte), nicht 0: ${nonZeroBytes(first, skip = 8)}")
             }
-            val zero = stream.packetCount - 1 - stream.nonZero.size
-            append("\n  Pakete ab 2: ${stream.nonZero.size} nicht 0, $zero nur 0")
+            append("\n  Pakete ab 2: ${stream.nonZeroCount} nicht 0, ${stream.zeroCount} nur 0")
             stream.nonZero.forEach { append("\n  Paket ${it.number} (Granule ${it.granule}, ${it.bytes.size} Byte): ${hexAll(it.bytes)}") }
         }
     }
