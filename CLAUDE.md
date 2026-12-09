@@ -97,8 +97,9 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
 - Plaud-Rekorder in beiden Apps (E-016): Login auf web.plaud.ai in der App (einmalig), Schlüssel in Keystore/Keychain,
   Bluetooth-Link (`AndroidPlaudLink`, `PlaudBluetooth.swift` über `CallbackPlaudLink`), Download mit Fortsetzen
   (`PlaudSync`), Original `plaud.bin` bleibt, `audio.ogg` nach dem Entschlüsseln, dann Transkription.
-  Android lädt im Hintergrund weiter (`PlaudTransferService`). Swift-Adapter: `PlatformAdapters.kt`.
-- Noch kein Plaud-Testgerät: alles davon ist am Gerät unbestätigt; Protokollversion der Flow Edition (20 oder 30)
+  Android lädt im Hintergrund weiter (`PlaudTransferService`), iOS bittet um Hintergrundzeit. Einzelne Aufnahmen
+  auswählen und „Laden und abspielen“ (`PlaudSync.pending(only)`, `PlaudDownloader.downloadOnly`). Swift-Adapter: `PlatformAdapters.kt`.
+- Plaud-Testgerät ist seit 2026-12-09 da, die Prüfungen am Gerät stehen noch aus; Protokollversion der Flow Edition (20 oder 30)
   ist offen. WLAN und Protokoll 30 warten aufs Gerät (Nutzer, 2026-12-08).
 - iOS: sherpa-onnx, Testbildschirm, Modell-Import mit Deeplink (E-008), Gerätediagnose (wie Android). Der Nutzer hat ein iPhone und keinen
   bezahlten Apple-Account: Testen per AltStore Classic. Die CI baut dafür eine unsignierte `.ipa`

@@ -41,9 +41,12 @@ Ablauf vor jeder Code-Arbeit:
 - [x] Transfer mit Fortsetzen nach Abbruch, Originaldatei behalten, danach entschlüsseln und transkribieren;
   Bildschirm „Plaud-Rekorder“ in beiden Apps (E-016)
 - [x] Android: Download läuft im Hintergrund weiter (Foreground-Service `connectedDevice`, E-016)
-- [ ] **[in Arbeit: Thread „Plaud-Dateien abspielen und auswählen“, 2026-12-09, claude/project-thread-8oewuc]** iOS: Download im Hintergrund (`bluetooth-central`), am Gerät ungeprüft
-- [ ] **[in Arbeit: Thread „Plaud-Dateien abspielen und auswählen“, 2026-12-09, claude/project-thread-8oewuc]** Plaud-Liste: einzelne Aufnahmen auswählen und laden,
-  „Laden und abspielen“ für eine Aufnahme (nur Befehle 26/28), beide Apps
+- [x] iOS: Hintergrundzeit beim Laden (`beginBackgroundTask`, dazu `bluetooth-central`)
+- [ ] **[wartet: Nutzer am Gerät]** iOS: Prüfen, ob das Laden beim App-Wechsel und bei gesperrtem Bildschirm weiterläuft
+- [x] Plaud-Liste: einzelne Aufnahmen auswählen und laden, „Laden und abspielen“ für eine Aufnahme (nur Befehle 26/28),
+  beide Apps; Attributbytes der Liste als „Zusatzbytes“ sichtbar
+- [ ] **[wartet: Nutzer am Gerät]** Markierungen per Knopfdruck während der Aufnahme finden (Nutzer, 2026-12-09):
+  Aufnahme mit und ohne Markierung vergleichen (Zusatzbytes, Container-Kopf), danach im Player anzeigen
 - [ ] **[wartet: Nutzer am Gerät]** Am Gerät prüfen: siehe Liste in `plaud-protokoll.md`, dazu:
   - Login auf web.plaud.ai in der App (Cookie `pld_ut`, auch mit Google/Apple-Anmeldung)
   - Antworten von `sn-sign` und `gen_key` (Fernet, Region-Umleitung, ob `gen_key` jedes Mal ein neues Paar liefert)
