@@ -37,6 +37,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -60,6 +64,8 @@ fun PlaudScreen(onOpenRecordings: () -> Unit, onOpenRecording: (String) -> Unit,
     val state by viewModel.state.collectAsStateWithLifecycle()
     var granted by remember { mutableStateOf(context.hasPermissions()) }
     var confirmForget by remember { mutableStateOf(false) }
+    var details by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val scope = rememberCoroutineScope()
     DisposableEffect(viewModel) {
         viewModel.screenShown()
         // Rotation recreates the activity: that is not leaving the screen.
@@ -101,6 +107,22 @@ fun PlaudScreen(onOpenRecordings: () -> Unit, onOpenRecording: (String) -> Unit,
             PlaudLoginView(onToken = viewModel::onToken, modifier = Modifier.fillMaxSize())
         }
         return
+    }
+
+    details?.let { (title, text) ->
+        AlertDialog(
+            onDismissRequest = { details = null },
+            title = { Text("Dateidetails $title") },
+            text = { Text(text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.verticalScroll(rememberScrollState())) },
+            confirmButton = {
+                TextButton(onClick = {
+                    val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Dateidetails", text))
+                    details = null
+                }) { Text("Kopieren") }
+            },
+            dismissButton = { TextButton(onClick = { details = null }) { Text("Schließen") } },
+        )
     }
 
     if (confirmForget) {
@@ -199,6 +221,12 @@ fun PlaudScreen(onOpenRecordings: () -> Unit, onOpenRecording: (String) -> Unit,
                     idle = state.busy == null,
                     onToggle = { viewModel.toggle(row.recording.sessionId) },
                     onPlay = { viewModel.downloadAndPlay(row) },
+                    onDetails = {
+                        scope.launch {
+                            val text = viewModel.fileDetails(row) ?: "Die Aufnahme ist nicht auf dem Handy."
+                            details = formatStart(row.recording.sessionId) to text
+                        }
+                    },
                 )
             }
         }
@@ -208,7 +236,14 @@ fun PlaudScreen(onOpenRecordings: () -> Unit, onOpenRecording: (String) -> Unit,
 
 /** One recording on the recorder: tick to select it for "Auswahl laden", or load and play just this one. */
 @Composable
-internal fun PlaudRecordingCard(row: DeviceRecordingRow, selected: Boolean, idle: Boolean, onToggle: () -> Unit, onPlay: () -> Unit) {
+internal fun PlaudRecordingCard(
+    row: DeviceRecordingRow,
+    selected: Boolean,
+    idle: Boolean,
+    onToggle: () -> Unit,
+    onPlay: () -> Unit,
+    onDetails: () -> Unit = {},
+) {
     val title = formatStart(row.recording.sessionId)
     Card(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -237,6 +272,15 @@ internal fun PlaudRecordingCard(row: DeviceRecordingRow, selected: Boolean, idle
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                // Header and Ogg streams of the downloaded file, to find where the recorder stores marks.
+                if (row.complete) {
+                    Text(
+                        "Dateidetails",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clickable(onClickLabel = "Dateidetails zeigen", onClick = onDetails).padding(vertical = 4.dp),
+                    )
+                }
             }
             if (row.recording.sizeBytes > 0) {
                 TextButton(onClick = onPlay, enabled = idle) { Text(if (row.playableId != null) "Abspielen" else "Laden und abspielen") }

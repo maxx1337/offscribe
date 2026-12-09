@@ -179,6 +179,21 @@ final class PlaudModel {
         }
     }
 
+    /// Header fields and Ogg streams of a downloaded recording as text (`PlaudFileDetails`), to find the marks set
+    /// with the recorder's button. Nil if the recording is not on the iPhone.
+    func fileDetails(_ row: DeviceRecordingRow) async -> String? {
+        guard let serial = connected?.serial, let dir = files.folder(serial: serial, sessionId: row.sessionId) else { return nil }
+        let original = dir.appendingPathComponent(RecordingFiles.shared.PLAUD_ORIGINAL)
+        let audio = dir.appendingPathComponent(RecordingFiles.shared.PLAUD_AUDIO)
+        return await Task.detached(priority: .userInitiated) { () -> String? in
+            guard let handle = try? FileHandle(forReadingFrom: original) else { return nil }
+            defer { try? handle.close() }
+            let header = (try? handle.read(upToCount: Int(PlaudAudioHeader.Companion.shared.SIZE))) ?? Data()
+            let ogg = try? Data(contentsOf: audio)
+            return PlaudFileDetails.shared.describe(header: KotlinByteArray(data: header), ogg: ogg.map { KotlinByteArray(data: $0) })
+        }.value
+    }
+
     /// Ticks or unticks a recording for "Auswahl laden".
     func toggle(_ sessionId: Int64) {
         if selected.contains(sessionId) { selected.remove(sessionId) } else { selected.insert(sessionId) }

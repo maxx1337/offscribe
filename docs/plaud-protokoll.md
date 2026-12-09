@@ -63,6 +63,8 @@ Attributbytes der Liste, unbekannte Felder im Container-Kopf). Die App zeigt die
 „Zusatzbytes“ an, um Aufnahmen mit und ohne Markierung am Gerät zu vergleichen.
 Beobachtet (Nutzer, 2026-12-09, Firmware unbekannt, Protokoll 20 laut App): Die Attributbytes sind bei allen
 Aufnahmen `01 00`, mit und ohne Markierung. Die Markierungen stehen also nicht in der Liste.
+Nächster Kandidat: Kopf und Ogg-Streams der Datei. „Dateidetails“ je geladener Aufnahme zeigt die unbekannten
+Kopffelder (ohne Schlüssel), die Opus-Kommentare und den Zusatz-Stream (`PlaudFileDetails`).
 
 **Nicht verwendete Befehle:** 30 (Datei löschen) und alles, was bindet, resettet oder Firmware ändert.
 Offscribe sendet sie nicht (`PlaudPackets.command` lässt sie nicht zu).
