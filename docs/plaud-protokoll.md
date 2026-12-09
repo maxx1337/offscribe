@@ -61,6 +61,8 @@ live überträgt; „Laden und abspielen“ lädt deshalb die eine Aufnahme mit 
 Wo die Markierungen stehen, die man während der Aufnahme per Knopfdruck setzt, ist unbekannt (Kandidaten: die zwei
 Attributbytes der Liste, unbekannte Felder im Container-Kopf). Die App zeigt die Attributbytes je Aufnahme als
 „Zusatzbytes“ an, um Aufnahmen mit und ohne Markierung am Gerät zu vergleichen.
+Beobachtet (Nutzer, 2026-12-09, Firmware unbekannt, Protokoll 20 laut App): Die Attributbytes sind bei allen
+Aufnahmen `01 00`, mit und ohne Markierung. Die Markierungen stehen also nicht in der Liste.
 
 **Nicht verwendete Befehle:** 30 (Datei löschen) und alles, was bindet, resettet oder Firmware ändert.
 Offscribe sendet sie nicht (`PlaudPackets.command` lässt sie nicht zu).
