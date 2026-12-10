@@ -1,7 +1,38 @@
 import AVFoundation
 import Shared
 
-/// Captures the microphone with AVAudioEngine and writes 16 kHz mono (the ASR format) to a WAV file.
+/// Where captured 16-kHz samples go: a WAV file (`WavFileWriter`) or memory (`SampleCollector`). Used on one queue only.
+protocol SampleSink: AnyObject {
+    var seconds: Double { get }
+    func append(_ samples: [Float]) throws
+    func finish() throws
+}
+
+extension WavFileWriter: SampleSink {}
+
+/// Keeps captured samples in memory, up to `maxSeconds` (e.g. the own voice, E-028: never written to a file).
+final class SampleCollector: SampleSink {
+    private let rate: Int
+    private let capacity: Int
+    private(set) var samples: [Float] = []
+
+    init(sampleRate: Int, maxSeconds: Int) {
+        rate = sampleRate
+        capacity = sampleRate * maxSeconds
+        samples.reserveCapacity(capacity)
+    }
+
+    var seconds: Double { Double(samples.count) / Double(rate) }
+    var isFull: Bool { samples.count >= capacity }
+
+    func append(_ new: [Float]) throws {
+        samples.append(contentsOf: new.prefix(max(0, capacity - samples.count)))
+    }
+
+    func finish() throws {}
+}
+
+/// Captures the microphone with AVAudioEngine and writes 16 kHz mono (the ASR format) to a WAV file or memory.
 ///
 /// Deliberately not main-actor isolated: the tap runs on the audio thread, file writes on [queue]. A closure
 /// written inside a `@MainActor` type would be main-actor isolated and trap when the audio thread calls it
@@ -21,10 +52,15 @@ final class MicrophoneCapture: @unchecked Sendable {
     private var outputFormat: AVAudioFormat?
     private var onUpdate: (@Sendable (Update) -> Void)?
     // Only on [queue].
-    private var writer: WavFileWriter?
+    private var writer: (any SampleSink)?
     private var failure: Error?
 
     func start(url: URL, onUpdate: @escaping @Sendable (Update) -> Void) throws {
+        try start(sink: WavFileWriter(url: url, sampleRate: RecordingStore.sampleRate), onUpdate: onUpdate)
+    }
+
+    /// Starts capturing into `sink`; it is only touched on the capture's own queue until `stop` returns.
+    func start(sink writer: any SampleSink, onUpdate: @escaping @Sendable (Update) -> Void) throws {
         let input = engine.inputNode
         let inputFormat = input.outputFormat(forBus: 0)
         guard inputFormat.sampleRate > 0, inputFormat.channelCount > 0 else {
@@ -38,7 +74,6 @@ final class MicrophoneCapture: @unchecked Sendable {
         self.outputFormat = outputFormat
         self.onUpdate = onUpdate
 
-        let writer = try WavFileWriter(url: url, sampleRate: RecordingStore.sampleRate)
         queue.sync {
             self.writer = writer
             self.failure = nil

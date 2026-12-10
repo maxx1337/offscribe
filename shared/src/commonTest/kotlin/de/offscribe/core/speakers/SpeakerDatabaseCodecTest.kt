@@ -70,7 +70,7 @@ class SpeakerDatabaseCodecTest {
     fun rejectsForeignVersionsAndInconsistentContent() {
         val bytes = SpeakerDatabaseCodec.encode(sampleDb())
         assertFailsWith<IllegalArgumentException> { SpeakerDatabaseCodec.decode(bytes.copyOf().also { it[0] = 'X'.code.toByte() }) }
-        assertFailsWith<IllegalArgumentException> { SpeakerDatabaseCodec.decode(bytes.copyOf().also { it[8] = 2 }) }
+        assertFailsWith<IllegalArgumentException> { SpeakerDatabaseCodec.decode(bytes.copyOf().also { it[8] = 3 }) }
 
         // A voice print without consent must never be loaded.
         val db = SpeakerDatabase("m", 2)

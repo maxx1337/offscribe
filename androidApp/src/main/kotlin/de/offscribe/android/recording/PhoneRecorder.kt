@@ -182,8 +182,8 @@ object PhoneRecorder {
      * recording. VOICE_RECOGNITION is the source meant for speech recognition: no automatic gain or noise
      * effects that change from phone to phone.
      */
-    @SuppressLint("MissingPermission") // checked in start()
-    private fun openMicrophone(): Pair<AudioRecord, Int> {
+    @SuppressLint("MissingPermission") // checked by the callers (start(), OwnVoiceRecorder)
+    internal fun openMicrophone(): Pair<AudioRecord, Int> {
         for (source in listOf(MediaRecorder.AudioSource.VOICE_RECOGNITION, MediaRecorder.AudioSource.MIC)) {
             for (rate in listOf(RATE, 48_000, 44_100)) {
                 val min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT)

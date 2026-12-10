@@ -44,7 +44,7 @@ Lies vor größeren Änderungen: `docs/architektur.md`, `docs/plaud-protokoll.md
 | `shared/src/jvmCommonMain` | JCA-Code für JVM und Android (RSA) |
 | `shared/src/commonTest/.../testing` | `FakePlaudDevice` (Geräte-Simulator), Testdaten-Erzeuger |
 | `shared/src/commonMain/kotlin/de/offscribe/core/diagnostics` | Auswertung von Scan- und GATT-Beobachtungen, Diagnosebericht |
-| `shared/.../core/speakers` | `SpeakerDatabase` (Sprecher, Einwilligung, Stimmabdrücke, Vorschläge nach dauerabhängiger Schwelle), `SpeakerDatabaseCodec` (Dateiformat), E-011; `Diarization.kt` (Einstellungen, Cluster-Embedding, Zusammenführen über 10-min-Stücke, Sprecher je Textabschnitt), E-013; `SpeakerReview.kt` (`sprecher.tsv` je Aufnahme, Vorschläge, Benennen, E-015) |
+| `shared/.../core/speakers` | `SpeakerDatabase` (Sprecher, Einwilligung, Stimmabdrücke, Vorschläge nach dauerabhängiger Schwelle), `SpeakerDatabaseCodec` (Dateiformat), E-011; `Diarization.kt` (Einstellungen, Cluster-Embedding, Zusammenführen über 10-min-Stücke, Sprecher je Textabschnitt), E-013; `SpeakerReview.kt` (`sprecher.tsv` je Aufnahme, Vorschläge, Benennen, E-015); `OwnVoice.kt` (eigene Stimme einsprechen, E-028) |
 | `shared/.../core/recording` | Aufnahme-Ablage für beide Apps: Ordner-Layout, IDs, `info.txt`, `transkript.tsv` (Codecs); `AudioImport` (Titel, E-021); `core/audio/Pcm16Wav` schreibt/repariert den WAV-Kopf, E-012; `TranscriptEdits` (Korrekturen, `transkript-original.tsv`), `TranscriptionStatus` (`transkription-status.txt`) |
 | `shared/.../core/errors`, `core/search`, `core/security`, `core/export` | Nutzer-Meldungen und Speicherprüfung (`StorageCheck`, `UserMessages`); Volltextsuche (`TranscriptSearch`); App-Sperre (`AppLock`, E-017); TXT/SRT/VTT zum Teilen (`TranscriptExport`, E-018) |
 | `shared/.../core/asr` | `AsrModelSpec` (Modelldateien mit SHA-256, Vertrauensanker), `ModelInstaller` (Import aus ZIP oder Einzeldateien, in `jvmCommonMain`), `LongForm.kt` (VAD-Einstellungen, `SegmentPlanner`, `BundledModels`, E-009) |
@@ -128,6 +128,9 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
   iOS-UI-Test). Prüfung am Gerät offen.
 - Zu viele Sprecher (E-023): ähnliche Stimmen werden nach `RecognitionPolicy` zusammengelegt; von Hand „Zu viele?“
   (Sprecherzahl) und „dieselbe Stimme wie“ (`RecordingSpeakerData.reducedTo`/`merged`). Raum-Test `bench/offbench/diarize_room.py`.
+- Eigene Stimme (E-028): „Deine Stimme“ im Reiter Sprecher bzw. Einstellungen → Meine Stimme; ~30 s Text vorlesen
+  (Audio nur im Speicher), `OwnVoice` im Kern, `SpeakerDatabase.ownSpeakerId` (Dateiformat v2); sicherer Treffer zeigt
+  im Transkript gleich den Namen.
 - Sprechertrennung (E-026): Segmentierung aus pyannote community-1 (fp32-ONNX, 5,9 MB, CC BY 4.0, aus
   `maxx1337/offscribe-models` per Commit-URL), Schwelle 0,75, Sprecher unter 10 s Sprache an den ähnlichsten größeren.
   Benchmark: Raum 15 → 8 %, CallHome 19 → 9 % DER. DiariZen ist nicht kommerziell nutzbar (CC BY-NC).

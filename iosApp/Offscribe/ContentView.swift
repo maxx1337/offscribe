@@ -10,6 +10,7 @@ struct ContentView: View {
     @State private var recordings: RecordingsModel
     @State private var plaud: PlaudModel
     @State private var speakers = SpeakersModel()
+    @State private var ownVoice = OwnVoiceModel()
     @State private var transcription = TranscriptionTestModel()
     @State private var diagnostics = DiagnosticsModel()
     @State private var modelImportRequested = false
@@ -33,6 +34,9 @@ struct ContentView: View {
             Tab("Sprecher", systemImage: "person.2", value: MainTab.speakers) {
                 NavigationStack {
                     SpeakersView(model: speakers)
+                        .navigationDestination(for: OwnVoicePage.self) { _ in
+                            OwnVoiceView(model: ownVoice, phoneRecording: recordings.recorder.isRecording)
+                        }
                 }
             }
             Tab("Einstellungen", systemImage: "gearshape", value: MainTab.settings) {
@@ -47,6 +51,8 @@ struct ContentView: View {
                                 }, onOpenModelSetup: { settingsPath = [.speechModel] })
                             case .speechModel:
                                 TranscriptionTestView(model: transcription, modelImportRequested: $modelImportRequested)
+                            case .ownVoice:
+                                OwnVoiceView(model: ownVoice, phoneRecording: recordings.recorder.isRecording)
                             case .diagnostics:
                                 DiagnosticsView(model: diagnostics)
                             }

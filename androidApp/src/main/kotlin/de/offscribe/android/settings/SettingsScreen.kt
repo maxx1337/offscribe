@@ -40,7 +40,7 @@ class AppLockSetting(
 )
 
 /** Where an entry of the settings leads. */
-enum class SettingsTarget { PLAUD, SPEECH_MODEL, DIAGNOSTICS }
+enum class SettingsTarget { PLAUD, SPEECH_MODEL, OWN_VOICE, DIAGNOSTICS }
 
 /** Everything that is not used every day: app lock, recorder setup, speech model, diagnosis, privacy note. */
 @Composable
@@ -106,6 +106,7 @@ fun SettingsScreen(appLock: AppLockSetting, onOpen: (SettingsTarget) -> Unit) {
         Section("Aufnahmen")
         Entry("Plaud-Rekorder", "Rekorder verbinden und Aufnahmen aufs Handy laden") { onOpen(SettingsTarget.PLAUD) }
         Entry("Sprachmodell", "Modell einrichten und eine Audiodatei testweise transkribieren") { onOpen(SettingsTarget.SPEECH_MODEL) }
+        Entry("Meine Stimme", "Einmal einsprechen, damit Offscribe dich in Aufnahmen erkennt") { onOpen(SettingsTarget.OWN_VOICE) }
         HorizontalDivider()
         Section("Hilfe")
         Entry("Gerätediagnose", "Bluetooth-Bericht, falls der Rekorder nicht gefunden wird") { onOpen(SettingsTarget.DIAGNOSTICS) }
