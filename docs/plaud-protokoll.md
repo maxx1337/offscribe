@@ -35,8 +35,16 @@ Nichts davon ist bisher an unserem eigenen Gerät geprüft.
   wechselnde Adresse, vermutlich RPA). **Solange er mit dem iPhone verbunden ist, sendet er keine Werbung**; der Scan sah
   ihn erst mit ausgeschaltetem iPhone-Bluetooth. Auch dann kein iBeacon in 60 s. Die Plaud-App begründet „Standort
   immer“ so: „um gekoppelte Geräte in der Nähe zu erkennen und automatisch über Bluetooth erneut zu verbinden“
-  (Systemdialog der Plaud-App, Screenshot des Nutzers); wie genau, ist unbestätigt. Folge: Wiederfinden über die Adresse ist ohne Kopplung unsicher (Android-Teil von E-025);
-  iOS löst die Adresse nur für ein gekoppeltes Gerät stabil auf (unbestätigt).
+  (Systemdialog der Plaud-App, Screenshot des Nutzers); wie genau, ist unbestätigt. Folge: Wiederfinden über die
+  Adresse ist ohne Kopplung unsicher (Android-Teil von E-025); iOS löst die Adresse nur für ein gekoppeltes Gerät
+  stabil auf (unbestätigt).
+- **iBeacon beim Aufnahmestart (2026-12-10, gleicher Rekorder, Auto-Übertragung der Plaud-App an, iPhone-Bluetooth aus,
+  Scan 300 s):** ~20 s nach dem Start einer Aufnahme am Rekorder ein iBeacon von einer eigenen, wieder anderen
+  zufälligen Adresse: UUID = die ersten 15 Zeichen der Seriennummer als ASCII, dann Byte `0x01`
+  (`<15 ASCII-Zeichen der Seriennummer> 01`), Major 1, Minor 0, TX −59 dBm. Vermutlich weckt sich die Plaud-App darüber
+  per Core-Location-Regionsüberwachung („Standort immer“). Unbestätigt: ob der Beacon auch beim Stopp, ohne
+  Auto-Übertragung in der Plaud-App oder zu anderen Zeiten kommt, und was Major/Minor bedeuten. Damit ist die
+  Angabe „kein iBeacon“ oben überholt: in den 60-s-Scans lief keine Aufnahme.
 
 ## GATT
 
