@@ -71,16 +71,42 @@ data class HandshakeInfo(
 class DeviceReport(val command: Int, val payload: ByteArray) {
     val hex: String get() = payload.toHex()
 
+    /**
+     * Command 20 with the new recording's `session_id` first: a recording started on the recorder. Seen at our own
+     * Note Pro (docs/plaud-protokoll.md, 2026-12-10); [PD] names 20–23 "recording control". Rest of the payload unknown.
+     */
+    val recordingStarted: Boolean get() = command == RECORDING_STARTED && payload.size >= 4
+
+    /**
+     * Command 23 with the same `session_id`: the recording ended (our own Note Pro, 2026-12-10; seen twice, a mark set
+     * in between sends nothing).
+     */
+    val recordingStopped: Boolean get() = command == RECORDING_STOPPED && payload.size >= 4
+
+    /**
+     * With [recordingStopped]: bytes 6..9 as u32, probably the file size (39 424 after ~9 s, 134 656 after ~30 s,
+     * about 4.4 kB/s). Unbestätigt: not yet compared with the list.
+     */
+    val recordingSizeBytes: Long? get() = if (recordingStopped && payload.size >= 10) payload.u32le(6) else null
+
+    /** The recording's `session_id` (start time, Unix seconds) for [recordingStarted] and [recordingStopped]. */
+    val recordingSessionId: Long? get() = if (recordingStarted || recordingStopped) payload.u32le(0) else null
+
     /** Short German text for the log on the Plaud screen. */
     fun describe(): String = when {
         // [PA]: `010900005d` = battery 93 %; [PD] USB-WIFI-RE: cmd 9 = (charging, percent). unbestätigt.
         command == BATTERY && payload.size >= 2 ->
             "Akku ${payload.u8(1)} %" + if (payload.u8(0) != 0) " (lädt)" else ""
+        // Raw bytes stay in the text: their remaining fields are still unknown.
+        recordingStarted -> "Aufnahme gestartet ($command: $hex)"
+        recordingStopped -> "Aufnahme beendet" + (recordingSizeBytes?.let { ", etwa ${(it + 500) / 1000} kB" } ?: "") + " ($command: $hex)"
         else -> "Meldung $command: ${hex.ifEmpty { "(leer)" }}"
     }
 
     companion object {
         const val BATTERY = 9
+        const val RECORDING_STARTED = 20
+        const val RECORDING_STOPPED = 23
 
         /** Answers to commands Offscribe sends itself; a late or repeated one is not a report. */
         private val OWN = setOf(

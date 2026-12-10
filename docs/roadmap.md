@@ -48,7 +48,7 @@ Ablauf vor jeder Code-Arbeit:
 - [x] Plaud-Bildschirm
   (Nutzer, 2026-12-09): „Liste aktualisieren“ ohne neues Verbinden, NS/AGC-Byte aus dem Handshake anzeigen, ungefragte
   Meldungen des Rekorders protokollieren (für Aufnahmestatus). Nur lesend.
-- [ ] **[in Arbeit: Rauschunterdrückung am Plaud-Gerät steuern, 2026-12-10, claude/project-thread-m1fmf6]** Aufnahmestart
+- [x] Aufnahmestart
   und -ende des Rekorders erkennen (Meldungen 20/23, am Gerät beobachtet): anzeigen, nach dem Ende Liste neu laden
 - [ ] **[wartet: Bluetooth-Mitschnitt, Freigabe]** Markierung aus der App setzen (Plaud-App kann das, Nutzer 2026-12-10);
   laut Firmware-Analyse vermutlich Befehl 38, Format unbekannt; nicht von E-024 gedeckt
@@ -63,8 +63,7 @@ Ablauf vor jeder Code-Arbeit:
   nicht erneut vom Rekorder laden; die App hält sie weiter für „auf dem Handy“. Ursache ungeprüft
 - [x] Markierungen per Knopfdruck (Nutzer, 2026-12-09): `PTAG`-Pakete im Zusatz-Stream (`plaud-protokoll.md`), gespeichert als
   `markierungen.txt` (alte Aufnahmen werden beim Lesen der Liste nachgeholt), im Player als Fähnchen, im Transkript und in der Liste
-- [ ] **[in Arbeit: Thread „Plaud-Dateien abspielen und auswählen“, 2026-12-10, claude/project-thread-8oewuc]** „Zusatzbytes“ und
-  „Dateidetails“ wieder entfernen (Tonqualität geklärt: 16 kHz mono, ~32 kbit/s)
+- [x] „Zusatzbytes“ und „Dateidetails“ wieder entfernt (Tonqualität geklärt: 16 kHz mono, ~32 kbit/s)
 - [ ] **[wartet: Nutzer am Gerät]** Markierungen in der App prüfen (Fähnchen, Leiste, Transkript, Liste)
 - [ ] **[wartet: Nutzer am Gerät]** Am Gerät prüfen: siehe Liste in `plaud-protokoll.md`, dazu:
   - Login auf web.plaud.ai in der App (Cookie `pld_ut`, auch mit Google/Apple-Anmeldung)

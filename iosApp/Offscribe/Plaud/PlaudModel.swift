@@ -54,6 +54,8 @@ final class PlaudModel {
     private(set) var reports: [String] = []
     /// The list is being read again (manually or every `PlaudStatus.REFRESH_SECONDS` s).
     private(set) var refreshing = false
+    /// The recorder reported a started recording (message 20) and no end yet (message 23).
+    private(set) var recorderRecording = false
     private let reportLog = DeviceReportLog(limit: 50)
     private var refreshLoop: Task<Void, Never>?
     /// "Automatisch übertragen" is on for this recorder (E-025); nil when off.
@@ -65,8 +67,16 @@ final class PlaudModel {
     private var autoTask: Task<Void, Never>?
     /// Bumped whenever the waiting attempt is replaced; a late answer of an older one is ignored.
     private var autoGeneration = 0
+    /// `autoTask` only waits for the next attempt (not for the recorder): opening the app or screen replaces it.
+    private var autoRetryScheduled = false
+    /// The auto task is unlocking and listing (`busy` is set): withdrawing it must also end the session.
+    private var autoConnecting = false
     /// Loaded in the background: transcribed when the app is opened (iOS allows the long task only from the front).
-    private var transcribeWhenActive: [String] = []
+    /// Kept in UserDefaults, because iOS may end the app before it is opened again.
+    private var transcribeWhenActive: [String] {
+        get { UserDefaults.standard.stringArray(forKey: Self.transcribeLaterKey) ?? [] }
+        set { UserDefaults.standard.set(newValue, forKey: Self.transcribeLaterKey) }
+    }
 
     private let bluetooth = PlaudBluetooth()
     private let secrets: PlaudSecrets
@@ -168,9 +178,7 @@ final class PlaudModel {
 
     func connect(_ recorder: FoundRecorder) {
         // A manual connection replaces the waiting one of automatic transfer (bluetooth.connect withdraws it).
-        autoGeneration += 1
-        autoTask?.cancel()
-        autoTask = nil
+        cancelAutoTask()
         busy = "Verbinde mit \(recorder.name ?? "Plaud") …"
         selected = []
         error = nil
@@ -194,6 +202,8 @@ final class PlaudModel {
                 busy = nil
                 lost = recorder
                 self.error = Self.connectHint(error)
+                // The manual attempt withdrew the waiting connection of automatic transfer: wait again.
+                armAutoSync()
             }
         }
     }
@@ -207,10 +217,13 @@ final class PlaudModel {
         let downloader = PlaudDownloader(link: link, identity: identity, rsa: rsa, protocolVersion: Int32(recorder.protocolVersion),
                                          serial: recorder.serial, store: files)
         self.downloader = downloader
-        downloader.setReportListener(listener: ReportRelay { [weak self] report in self?.addReport(report) })
+        downloader.setReportListener(listener: ReportRelay { [weak self] report, started, stopped in
+            self?.addReport(report, started: started, stopped: stopped)
+        })
         busy = "Entsperre …"
         _ = try await downloader.unlock()
         status = downloader.statusLines()
+        recorderRecording = false
         let listing = try await downloader.list()
         let rows = try await makeRows(downloader, listing, serial: recorder.serial)
         try Task.checkCancellation()
@@ -220,36 +233,21 @@ final class PlaudModel {
         return rows
     }
 
-    /// Header fields and Ogg streams of a downloaded recording as text (`PlaudFileDetails`), to find the marks set
-    /// with the recorder's button. Nil if the recording is not on the iPhone.
-    func fileDetails(_ row: DeviceRecordingRow) async -> String? {
-        guard let serial = connected?.serial, let dir = files.folder(serial: serial, sessionId: row.sessionId) else { return nil }
-        let original = dir.appendingPathComponent(RecordingFiles.shared.PLAUD_ORIGINAL)
-        let audio = dir.appendingPathComponent(RecordingFiles.shared.PLAUD_AUDIO)
-        return await Task.detached(priority: .userInitiated) { () -> String? in
-            guard let handle = try? FileHandle(forReadingFrom: original) else { return nil }
-            defer { try? handle.close() }
-            let header = (try? handle.read(upToCount: Int(PlaudAudioHeader.Companion.shared.SIZE))) ?? Data()
-            // Bounded: a very long recording is only read in part.
-            let limit = Int(PlaudFileDetails.shared.MAX_OGG_BYTES)
-            let oggHandle = try? FileHandle(forReadingFrom: audio)
-            defer { try? oggHandle?.close() }
-            let ogg = (try? oggHandle?.read(upToCount: limit)) ?? nil
-            var text = PlaudFileDetails.shared.describe(header: KotlinByteArray(data: header), ogg: ogg.map { KotlinByteArray(data: $0) })
-            if let ogg, ogg.count >= limit { text += "\n(nur die ersten \(limit / 1_000_000) MB gelesen)" }
-            return text
-        }.value
-    }
-
     private static let reportTime: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "HH:mm:ss"
         return f
     }()
 
-    private func addReport(_ description: String) {
+    private func addReport(_ description: String, started: Bool, stopped: Bool) {
         reportLog.addDescribed(description: description, timeLabel: Self.reportTime.string(from: Date()))
         reports = reportLog.entries
+        if started { recorderRecording = true }
+        if stopped {
+            recorderRecording = false
+            // A recording just ended on the recorder: show it in the list right away (refresh skips while busy).
+            Task { self.refresh(manual: false) }
+        }
     }
 
     /// For "Kopieren": oldest first, one line each.
@@ -282,6 +280,8 @@ final class PlaudModel {
                         self.lost = recorder
                         self.error = (error as NSError).userInfo["KotlinException"] is PlaudLinkClosedException
                             ? UserMessages.shared.RECORDER_DISCONNECTED : UserErrors.describe(error)
+                        // A manual connection to another recorder ended: automatic transfer waits again.
+                        self.armAutoSync()
                         return
                     }
                 } else {
@@ -342,6 +342,7 @@ final class PlaudModel {
                 self.error = kotlin is PlaudLinkClosedException
                     ? UserMessages.shared.RECORDER_DISCONNECTED
                     : "Liste nicht aktualisiert: \(UserErrors.describe(error))"
+                armAutoSync()
             }
         }
     }
@@ -383,7 +384,7 @@ final class PlaudModel {
         progress = 0
         backgroundTime.begin("Plaud-Download")
         work = Task {
-            defer { backgroundTime.end() }
+            defer { backgroundTime.end("Plaud-Download") }
             do {
                 guard let rsa = secrets.decryptor() else { throw SpeechToTextError(message: "Schlüssel fehlt") }
                 await convertLeftovers(serial: recorder.serial, rsa: rsa)
@@ -462,6 +463,8 @@ final class PlaudModel {
             busy = nil
             progress = nil
             if auto, connected != nil { autoStatus = Self.autoConnectedText }
+            // A manual download ended the connection: automatic transfer waits for the recorder again.
+            if connected == nil { armAutoSync() }
         }
     }
 
@@ -469,9 +472,7 @@ final class PlaudModel {
         if autoSync != nil {
             // "Abbrechen" or "Trennen" wins over automatic transfer until the Plaud screen is opened again.
             autoPolicy.userDisconnected()
-            autoGeneration += 1
-            autoTask?.cancel()
-            autoTask = nil
+            cancelAutoTask()
             autoStatus = "Pausiert, bis du den Plaud-Bildschirm wieder öffnest."
         }
         work?.cancel()
@@ -503,6 +504,7 @@ final class PlaudModel {
         screenVisible = true
         guard autoSync != nil else { return }
         autoPolicy.resume()
+        replaceScheduledRetry()
         armAutoSync()
     }
 
@@ -615,10 +617,12 @@ final class PlaudModel {
 
     /// The app came to the front (or was opened): forget earlier failures and wait for the recorder again.
     func appBecameActive() {
-        for id in transcribeWhenActive { recordings.enqueueTranscription(id) }
+        let waiting = transcribeWhenActive
         transcribeWhenActive = []
+        for id in waiting { recordings.enqueueTranscription(id) }
         guard autoSync != nil else { return }
         autoPolicy.recorderAppeared()
+        replaceScheduledRetry()
         armAutoSync()
     }
 
@@ -655,10 +659,12 @@ final class PlaudModel {
                 guard generation == autoGeneration, !Task.isCancelled else { return }
                 // A few seconds for unlock and list while iOS woke the app for the connection.
                 backgroundTime.begin("Plaud-Verbindung")
-                defer { backgroundTime.end() }
+                defer { backgroundTime.end("Plaud-Verbindung") }
                 busy = "Verbinde automatisch …"
                 error = nil
                 lost = nil
+                autoConnecting = true
+                defer { autoConnecting = false }
                 let rows = try await openSession(recorder, link: link)
                 guard generation == autoGeneration else { return }
                 busy = nil
@@ -677,12 +683,35 @@ final class PlaudModel {
         }
     }
 
-    /// Withdraws the waiting connection and a scheduled retry (the connection itself stays, see `cancel`).
+    /// Withdraws the waiting connection, a scheduled retry or a connection still being unlocked. An established
+    /// connection stays (see `cancel`).
     private func stopAutoWaiting() {
+        let connecting = autoConnecting
+        cancelAutoTask()
+        if connecting {
+            // The auto task returns without cleaning up (its generation is old): end the half-open session here.
+            Task {
+                await closeDownloader()
+                connected = nil
+                rows = nil
+                busy = nil
+                progress = nil
+            }
+        } else if connected == nil, busy == nil {
+            bluetooth.disconnect()
+        }
+    }
+
+    private func cancelAutoTask() {
         autoGeneration += 1
         autoTask?.cancel()
         autoTask = nil
-        if connected == nil, busy == nil { bluetooth.disconnect() }
+        autoRetryScheduled = false
+    }
+
+    /// A pending retry would only wait out the old delay: the user's go starts the next attempt now.
+    private func replaceScheduledRetry() {
+        if autoRetryScheduled { cancelAutoTask() }
     }
 
     private func autoFailed(_ message: String, recorderRecording: Bool) {
@@ -701,24 +730,26 @@ final class PlaudModel {
     /// In the background iOS gives the app only seconds: wait at most 20 s there, then arm the waiting connection
     /// again (it completes when the recorder advertises). In the foreground the full delay.
     private func scheduleAutoRetry(at atMillis: Int64) {
-        autoTask?.cancel()
-        autoGeneration += 1
+        cancelAutoTask()
         let generation = autoGeneration
         let active = UIApplication.shared.applicationState == .active
         let wait = max(0, atMillis - Self.nowMillis())
         backgroundTime.begin("Plaud-Wiederholung")
+        autoRetryScheduled = true
         autoTask = Task {
-            defer { backgroundTime.end() }
+            defer { backgroundTime.end("Plaud-Wiederholung") }
             try? await Task.sleep(for: .milliseconds(active ? wait : min(wait, 20_000)))
             guard generation == autoGeneration, !Task.isCancelled else { return }
             autoTask = nil
+            autoRetryScheduled = false
             armAutoSync(ignoreDelay: !active)
         }
     }
 
     /// Loads the recordings started since automatic transfer was switched on, if any are missing on the iPhone.
     private func loadNewAutomatically(_ rows: [DeviceRecordingRow]) {
-        guard let autoSync, connected?.serial == autoSync.serial else { return }
+        // The recorder reported a running recording (20 without 23): its listed size still grows. 23 refreshes again.
+        guard let autoSync, connected?.serial == autoSync.serial, !recorderRecording else { return }
         let ids = rows.filter { $0.sessionId > autoSync.newerThan && $0.selectable }.map(\.sessionId)
         guard !ids.isEmpty else { return }
         autoStatus = ids.count == 1 ? "Lädt 1 neue Aufnahme automatisch …" : "Lädt \(ids.count) neue Aufnahmen automatisch …"
@@ -735,6 +766,7 @@ final class PlaudModel {
     private var autoConnected: Bool { autoSync != nil && connected?.serial == autoSync?.serial }
 
     private static let autoSyncKey = "plaud.autoSync"
+    private static let transcribeLaterKey = "plaud.transcribeWhenActive"
     private static let autoConnectedText = "Verbunden. Neue Aufnahmen werden automatisch geladen."
 
     private static func nowMillis() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
@@ -751,39 +783,41 @@ final class PlaudModel {
     }
 }
 
-/// Time in the background for a running download (`UIApplication.beginBackgroundTask`); iOS ends it when the
-/// time is up, the Bluetooth background mode may still wake the app for incoming packets.
+/// Time in the background (`UIApplication.beginBackgroundTask`), one task per name: a download, the connection of
+/// automatic transfer and its retry can overlap and end independently. iOS ends a task when the time is up; the
+/// Bluetooth background mode may still wake the app for incoming packets.
 @MainActor
 private final class BackgroundTime {
-    private var id: UIBackgroundTaskIdentifier = .invalid
+    private var ids: [String: UIBackgroundTaskIdentifier] = [:]
 
     func begin(_ name: String) {
-        guard id == .invalid else { return }
-        id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
-            MainActor.assumeIsolated { self?.end() }
+        guard ids[name] == nil else { return }
+        ids[name] = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
+            MainActor.assumeIsolated { self?.end(name) }
         }
     }
 
-    func end() {
-        guard id != .invalid else { return }
+    func end(_ name: String) {
+        guard let id = ids.removeValue(forKey: name), id != .invalid else { return }
         UIApplication.shared.endBackgroundTask(id)
-        id = .invalid
     }
 }
 
 /// Kotlin report callback → main-actor closure (the downloader calls it on the main thread). Only the text crosses
 /// over: `DeviceReport` is not `Sendable`.
 private final class ReportRelay: NSObject, PlaudDownloaderReportListener {
-    private let action: @MainActor (String) -> Void
+    private let action: @MainActor (String, Bool, Bool) -> Void
 
-    init(_ action: @escaping @MainActor (String) -> Void) {
+    init(_ action: @escaping @MainActor (String, Bool, Bool) -> Void) {
         self.action = action
     }
 
     func report(report: DeviceReport) {
         let action = action
         let description = report.describe()
-        MainActor.assumeIsolated { action(description) }
+        let started = report.recordingStarted
+        let stopped = report.recordingStopped
+        MainActor.assumeIsolated { action(description, started, stopped) }
     }
 }
 

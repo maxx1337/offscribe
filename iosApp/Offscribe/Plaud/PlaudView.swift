@@ -9,13 +9,6 @@ struct PlaudView: View {
     var onOpenRecordings: () -> Void
     var onOpenModelSetup: () -> Void
     @State private var confirmForget = false
-    @State private var details: FileDetails?
-
-    private struct FileDetails: Identifiable {
-        let id = UUID()
-        let title: String
-        let text: String
-    }
     @State private var showReports = false
     private var idle: Bool { model.busy == nil && !model.refreshing }
 
@@ -48,6 +41,9 @@ struct PlaudView: View {
                 Section("Verbunden: \(connected.name ?? "Plaud-Rekorder")") {
                     ForEach(model.status, id: \.self) { line in
                         Text(line).font(.caption).foregroundStyle(.secondary)
+                    }
+                    if model.recorderRecording {
+                        Label("Rekorder nimmt gerade auf", systemImage: "record.circle").foregroundStyle(.red)
                     }
                     Button("Neue Aufnahmen laden") { model.downloadAll() }
                         .disabled(!idle)
@@ -149,25 +145,6 @@ struct PlaudView: View {
                 }
             }
         }
-        .sheet(item: $details) { shown in
-            NavigationStack {
-                ScrollView {
-                    Text(shown.text).font(.caption.monospaced()).textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading).padding()
-                }
-                .navigationTitle("Dateidetails \(shown.title)")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Schließen") { details = nil } }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Kopieren") {
-                            UIPasteboard.general.string = shown.text
-                            details = nil
-                        }
-                    }
-                }
-            }
-        }
         .alert("Plaud-Zugang löschen?", isPresented: $confirmForget) {
             Button("Löschen", role: .destructive) { model.forgetAccount() }
             Button("Abbrechen", role: .cancel) {}
@@ -198,19 +175,6 @@ struct PlaudView: View {
             VStack(alignment: .leading) {
                 Text(title)
                 Text("\(Self.size(row.sizeBytes)) · \(Self.status(row))").font(.caption).foregroundStyle(.secondary)
-                Text(String(format: "Zusatzbytes %02X %02X", row.attribute & 0xFF, row.scene & 0xFF))
-                    .font(.caption2).foregroundStyle(.secondary)
-                // Header and Ogg streams of the downloaded file, to find where the recorder stores marks.
-                if row.complete {
-                    Button("Dateidetails") {
-                        Task {
-                            let text = await model.fileDetails(row) ?? "Die Aufnahme ist nicht auf dem iPhone."
-                            details = FileDetails(title: title, text: text)
-                        }
-                    }
-                    .buttonStyle(.borderless)
-                    .font(.caption2)
-                }
             }
             Spacer()
             if row.sizeBytes > 0 {

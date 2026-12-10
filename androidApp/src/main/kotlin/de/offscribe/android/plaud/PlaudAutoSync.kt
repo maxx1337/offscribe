@@ -11,6 +11,7 @@ import android.bluetooth.le.ScanFilter
 import android.content.Context
 import android.os.Build
 import de.offscribe.core.plaud.AutoSyncRecorder
+import de.offscribe.core.plaud.PlaudAdvertisement
 
 /**
  * "Automatisch übertragen" on Android (E-025): the recorder is a companion device (`CompanionDeviceManager`). Android
@@ -38,13 +39,26 @@ class PlaudAutoSyncSettings(context: Context) {
 object PlaudCompanion {
     private fun manager(context: Context): CompanionDeviceManager? = context.getSystemService(CompanionDeviceManager::class.java)
 
-    /** For the system dialog: exactly this recorder (address from the manual connection), no list to pick from. */
-    fun request(address: String): AssociationRequest {
+    /**
+     * For the system dialog: exactly this recorder, found by its serial in the advertisement (company 0x005D, serial at
+     * bytes 9..16 after the company ID, [PA]/[OP] in docs/plaud-protokoll.md). Not by address: whether the recorder
+     * uses a public address is unconfirmed.
+     */
+    fun request(serial: String): AssociationRequest {
+        val data = ByteArray(SERIAL_OFFSET + 8)
+        val mask = ByteArray(SERIAL_OFFSET + 8)
+        for (i in 0 until 8) {
+            data[SERIAL_OFFSET + i] = serial.substring(i * 2, i * 2 + 2).toInt(16).toByte()
+            mask[SERIAL_OFFSET + i] = 0xFF.toByte()
+        }
         val filter = BluetoothLeDeviceFilter.Builder()
-            .setScanFilter(ScanFilter.Builder().setDeviceAddress(address).build())
+            .setScanFilter(ScanFilter.Builder().setManufacturerData(PlaudAdvertisement.COMPANY_ID, data, mask).build())
             .build()
         return AssociationRequest.Builder().addDeviceFilter(filter).setSingleDevice(true).build()
     }
+
+    /** Serial position in the manufacturer data as Android reports it (without the two company-ID bytes). */
+    private const val SERIAL_OFFSET = 9
 
     @Suppress("DEPRECATION") // getAssociations: the replacement needs API 33, minSdk is 31.
     fun isAssociated(context: Context, address: String): Boolean {

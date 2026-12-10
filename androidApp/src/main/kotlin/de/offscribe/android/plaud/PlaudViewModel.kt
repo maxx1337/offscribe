@@ -75,6 +75,8 @@ data class PlaudState(
     val reports: List<String> = emptyList(),
     /** The list is being read again (manually or every [PlaudStatus.REFRESH_SECONDS] s). */
     val refreshing: Boolean = false,
+    /** The recorder reported a started recording (message 20) and no end yet (message 23). */
+    val recorderRecording: Boolean = false,
     /** "Automatisch übertragen" is on for this recorder (E-025); null when off. */
     val autoSync: AutoSyncRecorder? = null,
     /** What automatic transfer does right now, for the Plaud screen and the notification. */
@@ -105,7 +107,6 @@ class PlaudViewModel(application: Application) : AndroidViewModel(application) {
     fun downloadAndPlay(row: DeviceRecordingRow) = controller.downloadAndPlay(getApplication(), row)
     fun toggle(sessionId: Long) = controller.toggle(sessionId)
     fun openHandled() = controller.openHandled()
-    suspend fun fileDetails(row: DeviceRecordingRow) = controller.fileDetails(row)
     fun screenShown() = controller.screenShown()
     fun screenLeft() = controller.screenLeft()
     fun cancel() = controller.cancel()
@@ -115,7 +116,7 @@ class PlaudViewModel(application: Application) : AndroidViewModel(application) {
     fun disconnect() = controller.disconnect()
     fun forgetAccount() = controller.forgetAccount()
     fun autoSyncRequest() = controller.autoSyncRequest()
-    fun autoSyncAssociated() = controller.autoSyncAssociated()
+    fun autoSyncAssociated(address: String?) = controller.autoSyncAssociated(address)
     fun autoSyncFailed(message: String) = controller.autoSyncFailed(message)
     fun disableAutoSync() = controller.disableAutoSync()
     fun undecryptedOriginals() = controller.undecryptedOriginals()
@@ -257,7 +258,7 @@ class PlaudController private constructor(private val app: Application) {
                 session = link to client
                 _state.update { it.copy(busy = "Entsperre …") }
                 val info = client.unlock()
-                _state.update { it.copy(status = PlaudStatus.lines(info)) }
+                _state.update { it.copy(status = PlaudStatus.lines(info), recorderRecording = false) }
                 val listing = client.listRecordings()
                 val rows = rows(recorder, listing)
                 _state.update { it.copy(connected = recorder, rows = rows, busy = null) }
@@ -306,7 +307,18 @@ class PlaudController private constructor(private val app: Application) {
             reportLog.add(report, time)
             reportLog.entries
         }
-        _state.update { it.copy(reports = entries) }
+        _state.update {
+            it.copy(
+                reports = entries,
+                recorderRecording = when {
+                    report.recordingStarted -> true
+                    report.recordingStopped -> false
+                    else -> it.recorderRecording
+                },
+            )
+        }
+        // A recording just ended on the recorder: show it in the list right away (refreshList skips while busy).
+        if (report.recordingStopped) viewModelScope.launch { refreshList(manual = false) }
     }
 
     fun reportsText(): String = synchronized(reportLog) { reportLog.text() }
@@ -431,29 +443,6 @@ class PlaudController private constructor(private val app: Application) {
                 )
             }
         }
-    }
-
-    /**
-     * Header fields and Ogg streams of a downloaded recording as text ([PlaudFileDetails]), to find the marks set
-     * with the recorder's button. Null if the recording is not on the phone.
-     */
-    suspend fun fileDetails(row: DeviceRecordingRow): String? = runCatching { readFileDetails(row) }
-        .getOrElse { e -> "Dateidetails nicht lesbar: ${UserErrors.describe(e)}" }
-
-    private suspend fun readFileDetails(row: DeviceRecordingRow): String? = withContext(Dispatchers.IO) {
-        val serial = _state.value.connected?.advertisement?.serial ?: return@withContext null
-        val dir = files.folder(serial, row.recording.sessionId) ?: return@withContext null
-        val original = File(dir, RecordingFiles.PLAUD_ORIGINAL).takeIf { it.isFile } ?: return@withContext null
-        val header = java.io.RandomAccessFile(original, "r").use { file ->
-            ByteArray(minOf(file.length(), de.offscribe.core.audio.PlaudAudioHeader.SIZE.toLong()).toInt()).also { file.readFully(it) }
-        }
-        val audio = File(dir, RecordingFiles.PLAUD_AUDIO).takeIf { it.isFile }
-        val limit = de.offscribe.core.audio.PlaudFileDetails.MAX_OGG_BYTES
-        val ogg = audio?.let { f ->
-            java.io.RandomAccessFile(f, "r").use { file -> ByteArray(minOf(file.length(), limit.toLong()).toInt()).also { file.readFully(it) } }
-        }
-        val text = de.offscribe.core.audio.PlaudFileDetails.describe(header, ogg)
-        if (audio != null && audio.length() > limit) "$text\n(nur die ersten ${limit / 1_000_000} MB gelesen)" else text
     }
 
     /** Ticks or unticks a recording for "Auswahl laden". */
@@ -602,17 +591,20 @@ class PlaudController private constructor(private val app: Application) {
     }
 
     fun cancel() {
+        if (_state.value.autoSync != null) pauseAutoByUser()
         work?.cancel()
         refreshJob?.cancel()
     }
 
+    /** "Abbrechen" or "Trennen" wins over automatic transfer until the Plaud screen is opened again. */
+    private fun pauseAutoByUser() {
+        autoPolicy.userDisconnected()
+        autoRetry?.cancel()
+        _state.update { it.copy(autoRetryPending = false, autoStatus = AUTO_PAUSED_BY_USER) }
+    }
+
     fun disconnect() {
-        if (_state.value.autoSync != null) {
-            // "Trennen" wins over automatic transfer until the Plaud screen is opened again.
-            autoPolicy.userDisconnected()
-            autoRetry?.cancel()
-            _state.update { it.copy(autoRetryPending = false, autoStatus = AUTO_PAUSED_BY_USER) }
-        }
+        if (_state.value.autoSync != null) pauseAutoByUser()
         work?.cancel()
         refreshJob?.cancel()
         viewModelScope.launch {
@@ -774,7 +766,8 @@ class PlaudController private constructor(private val app: Application) {
     private fun loadNewAutomatically(rows: List<DeviceRecordingRow>) {
         val s = _state.value
         val auto = s.autoSync ?: return
-        if (!s.autoConnected) return
+        // The recorder reported a running recording (20 without 23): its listed size still grows. 23 refreshes again.
+        if (!s.autoConnected || s.recorderRecording) return
         val complete = rows.filter { it.complete }.map { it.recording.sessionId }.toSet()
         val ids = AutoSyncPolicy.toLoad(rows.map { it.recording }, auto.newerThan) { it.sessionId in complete }
         if (ids.isEmpty()) return
@@ -783,31 +776,48 @@ class PlaudController private constructor(private val app: Application) {
     }
 
     /** For the system dialog that makes the connected recorder a companion device; null when nothing is connected. */
-    fun autoSyncRequest(): android.companion.AssociationRequest? =
-        _state.value.connected?.let { PlaudCompanion.request(it.address) }
+    /** Switching on, before the system dialog: remembered here, because the connection is closed for the dialog. */
+    private var pendingAuto: AutoSyncRecorder? = null
 
-    /** The user confirmed the system dialog: switch automatic transfer on for the connected recorder. */
-    fun autoSyncAssociated() {
+    /**
+     * For the system dialog that makes the connected recorder a companion device; null when nothing is connected.
+     * Closes the connection first: the dialog looks for the recorder's advertisement, which a connected recorder
+     * probably does not send (unbestätigt). Afterwards [autoSyncAssociated] connects again.
+     */
+    fun autoSyncRequest(): android.companion.AssociationRequest? {
         val s = _state.value
-        val recorder = s.connected ?: return
-        val rows = s.rows ?: return
-        val auto = AutoSyncRecorder(
+        val recorder = s.connected ?: return null
+        val rows = s.rows ?: return null
+        pendingAuto = AutoSyncRecorder(
             serial = recorder.advertisement.serial, address = recorder.address, name = recorder.name,
             protocolVersion = recorder.advertisement.protocolVersion, newerThan = AutoSyncRecorder.newerThan(rows.map { it.recording }),
         )
-        val observing = runCatching { PlaudCompanion.startObserving(getApplication(), recorder.address) }
+        closeIdleSession(clearMessages = true, offerReconnect = true)
+        return PlaudCompanion.request(recorder.advertisement.serial)
+    }
+
+    /**
+     * The user confirmed the system dialog: switch automatic transfer on. [address] is the device the dialog
+     * associated (null: the one from the manual connection).
+     */
+    fun autoSyncAssociated(address: String?) {
+        val auto = pendingAuto?.let { if (address != null) it.copy(address = address) else it } ?: return
+        pendingAuto = null
+        val observing = runCatching { PlaudCompanion.startObserving(getApplication(), auto.address) }
         observing.onFailure { e ->
             _state.update { it.copy(error = "Automatisch übertragen ließ sich nicht einschalten: ${UserErrors.describe(e)}") }
             return
         }
         autoSettings.recorder = auto
         autoPolicy.resume()
-        _state.update { it.copy(autoSync = auto, autoStatus = AUTO_CONNECTED, info = "Automatisch übertragen ist an.") }
-        // Keep the process (and the connection) from now on, also when the screen is left.
-        runCatching { PlaudTransferService.start(getApplication()) }
+        _state.update { it.copy(autoSync = auto, lost = null, autoStatus = null, info = "Automatisch übertragen ist an.") }
+        tryAutoConnect()
     }
 
-    fun autoSyncFailed(message: String) = _state.update { it.copy(error = "Automatisch übertragen ist aus: $message") }
+    fun autoSyncFailed(message: String) {
+        pendingAuto = null
+        _state.update { it.copy(error = "Automatisch übertragen ist aus: $message") }
+    }
 
     fun disableAutoSync() {
         val auto = _state.value.autoSync ?: return

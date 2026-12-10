@@ -32,7 +32,11 @@ import androidx.compose.ui.unit.dp
 internal fun PlaudAutoSyncCard(state: PlaudState, viewModel: PlaudViewModel) {
     val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-        if (result.resultCode == android.app.Activity.RESULT_OK) viewModel.autoSyncAssociated()
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            viewModel.autoSyncAssociated(associatedAddress(result.data))
+        } else {
+            viewModel.autoSyncFailed("im Dialog abgebrochen.")
+        }
     }
     fun switchOn() {
         val request = viewModel.autoSyncRequest() ?: return
@@ -92,5 +96,16 @@ internal fun PlaudAutoSyncCard(state: PlaudState, viewModel: PlaudViewModel) {
                 )
             }
         }
+    }
+}
+
+/** The address of the device the system dialog associated (BLE: a ScanResult in EXTRA_DEVICE), null if missing. */
+@Suppress("DEPRECATION") // getParcelableExtra(String): the typed variant needs API 33.
+private fun associatedAddress(data: android.content.Intent?): String? {
+    val device = data?.getParcelableExtra<android.os.Parcelable>(CompanionDeviceManager.EXTRA_DEVICE)
+    return when (device) {
+        is android.bluetooth.le.ScanResult -> device.device.address
+        is android.bluetooth.BluetoothDevice -> device.address
+        else -> null
     }
 }

@@ -37,10 +37,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -64,8 +60,6 @@ fun PlaudScreen(onOpenRecordings: () -> Unit, onOpenRecording: (String) -> Unit,
     val state by viewModel.state.collectAsStateWithLifecycle()
     var granted by remember { mutableStateOf(context.hasPermissions()) }
     var confirmForget by remember { mutableStateOf(false) }
-    var details by remember { mutableStateOf<Pair<String, String>?>(null) }
-    val scope = rememberCoroutineScope()
     DisposableEffect(viewModel) {
         viewModel.screenShown()
         // Rotation recreates the activity: that is not leaving the screen.
@@ -107,22 +101,6 @@ fun PlaudScreen(onOpenRecordings: () -> Unit, onOpenRecording: (String) -> Unit,
             PlaudLoginView(onToken = viewModel::onToken, modifier = Modifier.fillMaxSize())
         }
         return
-    }
-
-    details?.let { (title, text) ->
-        AlertDialog(
-            onDismissRequest = { details = null },
-            title = { Text("Dateidetails $title") },
-            text = { Text(text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.verticalScroll(rememberScrollState())) },
-            confirmButton = {
-                TextButton(onClick = {
-                    val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
-                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Dateidetails", text))
-                    details = null
-                }) { Text("Kopieren") }
-            },
-            dismissButton = { TextButton(onClick = { details = null }) { Text("Schließen") } },
-        )
     }
 
     if (confirmForget) {
@@ -206,6 +184,9 @@ fun PlaudScreen(onOpenRecordings: () -> Unit, onOpenRecording: (String) -> Unit,
             item {
                 Text("Verbunden: ${connected.name ?: "Plaud-Rekorder"}", style = MaterialTheme.typography.titleMedium)
                 state.status.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                if (state.recorderRecording) {
+                    Text("● Rekorder nimmt gerade auf", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = viewModel::downloadAll, enabled = idle) { Text("Neue Aufnahmen laden") }
                     OutlinedButton(onClick = viewModel::disconnect) { Text("Trennen") }
@@ -230,12 +211,6 @@ fun PlaudScreen(onOpenRecordings: () -> Unit, onOpenRecording: (String) -> Unit,
                     idle = idle,
                     onToggle = { viewModel.toggle(row.recording.sessionId) },
                     onPlay = { viewModel.downloadAndPlay(row) },
-                    onDetails = {
-                        scope.launch {
-                            val text = viewModel.fileDetails(row) ?: "Die Aufnahme ist nicht auf dem Handy."
-                            details = formatStart(row.recording.sessionId) to text
-                        }
-                    },
                 )
             }
         }
@@ -272,7 +247,6 @@ internal fun PlaudRecordingCard(
     idle: Boolean,
     onToggle: () -> Unit,
     onPlay: () -> Unit,
-    onDetails: () -> Unit = {},
 ) {
     val title = formatStart(row.recording.sessionId)
     Card(Modifier.fillMaxWidth()) {
@@ -295,22 +269,6 @@ internal fun PlaudRecordingCard(
                     else -> "neu"
                 }
                 Text("${formatSize(row.recording.sizeBytes)} · $status", style = MaterialTheme.typography.bodySmall)
-                // The two list bytes whose meaning is unconfirmed (docs/plaud-protokoll.md), shown to compare recordings
-                // with and without marks on the device.
-                Text(
-                    "Zusatzbytes %02X %02X".format(row.recording.attribute and 0xFF, row.recording.scene and 0xFF),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                // Header and Ogg streams of the downloaded file, to find where the recorder stores marks.
-                if (row.complete) {
-                    Text(
-                        "Dateidetails",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.clickable(onClickLabel = "Dateidetails zeigen", onClick = onDetails).padding(vertical = 4.dp),
-                    )
-                }
             }
             if (row.recording.sizeBytes > 0) {
                 TextButton(onClick = onPlay, enabled = idle) { Text(if (row.playableId != null) "Abspielen" else "Laden und abspielen") }
