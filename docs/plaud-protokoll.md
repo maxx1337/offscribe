@@ -66,9 +66,9 @@ MTU 247 anfordern; das Protokoll braucht mindestens 104 Byte pro Schreibvorgang.
    Danach kommt 138 `ff010000` etwa alle 10 s. Aufnahme am Rekorder gestartet und nach ~9 s gestoppt:
    - Befehl 20 `19021a6b 00 04 00 00 00 01`: die ersten 4 Byte sind die `session_id` (u32, Startzeit 01:36:25 UTC,
      eine Sekunde vor der Meldung) → **Aufnahme gestartet**. Rest unbekannt.
-   - Befehl 23 `19021a6b 01 01 009a0000`: dieselbe `session_id` → **Aufnahme beendet**. `[6..9]` als u32 = 39 424,
-     vermutlich die Dateigröße (unbestätigt, mit der Liste vergleichen). `[4]`, `[5]` unbekannt.
-   Pause/Fortsetzen (vermutlich 21/22) noch nicht beobachtet. Offscribe wertet 20 und 23 aus (`DeviceReport.recordingEvent`).
+   - Befehl 23 `19021a6b 01 01 009a0000`: dieselbe `session_id`, ~9 s später. **Bedeutung offen** (Stopp oder
+     Markierung, wird am Gerät mit je einer Aktion geklärt). `[4]`, `[5]`, `[6..9]` unbekannt.
+   Pause/Fortsetzen (vermutlich 21/22) noch nicht beobachtet. Auswertung in Offscribe folgt nach der Klärung.
 
 **Weitere Befehle der Firmware** (nicht gesendet; [PD] `firmware-research/USB-WIFI-RE-20261020.md`, Befehlstabelle
 aus der NotePin-S-Firmware 1.2.7, Bedeutungen dort aus dem Code geschlossen, Nutzdaten unbekannt): 3 Status,
