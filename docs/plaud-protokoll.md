@@ -62,7 +62,13 @@ MTU 247 anfordern; das Protokoll braucht mindestens 104 Byte pro Schreibvorgang.
 
    **Am eigenen Gerät beobachtet (2026-12-10, Note Pro, Firmware vor V1.1.6, Protokollversion nicht notiert):** direkt nach
    dem Verbinden Befehl 9 „Akku 100 %“, Befehl 141 `00000000`, zwei Sekunden später Befehl 138 `ff010000`
-   (138 steht in der Befehlstabelle von [PD], Bedeutung unbekannt). Ob dabei eine Aufnahme gestartet wurde, ist offen.
+   (138 steht in der Befehlstabelle von [PD], Bedeutung unbekannt).
+   Danach kommt 138 `ff010000` etwa alle 10 s. Aufnahme am Rekorder gestartet und nach ~9 s gestoppt:
+   - Befehl 20 `19021a6b 00 04 00 00 00 01`: die ersten 4 Byte sind die `session_id` (u32, Startzeit 01:36:25 UTC,
+     eine Sekunde vor der Meldung) → **Aufnahme gestartet**. Rest unbekannt.
+   - Befehl 23 `19021a6b 01 01 009a0000`: dieselbe `session_id` → **Aufnahme beendet**. `[6..9]` als u32 = 39 424,
+     vermutlich die Dateigröße (unbestätigt, mit der Liste vergleichen). `[4]`, `[5]` unbekannt.
+   Pause/Fortsetzen (vermutlich 21/22) noch nicht beobachtet. Offscribe wertet 20 und 23 aus (`DeviceReport.recordingEvent`).
 
 **Weitere Befehle der Firmware** (nicht gesendet; [PD] `firmware-research/USB-WIFI-RE-20261020.md`, Befehlstabelle
 aus der NotePin-S-Firmware 1.2.7, Bedeutungen dort aus dem Code geschlossen, Nutzdaten unbekannt): 3 Status,
