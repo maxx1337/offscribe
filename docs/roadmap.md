@@ -48,7 +48,7 @@ Ablauf vor jeder Code-Arbeit:
 - [x] Plaud-Bildschirm
   (Nutzer, 2026-12-09): „Liste aktualisieren“ ohne neues Verbinden, NS/AGC-Byte aus dem Handshake anzeigen, ungefragte
   Meldungen des Rekorders protokollieren (für Aufnahmestatus). Nur lesend.
-- [ ] **[in Arbeit: Rauschunterdrückung am Plaud-Gerät steuern, 2026-12-10, claude/project-thread-m1fmf6]** Aufnahmestart
+- [x] Aufnahmestart
   und -ende des Rekorders erkennen (Meldungen 20/23, am Gerät beobachtet): anzeigen, nach dem Ende Liste neu laden
 - [ ] **[wartet: Bluetooth-Mitschnitt, Freigabe]** Markierung aus der App setzen (Plaud-App kann das, Nutzer 2026-12-10);
   laut Firmware-Analyse vermutlich Befehl 38, Format unbekannt; nicht von E-024 gedeckt
