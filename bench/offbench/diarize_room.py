@@ -143,11 +143,29 @@ def _job(job):
 CACHE = C.CACHE_DIR / "diarize_room_turns.json"
 
 
+SEG_COMMUNITY1 = C.CACHE_DIR / "models" / "segmentation-community-1" / "model.onnx"  # tools/export_community1_segmentation.py
+
+
+def _diarizer_seg(seg_file, th: float):
+    import sherpa_onnx as so
+    from .download import embedding_path
+
+    cfg = so.OfflineSpeakerDiarizationConfig(
+        segmentation=so.OfflineSpeakerSegmentationModelConfig(
+            pyannote=so.OfflineSpeakerSegmentationPyannoteModelConfig(model=str(seg_file)), num_threads=1),
+        embedding=so.SpeakerEmbeddingExtractorConfig(model=str(embedding_path(EMB)), num_threads=1),
+        clustering=so.FastClusteringConfig(num_clusters=-1, threshold=th),
+        min_duration_on=0.3, min_duration_off=0.5,
+    )
+    assert cfg.validate()
+    return so.OfflineSpeakerDiarization(cfg)
+
+
 def _turns_job(job):
     """Turns and cluster embeddings at one clustering threshold, for trying merge rules quickly."""
-    variant, th, it = job
+    variant, th, it, *seg = job
     y = sf.read(it["wav"], dtype="float32")[0]
-    sd = _diarizer(EMB, 1, th)
+    sd = _diarizer_seg(seg[0], th) if seg else _diarizer(EMB, 1, th)
     ext = _extractor(EMB, 1)
     turns = [(r.start, r.end, r.speaker) for r in sd.process(y).sort_by_start_time()]
     acc: dict[int, list] = {}
@@ -173,8 +191,46 @@ def policy(speech: float) -> float:
     return 0.45 + (np.log(speech) - np.log(3.0)) / (np.log(30.0) - np.log(3.0)) * 0.35
 
 
+def absorb_small(turns, embs, min_speech: float):
+    """pyannote-style: speakers with less than min_speech seconds join the most similar larger speaker (no threshold);
+    speakers without an embedding join the speaker nearest in time."""
+    speech: dict = {}
+    for s, e, k in turns:
+        speech[k] = speech.get(k, 0.0) + e - s
+    large = [k for k in speech if speech[k] >= min_speech]
+    if not large:
+        return turns
+    vec = {int(k): np.array(v[0]) for k, v in embs.items()}
+    label = {}
+    for k in speech:
+        if k in large:
+            label[k] = k
+        elif k in vec and any(l in vec for l in large):
+            label[k] = max((l for l in large if l in vec),
+                           key=lambda l: float(vec[k] @ vec[l] / np.linalg.norm(vec[k]) / np.linalg.norm(vec[l])))
+        else:
+            mine = [(s, e) for s, e, kk in turns if kk == k]
+            label[k] = min(large, key=lambda l: min(max(s2 - e1, s1 - e2, 0.0)
+                                                    for s1, e1 in mine for s2, e2, kk in turns if kk == l))
+    return [(s, e, label[k]) for s, e, k in turns]
+
+
 def merge_rule(turns, embs, rule):
-    """rule: ("fixed", m) | ("small", max_speech, m) | ("policy",). Greedy, most similar pair first."""
+    """rule: ("fixed", m) | ("small", max_speech, m) | ("policy",) | ("policy+absorb", s). Greedy, most similar first."""
+    if rule[0] == "policy+absorb":
+        merged = merge_rule(turns, embs, ("policy",))
+        # recompute cluster embeddings of the merged labels (speech-weighted sums of the parts)
+        parts: dict = {}
+        old = {(s, e): k for s, e, k in turns}
+        for s, e, k in merged:
+            parts.setdefault(k, set()).add(old[(s, e)])
+        new_embs = {}
+        for k, olds in parts.items():
+            vs = [(np.array(embs[str(o)][0]) * embs[str(o)][1], embs[str(o)][1]) for o in olds if str(o) in embs]
+            if vs:
+                w = sum(x[1] for x in vs)
+                new_embs[str(k)] = (list(sum(x[0] for x in vs) / w), w)
+        return absorb_small(merged, new_embs, rule[1])
     speech: dict[int, float] = {}
     for s, e, k in turns:
         speech[k] = speech.get(k, 0.0) + e - s
@@ -208,6 +264,45 @@ def merge_rule(turns, embs, rule):
 
 
 RULES = [None, ("fixed", 0.6), ("policy",), ("small", 30, 0.5)]
+
+
+def hybrid(workers: int = 2, int8: bool = False) -> None:
+    """The app's pipeline with the segmentation model of community-1 instead of segmentation-3.0 (int8: quantized
+    like the app's segmentation-3.0, onnxruntime dynamic quantization, weights QUInt8)."""
+    seg = SEG_COMMUNITY1.with_name("model.int8.onnx") if int8 else SEG_COMMUNITY1
+    tag = "c1seg8/" if int8 else "c1seg/"
+    variants = ["clean", "room", "callhome"]
+    items = {v: _items(v) for v in variants}
+    cache = json.loads(CACHE.read_text()) if CACHE.exists() else {}
+    for th in ((0.7, 0.8) if int8 else (0.7, 0.8, 0.9)):
+        todo = [(v, th, it, str(seg)) for v in variants for it in items[v]
+                if f"{tag}{v}/{th}/{it['id']}" not in cache]
+        if todo:
+            with mp.get_context("spawn").Pool(workers) as pool:
+                for (v, t, it, _), res in zip(todo, pool.imap(_turns_job, todo)):
+                    cache[f"{tag}{v}/{t}/{it['id']}"] = res
+                    CACHE.write_text(json.dumps(cache))
+        for v in variants:
+            line = []
+            for prefix in ("", tag):
+                for rule in (None, ("policy",), ("policy+absorb", 5.0), ("policy+absorb", 10.0), ("policy+absorb", 20.0)):
+                    tot = err = 0.0
+                    extra = missing = 0
+                    for it in items[v]:
+                        c = cache.get(f"{prefix}{v}/{th}/{it['id']}")
+                        if c is None:
+                            break
+                        turns = [tuple(t) for t in c["turns"]]
+                        hyp = turns if rule is None else merge_rule(turns, c["embs"], rule)
+                        d = der(it["ref"], [(a, b, f"c{k}") for a, b, k in hyp], uem=it["uem"])
+                        tot += d["ref_seconds"]
+                        err += d["der"] * d["ref_seconds"]
+                        n = len({k for *_, k in hyp})
+                        extra += max(0, n - it["n_ref"])
+                        missing += max(0, it["n_ref"] - n)
+                    else:
+                        line.append(f"{prefix.rstrip('/') or 'seg-3.0'} {rule}: {100 * err / tot:.1f} (+{extra}/-{missing})")
+            print(f"th={th} {v}: " + "; ".join(line), flush=True)
 
 
 def rules(th: float = 0.8) -> None:
@@ -268,8 +363,55 @@ def run() -> None:
               f"exact={100*s['count_exact']:3.0f}% extra={s['extra_speakers']:2} missing={s['missing_speakers']:2}")
 
 
+ITEMS_FILE = C.CACHE_DIR / "diarize_room_items.json"
+
+
+def export_items() -> None:
+    """Writes the three test sets (wav, reference) for other diarization toolkits in their own venv (tools/)."""
+    out = {v: [{k: it[k] for k in ("id", "wav", "n_ref")} for it in _items(v)] for v in ("clean", "room", "callhome")}
+    ITEMS_FILE.write_text(json.dumps(out, indent=1))
+    print(ITEMS_FILE)
+
+
+def score(hyp_file: str) -> None:
+    """Scores hypotheses of another toolkit: {"<variant>/<id>": [[start, end, label], ...]}, plus ours at 0.8."""
+    hyps = json.loads(open(hyp_file).read())
+    cache = json.loads(CACHE.read_text()) if CACHE.exists() else {}
+    for v in ("clean", "room", "callhome"):
+        res = {}
+        for name in ("ours (CAM++, policy merge)", "other"):
+            tot = err = 0.0
+            extra = missing = 0
+            n_done = 0
+            for it in _items(v):
+                if name == "other":
+                    h = hyps.get(f"{v}/{it['id']}")
+                    if h is None:
+                        continue
+                    hyp = [(a, b, str(k)) for a, b, k in h]
+                else:
+                    c = cache[f"{v}/0.8/{it['id']}"]
+                    hyp = [(a, b, f"c{k}") for a, b, k in merge_rule([tuple(t) for t in c["turns"]], c["embs"], ("policy",))]
+                d = der(it["ref"], hyp, uem=it["uem"])
+                tot += d["ref_seconds"]
+                err += d["der"] * d["ref_seconds"]
+                n = len({k for *_, k in hyp})
+                extra += max(0, n - it["n_ref"])
+                missing += max(0, it["n_ref"] - n)
+                n_done += 1
+            if n_done:
+                res[name] = f"DER {100 * err / tot:.1f} % (+{extra}/-{missing}, {n_done} Aufnahmen)"
+        print(v, res)
+
+
 if __name__ == "__main__":
     if sys.argv[1:2] == ["rules"]:
         rules()
+    elif sys.argv[1:2] == ["hybrid"]:
+        hybrid(int8="int8" in sys.argv[2:])
+    elif sys.argv[1:2] == ["export-items"]:
+        export_items()
+    elif sys.argv[1:2] == ["score"]:
+        score(sys.argv[2])
     else:
         run()
