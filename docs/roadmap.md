@@ -56,9 +56,12 @@ Ablauf vor jeder Code-Arbeit:
   Mitschnitt der Plaud-App, Befehle laut Firmware-Analyse 20–23. Rauschunterdrückung/Aufnahmemodus umstellen: nicht freigegeben
 - [ ] **[wartet: Nutzer am Gerät]** Firmware-Update V1.1.6 erst nach Test mit der jetzigen Firmware (ändert laut Hinweis die
   Verschlüsselung, evtl. Protokoll 30); vorher Diagnosebericht mit Protokollversion festhalten
-- [ ] **[in Arbeit: Plaud automatisch verbinden und synchronisieren, 2026-12-10, claude/project-thread-8eugy1]** Automatisch
-  verbinden und neue Aufnahmen laden (Nutzer, 2026-12-10), wenn der Rekorder in der Nähe ist, ohne auf „Verbinden“ zu
-  tippen; Einstellung in beiden Apps, Android im Hintergrund, iOS über CoreBluetooth-Wiederverbinden (Grenzen in der Doku). Nur Befehle 1/26/28
+- [x] Automatisch verbinden und neue Aufnahmen laden (Nutzer, 2026-12-10, E-025): Schalter „Automatisch übertragen“ auf dem
+  Plaud-Bildschirm, verbindet in Reichweite ohne Tippen, bleibt verbunden, lädt nur Aufnahmen nach dem Einschalten.
+  Android über Begleitgerät (`CompanionDeviceManager`), iOS über wartende Verbindung mit State Restoration. Nur Befehle 1/26/28
+- [ ] **[wartet: Nutzer am Gerät]** Automatisch übertragen prüfen: Android-Dialog findet den Rekorder (nach Seriennummer),
+  Wiederverbinden nach außer Reichweite, iPhone im Hintergrund und gesperrt, nach Wegwischen; Akku des Rekorders bei
+  dauerhafter Verbindung; ob die Liste während einer Aufnahme die laufende Aufnahme zeigt
 - [ ] **[frei]** Fehler (Nutzer, 2026-12-09): Eine geladene Plaud-Aufnahme, die in der App gelöscht wurde, lässt sich
   nicht erneut vom Rekorder laden; die App hält sie weiter für „auf dem Handy“. Ursache ungeprüft
 - [x] Markierungen per Knopfdruck (Nutzer, 2026-12-09): `PTAG`-Pakete im Zusatz-Stream (`plaud-protokoll.md`), gespeichert als
