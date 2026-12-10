@@ -100,8 +100,10 @@ Ablauf vor jeder Code-Arbeit:
   „Zu viele?“ (Sprecherzahl) und „dieselbe Stimme wie“ in beiden Apps
 - [ ] **[wartet: Nutzer am Gerät]** „Zu viele?“ an der 4-Personen-Aufnahme prüfen; echte beschriftete Raumaufnahmen für eine
   bessere automatische Regel
-- [ ] **[in Arbeit: Bessere Sprechertrennung testen, 2026-12-10, claude/project-thread-o1rqhc]** pyannote community-1 und
-  DiariZen im Benchmark gegen den eigenen Aufbau (saubere Meetings, Raum, CallHome), Machbarkeit am Handy (Nutzer, 2026-12-10)
+- [x] Bessere Sprechertrennung (E-026): Segmentierung aus pyannote community-1, Schwelle 0,75, Sprecher unter 10 s
+  an den ähnlichsten größeren; Raum 15 → 8 %, CallHome 19 → 9 % DER (`docs/benchmark.md`). DiariZen: nicht kommerziell
+- [ ] **[wartet: Nutzer am Gerät]** Sprechertrennung (E-026) am Gerät prüfen: Sprecherzahl in echten Besprechungen,
+  Rechenzeit der größeren Segmentierung (5,9 MB statt 1,5 MB)
 - [x] Hintergrundverarbeitung: Android Foreground-Service, iOS `BGContinuedProcessingTask`, Abbrechen (E-010)
 - [ ] **[wartet: Nutzer am Gerät]** Hintergrundverarbeitung am Gerät prüfen (Android gesperrt, iOS mit AltStore-Bundle-ID)
 - [x] Aufnahme in der App: mit dem Handy-Mikrofon aufnehmen (16 kHz mono WAV, direkt im ASR-Format), danach automatisch
