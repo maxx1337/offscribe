@@ -18,10 +18,11 @@ URL="https://huggingface.co/csukuangfj2/sherpa-onnx-libs/resolve/$COMMIT/sherpa-
 # Silero VAD (MIT), same file as bench/offbench/config.py and androidApp/build.gradle.kts (fetchSileroVad).
 VAD_URL="https://huggingface.co/csukuangfj/vad/resolve/fba88cd2e921609e7675c3aaf51e0b9b295da4bc/silero_vad.onnx"
 VAD_SHA256="a35ebf52fd3ce5f1469b2a36158dba761bc47b973ea3382b3186ca15b1f5af28"
-# pyannote segmentation-3.0 int8 (MIT), same file as bench/ and androidApp/build.gradle.kts (fetchPyannoteSegmentation).
+# Segmentation of pyannote community-1 (CC BY 4.0), our ONNX export in maxx1337/offscribe-models at a fixed commit
+# (E-026); same file as bench/ and androidApp/build.gradle.kts (fetchPyannoteSegmentation).
 # The speaker embedding model (28 MB) comes from scripts/fetch-speaker-model.sh --ios (E-013).
-SEG_URL="https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/9403a6902bb58e3d5ae8c7e77c3422de279db2e0/model.int8.onnx"
-SEG_SHA256="d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d"
+SEG_URL="https://raw.githubusercontent.com/maxx1337/offscribe-models/f5d2ca08ad967cd99490e06253fb6d18f45172a3/speakers/pyannote-community-1-segmentation/segmentation-community-1.onnx"
+SEG_SHA256="4025bba0905b13ac24f2530aac4892c85a0371895ff40e2fb8347d172c9e401c"
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 VENDOR="$ROOT/iosApp/Vendor"
@@ -61,7 +62,8 @@ fetch_vad() {
 if [[ -f "$STAMP" ]]; then
   echo "ok      sherpa-onnx $VERSION liegt schon in iosApp/Vendor"
   fetch_vad
-  fetch_model "$SEG_URL" "$SEG_SHA256" "$VENDOR/models/speakers/model.int8.onnx"
+  fetch_model "$SEG_URL" "$SEG_SHA256" "$VENDOR/models/speakers/segmentation-community-1.onnx"
+  rm -f "$VENDOR/models/speakers/model.int8.onnx"  # segmentation-3.0 before E-026
   exit 0
 fi
 
@@ -90,6 +92,7 @@ cp -R "$SHERPA" "$ORT" "$VENDOR/"
 cp "$HEADER" "$VENDOR/include/sherpa-onnx/c-api/"
 touch "$STAMP"
 fetch_vad
-fetch_model "$SEG_URL" "$SEG_SHA256" "$VENDOR/models/speakers/model.int8.onnx"
+fetch_model "$SEG_URL" "$SEG_SHA256" "$VENDOR/models/speakers/segmentation-community-1.onnx"
+rm -f "$VENDOR/models/speakers/model.int8.onnx"  # segmentation-3.0 before E-026
 echo "sherpa-onnx $VERSION in $VENDOR"
 find "$VENDOR" -maxdepth 2 | sed "s|$ROOT/||"

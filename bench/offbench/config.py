@@ -224,6 +224,16 @@ SEGMENTATION_MODELS = {
         "license_source": "README und LICENSE im Mirror; Original Revai/reverb-diarization-v1 (gated)",
     },
 }
+# Segmentation of pyannote community-1 (CC BY 4.0), the app's model since E-026. Not on HF in sherpa-onnx form:
+# exported by tools/export_community1_segmentation.py (to .cache/models/segmentation-community-1/model.onnx, used by
+# offbench/diarize_room.py) and published byte-identical in maxx1337/offscribe-models.
+SEGMENTATION_COMMUNITY1 = {
+    "url": "https://raw.githubusercontent.com/maxx1337/offscribe-models/f5d2ca08ad967cd99490e06253fb6d18f45172a3/"
+           "speakers/pyannote-community-1-segmentation/segmentation-community-1.onnx",
+    "sha256": "4025bba0905b13ac24f2530aac4892c85a0371895ff40e2fb8347d172c9e401c",
+    "source": "pyannote-community/speaker-diarization-community-1@8a527374977391da736e0daaef26855d949d9685",
+    "license": "CC-BY-4.0",
+}
 SEGMENTATION_DEFAULT = "pyannote-3.0"
 SEGMENTATION_MODEL = SEGMENTATION_MODELS[SEGMENTATION_DEFAULT]  # used by the synthetic-meeting benchmark
 

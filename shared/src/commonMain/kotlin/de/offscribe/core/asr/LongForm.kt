@@ -5,6 +5,11 @@ package de.offscribe.core.asr
  * never committed). The app checks them against these values before use, like downloaded models.
  */
 object BundledModels {
+    /** Shown next to the speaker recognition switch (CC BY 4.0 requires naming the source of the segmentation). */
+    const val SPEAKER_ATTRIBUTION =
+        "Sprechertrennung: pyannote speaker-diarization-community-1 (Segmentierung, CC BY 4.0, nach ONNX exportiert), " +
+            "3D-Speaker CAM++ (Apache 2.0), sherpa-onnx."
+
     /**
      * Silero VAD (snakers4/silero-vad, MIT), as mirrored for sherpa-onnx:
      * huggingface.co/csukuangfj/vad at revision fba88cd2e921609e7675c3aaf51e0b9b295da4bc (same file as bench/).
@@ -12,11 +17,12 @@ object BundledModels {
     val SILERO_VAD = ModelFile("silero_vad.onnx", 1_807_522, "a35ebf52fd3ce5f1469b2a36158dba761bc47b973ea3382b3186ca15b1f5af28")
 
     /**
-     * pyannote segmentation-3.0 (MIT), int8 export for sherpa-onnx:
-     * huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0 at revision
-     * 9403a6902bb58e3d5ae8c7e77c3422de279db2e0, file model.int8.onnx (same file as bench/, SEGMENTATION_MODEL).
+     * Segmentation of pyannote speaker-diarization-community-1 (CC BY 4.0), our fp32 ONNX export for sherpa-onnx
+     * (E-026): repo maxx1337/offscribe-models at commit f5d2ca08ad967cd99490e06253fb6d18f45172a3,
+     * speakers/pyannote-community-1-segmentation/ (export script and source revision there; same file as
+     * bench/offbench/config.py, SEGMENTATION_COMMUNITY1). Replaces segmentation-3.0 int8.
      */
-    val PYANNOTE_SEGMENTATION = ModelFile("model.int8.onnx", 1_540_506, "d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d")
+    val PYANNOTE_SEGMENTATION = ModelFile("segmentation-community-1.onnx", 5_916_630, "4025bba0905b13ac24f2530aac4892c85a0371895ff40e2fb8347d172c9e401c")
 
     /**
      * 3D-Speaker CAM++ zh_en advanced (Apache-2.0), as mirrored for sherpa-onnx:

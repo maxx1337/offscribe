@@ -45,14 +45,14 @@ class DiarizationTest {
         rs.add(
             ChunkSpeakers(
                 0.0,
-                listOf(SpeakerTurn(5.0, 20.0, 0), SpeakerTurn(0.0, 4.0, 1), SpeakerTurn(21.0, 22.0, 1)),
+                listOf(SpeakerTurn(11.0, 24.0, 0), SpeakerTurn(0.0, 10.0, 1), SpeakerTurn(25.0, 27.0, 1)),
                 mapOf(0 to alice, 1 to bob),
             ),
         )
         val r = rs.result()
         assertEquals(listOf("S1", "S2"), r.speakers.map { it.key })
-        assertEquals(5.0, r.speakers[0].speechSeconds, 1e-9) // local 1 starts first
-        assertEquals(15.0, r.speakers[1].speechSeconds, 1e-9)
+        assertEquals(12.0, r.speakers[0].speechSeconds, 1e-9) // local 1 starts first
+        assertEquals(13.0, r.speakers[1].speechSeconds, 1e-9)
         assertEquals(listOf(0, 1, 0), r.turns.map { it.speaker })
         assertEquals(2, r.voiceClusters.size)
     }
@@ -95,14 +95,37 @@ class DiarizationTest {
     }
 
     @Test
-    fun speakersWithoutEmbeddingOrTooLittleSpeechStaySeparate() {
+    fun speakersWithLittleSpeechJoinALargerOne() {
         val rs = RecordingSpeakers()
         rs.add(ChunkSpeakers(0.0, listOf(SpeakerTurn(0.0, 1.0, 0)), mapOf(0 to alice))) // 1 s: below MIN_SPEECH_SECONDS
-        rs.add(ChunkSpeakers(600.0, listOf(SpeakerTurn(0.0, 30.0, 0), SpeakerTurn(30.0, 30.4, 1)), mapOf(0 to alice)))
+        // 30 s bob, 0.4 s without an embedding right after it.
+        rs.add(ChunkSpeakers(600.0, listOf(SpeakerTurn(0.0, 30.0, 0), SpeakerTurn(30.0, 30.4, 1)), mapOf(0 to bob)))
         val r = rs.result()
-        assertEquals(3, r.speakers.size)
-        assertNull(r.speakers[2].embedding)
-        assertEquals(2, r.voiceClusters.size)
+        // Both small speakers are below MIN_SPEAKER_SECONDS: the 1-s one joins the only larger speaker by similarity
+        // (no threshold), the one without an embedding by time.
+        assertEquals(1, r.speakers.size)
+        assertEquals(31.4, r.speakers[0].speechSeconds, 1e-9)
+        assertEquals(listOf(0, 0, 0), r.turns.map { it.speaker })
+    }
+
+    @Test
+    fun smallSpeakersJoinTheMostSimilarLargeOneAndStayWhenNoneIsLarge() {
+        val rs = RecordingSpeakers()
+        rs.add(
+            ChunkSpeakers(
+                0.0,
+                listOf(SpeakerTurn(0.0, 20.0, 0), SpeakerTurn(20.0, 40.0, 1), SpeakerTurn(40.0, 45.0, 2)),
+                // The small one is far from both (below every merge threshold), but closer to carol's speaker.
+                mapOf(0 to alice, 1 to carol, 2 to unit(0.3f, 0.8f, 0.45f)),
+            ),
+        )
+        val r = rs.result()
+        assertEquals(2, r.speakers.size)
+        assertEquals(listOf(0, 1, 1), r.turns.map { it.speaker })
+
+        val few = RecordingSpeakers()
+        few.add(ChunkSpeakers(0.0, listOf(SpeakerTurn(0.0, 5.0, 0), SpeakerTurn(5.0, 9.0, 1)), mapOf(0 to alice, 1 to bob)))
+        assertEquals(2, few.result().speakers.size, "no speaker reaches MIN_SPEAKER_SECONDS: nothing to join")
     }
 
     @Test
@@ -162,15 +185,15 @@ class SpeakerLabelsTest {
         val db = SpeakerDatabase(DiarizationSettings.EMBEDDING_MODEL_ID, 2)
         val anna = db.addSpeaker("Anna", Consent(1, "Test"), 1)
         db.confirm(VoiceCluster("x", floatArrayOf(1f, 0f), 60.0), anna.id, 2)
-        val rs = RecordingSpeakers()
-        rs.add(
-            ChunkSpeakers(
-                0.0,
-                listOf(SpeakerTurn(0.0, 5.0, 0), SpeakerTurn(5.0, 45.0, 1), SpeakerTurn(45.0, 45.4, 2)),
-                mapOf(0 to floatArrayOf(1f, 0.2f), 1 to floatArrayOf(0f, 1f)),
+        // Built directly: RecordingSpeakers would join the two small speakers into the large one.
+        val d = RecordingDiarization(
+            listOf(SpeakerTurn(0.0, 5.0, 0), SpeakerTurn(5.0, 45.0, 1), SpeakerTurn(45.0, 45.4, 2)),
+            listOf(
+                RecordingSpeaker("S1", 5.0, floatArrayOf(1f, 0.2f)),
+                RecordingSpeaker("S2", 40.0, floatArrayOf(0f, 1f)),
+                RecordingSpeaker("S3", 0.4, null),
             ),
         )
-        val d = rs.result()
         val s = db.suggest(d.voiceClusters)
         assertEquals(listOf("S1 (Anna?)", "S2", "S3"), SpeakerLabels.of(d, s, db))
         assertEquals(

@@ -110,10 +110,11 @@ val fetchSileroVad = tasks.register<FetchBundledModel>("fetchSileroVad") {
 }
 
 val fetchPyannoteSegmentation = tasks.register<FetchBundledModel>("fetchPyannoteSegmentation") {
-    // pyannote segmentation-3.0 int8 (MIT), same file as bench/offbench/config.py (SEGMENTATION_MODEL).
-    url.set("https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/9403a6902bb58e3d5ae8c7e77c3422de279db2e0/model.int8.onnx")
-    sha256.set("d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d")
-    assetPath.set("speakers/model.int8.onnx")
+    // Segmentation of pyannote community-1 (CC BY 4.0), our ONNX export in maxx1337/offscribe-models at a fixed
+    // commit (E-026); same file as bench/offbench/config.py and BundledModels.PYANNOTE_SEGMENTATION.
+    url.set("https://raw.githubusercontent.com/maxx1337/offscribe-models/f5d2ca08ad967cd99490e06253fb6d18f45172a3/speakers/pyannote-community-1-segmentation/segmentation-community-1.onnx")
+    sha256.set("4025bba0905b13ac24f2530aac4892c85a0371895ff40e2fb8347d172c9e401c")
+    assetPath.set("speakers/segmentation-community-1.onnx")
 }
 
 // CAM++ (28 MB) only goes into release builds (E-013). Debug builds read a copy placed with adb

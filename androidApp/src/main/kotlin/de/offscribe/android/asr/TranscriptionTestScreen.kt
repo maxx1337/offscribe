@@ -50,6 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.offscribe.android.security.AppLockGate
 import de.offscribe.core.asr.AsrModelSpec
+import de.offscribe.core.asr.BundledModels
 import de.offscribe.core.asr.TranscriptFormat
 
 @Composable
@@ -121,6 +122,7 @@ fun TranscriptionTestScreen(
             Text("Sprecher erkennen", modifier = Modifier.weight(1f))
             Switch(checked = state.recognizeSpeakers, onCheckedChange = viewModel::setRecognizeSpeakers, enabled = !running)
         }
+        Text(BundledModels.SPEAKER_ATTRIBUTION, style = MaterialTheme.typography.bodySmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Button(
                 onClick = pickAudio,

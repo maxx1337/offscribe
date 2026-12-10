@@ -1,3 +1,4 @@
+import Shared
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
@@ -41,6 +42,8 @@ struct TranscriptionTestView: View {
                     set: { model.recognizeSpeakers = $0 }
                 ))
                     .disabled(model.isWorking)
+                Text(BundledModels.shared.SPEAKER_ATTRIBUTION)
+                    .font(.caption).foregroundStyle(.secondary)
 
                 Button("Audiodatei wählen") { open(.audio) }
                     .buttonStyle(.borderedProminent)

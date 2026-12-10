@@ -274,7 +274,7 @@ def hybrid(workers: int = 2, int8: bool = False) -> None:
     variants = ["clean", "room", "callhome"]
     items = {v: _items(v) for v in variants}
     cache = json.loads(CACHE.read_text()) if CACHE.exists() else {}
-    for th in ((0.7, 0.8) if int8 else (0.7, 0.8, 0.9)):
+    for th in ((0.7, 0.8) if int8 else (0.7, 0.75, 0.8, 0.9)):
         todo = [(v, th, it, str(seg)) for v in variants for it in items[v]
                 if f"{tag}{v}/{th}/{it['id']}" not in cache]
         if todo:
