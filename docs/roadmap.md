@@ -59,10 +59,11 @@ Ablauf vor jeder Code-Arbeit:
 - [x] Automatisch verbinden und neue Aufnahmen laden (Nutzer, 2026-12-10, E-025): Schalter „Automatisch übertragen“ auf dem
   Plaud-Bildschirm, verbindet in Reichweite ohne Tippen, bleibt verbunden, lädt nur Aufnahmen nach dem Einschalten.
   Android über Begleitgerät (`CompanionDeviceManager`), iOS über wartende Verbindung mit State Restoration. Nur Befehle 1/26/28
-- [ ] **[in Arbeit: Claude, 2026-12-10, claude/project-thread-8eugy1]** iOS: über den iBeacon des Rekorders wecken
-  (Nutzer, 2026-12-10, E-027): eigener Schalter unter „Automatisch übertragen“, Standort „Immer“, Regionsüberwachung
-  der zehn Beacon-UUIDs aus der Seriennummer. Der Rekorder sendet den Beacon nur mit eingeschalteter Auto-Übertragung
-  der Plaud-App
+- [x] iOS: über den iBeacon des Rekorders wecken (Nutzer, 2026-12-10, E-027): Schalter „Über den Beacon wecken“ unter
+  „Automatisch übertragen“, Standort „Immer“, Regionsüberwachung der zehn Beacon-UUIDs aus der Seriennummer
+- [ ] **[wartet: Nutzer am Gerät]** Beacon-Wecken prüfen: Offscribe weggewischt, Aufnahme starten und stoppen, kommt
+  die App von selbst? Auch nach einem Neustart. Sendet der Rekorder den Beacon weiter, wenn die Plaud-App kein Bluetooth
+  mehr darf? Kommt er auch ohne laufende Aufnahme?
 - [ ] **[wartet: Nutzer am Gerät]** Automatisch übertragen prüfen: Android-Dialog findet den Rekorder (nach Seriennummer),
   Wiederverbinden nach außer Reichweite, iPhone im Hintergrund und gesperrt, nach Wegwischen; Akku des Rekorders bei
   dauerhafter Verbindung; ob die Liste während einer Aufnahme die laufende Aufnahme zeigt
