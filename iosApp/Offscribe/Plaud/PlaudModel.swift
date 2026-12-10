@@ -190,27 +190,6 @@ final class PlaudModel {
         }
     }
 
-    /// Header fields and Ogg streams of a downloaded recording as text (`PlaudFileDetails`), to find the marks set
-    /// with the recorder's button. Nil if the recording is not on the iPhone.
-    func fileDetails(_ row: DeviceRecordingRow) async -> String? {
-        guard let serial = connected?.serial, let dir = files.folder(serial: serial, sessionId: row.sessionId) else { return nil }
-        let original = dir.appendingPathComponent(RecordingFiles.shared.PLAUD_ORIGINAL)
-        let audio = dir.appendingPathComponent(RecordingFiles.shared.PLAUD_AUDIO)
-        return await Task.detached(priority: .userInitiated) { () -> String? in
-            guard let handle = try? FileHandle(forReadingFrom: original) else { return nil }
-            defer { try? handle.close() }
-            let header = (try? handle.read(upToCount: Int(PlaudAudioHeader.Companion.shared.SIZE))) ?? Data()
-            // Bounded: a very long recording is only read in part.
-            let limit = Int(PlaudFileDetails.shared.MAX_OGG_BYTES)
-            let oggHandle = try? FileHandle(forReadingFrom: audio)
-            defer { try? oggHandle?.close() }
-            let ogg = (try? oggHandle?.read(upToCount: limit)) ?? nil
-            var text = PlaudFileDetails.shared.describe(header: KotlinByteArray(data: header), ogg: ogg.map { KotlinByteArray(data: $0) })
-            if let ogg, ogg.count >= limit { text += "\n(nur die ersten \(limit / 1_000_000) MB gelesen)" }
-            return text
-        }.value
-    }
-
     private static let reportTime: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "HH:mm:ss"
