@@ -67,7 +67,7 @@ Ablauf vor jeder Code-Arbeit:
 - [x] Markierungen per Knopfdruck (Nutzer, 2026-12-09): `PTAG`-Pakete im Zusatz-Stream (`plaud-protokoll.md`), gespeichert als
   `markierungen.txt` (alte Aufnahmen werden beim Lesen der Liste nachgeholt), im Player als Fähnchen, im Transkript und in der Liste
 - [x] „Zusatzbytes“ und „Dateidetails“ wieder entfernt (Tonqualität geklärt: 16 kHz mono, ~32 kbit/s)
-- [ ] **[wartet: Nutzer am Gerät]** Markierungen in der App prüfen (Fähnchen, Leiste, Transkript, Liste)
+- [x] Markierungen in der App am iPhone geprüft (Nutzer, 2026-12-10)
 - [ ] **[wartet: Nutzer am Gerät]** Am Gerät prüfen: siehe Liste in `plaud-protokoll.md`, dazu:
   - Login auf web.plaud.ai in der App (Cookie `pld_ut`, auch mit Google/Apple-Anmeldung)
   - Antworten von `sn-sign` und `gen_key` (Fernet, Region-Umleitung, ob `gen_key` jedes Mal ein neues Paar liefert)
