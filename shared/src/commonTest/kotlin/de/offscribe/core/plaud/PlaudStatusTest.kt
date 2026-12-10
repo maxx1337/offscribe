@@ -57,7 +57,10 @@ class PlaudStatusTest {
         val stopped = DeviceReport.from(bytes("011700" + "00e1f505" + "0101009a0000"))!!
         assertTrue(stopped.recordingStopped)
         assertEquals(100_000_000L, stopped.recordingSessionId)
-        assertEquals("Aufnahme beendet (23: 00e1f5050101009a0000)", stopped.describe())
+        assertEquals(39_424L, stopped.recordingSizeBytes)
+        assertEquals("Aufnahme beendet, etwa 39 kB (23: 00e1f5050101009a0000)", stopped.describe())
+        assertNull(started.recordingSizeBytes)
+        assertNull(DeviceReport.from(bytes("011700" + "00e1f505"))!!.recordingSizeBytes)
         assertNull(DeviceReport.from(bytes("011400"))!!.recordingSessionId)
         assertNull(DeviceReport.from(bytes("018a00ff010000"))!!.recordingSessionId)
     }

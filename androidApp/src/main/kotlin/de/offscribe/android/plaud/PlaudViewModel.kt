@@ -73,6 +73,8 @@ data class PlaudState(
     val reports: List<String> = emptyList(),
     /** The list is being read again (manually or every [PlaudStatus.REFRESH_SECONDS] s). */
     val refreshing: Boolean = false,
+    /** The recorder reported a started recording (message 20) and no end yet (message 23). */
+    val recorderRecording: Boolean = false,
 )
 
 /** The Plaud screen's view model; the work lives in the process-wide [PlaudController]. */
@@ -232,7 +234,7 @@ class PlaudController private constructor(private val app: Application) {
                 session = link to client
                 _state.update { it.copy(busy = "Entsperre …") }
                 val info = client.unlock()
-                _state.update { it.copy(status = PlaudStatus.lines(info)) }
+                _state.update { it.copy(status = PlaudStatus.lines(info), recorderRecording = false) }
                 val listing = client.listRecordings()
                 _state.update { it.copy(connected = recorder, rows = rows(recorder, listing), busy = null) }
                 startRefreshLoop()
@@ -262,7 +264,18 @@ class PlaudController private constructor(private val app: Application) {
             reportLog.add(report, time)
             reportLog.entries
         }
-        _state.update { it.copy(reports = entries) }
+        _state.update {
+            it.copy(
+                reports = entries,
+                recorderRecording = when {
+                    report.recordingStarted -> true
+                    report.recordingStopped -> false
+                    else -> it.recorderRecording
+                },
+            )
+        }
+        // A recording just ended on the recorder: show it in the list right away (refreshList skips while busy).
+        if (report.recordingStopped) viewModelScope.launch { refreshList(manual = false) }
     }
 
     fun reportsText(): String = synchronized(reportLog) { reportLog.text() }
