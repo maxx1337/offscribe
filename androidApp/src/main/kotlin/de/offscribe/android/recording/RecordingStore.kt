@@ -9,6 +9,8 @@ import de.offscribe.core.asr.TranscriptSegment
 import de.offscribe.core.audio.Pcm16Wav
 import de.offscribe.core.audio.PlaudAudioHeader
 import de.offscribe.core.recording.RecordingFiles
+import de.offscribe.core.recording.RecordingMarksCodec
+import de.offscribe.core.audio.PlaudMarkScanner
 import de.offscribe.core.recording.RecordingInfo
 import de.offscribe.core.recording.RecordingInfoCodec
 import de.offscribe.core.recording.RecordingSource
@@ -31,6 +33,8 @@ data class StoredRecording(
     val transcriptionStatus: TranscriptionStatus? = null,
     /** The user corrected the transcript; the recognized version is kept next to it. */
     val edited: Boolean = false,
+    /** Plaud only: marks set with the recorder's button, ms from the start. */
+    val marksMillis: List<Long> = emptyList(),
 )
 
 /** Where a Plaud recording stands on the phone (E-016). */
@@ -141,7 +145,29 @@ class RecordingStore(context: Context) {
         return StoredRecording(
             info, seconds, transcript, speakers, plaud, TranscriptionStatusFile.read(dir),
             edited = transcript != null && File(dir, RecordingFiles.TRANSCRIPT_ORIGINAL).isFile,
+            marksMillis = if (plaud == PlaudFileState.READY) plaudMarks(dir) else emptyList(),
         )
+    }
+
+    /**
+     * Marks of a converted Plaud recording. Recordings converted before marks were known have no file yet: scan
+     * `audio.ogg` once and store the result (an empty list too).
+     */
+    private fun plaudMarks(dir: File): List<Long> {
+        val file = File(dir, RecordingFiles.MARKS)
+        if (file.isFile) runCatching { RecordingMarksCodec.decodeOrNull(file.readText()) }.getOrNull()?.let { return it }
+        return runCatching {
+            val scanner = PlaudMarkScanner()
+            File(dir, RecordingFiles.PLAUD_AUDIO).inputStream().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    scanner.feed(buffer.copyOf(n))
+                }
+            }
+            scanner.marksMillis.also { file.writeText(RecordingMarksCodec.encode(it)) }
+        }.getOrDefault(emptyList())
     }
 
     private fun plaudState(dir: File): PlaudFileState = when {

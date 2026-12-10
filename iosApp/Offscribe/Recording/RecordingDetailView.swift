@@ -411,7 +411,24 @@ struct RecordingDetailView: View {
         if recordingNow {
             Text("Während einer Aufnahme ist Abspielen nicht möglich.").font(.callout).foregroundStyle(.secondary)
         } else if player.ready {
-            WaveformPlayerView(player: player, segments: Self.segments(shownPieces), currentPiece: current)
+            WaveformPlayerView(player: player, segments: Self.segments(shownPieces), currentPiece: current,
+                               marks: recording.marksMillis.map { Double($0) / 1000 })
+        }
+        if !recording.marksMillis.isEmpty {
+            // Marks set on the recorder: tap to play from there (also without a transcript).
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12) {
+                    Text("Markierungen:").font(.caption).foregroundStyle(.secondary)
+                    ForEach(recording.marksMillis, id: \.self) { mark in
+                        let time = TranscriptFormat.shared.timestamp(seconds: Double(mark) / 1000)
+                        Button("⚑ \(time)") { player.seek(to: Double(mark) / 1000, play: true) }
+                            .font(.callout)
+                            .tint(.orange)
+                            .disabled(!player.ready || recordingNow)
+                            .accessibilityLabel("Markierung bei \(time) abspielen")
+                    }
+                }
+            }
         }
     }
 
@@ -486,10 +503,13 @@ struct RecordingDetailView: View {
 
     /// The sentences, tappable to play from there (or to correct them); follows new live text at the end.
     private func transcriptList(_ pieces: [TranscriptPiece], current: Int) -> some View {
-        ScrollView {
+        let marked = Set(PlaudMarks.shared.markedPieces(segments: Self.segments(pieces),
+                                                         marksMillis: recording.marksMillis.map { KotlinLong(value: $0) })
+            .map { $0.intValue })
+        return ScrollView {
             LazyVStack(alignment: .leading, spacing: 2) {
                 ForEach(Array(pieces.enumerated()), id: \.offset) { index, piece in
-                    pieceRow(index: index, piece: piece, highlighted: index == current)
+                    pieceRow(index: index, piece: piece, highlighted: index == current, marked: marked.contains(index))
                 }
             }
         }
@@ -505,7 +525,7 @@ struct RecordingDetailView: View {
         }
     }
 
-    private func pieceRow(index: Int, piece: TranscriptPiece, highlighted: Bool) -> some View {
+    private func pieceRow(index: Int, piece: TranscriptPiece, highlighted: Bool, marked: Bool) -> some View {
         let label: String? = index < labels.count ? labels[index] : nil
         let time = TranscriptFormat.shared.timestamp(seconds: piece.startSeconds) + (label.map { " · \($0)" } ?? "")
         return Button {
@@ -517,9 +537,14 @@ struct RecordingDetailView: View {
             }
         } label: {
             VStack(alignment: .leading, spacing: 2) {
-                Text(time)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                HStack(spacing: 6) {
+                    Text(time)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    if marked {
+                        Text("⚑ Markierung").font(.caption).foregroundStyle(.orange)
+                    }
+                }
                 Text(piece.text)
                     .font(.body)
                     .foregroundStyle(.primary)
@@ -533,6 +558,7 @@ struct RecordingDetailView: View {
         .buttonStyle(.plain)
         .disabled(!editMode && (!player.ready || recordingNow))
         .accessibilityAddTraits(highlighted ? .isSelected : [])
+        .accessibilityValue(marked ? "markiert" : "")
         .accessibilityHint(editMode ? "Satz korrigieren" : "Ab hier abspielen")
         .id(index)
     }

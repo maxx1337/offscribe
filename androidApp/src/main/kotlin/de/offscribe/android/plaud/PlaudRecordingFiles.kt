@@ -7,6 +7,7 @@ import de.offscribe.core.crypto.RsaPkcs1Decryptor
 import de.offscribe.core.plaud.DeviceRecording
 import de.offscribe.core.plaud.PlaudTransferStore
 import de.offscribe.core.recording.RecordingFiles
+import de.offscribe.core.recording.RecordingMarksCodec
 import de.offscribe.core.recording.RecordingInfo
 import de.offscribe.core.recording.RecordingSource
 import de.offscribe.core.recording.RecordingTitles
@@ -106,6 +107,8 @@ class PlaudRecordingFiles(private val store: RecordingStore) : PlaudTransferStor
                         val summary = converter.finish()
                         out.fd.sync()
                         check(part.renameTo(target)) { "audio.ogg konnte nicht gespeichert werden" }
+                        // After audio.ogg: a missing marks file is filled in from it when the list is read.
+                        runCatching { File(dir, RecordingFiles.MARKS).writeText(RecordingMarksCodec.encode(converter.marksMillis)) }
                         return summary.durationSeconds
                     }
                 }

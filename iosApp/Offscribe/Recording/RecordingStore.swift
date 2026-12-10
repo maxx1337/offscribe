@@ -22,6 +22,8 @@ struct StoredRecording: Identifiable, Equatable, Sendable {
     var transcriptionNote: String? = nil
     /// The user corrected the transcript; the recognized version is kept next to it.
     var edited: Bool = false
+    /// Plaud only: marks set with the recorder's button, ms from the start.
+    var marksMillis: [Int64] = []
 
     /// Phone recordings and imports always; Plaud recordings once `audio.ogg` exists.
     var audioReady: Bool { plaud == nil || plaud == .ready }
@@ -177,8 +179,31 @@ struct RecordingStore: Sendable {
             speakersText: transcript == nil ? nil : SpeakerStore.loadRecordingText(dir),
             plaud: plaud,
             transcriptionNote: Self.transcriptionStatus(dir)?.describe(jobRunning: false),
-            edited: transcript != nil && FileManager.default.fileExists(atPath: dir.appendingPathComponent(RecordingFiles.shared.TRANSCRIPT_ORIGINAL).path)
+            edited: transcript != nil && FileManager.default.fileExists(atPath: dir.appendingPathComponent(RecordingFiles.shared.TRANSCRIPT_ORIGINAL).path),
+            marksMillis: plaud == .ready ? Self.plaudMarks(dir) : []
         )
+    }
+
+    /// Marks of a converted Plaud recording. Recordings converted before marks were known have no file yet: scan
+    /// `audio.ogg` once and store the result (an empty list too).
+    private static func plaudMarks(_ dir: URL) -> [Int64] {
+        let file = dir.appendingPathComponent(RecordingFiles.shared.MARKS)
+        if let text = try? String(contentsOf: file, encoding: .utf8), let marks = RecordingMarksCodec.shared.decodeOrNull(text: text) {
+            return marks.map { $0.int64Value }
+        }
+        guard let input = try? FileHandle(forReadingFrom: dir.appendingPathComponent(RecordingFiles.shared.PLAUD_AUDIO)) else { return [] }
+        defer { try? input.close() }
+        let scanner = PlaudMarkScanner()
+        do {
+            while let chunk = try input.read(upToCount: 64 * 1024), !chunk.isEmpty {
+                scanner.feed(bytes: KotlinByteArray(data: chunk))
+            }
+        } catch {
+            return []
+        }
+        let marks = scanner.marksMillis
+        try? Data(RecordingMarksCodec.shared.encode(marksMillis: marks).utf8).write(to: file, options: .atomic)
+        return marks.map { $0.int64Value }
     }
 
     private static func source(_ source: RecordingSource) -> StoredRecording.Source {
