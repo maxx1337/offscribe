@@ -56,8 +56,9 @@ Ablauf vor jeder Code-Arbeit:
   nicht erneut vom Rekorder laden; die App hält sie weiter für „auf dem Handy“. Ursache ungeprüft
 - [x] Markierungen per Knopfdruck (Nutzer, 2026-12-09): `PTAG`-Pakete im Zusatz-Stream (`plaud-protokoll.md`), gespeichert als
   `markierungen.txt` (alte Aufnahmen werden beim Lesen der Liste nachgeholt), im Player als Fähnchen, im Transkript und in der Liste
-- [ ] **[wartet: Nutzer am Gerät]** Markierungen in der App prüfen; danach „Zusatzbytes“ und „Dateidetails“ wieder entfernen
-  (erst nach der Klärung der Tonqualität: Dateidetails zeigen Eingangsrate und Bitrate)
+- [ ] **[in Arbeit: Thread „Plaud-Dateien abspielen und auswählen“, 2026-12-10, claude/project-thread-8oewuc]** „Zusatzbytes“ und
+  „Dateidetails“ wieder entfernen (Tonqualität geklärt: 16 kHz mono, ~32 kbit/s)
+- [ ] **[wartet: Nutzer am Gerät]** Markierungen in der App prüfen (Fähnchen, Leiste, Transkript, Liste)
 - [ ] **[wartet: Nutzer am Gerät]** Am Gerät prüfen: siehe Liste in `plaud-protokoll.md`, dazu:
   - Login auf web.plaud.ai in der App (Cookie `pld_ut`, auch mit Google/Apple-Anmeldung)
   - Antworten von `sn-sign` und `gen_key` (Fernet, Region-Umleitung, ob `gen_key` jedes Mal ein neues Paar liefert)

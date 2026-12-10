@@ -84,6 +84,10 @@ Platzhalter-Text, sonst sind die unbekannten Felder 0. Opus-Kommentar `VENDOR=PA
 (eigene Seriennummer) hat ein Paket je Opus-Seite: zuerst 300 Byte mit `PLAUD.AI` am Anfang, dann je 23 Byte; die
 ersten sechs waren bei beiden Aufnahmen nur 0.
 
+**Tonformat (beobachtet, Nutzer, 2026-12-10, Firmware unbekannt, Protokoll 20):** OpusHead mit 1 Kanal und Eingangsrate
+16 000 Hz, Datei im Mittel 34 kbit/s einschließlich Ogg-Rahmen und Zusatz-Stream (passt zu 32 kbit/s Opus, [OP]). Die
+Wiedergabe mit 16 kHz in der App verliert also nichts. Die Rauschunterdrückung am Gerät war an (Handshake `[10]`).
+
 **Markierungen (beobachtet, Nutzer, 2026-12-09, Firmware unbekannt, Protokoll 20):** Eine Markierung per Knopfdruck ist
 ein 23-Byte-Paket im Zusatz-Stream, das nicht 0 ist: `50 54 41 47` (`PTAG`) | `01 01` | Zeit in ms u32 LE |
 `00 00 00 03` | Rest 0. Gesehen: `B4 2D 00 00` = 11 700 ms und `54 60 00 00` = 24 660 ms in einer Aufnahme mit zwei
