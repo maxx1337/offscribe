@@ -8,14 +8,16 @@ import de.offscribe.core.bytes.u8
  * Finds the marks set with the recorder's button while recording. They are 23-byte packets in Plaud's extra
  * (non-Opus) Ogg stream: `PTAG` | 01 01 | time in ms u32 LE | 00 00 00 03 | zeros (observed on the device,
  * docs/plaud-protokoll.md; the meaning of `01 01` and `03`, and whether other packet kinds exist, is unbestätigt).
+ * Packets of the Opus stream and of other sizes are ignored; the same time twice counts once.
  *
  * Feed the decrypted Ogg in chunks of any size. Pages are not checked here (that is [OggValidator]'s job).
  */
 class PlaudMarkScanner {
     private var pending = ByteArray(0)
-    private val found = ArrayList<Long>()
+    private val found = LinkedHashSet<Long>()
+    private val opusSerials = HashSet<Long>()
 
-    /** Mark times in milliseconds from the start of the recording, in file order. */
+    /** Mark times in milliseconds from the start of the recording, in file order, each time once. */
     val marksMillis: List<Long> get() = found.toList()
 
     fun feed(bytes: ByteArray) {
@@ -43,20 +45,30 @@ class PlaudMarkScanner {
     }
 
     private fun page(start: Int, segments: Int) {
+        val serial = pending.u32le(start + 14)
         var body = start + 27 + segments
+        // The first packet of a page that continues one from the page before is only a tail: never a mark.
+        var skip = pending.u8(start + 5) and 0x01 != 0
         var packetStart = body
         for (i in 0 until segments) {
             val length = pending.u8(start + 27 + i)
             body += length
             if (length < 255) {
-                packet(packetStart, body - packetStart)
+                val size = body - packetStart
+                if (isOpusHead(packetStart, size)) opusSerials += serial
+                if (!skip && serial !in opusSerials) packet(packetStart, size)
+                skip = false
                 packetStart = body
             }
         }
     }
 
+    private fun isOpusHead(at: Int, length: Int) =
+        length >= 8 && pending.decodeToString(at, at + 8) == "OpusHead"
+
     private fun packet(at: Int, length: Int) {
-        if (length < 10) return
+        // Exactly the 23-byte layout seen on the device; anything else is not taken as a mark.
+        if (length != 23) return
         if (pending[at] != 'P'.code.toByte() || pending[at + 1] != 'T'.code.toByte() ||
             pending[at + 2] != 'A'.code.toByte() || pending[at + 3] != 'G'.code.toByte()
         ) return

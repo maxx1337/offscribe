@@ -99,12 +99,13 @@ struct RecordingStore: Sendable {
         let dirs = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []
         return dirs
             .filter { RecordingFiles.shared.isValidId(id: $0.lastPathComponent) && $0.lastPathComponent != skip }
-            .compactMap(load)
+            .compactMap { load($0, scanMarks: true) }
             .sorted { $0.startedAt > $1.startedAt }
     }
 
+    /// One recording; does not scan `audio.ogg` for missing marks (called on the main actor), `list` does.
     func get(_ id: String) -> StoredRecording? {
-        (try? dir(id)).flatMap(load)
+        (try? dir(id)).flatMap { load($0, scanMarks: false) }
     }
 
     /// Folders of all recordings, readable or not (for deleting all voice data).
@@ -155,7 +156,7 @@ struct RecordingStore: Sendable {
         try Data(RecordingInfoCodec.shared.encode(info: renamed).utf8).write(to: url, options: .atomic)
     }
 
-    private func load(_ dir: URL) -> StoredRecording? {
+    private func load(_ dir: URL, scanMarks: Bool) -> StoredRecording? {
         guard let text = try? String(contentsOf: dir.appendingPathComponent(RecordingFiles.shared.INFO), encoding: .utf8),
               let info = try? RecordingInfoCodec.shared.decode(text: text),
               info.id == dir.lastPathComponent
@@ -180,18 +181,18 @@ struct RecordingStore: Sendable {
             plaud: plaud,
             transcriptionNote: Self.transcriptionStatus(dir)?.describe(jobRunning: false),
             edited: transcript != nil && FileManager.default.fileExists(atPath: dir.appendingPathComponent(RecordingFiles.shared.TRANSCRIPT_ORIGINAL).path),
-            marksMillis: plaud == .ready ? Self.plaudMarks(dir) : []
+            marksMillis: plaud == .ready ? Self.plaudMarks(dir, scan: scanMarks) : []
         )
     }
 
     /// Marks of a converted Plaud recording. Recordings converted before marks were known have no file yet: scan
     /// `audio.ogg` once and store the result (an empty list too).
-    private static func plaudMarks(_ dir: URL) -> [Int64] {
+    private static func plaudMarks(_ dir: URL, scan: Bool) -> [Int64] {
         let file = dir.appendingPathComponent(RecordingFiles.shared.MARKS)
         if let text = try? String(contentsOf: file, encoding: .utf8), let marks = RecordingMarksCodec.shared.decodeOrNull(text: text) {
             return marks.map { $0.int64Value }
         }
-        guard let input = try? FileHandle(forReadingFrom: dir.appendingPathComponent(RecordingFiles.shared.PLAUD_AUDIO)) else { return [] }
+        guard scan, let input = try? FileHandle(forReadingFrom: dir.appendingPathComponent(RecordingFiles.shared.PLAUD_AUDIO)) else { return [] }
         defer { try? input.close() }
         let scanner = PlaudMarkScanner()
         do {

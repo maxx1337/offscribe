@@ -8,25 +8,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class PlaudMarksTest {
-    /** A mark packet as seen on the device (docs/plaud-protokoll.md), with a synthetic time. */
-    private fun mark(millis: Long) = "PTAG".encodeToByteArray() + byteArrayOf(1, 1) +
-        byteArrayOf(millis.toByte(), (millis shr 8).toByte(), (millis shr 16).toByte(), (millis shr 24).toByte()) +
-        byteArrayOf(0, 0, 0, 3) + ByteArray(9)
-
-    private fun file(vararg marks: Long): ByteArray {
-        val pages = arrayListOf(OggTestData.page(0x3E9, 0, 0, 0x02, OggTestData.opusHead(1)))
-        pages += OggTestData.page(0x3EA, 0, 0, 0x02, "PLAUD.AI".encodeToByteArray() + ByteArray(292))
-        for (i in 1..6) {
-            pages += OggTestData.page(0x3E9, i.toLong(), i * 960L, if (i == 6) 0x04 else 0, ByteArray(80) { i.toByte() })
-            val packet = marks.getOrNull(i - 2)?.takeIf { i >= 2 }?.let { mark(it) } ?: ByteArray(23)
-            pages += OggTestData.page(0x3EA, i.toLong(), i * 960L, if (i == 6) 0x04 else 0, packet)
-        }
-        return pages.fold(ByteArray(0)) { acc, p -> acc + p }
-    }
-
     @Test
     fun findsMarksInAnyChunking() {
-        val ogg = file(11_700, 24_660)
+        val ogg = OggTestData.withMarks(11_700, 24_660)
         for (chunk in listOf(1, 7, 100, ogg.size)) {
             val scanner = PlaudMarkScanner()
             ogg.toList().chunked(chunk).forEach { scanner.feed(it.toByteArray()) }
@@ -35,9 +19,20 @@ class PlaudMarksTest {
     }
 
     @Test
+    fun duplicatesAndAudioPacketsAreNoMarks() {
+        val scanner = PlaudMarkScanner()
+        scanner.feed(OggTestData.withMarks(5_000, 5_000))
+        // "PTAG" at the start of an audio packet is no mark.
+        val audio = OggTestData.page(0x3E9, 0, 0, 0x02, OggTestData.opusHead(1)) +
+            OggTestData.page(0x3E9, 1, 960, 0x04, OggTestData.markPacket(7_000))
+        scanner.feed(audio)
+        assertEquals(listOf(5_000L), scanner.marksMillis)
+    }
+
+    @Test
     fun noMarksWithoutTags() {
         val scanner = PlaudMarkScanner()
-        scanner.feed(file())
+        scanner.feed(OggTestData.withMarks())
         assertEquals(emptyList(), scanner.marksMillis)
         scanner.feed(OggTestData.opusFile())
         assertEquals(emptyList(), scanner.marksMillis)

@@ -29,6 +29,27 @@ object OggTestData {
      * An Opus stream with [frames] fake 80-byte frames (20 ms each) plus, like real Plaud files,
      * an extra non-Opus stream.
      */
+    /** A mark packet as seen on the device (docs/plaud-protokoll.md), with a synthetic time. */
+    fun markPacket(millis: Long): ByteArray = "PTAG".encodeToByteArray() + byteArrayOf(1, 1) +
+        byteArrayOf(millis.toByte(), (millis shr 8).toByte(), (millis shr 16).toByte(), (millis shr 24).toByte()) +
+        byteArrayOf(0, 0, 0, 3) + ByteArray(9)
+
+    /**
+     * Like a Plaud file seen on the device: Opus plus an extra stream with a 300-byte first packet and one 23-byte
+     * packet per audio page, zero except for the [marks] (pages 2, 3, …).
+     */
+    fun withMarks(vararg marks: Long): ByteArray {
+        val pages = arrayListOf(page(0x3E9, 0, 0, 0x02, opusHead(1)))
+        pages += page(0x3EA, 0, 0, 0x02, "PLAUD.AI".encodeToByteArray() + ByteArray(292))
+        for (i in 1..6) {
+            val last = if (i == 6) 0x04 else 0
+            pages += page(0x3E9, i.toLong(), 312L + i * 960L, last, ByteArray(80) { i.toByte() })
+            val packet = if (i >= 2) marks.getOrNull(i - 2)?.let { markPacket(it) } else null
+            pages += page(0x3EA, i.toLong(), i * 960L, last, packet ?: ByteArray(23))
+        }
+        return pages.fold(ByteArray(0)) { acc, p -> acc + p }
+    }
+
     fun opusFile(channels: Int = 1, frames: Int = 100, framesPerPage: Int = 25, withExtraStream: Boolean = true): ByteArray {
         val serial = 0x1234L
         val out = mutableListOf<ByteArray>()

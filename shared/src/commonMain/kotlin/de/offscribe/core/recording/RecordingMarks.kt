@@ -17,6 +17,6 @@ object RecordingMarksCodec {
     fun decodeOrNull(text: String): List<Long>? {
         val lines = text.lines()
         if (lines.firstOrNull() != HEADER) return null
-        return lines.drop(1).filter { it.isNotBlank() }.map { it.trim().toLongOrNull() ?: return null }.sorted()
+        return lines.drop(1).filter { it.isNotBlank() }.map { it.trim().toLongOrNull() ?: return null }.distinct().sorted()
     }
 }

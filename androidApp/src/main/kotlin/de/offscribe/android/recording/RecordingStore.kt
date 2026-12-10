@@ -123,12 +123,13 @@ class RecordingStore(context: Context) {
      */
     fun list(skipId: String? = null): List<StoredRecording> {
         val dirs = root.listFiles { f -> f.isDirectory && RecordingFiles.isValidId(f.name) && f.name != skipId } ?: return emptyList()
-        return dirs.mapNotNull { dir -> load(dir) }.sortedByDescending { it.info.startedAtMillis }
+        return dirs.mapNotNull { dir -> load(dir, scanMarks = true) }.sortedByDescending { it.info.startedAtMillis }
     }
 
-    fun get(id: String): StoredRecording? = load(dir(id))
+    /** One recording; does not scan `audio.ogg` for missing marks (may run on the main thread), [list] does. */
+    fun get(id: String): StoredRecording? = load(dir(id), scanMarks = false)
 
-    private fun load(dir: File): StoredRecording? {
+    private fun load(dir: File, scanMarks: Boolean): StoredRecording? {
         val info = runCatching { RecordingInfoCodec.decode(File(dir, RecordingFiles.INFO).readText()) }.getOrNull() ?: return null
         if (info.id != dir.name) return null
         val audio = File(dir, RecordingFiles.AUDIO)
@@ -145,7 +146,7 @@ class RecordingStore(context: Context) {
         return StoredRecording(
             info, seconds, transcript, speakers, plaud, TranscriptionStatusFile.read(dir),
             edited = transcript != null && File(dir, RecordingFiles.TRANSCRIPT_ORIGINAL).isFile,
-            marksMillis = if (plaud == PlaudFileState.READY) plaudMarks(dir) else emptyList(),
+            marksMillis = if (plaud == PlaudFileState.READY) plaudMarks(dir, scanMarks) else emptyList(),
         )
     }
 
@@ -153,10 +154,11 @@ class RecordingStore(context: Context) {
      * Marks of a converted Plaud recording. Recordings converted before marks were known have no file yet: scan
      * `audio.ogg` once and store the result (an empty list too).
      */
-    private fun plaudMarks(dir: File): List<Long> {
+    private fun plaudMarks(dir: File, scan: Boolean): List<Long> {
         val file = File(dir, RecordingFiles.MARKS)
         if (file.isFile) runCatching { RecordingMarksCodec.decodeOrNull(file.readText()) }.getOrNull()?.let { return it }
-        return runCatching {
+        if (!scan) return emptyList()
+        val marks = runCatching {
             val scanner = PlaudMarkScanner()
             File(dir, RecordingFiles.PLAUD_AUDIO).inputStream().use { input ->
                 val buffer = ByteArray(64 * 1024)
@@ -166,8 +168,19 @@ class RecordingStore(context: Context) {
                     scanner.feed(buffer.copyOf(n))
                 }
             }
-            scanner.marksMillis.also { file.writeText(RecordingMarksCodec.encode(it)) }
-        }.getOrDefault(emptyList())
+            scanner.marksMillis
+        }.getOrNull() ?: return emptyList()
+        runCatching { writeMarks(dir, marks) }
+        return marks
+    }
+
+    companion object {
+        /** `markierungen.txt`, written to a temporary file and renamed, so a reader never sees half of it. */
+        fun writeMarks(dir: File, marks: List<Long>) {
+            val part = File(dir, RecordingFiles.MARKS + ".neu")
+            part.writeText(RecordingMarksCodec.encode(marks))
+            check(part.renameTo(File(dir, RecordingFiles.MARKS))) { "markierungen.txt konnte nicht gespeichert werden" }
+        }
     }
 
     private fun plaudState(dir: File): PlaudFileState = when {
