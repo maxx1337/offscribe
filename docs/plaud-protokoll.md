@@ -30,6 +30,11 @@ Nichts davon ist bisher an unserem eigenen Gerät geprüft.
   `04 0101` sind unbekannt. Zusätzlich Dienst-UUID `0x504C` im Advertisement (nicht 0x1910). **Kein iBeacon** (Apple
   0x004C) in 60 s. Die Plaud-App nutzt für „Auto-transfer“ laut Plaud-SDK-Doku einen iBeacon ab Firmware 1.7.0 und
   Standort „Immer“ (docs.plaud.ai `plaud-embedded/ios-sdk`, unbestätigt, Seite aus der Sandbox nicht erreichbar).
+  Zweiter Scan (2026-12-10, „Auto-Übertragung“ in der Plaud-App eingeschaltet, iPhone zeigt den Rekorder in den
+  Bluetooth-Einstellungen dauerhaft als verbunden): gleiche Herstellerdaten, aber **andere Bluetooth-Adresse** (zufällige,
+  wechselnde Adresse, vermutlich RPA), und der Rekorder **sendet weiter Werbung, während er mit dem iPhone verbunden ist**.
+  Wieder kein iBeacon in 60 s. Folge: Wiederfinden über die Adresse ist ohne Kopplung unsicher (Android-Teil von E-025);
+  iOS löst die Adresse nur für ein gekoppeltes Gerät stabil auf (unbestätigt).
 
 ## GATT
 
