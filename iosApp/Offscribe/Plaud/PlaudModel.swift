@@ -54,6 +54,8 @@ final class PlaudModel {
     private(set) var reports: [String] = []
     /// The list is being read again (manually or every `PlaudStatus.REFRESH_SECONDS` s).
     private(set) var refreshing = false
+    /// The recorder reported a started recording (message 20) and no end yet (message 23).
+    private(set) var recorderRecording = false
     private let reportLog = DeviceReportLog(limit: 50)
     private var refreshLoop: Task<Void, Never>?
 
@@ -168,10 +170,13 @@ final class PlaudModel {
                 let downloader = PlaudDownloader(link: link, identity: identity, rsa: rsa, protocolVersion: Int32(recorder.protocolVersion),
                                                  serial: recorder.serial, store: files)
                 self.downloader = downloader
-                downloader.setReportListener(listener: ReportRelay { [weak self] report in self?.addReport(report) })
+                downloader.setReportListener(listener: ReportRelay { [weak self] report, started, stopped in
+                    self?.addReport(report, started: started, stopped: stopped)
+                })
                 busy = "Entsperre …"
                 _ = try await downloader.unlock()
                 status = downloader.statusLines()
+                recorderRecording = false
                 let listing = try await downloader.list()
                 let rows = try await makeRows(downloader, listing, serial: recorder.serial)
                 try Task.checkCancellation()
@@ -196,9 +201,15 @@ final class PlaudModel {
         return f
     }()
 
-    private func addReport(_ description: String) {
+    private func addReport(_ description: String, started: Bool, stopped: Bool) {
         reportLog.addDescribed(description: description, timeLabel: Self.reportTime.string(from: Date()))
         reports = reportLog.entries
+        if started { recorderRecording = true }
+        if stopped {
+            recorderRecording = false
+            // A recording just ended on the recorder: show it in the list right away (refresh skips while busy).
+            Task { self.refresh(manual: false) }
+        }
     }
 
     /// For "Kopieren": oldest first, one line each.
@@ -507,16 +518,18 @@ private final class BackgroundTime {
 /// Kotlin report callback → main-actor closure (the downloader calls it on the main thread). Only the text crosses
 /// over: `DeviceReport` is not `Sendable`.
 private final class ReportRelay: NSObject, PlaudDownloaderReportListener {
-    private let action: @MainActor (String) -> Void
+    private let action: @MainActor (String, Bool, Bool) -> Void
 
-    init(_ action: @escaping @MainActor (String) -> Void) {
+    init(_ action: @escaping @MainActor (String, Bool, Bool) -> Void) {
         self.action = action
     }
 
     func report(report: DeviceReport) {
         let action = action
         let description = report.describe()
-        MainActor.assumeIsolated { action(description) }
+        let started = report.recordingStarted
+        let stopped = report.recordingStopped
+        MainActor.assumeIsolated { action(description, started, stopped) }
     }
 }
 

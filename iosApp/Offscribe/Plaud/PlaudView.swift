@@ -39,6 +39,9 @@ struct PlaudView: View {
                     ForEach(model.status, id: \.self) { line in
                         Text(line).font(.caption).foregroundStyle(.secondary)
                     }
+                    if model.recorderRecording {
+                        Label("Rekorder nimmt gerade auf", systemImage: "record.circle").foregroundStyle(.red)
+                    }
                     Button("Neue Aufnahmen laden") { model.downloadAll() }
                         .disabled(!idle)
                     if !model.selected.isEmpty {

@@ -181,6 +181,9 @@ fun PlaudScreen(onOpenRecordings: () -> Unit, onOpenRecording: (String) -> Unit,
             item {
                 Text("Verbunden: ${connected.name ?: "Plaud-Rekorder"}", style = MaterialTheme.typography.titleMedium)
                 state.status.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                if (state.recorderRecording) {
+                    Text("● Rekorder nimmt gerade auf", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = viewModel::downloadAll, enabled = idle) { Text("Neue Aufnahmen laden") }
                     OutlinedButton(onClick = viewModel::disconnect) { Text("Trennen") }
