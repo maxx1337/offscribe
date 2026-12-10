@@ -45,6 +45,12 @@ Nichts davon ist bisher an unserem eigenen Gerät geprüft.
   per Core-Location-Regionsüberwachung („Standort immer“). Unbestätigt: ob der Beacon auch beim Stopp, ohne
   Auto-Übertragung in der Plaud-App oder zu anderen Zeiten kommt, und was Major/Minor bedeuten. Damit ist die
   Angabe „kein iBeacon“ oben überholt: in den 60-s-Scans lief keine Aufnahme.
+- **iBeacon, zweiter Scan (2026-12-10, gleicher Rekorder, 60 s):** etwa **alle 10 s** ein Beacon, das letzte UUID-Byte ist
+  ein **Zähler 0–9**, der Major hat denselben Wert (…`07` Major 7, …`08` Major 8, …`09` Major 9, …`00` Major 0 …),
+  Minor 0, TX −59 dBm, Adresse fest während des Scans. Laut Nutzer sendet der Rekorder den Beacon **nur, wenn in der
+  Plaud-App „Autom. App-Übertragung“ eingeschaltet ist**. Unbestätigt: ob er ihn auch ohne laufende Aufnahme sendet,
+  ob die Einstellung im Rekorder gespeichert ist (Beacon auch, wenn die Plaud-App kein Bluetooth mehr darf) und ob er
+  während einer Verbindung zum iPhone weiter sendet. Offscribe überwacht deshalb alle zehn UUIDs (E-027).
 
 ## GATT
 

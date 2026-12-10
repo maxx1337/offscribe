@@ -28,6 +28,18 @@ struct PlaudAutoSyncSection: View {
                      + "Die Plaud-App kann sich währenddessen nicht verbinden.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                Toggle("Über den Beacon wecken", isOn: Binding(
+                    get: { model.beaconWake },
+                    set: { model.setBeaconWake($0) }
+                ))
+                if model.beaconWake, let status = model.beaconStatus {
+                    Text(status).font(.callout)
+                }
+                Text("Weckt Offscribe, wenn der Rekorder sein Funksignal (iBeacon) sendet, laut Apple auch nach dem Wegwischen "
+                     + "(noch ungeprüft). Der Rekorder sendet es nur, solange in der Plaud-App „Autom. App-Übertragung“ an ist. Braucht Standort „Immer“; "
+                     + "Offscribe liest dabei keinen Ort und speichert nichts davon.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             } else {
                 Text("Neue Aufnahmen laden, sobald der Rekorder in der Nähe ist, ohne die App zu öffnen. Ältere Aufnahmen bleiben bei „Neue Aufnahmen laden“.")
                     .font(.caption)

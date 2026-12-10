@@ -720,3 +720,32 @@ Der Nutzer wollte wissen, was die Großen nutzen, und es testen. Benchmark: `doc
 **Folgen und Einschränkungen:** Wer in einer Aufnahme insgesamt weniger als 10 s spricht, wird einem anderen
 Sprecher zugeschlagen; „Zu viele?“ und „dieselbe Stimme wie“ (E-023) bleiben für den Rest. Schwelle und 10 s sind auf
 denselben Testdaten gewählt. Rechenzeit und Speicher der größeren Segmentierung am Handy sind ungeprüft.
+
+## E-027: iOS: über den iBeacon des Rekorders wecken (2026-12-10)
+
+**Kontext:** Die wartende Verbindung aus E-025 endet, wenn der Nutzer Offscribe wegwischt oder das iPhone neu startet
+(Apple TN3115). Die Plaud-App kommt darum herum: Mit „Autom. App-Übertragung“ sendet der Rekorder einen iBeacon, dessen
+UUID aus der Seriennummer besteht (`plaud-protokoll.md`, am eigenen Gerät beobachtet), und die Plaud-App verlangt Standort
+„Immer“, um „gekoppelte Geräte in der Nähe zu erkennen“. Der Nutzer wollte das als eigenen Schalter (2026-12-10).
+
+**Entscheidung:** Unter „Automatisch übertragen“ ein zweiter Schalter **„Über den Beacon wecken“** (nur iOS, nur wenn
+Automatisch übertragen an ist):
+
+- **Regionsüberwachung** (`CLLocationManager.startMonitoring`, `PlaudBeaconWatch.swift`) für die **zehn UUIDs** des
+  eingerichteten Rekorders (`PlaudBeacon.uuids`: die ersten 15 Zeichen der Seriennummer als ASCII plus Zähler 0–9; die
+  Seriennummer steht nur auf dem iPhone, nie im Repo). iOS hält die Regionen über Neustarts der App und startet sie im
+  Hintergrund, wenn eine betreten wird. Laut Apple (Entwicklerforen, Thread 701377) ist Regionsüberwachung der einzige
+  Standortdienst, der eine weggewischte App wieder startet; ein einzelner Bericht sagt, unter iOS 26 nicht mehr
+  (Thread 826964). Am Gerät zu prüfen, ebenso nach einem Neustart.
+  Beim Betreten verbindet Offscribe wie in E-025; Fehlschläge zählen höchstens alle 10 min neu, ein „Trennen“ bleibt.
+- **Standort „Immer“** ist nötig, mit „Beim Verwenden“ weckt iOS nicht. Offscribe liest dabei **keinen Ort** und speichert
+  nichts davon; nichts verlässt das iPhone (harte Regel 1 bleibt). Kein Hintergrundmodus `location`.
+- **Voraussetzung:** Der Rekorder sendet den Beacon nur mit eingeschalteter „Autom. App-Übertragung“ in der Plaud-App
+  (Nutzer). Offscribe schaltet das nicht selbst (nur lesende Befehle, harte Regel 2). Ist die Plaud-App dabei aktiv, kann
+  sie die Aufnahmen ebenfalls übertragen und je nach ihren Einstellungen in Plauds Cloud laden; wer das nicht will, nimmt
+  der Plaud-App danach in den iOS-Einstellungen Bluetooth weg. Ob der Rekorder den Beacon dann weiter sendet, ist
+  unbestätigt.
+
+**Android:** nicht nötig, das Begleitgerät aus E-025 übersteht Wegwischen und Neustart.
+
+**Offen:** ob der Beacon nur während einer Aufnahme kommt (dann weckt er beim Aufnehmen, geladen wird nach Meldung 23).
