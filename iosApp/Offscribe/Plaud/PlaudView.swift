@@ -41,6 +41,9 @@ struct PlaudView: View {
                     }
                 }
             }
+            if model.autoSync != nil || (model.connected != nil && model.busy == nil) {
+                PlaudAutoSyncSection(model: model)
+            }
             if let connected = model.connected {
                 Section("Verbunden: \(connected.name ?? "Plaud-Rekorder")") {
                     ForEach(model.status, id: \.self) { line in
@@ -126,7 +129,7 @@ struct PlaudView: View {
                 OpeningRecordingPlaceholder(recordings: model.recordings)
             }
         }
-        .onAppear { model.screenVisible = true }
+        .onAppear { model.screenAppeared() }
         .onDisappear { model.screenVisible = false }
         // A Bluetooth download stops when the iPhone locks with the app in front; keep the screen on meanwhile.
         .onChange(of: model.busy != nil) { _, busy in ScreenAwake.set(.plaudDownload, busy) }

@@ -100,6 +100,9 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
   Android lädt im Hintergrund weiter (`PlaudTransferService`), iOS bittet um Hintergrundzeit. Einzelne Aufnahmen
   auswählen und „Laden und abspielen“ (`PlaudSync.pending(only)`, `PlaudDownloader.downloadOnly`).
   Markierungen per Knopfdruck (`PlaudMarkScanner`, `markierungen.txt`) im Player, Transkript und in der Liste. Swift-Adapter: `PlatformAdapters.kt`.
+- Automatisch übertragen (E-025): Schalter auf dem Plaud-Bildschirm; verbindet in Reichweite ohne Tippen, bleibt verbunden,
+  lädt nur Aufnahmen nach dem Einschalten (`AutoSyncRecorder`, `AutoSyncPolicy`). Android über `CompanionDeviceManager`
+  (`PlaudPresenceService`), iOS über eine wartende Verbindung mit State Restoration (`AppModels` beim Start). iOS-Grenzen in E-025.
 - Plaud-Testgerät ist seit 2026-12-09 da, die Prüfungen am Gerät stehen noch aus; Protokollversion der Flow Edition (20 oder 30)
   ist offen. WLAN und Protokoll 30 warten aufs Gerät (Nutzer, 2026-12-08).
 - iOS: sherpa-onnx, Testbildschirm, Modell-Import mit Deeplink (E-008), Gerätediagnose (wie Android). Der Nutzer hat ein iPhone und keinen

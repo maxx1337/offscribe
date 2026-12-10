@@ -26,6 +26,15 @@
     <!-- Downloads from the Plaud recorder continue in the background (connectedDevice service, E-016). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
 
+    <!-- "Automatisch übertragen" (E-025): the recorder becomes a companion device after a system dialog. Android then
+         reports when it comes into range (PlaudPresenceService), and the app may start the transfer service from the
+         background. Normal permissions, granted at install; nothing goes over the network. -->
+    <uses-permission android:name="android.permission.REQUEST_OBSERVE_COMPANION_DEVICE_PRESENCE" />
+    <uses-permission android:name="android.permission.REQUEST_COMPANION_START_FOREGROUND_SERVICES_FROM_BACKGROUND" />
+    <uses-feature
+        android:name="android.software.companion_device_setup"
+        android:required="false" />
+
     <!-- INTERNET only for the one-time Plaud key setup (E-016): the login page web.plaud.ai and two API calls
          (sn-sign, gen_key) to *.plaud.ai in plaud/PlaudKeySetupRunner.kt. Audio, transcripts and voice prints never
          leave the phone (hard rule 1); no other code opens a connection. Cleartext traffic is off (targetSdk 28+). -->
@@ -78,6 +87,14 @@
             android:name=".plaud.PlaudTransferService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
+        <service
+            android:name=".plaud.PlaudPresenceService"
+            android:exported="true"
+            android:permission="android.permission.BIND_COMPANION_DEVICE_SERVICE">
+            <intent-filter>
+                <action android:name="android.companion.CompanionDeviceService" />
+            </intent-filter>
+        </service>
         <service
             android:name=".recording.RecordingService"
             android:exported="false"

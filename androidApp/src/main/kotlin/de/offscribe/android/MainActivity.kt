@@ -96,6 +96,8 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         lockGate.onStart(this)
+        // "Automatisch übertragen" (E-025): opening the app connects to the recorder if it is near.
+        de.offscribe.android.plaud.PlaudController.get(this).appShown()
     }
 
     override fun onResume() {

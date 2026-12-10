@@ -170,6 +170,9 @@ fun PlaudScreen(onOpenRecordings: () -> Unit, onOpenRecording: (String) -> Unit,
                 }
             }
         }
+        if (state.autoSync != null || (state.connected != null && state.busy == null)) {
+            item { PlaudAutoSyncCard(state, viewModel) }
+        }
         val connected = state.connected
         if (connected == null) {
             item {
