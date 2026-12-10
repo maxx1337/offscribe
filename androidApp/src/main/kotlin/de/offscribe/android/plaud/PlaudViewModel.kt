@@ -91,7 +91,6 @@ class PlaudViewModel(application: Application) : AndroidViewModel(application) {
     fun downloadAndPlay(row: DeviceRecordingRow) = controller.downloadAndPlay(getApplication(), row)
     fun toggle(sessionId: Long) = controller.toggle(sessionId)
     fun openHandled() = controller.openHandled()
-    suspend fun fileDetails(row: DeviceRecordingRow) = controller.fileDetails(row)
     fun screenShown() = controller.screenShown()
     fun screenLeft() = controller.screenLeft()
     fun cancel() = controller.cancel()
@@ -366,29 +365,6 @@ class PlaudController private constructor(private val app: Application) {
                 )
             }
         }
-    }
-
-    /**
-     * Header fields and Ogg streams of a downloaded recording as text ([PlaudFileDetails]), to find the marks set
-     * with the recorder's button. Null if the recording is not on the phone.
-     */
-    suspend fun fileDetails(row: DeviceRecordingRow): String? = runCatching { readFileDetails(row) }
-        .getOrElse { e -> "Dateidetails nicht lesbar: ${UserErrors.describe(e)}" }
-
-    private suspend fun readFileDetails(row: DeviceRecordingRow): String? = withContext(Dispatchers.IO) {
-        val serial = _state.value.connected?.advertisement?.serial ?: return@withContext null
-        val dir = files.folder(serial, row.recording.sessionId) ?: return@withContext null
-        val original = File(dir, RecordingFiles.PLAUD_ORIGINAL).takeIf { it.isFile } ?: return@withContext null
-        val header = java.io.RandomAccessFile(original, "r").use { file ->
-            ByteArray(minOf(file.length(), de.offscribe.core.audio.PlaudAudioHeader.SIZE.toLong()).toInt()).also { file.readFully(it) }
-        }
-        val audio = File(dir, RecordingFiles.PLAUD_AUDIO).takeIf { it.isFile }
-        val limit = de.offscribe.core.audio.PlaudFileDetails.MAX_OGG_BYTES
-        val ogg = audio?.let { f ->
-            java.io.RandomAccessFile(f, "r").use { file -> ByteArray(minOf(file.length(), limit.toLong()).toInt()).also { file.readFully(it) } }
-        }
-        val text = de.offscribe.core.audio.PlaudFileDetails.describe(header, ogg)
-        if (audio != null && audio.length() > limit) "$text\n(nur die ersten ${limit / 1_000_000} MB gelesen)" else text
     }
 
     /** Ticks or unticks a recording for "Auswahl laden". */

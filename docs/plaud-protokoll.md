@@ -74,8 +74,8 @@ laut Plaud-Support nur den Aufnahmemodus Enhance/Endurance/Adaptive, keinen Scha
 **Offene Fragen (unbestätigt):** Keine Quelle beschreibt einen Befehl, der eine Aufnahme am Rekorder abspielt oder Audio
 live überträgt; „Laden und abspielen“ lädt deshalb die eine Aufnahme mit Befehl 28 und spielt sie auf dem Handy ab.
 Wo die Markierungen stehen, die man während der Aufnahme per Knopfdruck setzt, ist unbekannt (Kandidaten: die zwei
-Attributbytes der Liste, unbekannte Felder im Container-Kopf). Die App zeigt die Attributbytes je Aufnahme als
-„Zusatzbytes“ an, um Aufnahmen mit und ohne Markierung am Gerät zu vergleichen.
+Attributbytes der Liste, unbekannte Felder im Container-Kopf). Die App zeigte dafür die Attributbytes je Aufnahme
+als „Zusatzbytes“ an (bis 2026-12-10).
 Beobachtet (Nutzer, 2026-12-09, Firmware unbekannt, Protokoll 20 laut App): Die Attributbytes sind bei allen
 Aufnahmen `01 00`, mit und ohne Markierung. Die Markierungen stehen also nicht in der Liste.
 Beobachtet (Nutzer, 2026-12-09, Firmware unbekannt, Protokoll 20, zwei Aufnahmen à ~30 s, eine mit zwei Markierungen):
@@ -94,8 +94,8 @@ ein 23-Byte-Paket im Zusatz-Stream, das nicht 0 ist: `50 54 41 47` (`PTAG`) | `0
 Markierungen (gesetzt bei etwa 10 und 20 s), die Aufnahme ohne Markierung hat kein solches Paket. Die Granule der
 Seite liegt etwa 0,5 s später (587 520 / 48 000 = 12,2 s). Unbestätigt: ob die Zeit u16 oder u32 ist, was `01 01`
 und `03` bedeuten, und ob es andere Arten von Paketen gibt.
-Nächster Kandidat: Kopf und Ogg-Streams der Datei. „Dateidetails“ je geladener Aufnahme zeigt die unbekannten
-Kopffelder (ohne Schlüssel), die Opus-Kommentare und den Zusatz-Stream (`PlaudFileDetails`).
+Nächster Kandidat: Kopf und Ogg-Streams der Datei. „Dateidetails“ je geladener Aufnahme zeigte die unbekannten
+Kopffelder (ohne Schlüssel), die Opus-Kommentare und den Zusatz-Stream (`PlaudFileDetails`, bis 2026-12-10 in der App).
 
 **Nicht verwendete Befehle:** 30 (Datei löschen) und alles, was bindet, resettet oder Firmware ändert.
 Offscribe sendet sie nicht (`PlaudPackets.command` lässt sie nicht zu).
