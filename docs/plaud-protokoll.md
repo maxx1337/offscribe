@@ -24,6 +24,12 @@ Nichts davon ist bisher an unserem eigenen Gerät geprüft.
   882 NotePin S, 860 Plaud One. [PA]; 883 als Note Pro: [OP]
 - **Protokoll 30** (ECDH P-256 statt RSA) existiert bei neueren Geräten (Plaud One belegt). [PA]
   Ob die *Note Pro Flow Edition* 20 oder 30 spricht, ist **unbekannt**. Code: `PlaudAdvertisement`.
+- **Am eigenen Gerät beobachtet (2026-12-10, Note Pro, Firmware vor V1.1.6, Windows-Scan mit `bleak`, nur zuhören):**
+  Herstellerdaten (ohne die ID-Bytes) `02 7303 04 xxxxxxxx 08 <Seriennummer 8 Byte> 44 1400 04 0101`: Projekt 883,
+  Seriennummer-Präfix 883, **Protokollversion 20**. Byte `[17]` (0x44) und die 4 Byte nach `[3]=4` sowie das Ende
+  `04 0101` sind unbekannt. Zusätzlich Dienst-UUID `0x504C` im Advertisement (nicht 0x1910). **Kein iBeacon** (Apple
+  0x004C) in 60 s. Die Plaud-App nutzt für „Auto-transfer“ laut Plaud-SDK-Doku einen iBeacon ab Firmware 1.7.0 und
+  Standort „Immer“ (docs.plaud.ai `plaud-embedded/ios-sdk`, unbestätigt, Seite aus der Sandbox nicht erreichbar).
 
 ## GATT
 
