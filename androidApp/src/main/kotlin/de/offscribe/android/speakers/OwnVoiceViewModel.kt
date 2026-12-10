@@ -53,9 +53,13 @@ class OwnVoiceViewModel(application: Application) : AndroidViewModel(application
     private val _state = MutableStateFlow(OwnVoiceState())
     val state: StateFlow<OwnVoiceState> = _state.asStateFlow()
 
-    @Volatile private var stopRequested = false
-    @Volatile private var cancelled = false
-    private var thread: Thread? = null
+    /** One recording and its evaluation. Each start gets its own, so a cancelled run can never come back to life. */
+    private class Run {
+        @Volatile var stopRequested = false
+        @Volatile var cancelled = false
+    }
+
+    @Volatile private var run: Run? = null
 
     init {
         refresh()
@@ -80,40 +84,44 @@ class OwnVoiceViewModel(application: Application) : AndroidViewModel(application
             fail("Gerade läuft eine Aufnahme. Stoppe sie zuerst, dann kannst du deine Stimme einsprechen.")
             return
         }
-        stopRequested = false
-        cancelled = false
+        val current = Run()
+        run = current
         _state.update { it.copy(step = OwnVoiceStep.Recording(), info = null) }
-        thread = Thread({
+        Thread({
             val samples = try {
-                record()
+                record(current)
             } catch (e: Exception) {
-                if (!cancelled) fail(describe(e))
+                if (!current.cancelled) fail(describe(e))
                 return@Thread
             }
-            if (cancelled) return@Thread
+            if (current.cancelled) return@Thread
             _state.update { it.copy(step = OwnVoiceStep.Processing) }
             try {
-                save(samples, name, personId)
+                save(current, samples, name, personId)
             } catch (e: Exception) {
-                if (!cancelled) fail(describe(e))
+                if (!current.cancelled) fail(describe(e))
             }
-        }, "Offscribe-Stimme").also { it.start() }
+        }, "Offscribe-Stimme").start()
     }
 
     /** "Fertig": stops the recording and evaluates it. */
     fun finish() {
-        stopRequested = true
+        run?.stopRequested = true
     }
 
-    /** Stops and forgets the recording. */
+    /** Stops and forgets the recording; an evaluation that is still running saves nothing. */
     fun cancel() {
-        cancelled = true
-        stopRequested = true
+        run?.let {
+            it.cancelled = true
+            it.stopRequested = true
+        }
+        run = null
         _state.update { it.copy(step = OwnVoiceStep.Intro) }
     }
 
+    /** Back to the start after a result or an error. Never while recording or evaluating (e.g. after rotating). */
     fun backToIntro() {
-        _state.update { it.copy(step = OwnVoiceStep.Intro) }
+        _state.update { s -> if (s.step is OwnVoiceStep.Recording || s.step is OwnVoiceStep.Processing) s else s.copy(step = OwnVoiceStep.Intro) }
         refresh()
     }
 
@@ -132,8 +140,7 @@ class OwnVoiceViewModel(application: Application) : AndroidViewModel(application
     fun dismissInfo() = _state.update { it.copy(info = null) }
 
     override fun onCleared() {
-        cancelled = true
-        stopRequested = true
+        cancel()
     }
 
     /** Our own exceptions (microphone, speaker model, saving) are already worded for the user. */
@@ -146,7 +153,7 @@ class OwnVoiceViewModel(application: Application) : AndroidViewModel(application
     private fun fail(message: String) = _state.update { it.copy(step = OwnVoiceStep.Failed(message)) }
 
     /** 16-kHz mono samples until "Fertig", cancel or [OwnVoice.MAX_RECORDING_SECONDS]. */
-    private fun record(): FloatArray {
+    private fun record(current: Run): FloatArray {
         val rate = DiarizationSettings.SAMPLE_RATE
         val (mic, inputRate) = PhoneRecorder.openMicrophone()
         val resampler = if (inputRate != rate) Resampler(inputRate, rate) else null
@@ -158,7 +165,7 @@ class OwnVoiceViewModel(application: Application) : AndroidViewModel(application
             if (mic.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
                 throw IOException("Das Mikrofon ist belegt (z. B. durch ein Telefonat oder eine andere App)")
             }
-            while (!stopRequested && fill < out.size) {
+            while (!current.stopRequested && fill < out.size) {
                 val n = mic.read(buffer, 0, buffer.size, AudioRecord.READ_BLOCKING)
                 if (n < 0) throw IOException("Mikrofon-Fehler ($n)")
                 if (n == 0) continue
@@ -167,6 +174,7 @@ class OwnVoiceViewModel(application: Application) : AndroidViewModel(application
                 chunk.copyInto(out, fill, 0, take)
                 fill += take
                 val level = AudioLevel.peakDbfs(buffer, 0, n)
+                if (current.cancelled) break
                 _state.update { s -> if (s.step is OwnVoiceStep.Recording) s.copy(step = OwnVoiceStep.Recording(fill.toDouble() / rate, level)) else s }
             }
         } finally {
@@ -176,17 +184,21 @@ class OwnVoiceViewModel(application: Application) : AndroidViewModel(application
         return out.copyOf(fill)
     }
 
-    private fun save(samples: FloatArray, name: String, personId: Long?) {
+    private fun save(current: Run, samples: FloatArray, name: String, personId: Long?) {
         val app = getApplication<Application>()
         val models = SpeakerModelLocator.locate(app)
         val diarization = SpeakerDiarizer(models).use { d ->
-            RecordingSpeakers().apply { add(d.diarize(samples, 0.0) { cancelled }) }.result()
+            RecordingSpeakers().apply { add(d.diarize(samples, 0.0) { current.cancelled }) }.result()
         }
-        if (cancelled) return
+        if (current.cancelled) return
         val check = OwnVoice.check(diarization)
         OwnVoice.problem(check)?.let { fail(it); return }
         val cluster = (check as OwnVoice.Check.Ok).cluster
-        val (_, person) = SpeakerStore.update(app) { db -> OwnVoice.enroll(db, personId, name, cluster, System.currentTimeMillis()) }
+        val (_, person) = SpeakerStore.update(app) { db ->
+            // Checked under the store's lock: once the user left the screen, nothing is saved.
+            if (current.cancelled) null else OwnVoice.enroll(db, personId, name, cluster, System.currentTimeMillis())
+        }
+        if (person == null || current.cancelled) return
         _state.update { it.copy(step = OwnVoiceStep.Done(person.name)) }
         refresh()
     }

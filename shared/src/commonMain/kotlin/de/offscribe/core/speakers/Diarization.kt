@@ -342,13 +342,20 @@ object SpeakerAttribution {
 
 /** Texts for showing a recording's speakers before the user has confirmed anything. */
 object SpeakerLabels {
-    /** Label per speaker of [diarization]: the cluster key, plus a suggested name with "?" (not yet confirmed). */
+    /**
+     * Label per speaker of [diarization]: the cluster key, plus a suggested name with "?" (not yet confirmed); a
+     * confident match of the user's own voice shows the name alone, as in [SpeakerReview.label] (E-028).
+     */
     fun of(diarization: RecordingDiarization, suggestions: List<Suggestion>, db: SpeakerDatabase): List<String> {
         val byKey = suggestions.associateBy { it.clusterKey }
         return diarization.speakers.map { s ->
             val known = byKey[s.key] as? Suggestion.Known
             val name = known?.let { db.speaker(it.speakerId)?.name }
-            if (name != null) "${s.key} ($name?)" else s.key
+            when {
+                name == null -> s.key
+                OwnVoice.isRecognized(known, db) -> name
+                else -> "${s.key} ($name?)"
+            }
         }
     }
 

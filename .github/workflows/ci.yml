@@ -94,6 +94,17 @@ jobs:
           ls -la androidApp/build/outputs/roborazzi/ 2>/dev/null || true
           find androidApp -name "*_compare.png" -o -name "*_actual.png" | sort || true
           grep -h -o 'message="[^"]*' androidApp/build/test-results/testDebugUnitTest/*.xml | head -40 || true
+      # TEMPORARY (branch only, removed before merge): record the screenshots in CI and print them, because Maven
+      # Central rate-limits the Robolectric runtime jar in the cloud sandbox.
+      - name: Record changed screenshots into the log
+        if: failure()
+        run: |
+          ./gradlew :androidApp:recordRoborazziDebug --console=plain || true
+          for f in $(git status --porcelain androidApp/screenshots | awk '{print $2}'); do
+            echo "=== PNG $f"
+            base64 -w0 "$f"; echo
+            echo "=== END"
+          done
       - name: Speaker model of release builds (download and SHA-256 only)
         run: ./gradlew :androidApp:fetchSpeakerEmbeddingModel --console=plain
       - uses: actions/upload-artifact@v4

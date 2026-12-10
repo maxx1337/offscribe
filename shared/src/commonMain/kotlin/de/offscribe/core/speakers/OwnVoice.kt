@@ -94,7 +94,7 @@ object OwnVoice {
         val consent = Consent(nowMillis, CONSENT_NOTE)
         // Two people with the same voice would compete for every suggestion: the former "you" loses the voice print.
         db.ownSpeakerId?.takeIf { it != speakerId }?.let { former ->
-            if (db.speaker(former)?.consent?.note == CONSENT_NOTE) db.revokeConsent(former, nowMillis) else db.resetVoicePrint(former, nowMillis)
+            forget(db, former, nowMillis)
             db.ownSpeakerId = null
         }
         val person = if (speakerId == null) {
@@ -112,15 +112,30 @@ object OwnVoice {
     }
 
     /**
-     * "Stimmprofil entfernen": deletes the own voice print and the consent that came with it; the person and its name
-     * stay for the transcripts, but no longer count as "you".
+     * "Stimme löschen": deletes the own voice print and the consent that came with recording it; the person and its
+     * name stay for the transcripts, but no longer count as "you".
      */
     @Throws(NoSuchElementException::class)
     fun remove(db: SpeakerDatabase, nowMillis: Long) {
         val id = db.ownSpeakerId ?: return
-        db.revokeConsent(id, nowMillis)
+        forget(db, id, nowMillis)
         db.ownSpeakerId = null
     }
+
+    /**
+     * The voice print goes; consent only if it came from recording the own voice. Consent the person gave in
+     * another way (e.g. noted when naming them in a recording) is not this feature's to withdraw.
+     */
+    private fun forget(db: SpeakerDatabase, id: Long, nowMillis: Long) {
+        if (db.speaker(id)?.consent?.note == CONSENT_NOTE) db.revokeConsent(id, nowMillis) else db.resetVoicePrint(id, nowMillis)
+    }
+
+    /**
+     * Whether [known] is a confident match of the user's own voice: shown with the name alone instead of
+     * "S1 (Name?)" ([SpeakerReview.label], [SpeakerLabels.of]). Still only a suggestion.
+     */
+    fun isRecognized(known: Suggestion.Known, db: SpeakerDatabase): Boolean =
+        known.speakerId == db.ownSpeakerId && known.strength == MatchStrength.CONFIDENT
 
     /** Line on the own voice card, e.g. "Offscribe erkennt dich als Maxim. Zuletzt geändert am 10.12.2026." */
     fun status(own: SpeakerProfile?, formatDate: (Long) -> String): String = when {

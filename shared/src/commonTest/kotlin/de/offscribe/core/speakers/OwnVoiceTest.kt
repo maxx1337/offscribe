@@ -173,4 +173,24 @@ class OwnVoiceTest {
         assertFailsWith<IllegalArgumentException> { SpeakerDatabaseCodec.decode(broken) }
         assertNotNull(SpeakerDatabaseCodec.decode(bytes).ownSpeaker)
     }
+
+    @Test
+    fun removeKeepsConsentThatCameFromElsewhere() {
+        val db = SpeakerDatabase(model, dim)
+        val named = db.addSpeaker("Max", Consent(5, "mündlich"), 0)
+        OwnVoice.enroll(db, named.id, "Max", VoiceCluster("S1", voice(), 20.0), 1)
+        OwnVoice.remove(db, 2)
+        assertNull(db.ownSpeakerId)
+        assertNull(db.speaker(named.id)!!.voicePrint)
+        assertEquals("mündlich", db.speaker(named.id)!!.consent?.note)
+    }
+
+    @Test
+    fun labelsRightAfterTranscribingAlsoShowTheOwnName() {
+        val db = SpeakerDatabase(model, dim)
+        val me = voice()
+        OwnVoice.enroll(db, null, "Ich", VoiceCluster("S1", me, 25.0), 1)
+        val d = diarization(sample(me, 0.1) to 40.0, voice() to 30.0)
+        assertEquals(listOf("Ich", "S2"), SpeakerLabels.of(d, db.suggest(d.voiceClusters), db))
+    }
 }

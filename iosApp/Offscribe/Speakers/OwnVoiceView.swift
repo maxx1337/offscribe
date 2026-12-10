@@ -29,6 +29,8 @@ final class OwnVoiceModel {
     private var capture: MicrophoneCapture?
     private var collector: SampleCollector?
     private var work: Task<Void, Never>?
+    /// Set when the user leaves or cancels: an evaluation that is still running then saves nothing.
+    private var cancelFlag: CancelFlag?
     private var interruptionObserver: NSObjectProtocol?
 
     func refresh() {
@@ -84,11 +86,13 @@ final class OwnVoiceModel {
         step = .processing
         let name = pendingName
         let person = pendingPerson
+        let flag = CancelFlag()
+        cancelFlag = flag
         work = Task { [weak self] in
             let outcome = await Task.detached(priority: .userInitiated) { () -> Result<String, OwnVoiceError> in
-                Self.evaluate(samples: samples, name: name, personId: person)
+                Self.evaluate(samples: samples, name: name, personId: person, cancelled: flag)
             }.value
-            guard let self, !Task.isCancelled, self.step == .processing else { return }
+            guard let self, !Task.isCancelled, !flag.isSet, self.step == .processing else { return }
             switch outcome {
             case .success(let saved): self.step = .done(name: saved)
             case .failure(let error): self.step = .failed(error.message)
@@ -100,13 +104,16 @@ final class OwnVoiceModel {
     /// Stops and forgets the recording (also when the screen closes).
     func cancel() {
         _ = stopCapture()
+        cancelFlag?.set()
+        cancelFlag = nil
         work?.cancel()
         work = nil
         step = .intro
     }
 
+    /// Back to the start after a result or an error; never while recording or evaluating.
     func backToIntro() {
-        step = .intro
+        if step != .recording && step != .processing { step = .intro }
         refresh()
     }
 
@@ -164,7 +171,9 @@ final class OwnVoiceModel {
     }
 
     /// Off the main actor: speaker models, diarization, check, saving. Only Sendable values go in and out.
-    nonisolated private static func evaluate(samples: [Float], name: String, personId: Int64?) -> Result<String, OwnVoiceError> {
+    nonisolated private static func evaluate(
+        samples: [Float], name: String, personId: Int64?, cancelled: CancelFlag
+    ) -> Result<String, OwnVoiceError> {
         do {
             let diarizer = try SpeakerDiarizer(paths: try SpeakerModels.locate())
             let speakers = RecordingSpeakers()
@@ -172,12 +181,15 @@ final class OwnVoiceModel {
             let check = OwnVoice.shared.check(diarization: speakers.result())
             if let problem = OwnVoice.shared.problem(check: check) { return .failure(OwnVoiceError(message: problem)) }
             guard let ok = check as? OwnVoiceCheckOk else { return .failure(OwnVoiceError(message: "Die Stimme ließ sich nicht auswerten.")) }
-            let saved: String = try SpeakerStore.update { db in
-                try OwnVoice.shared.enroll(
+            let saved: String? = try SpeakerStore.update { db in
+                // Checked under the store's lock: once the user left the screen, nothing is saved.
+                if cancelled.isSet { return nil }
+                return try OwnVoice.shared.enroll(
                     db: db, speakerId: personId.map { KotlinLong(value: $0) }, name: name,
                     cluster: ok.cluster, nowMillis: SpeakerStore.nowMillis()
                 ).name
             }
+            guard let saved else { return .failure(OwnVoiceError(message: "Abgebrochen.")) }
             return .success(saved)
         } catch {
             return .failure(OwnVoiceError(message: describe(error)))
@@ -188,6 +200,24 @@ final class OwnVoiceModel {
     nonisolated private static func describe(_ error: Error) -> String {
         if let own = error as? SpeakerStoreError { return own.message }
         return UserErrors.describe(error)
+    }
+}
+
+/// A flag one side sets and the other reads, across threads.
+final class CancelFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = false
+
+    var isSet: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return value
+    }
+
+    func set() {
+        lock.lock()
+        value = true
+        lock.unlock()
     }
 }
 

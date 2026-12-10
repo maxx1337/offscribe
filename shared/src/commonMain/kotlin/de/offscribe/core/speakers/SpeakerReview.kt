@@ -384,8 +384,7 @@ class SpeakerReview @Throws(IllegalArgumentException::class) constructor(val dat
         return if (name != null) "${s.key} ($name?)" else s.key
     }
 
-    private fun isOwnRecognized(known: Suggestion.Known): Boolean =
-        known.speakerId == db.ownSpeakerId && known.strength == MatchStrength.CONFIDENT
+    private fun isOwnRecognized(known: Suggestion.Known): Boolean = OwnVoice.isRecognized(known, db)
 
     val labels: List<String> get() = data.speakers.indices.map { label(it) }
 
