@@ -60,6 +60,10 @@ MTU 247 anfordern; das Protokoll braucht mindestens 104 Byte pro Schreibvorgang.
    `[4]` Prozent ([PD] `firmware-research/USB-WIFI-RE-20261020.md`, NotePin S). Die App sammelt sie unter
    „Meldungen des Rekorders“ (nur im Speicher, `DeviceReport`), um zu lernen, was beim Aufnahmestart kommt.
 
+   **Am eigenen Gerät beobachtet (2026-12-10, Note Pro, Firmware vor V1.1.6, Protokollversion nicht notiert):** direkt nach
+   dem Verbinden Befehl 9 „Akku 100 %“, Befehl 141 `00000000`, zwei Sekunden später Befehl 138 `ff010000`
+   (138 steht in der Befehlstabelle von [PD], Bedeutung unbekannt). Ob dabei eine Aufnahme gestartet wurde, ist offen.
+
 **Weitere Befehle der Firmware** (nicht gesendet; [PD] `firmware-research/USB-WIFI-RE-20261020.md`, Befehlstabelle
 aus der NotePin-S-Firmware 1.2.7, Bedeutungen dort aus dem Code geschlossen, Nutzdaten unbekannt): 3 Status,
 6 Speicher, 10/14/15/18/21 WLAN, 20–23 Aufnahmesteuerung, 24/25, 101–104 und 107–109 Einstellungen (103 und 109
