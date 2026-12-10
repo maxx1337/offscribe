@@ -40,8 +40,8 @@ targets:
         # recording running with the screen locked.
         NSMicrophoneUsageDescription: "Offscribe nimmt mit dem Mikrofon auf, wenn du eine Aufnahme startest. Audio und Transkript bleiben auf diesem iPhone."
         # Waking through the recorder's iBeacon (E-027): region monitoring only, no position is read or stored.
-        NSLocationAlwaysAndWhenInUseUsageDescription: "Offscribe erkennt damit das Funksignal deines Plaud-Rekorders und verbindet sich automatisch, auch wenn die App geschlossen ist. Dein Standort wird nicht gelesen oder gespeichert und verlässt das iPhone nicht."
-        NSLocationWhenInUseUsageDescription: "Offscribe erkennt damit das Funksignal deines Plaud-Rekorders. Dein Standort wird nicht gelesen oder gespeichert."
+        NSLocationAlwaysAndWhenInUseUsageDescription: "Damit Offscribe neue Aufnahmen auch bei geschlossener App laden kann, erkennt das iPhone das Funksignal deines Plaud-Rekorders. iOS erlaubt das nur mit Standortzugriff „Immer“. Offscribe fragt nicht ab, wo du bist, und speichert nichts davon."
+        NSLocationWhenInUseUsageDescription: "Offscribe erkennt das Funksignal deines Plaud-Rekorders. Offscribe fragt nicht ab, wo du bist, und speichert nichts davon."
         # App lock (E-017): Face ID with the device code as fallback.
         NSFaceIDUsageDescription: "Offscribe schützt Aufnahmen und Transkripte mit Face ID."
         UIBackgroundModes: [bluetooth-central, audio]

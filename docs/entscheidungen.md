@@ -728,7 +728,8 @@ denselben Testdaten gewählt. Rechenzeit und Speicher der größeren Segmentieru
 UUID aus der Seriennummer besteht (`plaud-protokoll.md`, am eigenen Gerät beobachtet), und die Plaud-App verlangt Standort
 „Immer“, um „gekoppelte Geräte in der Nähe zu erkennen“. Der Nutzer wollte das als eigenen Schalter (2026-12-10).
 
-**Entscheidung:** Unter „Automatisch übertragen“ ein zweiter Schalter **„Über den Beacon wecken“** (nur iOS, nur wenn
+**Entscheidung:** Unter „Automatisch übertragen“ ein zweiter Schalter **„Auch bei geschlossener App“** (anfangs „Über den
+Beacon wecken“; der Nutzer wollte kein Fachwort und eine Erklärung, warum der Standort nötig ist, 2026-12-10) (nur iOS, nur wenn
 Automatisch übertragen an ist):
 
 - **Regionsüberwachung** (`CLLocationManager.startMonitoring`, `PlaudBeaconWatch.swift`) für die **zehn UUIDs** des

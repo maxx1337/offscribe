@@ -77,6 +77,6 @@ extension PlaudBeaconWatch: @preconcurrency CLLocationManagerDelegate {
         guard region?.identifier.hasPrefix(Self.prefix) ?? true else { return }
         // Dropped, so that the next `watch` registers it again instead of counting it as running.
         if let region { manager.stopMonitoring(for: region) }
-        onChange?("Beacon-Überwachung fehlgeschlagen: \(error.localizedDescription)")
+        onChange?("Das Erkennen des Rekorders ließ sich nicht starten: \(error.localizedDescription)")
     }
 }

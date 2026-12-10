@@ -23,23 +23,29 @@ struct PlaudAutoSyncSection: View {
                 Text(model.autoStatus ?? "Wartet auf den Rekorder …")
                     .font(.callout)
                 Text("Offscribe bleibt mit dem Rekorder verbunden und lädt neue Aufnahmen auch im Hintergrund. Grenzen von iOS: "
-                     + "Wischst du Offscribe im App-Umschalter weg, wartet die App nicht mehr, bis du sie wieder öffnest. "
+                     + "Wischst du Offscribe im App-Umschalter weg, wartet die App nicht mehr, bis du sie wieder öffnest "
+                     + "(außer „Auch bei geschlossener App“ ist an). "
                      + "Nach einem Neustart erst nach dem ersten Entsperren. Transkribiert wird, sobald du die App öffnest. "
                      + "Die Plaud-App kann sich währenddessen nicht verbinden.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                Toggle("Über den Beacon wecken", isOn: Binding(
+                Toggle("Auch bei geschlossener App", isOn: Binding(
                     get: { model.beaconWake },
                     set: { model.setBeaconWake($0) }
                 ))
                 if model.beaconWake, let status = model.beaconStatus {
                     Text(status).font(.callout)
                 }
-                Text("Weckt Offscribe, wenn der Rekorder sein Funksignal (iBeacon) sendet, laut Apple auch nach dem Wegwischen "
-                     + "(noch ungeprüft). Der Rekorder sendet es nur, solange in der Plaud-App „Autom. App-Übertragung“ an ist. Braucht Standort „Immer“; "
-                     + "Offscribe liest dabei keinen Ort und speichert nichts davon.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Dein Rekorder sendet ein kurzes Funksignal, zum Beispiel wenn du eine Aufnahme startest. Daran erkennt "
+                         + "das iPhone, dass er in der Nähe ist, und startet Offscribe, auch wenn du die App weggewischt hast "
+                         + "(am iPhone noch nicht geprüft).")
+                    Text("Warum der Standort? iOS lässt Apps solche Funksignale nur mit dem Standortzugriff „Immer“ erkennen. "
+                         + "Offscribe fragt dabei nicht ab, wo du bist, und speichert nichts davon.")
+                    Text("Voraussetzung: In der Plaud-App ist „Autom. App-Übertragung“ eingeschaltet. Sonst sendet der Rekorder das Signal nicht.")
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
             } else {
                 Text("Neue Aufnahmen laden, sobald der Rekorder in der Nähe ist, ohne die App zu öffnen. Ältere Aufnahmen bleiben bei „Neue Aufnahmen laden“.")
                     .font(.caption)

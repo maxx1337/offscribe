@@ -71,7 +71,7 @@ final class PlaudModel {
     private var autoRetryScheduled = false
     /// The auto task is unlocking and listing (`busy` is set): withdrawing it must also end the session.
     private var autoConnecting = false
-    /// "Über den Beacon wecken" (E-027): wake through the recorder's iBeacon, on top of the waiting connection.
+    /// "Auch bei geschlossener App" (E-027): wake through the recorder's iBeacon, on top of the waiting connection.
     private(set) var beaconWake = UserDefaults.standard.bool(forKey: "plaud.beaconWake")
     /// What the beacon watch does right now (permission missing, waiting, last seen).
     private(set) var beaconStatus: String?
@@ -674,32 +674,32 @@ final class PlaudModel {
         }
         guard beacons.available else {
             beacons.stop()
-            beaconStatus = "Dieses iPhone kann keine Beacons überwachen."
+            beaconStatus = "Dieses iPhone kann den Rekorder nicht an seinem Funksignal erkennen."
             return
         }
         switch beacons.authorization {
         case .authorizedAlways:
             guard beacons.watch(serial: auto.serial) else {
-                beaconStatus = "Die Seriennummer dieses Rekorders passt nicht zum bekannten Beacon."
+                beaconStatus = "Bei diesem Rekorder geht das Starten bei geschlossener App nicht."
                 return
             }
-            beaconStatus = beaconError ?? "Wartet auf den Beacon des Rekorders."
+            beaconStatus = beaconError ?? "Bereit. Offscribe startet, sobald der Rekorder sein Signal sendet."
         case .authorizedWhenInUse:
             // Monitoring needs "Immer"; with "Beim Verwenden" iOS would not wake the app.
             beacons.stop()
-            beaconStatus = "Standort steht auf „Beim Verwenden“. Für das Wecken im Hintergrund unter Einstellungen > Offscribe > Standort „Immer“ wählen."
+            beaconStatus = "Standortzugriff steht auf „Beim Verwenden“. Damit Offscribe auch geschlossen starten kann: Einstellungen > Offscribe > Standort > „Immer“."
         case .notDetermined:
-            beaconStatus = "Wartet auf deine Antwort zum Standort."
+            beaconStatus = "Bitte beantworte die Frage zum Standortzugriff."
         default:
             beacons.stop()
-            beaconStatus = "Standort ist für Offscribe nicht erlaubt. Einstellungen > Offscribe > Standort > „Immer“."
+            beaconStatus = "Standortzugriff ist aus. Damit Offscribe auch geschlossen starten kann: Einstellungen > Offscribe > Standort > „Immer“."
         }
     }
 
     /// The recorder's beacon is in range: connect now (iOS gives a background launch only seconds).
     private func beaconSeen() {
         guard beaconWake, autoSync != nil else { return }
-        beaconStatus = "Beacon zuletzt um \(Date().formatted(date: .omitted, time: .shortened)) gesehen."
+        beaconStatus = "Rekorder zuletzt um \(Date().formatted(date: .omitted, time: .shortened)) erkannt."
         guard connected == nil, busy == nil, loginFor == nil, !autoPausedByUser else { return }
         if lastBeaconResume.map({ Date().timeIntervalSince($0) > 600 }) ?? true {
             lastBeaconResume = Date()
@@ -826,7 +826,7 @@ final class PlaudModel {
             scheduleAutoRetry(at: later.atMillis)
         } else if decision is AutoSyncPolicyDecisionPaused {
             autoStatus = "\(reason) Pausiert nach \(AutoSyncPolicy.Companion.shared.MAX_FAILURES) Versuchen, bis du Offscribe öffnest"
-                + (beaconWake ? " oder der Beacon des Rekorders nach frühestens 10 min wieder kommt." : ".")
+                + (beaconWake ? " oder der Rekorder nach frühestens 10 min wieder erkannt wird." : ".")
         } else {
             armAutoSync()
         }
