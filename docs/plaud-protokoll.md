@@ -38,13 +38,19 @@ Nichts davon ist bisher an unserem eigenen Gerät geprüft.
   (Systemdialog der Plaud-App, Screenshot des Nutzers); wie genau, ist unbestätigt. Folge: Wiederfinden über die
   Adresse ist ohne Kopplung unsicher (Android-Teil von E-025); iOS löst die Adresse nur für ein gekoppeltes Gerät
   stabil auf (unbestätigt).
-- **iBeacon beim Aufnahmestart (2026-12-10, gleicher Rekorder, Auto-Übertragung der Plaud-App an, iPhone-Bluetooth aus,
+- **iBeacon beim Aufnahmestart (2026-12-10, gleicher Rekorder (Firmware vor V1.1.6, Protokoll 20), Auto-Übertragung der Plaud-App an, iPhone-Bluetooth aus,
   Scan 300 s):** ~20 s nach dem Start einer Aufnahme am Rekorder ein iBeacon von einer eigenen, wieder anderen
   zufälligen Adresse: UUID = die ersten 15 Zeichen der Seriennummer als ASCII, dann Byte `0x01`
   (`<15 ASCII-Zeichen der Seriennummer> 01`), Major 1, Minor 0, TX −59 dBm. Vermutlich weckt sich die Plaud-App darüber
   per Core-Location-Regionsüberwachung („Standort immer“). Unbestätigt: ob der Beacon auch beim Stopp, ohne
   Auto-Übertragung in der Plaud-App oder zu anderen Zeiten kommt, und was Major/Minor bedeuten. Damit ist die
   Angabe „kein iBeacon“ oben überholt: in den 60-s-Scans lief keine Aufnahme.
+- **iBeacon, zweiter Scan (2026-12-10, gleicher Rekorder: Note Pro, Firmware vor V1.1.6, Protokoll 20; 60 s):** etwa **alle 10 s** ein Beacon, das letzte UUID-Byte ist
+  ein **Zähler 0–9**, der Major hat denselben Wert (…`07` Major 7, …`08` Major 8, …`09` Major 9, …`00` Major 0 …),
+  Minor 0, TX −59 dBm, Adresse fest während des Scans. Laut Nutzer sendet der Rekorder den Beacon **nur, wenn in der
+  Plaud-App „Autom. App-Übertragung“ eingeschaltet ist**. Unbestätigt: ob er ihn auch ohne laufende Aufnahme sendet,
+  ob die Einstellung im Rekorder gespeichert ist (Beacon auch, wenn die Plaud-App kein Bluetooth mehr darf) und ob er
+  während einer Verbindung zum iPhone weiter sendet. Offscribe überwacht deshalb alle zehn UUIDs (E-027).
 
 ## GATT
 
