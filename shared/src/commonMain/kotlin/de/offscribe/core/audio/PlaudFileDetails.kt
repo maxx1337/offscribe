@@ -94,15 +94,22 @@ object PlaudFileDetails {
             at = body
         }
         if (streams.isEmpty()) return "Ogg: keine Seiten gefunden"
-        return streams.values.joinToString("\n") { describe(it) } + if (at < ogg.size) "\nOgg: ${ogg.size - at} Byte nach der letzten Seite" else ""
+        return streams.values.joinToString("\n") { describe(it, ogg.size) } + if (at < ogg.size) "\nOgg: ${ogg.size - at} Byte nach der letzten Seite" else ""
     }
 
     private fun isOpus(stream: Stream) = stream.packets.firstOrNull()?.startsWith("OpusHead") == true
 
-    private fun describe(stream: Stream): String = buildString {
+    private fun describe(stream: Stream, fileBytes: Int): String = buildString {
         val id = hex(stream.serial, 8)
         if (isOpus(stream)) {
             append("Opus-Stream $id: ${stream.pages} Seiten")
+            val head = stream.packets.first()
+            if (head.size >= 16) {
+                // OpusHead (RFC 7845, 5.1): channels at 9, original input sample rate at 12.
+                append("; ${head.u8(9)} Kanal/Kanäle, Eingangsrate ${head.u32le(12)} Hz")
+            }
+            val seconds = stream.lastGranule / 48_000.0
+            if (seconds > 0) append(", Datei im Mittel ${(fileBytes * 8 / seconds / 1000).toInt()} kbit/s")
             stream.packets.getOrNull(1)?.takeIf { it.startsWith("OpusTags") }?.let { append("; Kommentare: ${opusComments(it)}") }
         } else {
             append("Anderer Stream $id: ${stream.pages} Seiten, ${stream.packetCount} Pakete, letzte Granule ${stream.lastGranule}")

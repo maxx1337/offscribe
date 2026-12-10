@@ -25,7 +25,7 @@ class PlaudFileDetailsTest {
     @Test
     fun describesTheExtraStreamAndTheOpusComments() {
         val text = PlaudFileDetails.oggLines(OggTestData.opusFile(frames = 60))
-        assertTrue(text.startsWith("Opus-Stream 00001234: 5 Seiten"), text)
+        assertTrue(text.startsWith("Opus-Stream 00001234: 5 Seiten; 1 Kanal/Kanäle, Eingangsrate 16000 Hz"), text)
         assertTrue("Anderer Stream 00009999: 2 Seiten, 2 Pakete" in text, text)
         assertTrue("Pakete ab 2: 0 nicht 0, 1 nur 0" in text, text)
         assertFalse("55 55" in PlaudFileDetails.describe(header(), OggTestData.opusFile()))

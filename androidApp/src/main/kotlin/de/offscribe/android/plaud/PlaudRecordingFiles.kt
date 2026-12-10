@@ -106,6 +106,8 @@ class PlaudRecordingFiles(private val store: RecordingStore) : PlaudTransferStor
                         val summary = converter.finish()
                         out.fd.sync()
                         check(part.renameTo(target)) { "audio.ogg konnte nicht gespeichert werden" }
+                        // After audio.ogg: a missing marks file is filled in from it when the list is read.
+                        runCatching { de.offscribe.android.recording.RecordingStore.writeMarks(dir, converter.marksMillis) }
                         return summary.durationSeconds
                     }
                 }

@@ -12,6 +12,8 @@ struct WaveformPlayerView: View {
     let segments: [TranscriptSegment]
     /// Index of the highlighted transcript piece, -1 for none.
     let currentPiece: Int
+    /// Marks set on the Plaud recorder, in seconds; drawn as small flags above the bars.
+    var marks: [Double] = []
 
     @State private var dragging: Double?
     @State private var cache = WaveformLayoutCache()
@@ -109,6 +111,17 @@ struct WaveformPlayerView: View {
                     }
                     let rect = CGRect(x: x, y: (size.height - h) / 2, width: barWidth, height: h)
                     context.fill(Path(roundedRect: rect, cornerRadius: barWidth / 2), with: .color(color))
+                }
+                // Marks: a thin line with a small flag at the top.
+                for mark in marks {
+                    let x = CGFloat(min(max(mark / total, 0), 1)) * size.width
+                    context.fill(Path(CGRect(x: x - 0.75, y: 0, width: 1.5, height: size.height)), with: .color(.orange))
+                    var flag = Path()
+                    flag.move(to: CGPoint(x: x, y: 0))
+                    flag.addLine(to: CGPoint(x: x + 7, y: 2.5))
+                    flag.addLine(to: CGPoint(x: x, y: 5))
+                    flag.closeSubpath()
+                    context.fill(flag, with: .color(.orange))
                 }
                 let head: CGFloat = 2
                 let headRect = CGRect(x: min(max(progressX - head / 2, 0), size.width - head), y: 0, width: head, height: size.height)

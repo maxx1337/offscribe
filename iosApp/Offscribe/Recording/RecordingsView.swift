@@ -346,7 +346,8 @@ enum RecordingText {
         case .imported: "Import"
         }
         return "\(recording.startedAt.formatted(date: .numeric, time: .shortened)) · " +
-            "\(TranscriptFormat.shared.timestamp(seconds: recording.durationSeconds)) · \(source) · \(status(recording, transcribing: transcribing))"
+            "\(TranscriptFormat.shared.timestamp(seconds: recording.durationSeconds)) · \(source) · \(status(recording, transcribing: transcribing))" +
+            (PlaudMarks.shared.countLabel(count: Int32(recording.marksMillis.count)).map { " · \($0)" } ?? "")
     }
 }
 

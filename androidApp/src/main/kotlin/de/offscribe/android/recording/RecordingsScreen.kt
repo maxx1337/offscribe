@@ -62,6 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.offscribe.android.asr.TranscriptionJobState
 import de.offscribe.core.asr.TranscriptFormat
+import de.offscribe.core.audio.PlaudMarks
 import de.offscribe.core.audio.AudioLevel
 import de.offscribe.core.recording.AudioImport
 import de.offscribe.core.recording.RecordingSource
@@ -376,7 +377,8 @@ internal fun recordingStatus(recording: StoredRecording, transcribing: Boolean):
 /** Date, length, source and status, separated by " · ". */
 internal fun recordingMeta(recording: StoredRecording, transcribing: Boolean): String =
     "${formatStart(recording.info.startedAtMillis)} · ${TranscriptFormat.timestamp(recording.durationSeconds)} · " +
-        "${recordingSource(recording)} · ${recordingStatus(recording, transcribing)}"
+        "${recordingSource(recording)} · ${recordingStatus(recording, transcribing)}" +
+        (PlaudMarks.countLabel(recording.marksMillis.size)?.let { " · $it" } ?: "")
 
 /** For screen readers: pauses instead of the middle dot, which TalkBack would read out. */
 internal fun spoken(text: String): String = text.replace(" · ", ", ").replace("●", "").trim()
