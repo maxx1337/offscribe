@@ -370,14 +370,21 @@ class SpeakerReview @Throws(IllegalArgumentException::class) constructor(val dat
 
     private fun personName(id: Long?): String? = id?.let { db.speaker(it)?.name }
 
-    /** Shown label: the confirmed name, "S1 (Anna?)" for a suggestion, else the key. */
+    /**
+     * Shown label: the confirmed name, "S1 (Anna?)" for a suggestion, else the key. A confident suggestion of the
+     * user's own voice (E-028) shows the name alone: the user recorded it on purpose and wants to be recognized
+     * without confirming each recording. It is still only a suggestion (not saved, not learned, not exported).
+     */
     fun label(index: Int): String {
         val s = data.speakers[index]
         personName(s.personId)?.let { return it }
         val known = suggestions[index] as? Suggestion.Known
         val name = known?.let { personName(it.speakerId) }
+        if (name != null && isOwnRecognized(known)) return name
         return if (name != null) "${s.key} ($name?)" else s.key
     }
+
+    private fun isOwnRecognized(known: Suggestion.Known): Boolean = OwnVoice.isRecognized(known, db)
 
     val labels: List<String> get() = data.speakers.indices.map { label(it) }
 
@@ -388,6 +395,7 @@ class SpeakerReview @Throws(IllegalArgumentException::class) constructor(val dat
         val status = when {
             confirmed != null -> "bestätigt"
             s.personId != null -> "Person gelöscht"
+            known != null && isOwnRecognized(known) -> "an deiner Stimme erkannt (Ähnlichkeit ${decimal(known.similarity)})"
             known != null -> {
                 val tentative = if (known.strength == MatchStrength.TENTATIVE) ", vorläufig" else ""
                 "Vorschlag: ${personName(known.speakerId)} (Ähnlichkeit ${decimal(known.similarity)}$tentative)"

@@ -258,6 +258,14 @@ class ScreenshotTest {
     }
 
     @Test
+    fun ownVoice() {
+        show()
+        compose.onNodeWithText("Sprecher").performClick()
+        compose.onNodeWithText("Stimme einsprechen").performClick()
+        capture("meine-stimme")
+    }
+
+    @Test
     fun settings() {
         show()
         compose.onNodeWithText("Einstellungen").performClick()

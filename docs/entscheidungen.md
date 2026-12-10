@@ -750,3 +750,42 @@ Automatisch übertragen an ist):
 **Android:** nicht nötig, das Begleitgerät aus E-025 übersteht Wegwischen und Neustart.
 
 **Offen:** ob der Beacon nur während einer Aufnahme kommt (dann weckt er beim Aufnehmen, geladen wird nach Meldung 23).
+
+## E-028: Eigene Stimme einsprechen (2026-12-10)
+
+**Anlass:** Der Nutzer will die eigene Stimme einmal hinterlegen, damit Offscribe ihn in Aufnahmen von selbst erkennt
+(2026-12-10), mit Fokus auf einfache Bedienung.
+
+**Wo:** Eine Karte **„Deine Stimme“** oben im Reiter **Sprecher** (dort, wo man Stimmen verwaltet, und beim ersten
+Öffnen sichtbar) und ein Eintrag **„Meine Stimme“** unter **Einstellungen → Aufnahmen**. Beide öffnen denselben
+Bildschirm. Kein Zwang beim ersten Start: Offscribe ist auch ohne eigene Stimme vollständig nutzbar.
+
+**Ablauf:** Kurze Erklärung in drei Schritten, Hinweis „Bleibt auf deinem Handy“, Name (oder sich selbst aus den
+schon benannten Personen wählen, damit es eine Person bleibt), **„Los geht’s“**. Dann einen festen Text vorlesen
+(`OwnVoice.READING_TEXT`, alltägliche Sätze, Zahlen, ein Pangramm, nichts Persönliches): Fortschritt bis 30 s,
+Pegelanzeige, **Fertig** ab 20 s, Schluss nach 60 s. Das Audio bleibt im Speicher (Android `AudioRecord`, iOS
+`SampleCollector` in `MicrophoneCapture`), wird nie als Datei geschrieben und danach verworfen.
+
+**Auswertung:** dieselbe Sprechertrennung wie bei Aufnahmen (Segmentierung, CAM++, `RecordingSpeakers`), dann
+`OwnVoice.check`: genau eine Stimme mit Embedding und mindestens 12 s Sprache (über `CONFIDENT_SPEECH_SECONDS`, damit
+der Abdruck einem „ganzen Cluster“ aus dem Benchmark entspricht). Kurze Geräusche unter 10 s hängt die Trennung an
+die Hauptstimme, ohne deren Embedding zu ändern (E-026). Eine zweite Stimme mit 10 s oder mehr → „mehrere Stimmen“,
+neu versuchen. Meldungen in einfacher Sprache (`OwnVoice.problem`).
+
+**Speichern:** `OwnVoice.enroll` legt die Person an oder nimmt die gewählte, trägt die Einwilligung „Eigene Stimme,
+selbst eingesprochen“ ein (nur wenn keine da ist) und merkt sie als `SpeakerDatabase.ownSpeakerId`. Neu einsprechen
+ersetzt den Abdruck der eigenen Person (ein schlechter erster Versuch verschwindet); wählt man eine bisher andere
+Person, wird das Einsprechen zu ihrem bisherigen Abdruck addiert. Wechselt „du“ zu einer anderen Person, verliert die
+bisherige ihren Abdruck (zwei Personen mit derselben Stimme würden sich jeden Vorschlag streitig machen). **Stimme
+löschen** = Einwilligung widerrufen (löscht den Abdruck, E-011) und Markierung entfernen; der Name bleibt.
+Dateiformat der Datenbank Version 2 (`ownId` nach `nextId`); Version 1 wird weiter gelesen.
+
+**Anzeige:** Ein **sicherer** Vorschlag (`MatchStrength.CONFIDENT`, ab 10 s Sprache über der Schwelle) für die eigene
+Stimme zeigt im Transkript gleich den Namen statt `S1 (Name?)`, Status „an deiner Stimme erkannt“. Das ist eine
+bewusste Ausnahme von „nur vorschlagen“ (E-011), weil der Nutzer seine Stimme selbst und absichtlich hinterlegt hat
+und nicht jede Aufnahme bestätigen will. Gespeichert, gelernt und exportiert (E-018) wird weiterhin nur, was bestätigt
+ist; vorläufige Treffer bleiben `S1 (Name?)`.
+
+**Unbestätigt:** Ob 30 s am Handy-Mikrofon reichen, um die Stimme in Plaud-Aufnahmen (anderes Mikrofon, Raum) sicher
+zu erkennen; die Schwellen aus E-011 sind noch nicht mit echten Aufnahmen kalibriert. Jede Bestätigung in einer
+Aufnahme verbessert den Abdruck.

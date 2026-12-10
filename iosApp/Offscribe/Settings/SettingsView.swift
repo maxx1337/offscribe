@@ -2,7 +2,7 @@ import Shared
 import SwiftUI
 
 /// Pages that open from the settings.
-enum SettingsPage: Hashable { case plaud, speechModel, diagnostics }
+enum SettingsPage: Hashable { case plaud, speechModel, ownVoice, diagnostics }
 
 /// Everything that is not used every day: app lock, recorder setup, speech model, diagnosis, privacy note.
 struct SettingsView: View {
@@ -47,6 +47,9 @@ struct SettingsView: View {
                 }
                 NavigationLink(value: SettingsPage.speechModel) {
                     entry("Sprachmodell", "Modell einrichten und eine Audiodatei testweise transkribieren")
+                }
+                NavigationLink(value: SettingsPage.ownVoice) {
+                    entry("Meine Stimme", "Einmal einsprechen, damit Offscribe dich in Aufnahmen erkennt")
                 }
             }
             Section("Hilfe") {

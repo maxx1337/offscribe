@@ -10,10 +10,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -26,7 +30,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import de.offscribe.android.ui.AppIcons
+import de.offscribe.core.speakers.OwnVoice
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -49,6 +57,8 @@ import java.time.format.DateTimeFormatter
 
 data class SpeakersState(
     val people: List<SpeakerProfile> = emptyList(),
+    /** The user's own person (E-028), or null. */
+    val own: SpeakerProfile? = null,
     /** Why the stored database cannot be used; then only "alle Stimmdaten löschen" is offered. */
     val note: String? = null,
     val error: String? = null,
@@ -67,7 +77,7 @@ class SpeakersViewModel(application: Application) : AndroidViewModel(application
     fun refresh() {
         viewModelScope.launch {
             val (db, note) = withContext(Dispatchers.IO) { SpeakerStore.load(getApplication()) }
-            _state.update { it.copy(people = db.speakers, note = note) }
+            _state.update { it.copy(people = db.speakers, own = db.ownSpeaker, note = note) }
         }
     }
 
@@ -114,7 +124,7 @@ class SpeakersViewModel(application: Application) : AndroidViewModel(application
 private enum class PersonDialog { RENAME, CONSENT, REVOKE, RESET, DELETE }
 
 @Composable
-fun SpeakersScreen(viewModel: SpeakersViewModel = viewModel()) {
+fun SpeakersScreen(onOpenOwnVoice: () -> Unit = {}, viewModel: SpeakersViewModel = viewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var dialog by remember { mutableStateOf<Pair<PersonDialog, SpeakerProfile>?>(null) }
     var deleteAll by remember { mutableStateOf(false) }
@@ -125,6 +135,7 @@ fun SpeakersScreen(viewModel: SpeakersViewModel = viewModel()) {
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        OwnVoiceCard(state.own, enabled = state.note == null, onOpen = onOpenOwnVoice)
         Text(
             "Namen vergibst du in einer Aufnahme unter „Sprecher“. Ein Stimmabdruck wird nur mit Einwilligung der Person " +
                 "gespeichert und bleibt auf diesem Handy. Widerruf löscht ihn sofort.",
@@ -135,10 +146,10 @@ fun SpeakersScreen(viewModel: SpeakersViewModel = viewModel()) {
         state.note?.let { Text("$it. Änderungen sind erst nach dem Löschen wieder möglich.", color = MaterialTheme.colorScheme.error) }
 
         if (state.people.isEmpty() && state.note == null) {
-            Text("Noch keine Personen. Öffne eine transkribierte Aufnahme und tippe auf „Sprecher“, um Stimmen einen Namen zu geben.", style = MaterialTheme.typography.bodyMedium)
+            Text("Noch keine weiteren Personen. Öffne eine transkribierte Aufnahme und tippe auf „Sprecher“, um Stimmen einen Namen zu geben.", style = MaterialTheme.typography.bodyMedium)
         }
         for (p in state.people) {
-            PersonCard(p, onAction = { dialog = it to p })
+            PersonCard(p, isOwn = p.id == state.own?.id, onAction = { dialog = it to p })
         }
         OutlinedButton(onClick = { deleteAll = true }, modifier = Modifier.fillMaxWidth()) { Text("Alle Stimmdaten löschen") }
         Spacer(Modifier.padding(16.dp))
@@ -181,17 +192,41 @@ fun SpeakersScreen(viewModel: SpeakersViewModel = viewModel()) {
     }
 }
 
+/** "Deine Stimme": the way to the own voice profile, at the top of the speakers tab (E-028). */
+@Composable
+private fun OwnVoiceCard(own: SpeakerProfile?, enabled: Boolean, onOpen: () -> Unit) {
+    val ready = own?.voicePrint != null
+    Card(
+        Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Deine Stimme", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            Text(OwnVoice.status(own, ::formatOwnVoiceDate), style = MaterialTheme.typography.bodyMedium)
+            if (ready) {
+                OutlinedButton(onClick = onOpen, enabled = enabled) { Text("Ändern") }
+            } else {
+                Button(onClick = onOpen, enabled = enabled) {
+                    Icon(AppIcons.Mic, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Stimme einsprechen")
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun Message(text: String, error: Boolean, onDismiss: () -> Unit) {
     NoticeBanner(text, error = error, onDismiss = onDismiss)
 }
 
 @Composable
-private fun PersonCard(p: SpeakerProfile, onAction: (PersonDialog) -> Unit) {
+private fun PersonCard(p: SpeakerProfile, isOwn: Boolean, onAction: (PersonDialog) -> Unit) {
     var expanded by remember(p.id) { mutableStateOf(false) }
     Card(Modifier.fillMaxWidth().clickable { expanded = !expanded }) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(p.name, style = MaterialTheme.typography.titleMedium)
+            Text(if (isOwn) "${p.name} (du)" else p.name, style = MaterialTheme.typography.titleMedium)
             Text(PersonTexts.consent(p, ::formatDate), style = MaterialTheme.typography.bodySmall)
             Text(PersonTexts.voicePrint(p), style = MaterialTheme.typography.bodySmall)
             if (expanded) {

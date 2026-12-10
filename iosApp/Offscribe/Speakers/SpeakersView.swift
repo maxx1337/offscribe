@@ -130,6 +130,8 @@ struct AssignSpeakerSheet: View {
 @Observable
 final class SpeakersModel {
     private(set) var people: [SpeakerProfile] = []
+    /// The user's own person (E-028), or nil.
+    private(set) var own: SpeakerProfile?
     /// Why the stored database cannot be used; then only "alle Stimmdaten löschen" is offered.
     private(set) var note: String?
     var error: String?
@@ -138,6 +140,7 @@ final class SpeakersModel {
     func refresh() {
         let (db, note) = SpeakerStore.load()
         people = db.speakers
+        own = db.ownSpeaker
         self.note = note
     }
 
@@ -186,6 +189,9 @@ final class SpeakersModel {
     }
 }
 
+/// Navigation value for "Meine Stimme" from the speakers tab.
+struct OwnVoicePage: Hashable {}
+
 struct SpeakersView: View {
     let model: SpeakersModel
 
@@ -197,6 +203,7 @@ struct SpeakersView: View {
 
     var body: some View {
         List {
+            ownVoiceSection
             Section {
                 Text("Namen vergibst du in einer Aufnahme unter „Sprecher“. Ein Stimmabdruck wird nur mit Einwilligung " +
                      "der Person gespeichert und bleibt auf diesem iPhone. Widerruf löscht ihn sofort.")
@@ -212,7 +219,7 @@ struct SpeakersView: View {
             }
             Section("Personen") {
                 if model.people.isEmpty {
-                    Text("Noch keine Personen. Öffne eine transkribierte Aufnahme und tippe auf „Sprecher“, um Stimmen einen Namen zu geben.").foregroundStyle(.secondary)
+                    Text("Noch keine weiteren Personen. Öffne eine transkribierte Aufnahme und tippe auf „Sprecher“, um Stimmen einen Namen zu geben.").foregroundStyle(.secondary)
                 }
                 ForEach(model.people, id: \.id) { p in
                     person(p)
@@ -225,6 +232,8 @@ struct SpeakersView: View {
         .navigationTitle("Sprecher")
         .navigationBarTitleDisplayMode(.inline)
         .task { model.refresh() }
+        // Also when coming back from "Meine Stimme".
+        .onAppear { model.refresh() }
         .alert(title, isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } })) {
             if let pending {
                 switch pending.action {
@@ -252,7 +261,7 @@ struct SpeakersView: View {
 
     private func person(_ p: SpeakerProfile) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(p.name).font(.headline)
+            Text(p.id == model.own?.id ? "\(p.name) (du)" : p.name).font(.headline)
             Text(PersonTexts.shared.consent(p: p, formatDate: { millis in
                 Date(timeIntervalSince1970: Double(millis.int64Value) / 1000).formatted(date: .numeric, time: .omitted)
             }))
@@ -273,6 +282,21 @@ struct SpeakersView: View {
                 Button("Stimmabdruck löschen", role: .destructive) { ask(.reset, p) }
             }
             Button("Person löschen", role: .destructive) { ask(.delete, p) }
+        }
+    }
+
+    /// "Deine Stimme": the way to the own voice profile, at the top of the tab (E-028).
+    private var ownVoiceSection: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Deine Stimme").font(.headline).accessibilityAddTraits(.isHeader)
+                Text(OwnVoice.shared.status(own: model.own, formatDate: OwnVoiceView.formatDate))
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            NavigationLink(value: OwnVoicePage()) {
+                Label(model.own?.voicePrint != nil ? "Ändern" : "Stimme einsprechen", systemImage: "mic.fill")
+            }
+            .disabled(model.note != nil)
         }
     }
 

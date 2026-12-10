@@ -17,6 +17,16 @@ Aufnahmeliste (siehe unten). Alles läuft auf dem Handy, ohne Netz (E-013).
    Stimmabdruck sofort), Stimmabdruck löschen, Person löschen, alle Stimmdaten löschen. Android: Person antippen;
    iPhone: lange drücken (oder wischen zum Löschen).
 
+## Eigene Stimme (E-028)
+
+**Sprecher** → Karte **Deine Stimme** → **Stimme einsprechen** (oder **Einstellungen** → **Meine Stimme**): Namen
+eingeben oder sich aus der Liste wählen, dann den angezeigten Text etwa 30 Sekunden vorlesen und **Fertig** tippen
+(ab 20 s möglich, nach 60 s Schluss). Danach steht in Aufnahmen, in denen die eigene Stimme sicher erkannt wird
+(mindestens 10 s Sprache über der Schwelle), gleich der eigene Name statt `S1 (Name?)`, auch in älteren Aufnahmen.
+Das ist weiter nur ein Vorschlag: **Bestätigen** lernt die Stimme dazu, **Ändern** korrigiert. **Neu einsprechen**
+ersetzt den Stimmabdruck, **Stimme löschen** entfernt ihn samt Einwilligung (der Name bleibt). In der Personenliste
+steht hinter dem eigenen Namen „(du)“.
+
 **Zu viele Sprecher?** In einem Raum mit Nachhall zerfällt eine Stimme manchmal in mehrere Sprecher (E-023).
 In der Sprecher-Ansicht fragt **Zu viele?**, wie viele Personen sprechen, und legt die ähnlichsten Stimmen
 zusammen, bis es so viele sind. Für einzelne Sprecher: **Benennen**/**Ändern**, dann „dieselbe Stimme wie S1“.

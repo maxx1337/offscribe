@@ -40,6 +40,7 @@ import de.offscribe.android.security.LockScreen
 import de.offscribe.android.settings.AppLockSetting
 import de.offscribe.android.settings.SettingsScreen
 import de.offscribe.android.settings.SettingsTarget
+import de.offscribe.android.speakers.OwnVoiceScreen
 import de.offscribe.android.speakers.SpeakersScreen
 import de.offscribe.android.ui.AppIcons
 import de.offscribe.android.ui.OffscribeTheme
@@ -165,6 +166,7 @@ private enum class Tab(val label: String, val icon: ImageVector) {
 private fun SettingsTarget.title() = when (this) {
     SettingsTarget.PLAUD -> "Plaud-Rekorder"
     SettingsTarget.SPEECH_MODEL -> "Sprachmodell"
+    SettingsTarget.OWN_VOICE -> "Meine Stimme"
     SettingsTarget.DIAGNOSTICS -> "Gerätediagnose"
 }
 
@@ -249,6 +251,7 @@ internal fun App(
                                 startImport = modelImportRequested,
                                 onImportStarted = onModelImportHandled,
                             )
+                            SettingsTarget.OWN_VOICE -> OwnVoiceScreen(onDone = { page = null })
                             SettingsTarget.DIAGNOSTICS -> DiagnosticsScreen()
                         }
                     }
@@ -262,7 +265,7 @@ internal fun App(
                             onOpenModelSetup = { page = SettingsTarget.SPEECH_MODEL },
                             onOpenPlaud = { page = SettingsTarget.PLAUD },
                         )
-                        Tab.SPEAKERS -> ScreenScaffold("Sprecher") { SpeakersScreen() }
+                        Tab.SPEAKERS -> ScreenScaffold("Sprecher") { SpeakersScreen(onOpenOwnVoice = { page = SettingsTarget.OWN_VOICE }) }
                         Tab.SETTINGS -> ScreenScaffold("Einstellungen") { SettingsScreen(appLock, onOpen = { page = it }) }
                     }
                 }

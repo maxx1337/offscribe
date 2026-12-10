@@ -90,6 +90,19 @@ class SpeakerDatabase(val embeddingModelId: String, val dimension: Int) {
 
     val speakers: List<SpeakerProfile> get() = profiles.values.toList()
 
+    /**
+     * The person who is the user ("you", E-028), set by [OwnVoice.enroll]. Null when the user has not recorded their
+     * voice. Cleared when that person is deleted.
+     */
+    var ownSpeakerId: Long? = null
+        set(value) {
+            require(value == null || value in profiles) { "No speaker with ID $value" }
+            field = value
+        }
+
+    /** The user's own person, or null. */
+    val ownSpeaker: SpeakerProfile? get() = ownSpeakerId?.let { profiles[it] }
+
     fun speaker(id: Long): SpeakerProfile? = profiles[id]
 
     @Throws(IllegalArgumentException::class, NoSuchElementException::class)
@@ -118,7 +131,10 @@ class SpeakerDatabase(val embeddingModelId: String, val dimension: Int) {
         update(id) { it.copy(voicePrint = null, updatedAtMillis = nowMillis) }
 
     /** Removes the speaker entirely. Returns false if there was none with this ID. */
-    fun deleteSpeaker(id: Long): Boolean = profiles.remove(id) != null
+    fun deleteSpeaker(id: Long): Boolean {
+        if (ownSpeakerId == id) ownSpeakerId = null
+        return profiles.remove(id) != null
+    }
 
     /** Deletes every voice print (e.g. "alle Stimmabdrücke löschen"); names and consents stay. */
     fun deleteAllVoicePrints(nowMillis: Long) {
