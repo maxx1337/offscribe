@@ -54,10 +54,10 @@ Ablauf vor jeder Code-Arbeit:
   Verschlüsselung, evtl. Protokoll 30); vorher Diagnosebericht mit Protokollversion festhalten
 - [ ] **[frei]** Fehler (Nutzer, 2026-12-09): Eine geladene Plaud-Aufnahme, die in der App gelöscht wurde, lässt sich
   nicht erneut vom Rekorder laden; die App hält sie weiter für „auf dem Handy“. Ursache ungeprüft
-- [ ] **[in Arbeit: Thread „Plaud-Dateien abspielen und auswählen“, 2026-12-09, claude/project-thread-8oewuc]** Markierungen per Knopfdruck während der Aufnahme finden (Nutzer, 2026-12-09):
-  Aufnahme mit und ohne Markierung vergleichen (Zusatzbytes, Container-Kopf), danach im Player anzeigen.
-  Zusatzbytes: bei allen Aufnahmen `01 00`, also nicht in der Liste (Nutzer am Gerät, 2026-12-09). Gefunden: `PTAG`-Pakete
-  im Zusatz-Stream (`plaud-protokoll.md`). Jetzt: Markierungen speichern, im Player und Transkript zeigen (Nutzer, 2026-12-10)
+- [x] Markierungen per Knopfdruck (Nutzer, 2026-12-09): `PTAG`-Pakete im Zusatz-Stream (`plaud-protokoll.md`), gespeichert als
+  `markierungen.txt` (alte Aufnahmen werden beim Lesen der Liste nachgeholt), im Player als Fähnchen, im Transkript und in der Liste
+- [ ] **[wartet: Nutzer am Gerät]** Markierungen in der App prüfen; danach „Zusatzbytes“ und „Dateidetails“ wieder entfernen
+  (erst nach der Klärung der Tonqualität: Dateidetails zeigen Eingangsrate und Bitrate)
 - [ ] **[wartet: Nutzer am Gerät]** Am Gerät prüfen: siehe Liste in `plaud-protokoll.md`, dazu:
   - Login auf web.plaud.ai in der App (Cookie `pld_ut`, auch mit Google/Apple-Anmeldung)
   - Antworten von `sn-sign` und `gen_key` (Fernet, Region-Umleitung, ob `gen_key` jedes Mal ein neues Paar liefert)
