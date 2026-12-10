@@ -36,6 +36,15 @@ class PlaudAudioConverterTest {
     }
 
     @Test
+    fun marksComeOutOfTheConverter() {
+        val marked = PlaudAudioTestData.encrypt(OggTestData.withMarks(11_700, 24_660), key, ToyRsa::wrap)
+        val converter = PlaudAudioConverter(ToyRsa.decryptor)
+        marked.toList().chunked(333).forEach { converter.feed(it.toByteArray()) }
+        converter.finish()
+        assertEquals(listOf(11_700L, 24_660L), converter.marksMillis)
+    }
+
+    @Test
     fun wrongKeyIsDetected() {
         val wrong = RsaPkcs1Decryptor { ByteArray(32) { 9 } }
         assertFailsWith<InvalidAudioException> { convert(1000, wrong) }

@@ -48,16 +48,26 @@ Ablauf vor jeder Code-Arbeit:
 - [x] Plaud-Bildschirm
   (Nutzer, 2026-12-09): „Liste aktualisieren“ ohne neues Verbinden, NS/AGC-Byte aus dem Handshake anzeigen, ungefragte
   Meldungen des Rekorders protokollieren (für Aufnahmestatus). Nur lesend.
+- [x] Aufnahmestart
+  und -ende des Rekorders erkennen (Meldungen 20/23, am Gerät beobachtet): anzeigen, nach dem Ende Liste neu laden
+- [ ] **[wartet: Bluetooth-Mitschnitt, Freigabe]** Markierung aus der App setzen (Plaud-App kann das, Nutzer 2026-12-10);
+  laut Firmware-Analyse vermutlich Befehl 38, Format unbekannt; nicht von E-024 gedeckt
 - [ ] **[wartet: Bluetooth-Mitschnitt]** Aufnahme am Rekorder starten/pausieren/beenden (freigegeben, E-024); braucht einen
   Mitschnitt der Plaud-App, Befehle laut Firmware-Analyse 20–23. Rauschunterdrückung/Aufnahmemodus umstellen: nicht freigegeben
 - [ ] **[wartet: Nutzer am Gerät]** Firmware-Update V1.1.6 erst nach Test mit der jetzigen Firmware (ändert laut Hinweis die
   Verschlüsselung, evtl. Protokoll 30); vorher Diagnosebericht mit Protokollversion festhalten
+- [x] Automatisch verbinden und neue Aufnahmen laden (Nutzer, 2026-12-10, E-025): Schalter „Automatisch übertragen“ auf dem
+  Plaud-Bildschirm, verbindet in Reichweite ohne Tippen, bleibt verbunden, lädt nur Aufnahmen nach dem Einschalten.
+  Android über Begleitgerät (`CompanionDeviceManager`), iOS über wartende Verbindung mit State Restoration. Nur Befehle 1/26/28
+- [ ] **[wartet: Nutzer am Gerät]** Automatisch übertragen prüfen: Android-Dialog findet den Rekorder (nach Seriennummer),
+  Wiederverbinden nach außer Reichweite, iPhone im Hintergrund und gesperrt, nach Wegwischen; Akku des Rekorders bei
+  dauerhafter Verbindung; ob die Liste während einer Aufnahme die laufende Aufnahme zeigt
 - [ ] **[frei]** Fehler (Nutzer, 2026-12-09): Eine geladene Plaud-Aufnahme, die in der App gelöscht wurde, lässt sich
   nicht erneut vom Rekorder laden; die App hält sie weiter für „auf dem Handy“. Ursache ungeprüft
-- [ ] **[in Arbeit: Thread „Plaud-Dateien abspielen und auswählen“, 2026-12-09, claude/project-thread-8oewuc]** Markierungen per Knopfdruck während der Aufnahme finden (Nutzer, 2026-12-09):
-  Aufnahme mit und ohne Markierung vergleichen (Zusatzbytes, Container-Kopf), danach im Player anzeigen.
-  Zusatzbytes: bei allen Aufnahmen `01 00`, also nicht in der Liste (Nutzer am Gerät, 2026-12-09). Gefunden: `PTAG`-Pakete
-  im Zusatz-Stream (`plaud-protokoll.md`). Jetzt: Markierungen speichern, im Player und Transkript zeigen (Nutzer, 2026-12-10)
+- [x] Markierungen per Knopfdruck (Nutzer, 2026-12-09): `PTAG`-Pakete im Zusatz-Stream (`plaud-protokoll.md`), gespeichert als
+  `markierungen.txt` (alte Aufnahmen werden beim Lesen der Liste nachgeholt), im Player als Fähnchen, im Transkript und in der Liste
+- [x] „Zusatzbytes“ und „Dateidetails“ wieder entfernt (Tonqualität geklärt: 16 kHz mono, ~32 kbit/s)
+- [ ] **[wartet: Nutzer am Gerät]** Markierungen in der App prüfen (Fähnchen, Leiste, Transkript, Liste)
 - [ ] **[wartet: Nutzer am Gerät]** Am Gerät prüfen: siehe Liste in `plaud-protokoll.md`, dazu:
   - Login auf web.plaud.ai in der App (Cookie `pld_ut`, auch mit Google/Apple-Anmeldung)
   - Antworten von `sn-sign` und `gen_key` (Fernet, Region-Umleitung, ob `gen_key` jedes Mal ein neues Paar liefert)

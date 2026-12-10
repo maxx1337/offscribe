@@ -638,3 +638,56 @@ unbekannt. Quelle soll ein Bluetooth-Mitschnitt der Plaud-App am eigenen Rekorde
 
 **Folgen:** Regel 2 in `CLAUDE.md` wird beim Einbau entsprechend ergänzt. Bis dahin nur lesend: Liste aktualisieren,
 Statusmeldungen des Rekorders protokollieren.
+
+## E-025: Automatisch übertragen: in Reichweite verbinden, verbunden bleiben, neue Aufnahmen laden (2026-12-10)
+
+**Kontext:** Bisher muss man auf dem Plaud-Bildschirm jedes Mal suchen und „Verbinden“ tippen (Nutzer, 2026-12-10).
+Die Plaud-App bietet „Autom. App-Übertragung“: Aufnahmen kommen per Bluetooth im Hintergrund, wenn der Rekorder in der
+Nähe ist.
+
+**Entscheidung:** Ein Schalter „Automatisch übertragen“ auf dem Plaud-Bildschirm, einschaltbar, während ein
+eingerichteter Rekorder verbunden ist. Ab dann gilt für genau diesen Rekorder (`AutoSyncRecorder`, Kern
+`core/plaud/PlaudAutoSync.kt`):
+
+- **Verbinden ohne Tippen**, sobald er in Reichweite ist, auch mit geschlossener App, und beim Öffnen der App oder des
+  Plaud-Bildschirms. Danach **verbunden bleiben**: Meldung 23 („Aufnahme beendet“, am eigenen Gerät beobachtet,
+  `plaud-protokoll.md`) löst „Liste aktualisieren“ aus, zur Sicherheit zusätzlich alle 5 min. Reißt die Verbindung ab
+  (außer Reichweite), wartet die App wieder auf den Rekorder.
+- **Nur neue Aufnahmen** laden: die beim Einschalten neueste `session_id` wird gemerkt (`newerThan`), nur spätere werden
+  automatisch geladen. Ältere bleiben bei „Neue Aufnahmen laden“, damit ein voller Rekorder nicht ungefragt Stunden
+  über Bluetooth schickt. Danach entschlüsseln und transkribieren wie gehabt.
+- **Nur lesende Befehle** (Handshake 1, Liste 26, Download 28), wie beim Tippen; nichts Neues an den Rekorder.
+- **Wiederholen mit Abstand** (`AutoSyncPolicy`): nach einem Fehlschlag 30 s, 1, 2, 5, 10 min; nimmt der Rekorder gerade
+  auf (Handshake-Status 2, [PA]), mindestens 1 min. Nach 6 Fehlschlägen in Folge Pause, bis die App geöffnet wird (Android
+  auch: bis der Rekorder wieder auftaucht). „Trennen“ oder „Abbrechen“ pausiert bis zum nächsten Öffnen des
+  Plaud-Bildschirms.
+
+**Android:** Der Rekorder wird beim Einschalten ein Begleitgerät (`CompanionDeviceManager`, ein Systemdialog).
+Android sucht dann selbst nach ihm und startet `PlaudPresenceService`, wenn er in Reichweite kommt, auch bei
+geschlossener App. Die Zuordnung erlaubt außerdem, den Vordergrunddienst aus dem Hintergrund zu starten
+(`REQUEST_COMPANION_START_FOREGROUND_SERVICES_FROM_BACKGROUND`), also auch die Transkription direkt nach dem Laden.
+Solange Offscribe verbunden ist oder auf den nächsten Versuch wartet, läuft `PlaudTransferService` mit einer Benachrichtigung
+(„Pausieren“). Ausschalten löst die Zuordnung wieder.
+
+**iOS:** Eine wartende Verbindung (`CBCentralManager.connect` ohne Zeitlimit): iOS hält sie auch im Hintergrund und weckt
+die App, sobald der Rekorder in Reichweite ist. Der Central Manager hat eine Restore-ID, die Modelle entstehen beim
+Start der App (`AppModels`), damit iOS die App dafür auch neu starten kann (Bluetooth State Restoration). Ehrliche Grenzen
+(Apple TN3115, `bluetooth-central`):
+
+- **Weggewischt = aus.** Beendet der Nutzer Offscribe im App-Umschalter, startet iOS die App für Bluetooth nicht mehr neu,
+  bis sie wieder geöffnet wird. Ab iOS 26 gilt eine Ausnahme nur für Apps mit AccessorySetupKit (nicht eingebaut,
+  möglicher nächster Schritt).
+- **Neustart:** erst nach dem ersten Entsperren. Bluetooth in den Einstellungen aus- und eingeschaltet: ebenfalls erst
+  nach dem nächsten Öffnen.
+- **Kurze Rechenzeit im Hintergrund.** iOS weckt die App für jedes Bluetooth-Ereignis nur kurz; das Laden lebt davon,
+  dass ständig Pakete kommen (zusätzlich `beginBackgroundTask`). Ob eine lange Aufnahme bei gesperrtem Bildschirm
+  durchläuft, ist am Gerät ungeprüft. Bricht es ab, geht es beim nächsten Verbinden an derselben Stelle weiter.
+- **Transkription erst beim Öffnen:** die lange Aufgabe (`BGContinuedProcessingTask`) darf nur aus dem Vordergrund
+  starten. Im Hintergrund geladene Aufnahmen warten bis zum Öffnen der App.
+- **Pausen zwischen Versuchen** kann eine App im Hintergrund nicht lange abwarten: dort höchstens 20 s, danach wartet
+  wieder die Verbindungsanfrage; nach 6 Fehlschlägen Pause bis zum Öffnen.
+- **AltStore:** läuft das 7-Tage-Zertifikat ab, startet die App gar nicht mehr, auch nicht im Hintergrund.
+
+**Beide:** Solange Offscribe verbunden bleibt, kann sich die Plaud-App nicht mit dem Rekorder verbinden (eine
+Verbindung gleichzeitig, unbestätigt). Wie stark das dauerhafte Verbinden den Akku des Rekorders belastet, ist am Gerät
+zu prüfen; der Rekorder sendet verbunden etwa alle 10 s Meldung 138 (`plaud-protokoll.md`).

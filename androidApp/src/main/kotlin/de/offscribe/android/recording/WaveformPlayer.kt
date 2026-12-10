@@ -70,6 +70,8 @@ fun WaveformPlayer(
     onSkip: (deltaSeconds: Double) -> Unit,
     onCycleSpeed: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Marks set on the Plaud recorder, in seconds; drawn as small flags above the bars. */
+    marks: List<Double> = emptyList(),
 ) {
     val duration = playback.durationSeconds.coerceAtLeast(0.001)
     var dragging by remember { mutableStateOf<Double?>(null) }
@@ -89,6 +91,7 @@ fun WaveformPlayer(
                 onDrag = { dragging = it },
                 onSeek = { dragging = null; onSeek(it) },
                 onCancel = { dragging = null },
+                marks = marks,
                 modifier = Modifier.fillMaxWidth().height(64.dp),
             )
             Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
@@ -161,9 +164,11 @@ private fun WaveformBar(
     onDrag: (Double) -> Unit,
     onSeek: (Double) -> Unit,
     onCancel: () -> Unit,
+    marks: List<Double>,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
+    val markColor = colors.tertiary
     val played = colors.primary
     val playedQuiet = colors.primary.copy(alpha = 0.45f)
     val unplayed = colors.onSurfaceVariant.copy(alpha = 0.5f)
@@ -236,6 +241,22 @@ private fun WaveformBar(
                     else -> unplayedQuiet
                 }
                 drawRoundRect(color, Offset(x, (size.height - h) / 2), Size(barWidth, h), CornerRadius(barWidth / 2))
+            }
+            // Marks: a thin line with a small flag at the top.
+            val markWidth = 1.5.dp.toPx()
+            val flag = 5.dp.toPx()
+            for (mark in marks) {
+                val x = (mark / durationSeconds).toFloat().coerceIn(0f, 1f) * size.width
+                drawRect(markColor, Offset(x - markWidth / 2, 0f), Size(markWidth, size.height))
+                drawPath(
+                    androidx.compose.ui.graphics.Path().apply {
+                        moveTo(x, 0f)
+                        lineTo(x + flag * 1.4f, flag / 2)
+                        lineTo(x, flag)
+                        close()
+                    },
+                    markColor,
+                )
             }
             // Playhead
             val head = 2.dp.toPx()

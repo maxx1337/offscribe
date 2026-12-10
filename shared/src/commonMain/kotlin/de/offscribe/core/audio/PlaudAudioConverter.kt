@@ -13,9 +13,13 @@ class PlaudAudioConverter(private val rsa: RsaPkcs1Decryptor) {
     private var headerBytes = ByteArray(0)
     private var decryptor: PlaudAudioDecryptor? = null
     private var validator: OggValidator? = null
+    private val marks = PlaudMarkScanner()
     private var closed = false
     var header: PlaudAudioHeader? = null
         private set
+
+    /** Marks set with the recorder's button (ms from the start), complete after [finish]. */
+    val marksMillis: List<Long> get() = marks.marksMillis
 
     /** Returns the decrypted Ogg bytes of this chunk (empty while the header is still incomplete). */
     @Throws(InvalidAudioException::class)
@@ -59,6 +63,7 @@ class PlaudAudioConverter(private val rsa: RsaPkcs1Decryptor) {
         if (body.isEmpty()) return body
         val ogg = decryptor!!.decrypt(body)
         validator!!.feed(ogg)
+        marks.feed(ogg)
         return ogg
     }
 

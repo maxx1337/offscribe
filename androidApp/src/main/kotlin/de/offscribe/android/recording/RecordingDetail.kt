@@ -67,6 +67,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import de.offscribe.core.asr.TranscriptFollower
 import de.offscribe.core.asr.TranscriptFormat
 import de.offscribe.core.recording.TranscriptEdits
+import de.offscribe.core.audio.PlaudMarks
+import androidx.compose.foundation.horizontalScroll
 import de.offscribe.core.speakers.SpeakerReview
 import de.offscribe.android.errors.UserErrors
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -104,6 +106,7 @@ fun RecordingDetail(
     // While transcribing, the pieces recognized so far grow here (the list only shows the progress).
     val live = manage.transcription
     val pieces = live?.partial ?: stored
+    val marksByPiece = remember(pieces, recording.marksMillis) { PlaudMarks.byPiece(pieces, recording.marksMillis) }
     val follower = remember(pieces) { TranscriptFollower(pieces) }
     // The stored speakers belong to the stored transcript: no labels on the growing one.
     val labels = remember(pieces, review, live != null) { if (live != null) null else review?.pieceLabels(pieces) }
@@ -293,7 +296,25 @@ fun RecordingDetail(
                     onToggle = player::toggle,
                     onSkip = player::skip,
                     onCycleSpeed = player::cycleSpeed,
+                    marks = recording.marksMillis.map { it / 1000.0 },
                 )
+            }
+            if (recording.marksMillis.isNotEmpty()) {
+                // Marks set on the recorder: tap to play from there (also without a transcript).
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Markierungen:", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    for (mark in recording.marksMillis) {
+                        val time = TranscriptFormat.timestamp(mark / 1000.0)
+                        TextButton(
+                            onClick = { player.seekTo(mark / 1000.0, play = true) },
+                            enabled = playback.ready && !recordingNow,
+                            modifier = Modifier.semantics { contentDescription = "Markierung bei $time abspielen" },
+                        ) { Text("⚑ $time", color = MaterialTheme.colorScheme.tertiary) }
+                    }
+                }
             }
 
             if (live != null && pieces.isEmpty()) {
@@ -309,13 +330,15 @@ fun RecordingDetail(
                 itemsIndexed(pieces) { index, piece ->
                     val highlighted = index == current
                     val label = labels?.getOrNull(index)
+                    val pieceMarks = marksByPiece[index]
                     Column(
                         Modifier
                             .fillMaxWidth()
                             .background(if (highlighted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
                             .semantics(mergeDescendants = true) {
                                 selected = highlighted
-                                label?.let { stateDescription = "spricht: $it" }
+                                val states = listOfNotNull(label?.let { "spricht: $it" }, pieceMarks?.let { "markiert" })
+                                if (states.isNotEmpty()) stateDescription = states.joinToString(", ")
                             }
                             .clickable(
                                 enabled = editMode || (playback.ready && !recordingNow),
@@ -325,11 +348,20 @@ fun RecordingDetail(
                             }
                             .padding(8.dp),
                     ) {
-                        Text(
-                            TranscriptFormat.timestamp(piece.startSeconds) + (label?.let { " · $it" } ?: ""),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                TranscriptFormat.timestamp(piece.startSeconds) + (label?.let { " · $it" } ?: ""),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (pieceMarks != null) {
+                                Text(
+                                    "  ⚑ Markierung",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.tertiary,
+                                )
+                            }
+                        }
                         Text(
                             piece.text,
                             style = MaterialTheme.typography.bodyLarge,

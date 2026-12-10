@@ -114,6 +114,9 @@ final class PlaudRecordingFiles: NSObject, BlockingPlaudTransferStore {
             let summary = try converter.finish()
             try out.synchronize()
             try replaceFile(at: target, with: part)
+            // After audio.ogg: a missing marks file is filled in from it when the list is read.
+            let marks = RecordingMarksCodec.shared.encode(marksMillis: converter.marksMillis)
+            try? Data(marks.utf8).write(to: dir.appendingPathComponent(RecordingFiles.shared.MARKS), options: .atomic)
             return summary.durationSeconds
         } catch {
             converter.close()

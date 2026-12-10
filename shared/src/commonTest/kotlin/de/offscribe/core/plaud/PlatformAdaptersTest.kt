@@ -96,6 +96,22 @@ class PlatformAdaptersTest {
     }
 
     @Test
+    fun automaticTransferLoadsOnlyRecordingsNewerThanTheMark() = runTest {
+        val (link, wire) = backgroundScope.bridge()
+        backgroundScope.launch { FakePlaudDevice(wire, ToyRsa::wrap, signature, "user_9", recordings).run() }
+        val store = MemoryStore()
+        val downloader = PlaudDownloader(link, identity, ToyRsa.decryptor, 20, serial, store)
+        downloader.unlock()
+        // Switched on after the first recording: only the second one is new.
+        val result = downloader.downloadNewerThan(1_765_000_000L, Long.MAX_VALUE) { _, count, _, _ -> assertEquals(1, count) }
+        assertNull(result.failure)
+        assertEquals(listOf(1_765_000_500L), result.downloaded.map { it.sessionId })
+        assertEquals(setOf(1_765_000_500L), store.originals.keys)
+        // Nothing new any more.
+        assertEquals(0, downloader.downloadNewerThan(1_765_000_000L, Long.MAX_VALUE) { _, _, _, _ -> error("no download expected") }.pendingCount)
+    }
+
+    @Test
     fun failedLinkStopsWaitingReceivesAndWrites() = runTest {
         val link = CallbackPlaudLink(244, { _, done -> done("Schreiben fehlgeschlagen") }, onClose = {})
         assertFailsWith<PlaudLinkClosedException> { link.write(byteArrayOf(1)) }

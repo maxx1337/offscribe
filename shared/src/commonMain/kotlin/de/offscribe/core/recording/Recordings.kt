@@ -61,6 +61,7 @@ class RecordingInfo(
  *                /transkript-original.tsv  the recognized version, kept at the first correction
  *                /sprecher.tsv    RecordingSpeakersCodec, when speakers were recognized (E-015)
  *                /transkription-status.txt  TranscriptionStatusCodec: running, failed or cancelled (gone on success)
+ *                /markierungen.txt  RecordingMarksCodec, Plaud only: marks set with the recorder's button
  * ```
  *
  * Everything stays in the app container, excluded from backups (hard rule 1).
@@ -76,6 +77,7 @@ object RecordingFiles {
     const val PLAUD_ORIGINAL = "plaud.bin"
     const val PLAUD_AUDIO = "audio.ogg"
     const val TRANSCRIPTION_STATUS = "transkription-status.txt"
+    const val MARKS = "markierungen.txt"
 
     /** Recorder sample rate: the ASR input format, so no resampling is needed later. */
     const val PHONE_SAMPLE_RATE = 16_000

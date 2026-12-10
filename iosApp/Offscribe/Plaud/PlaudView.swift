@@ -9,13 +9,6 @@ struct PlaudView: View {
     var onOpenRecordings: () -> Void
     var onOpenModelSetup: () -> Void
     @State private var confirmForget = false
-    @State private var details: FileDetails?
-
-    private struct FileDetails: Identifiable {
-        let id = UUID()
-        let title: String
-        let text: String
-    }
     @State private var showReports = false
     private var idle: Bool { model.busy == nil && !model.refreshing }
 
@@ -41,10 +34,16 @@ struct PlaudView: View {
                     }
                 }
             }
+            if model.autoSync != nil || (model.connected != nil && model.busy == nil) {
+                PlaudAutoSyncSection(model: model)
+            }
             if let connected = model.connected {
                 Section("Verbunden: \(connected.name ?? "Plaud-Rekorder")") {
                     ForEach(model.status, id: \.self) { line in
                         Text(line).font(.caption).foregroundStyle(.secondary)
+                    }
+                    if model.recorderRecording {
+                        Label("Rekorder nimmt gerade auf", systemImage: "record.circle").foregroundStyle(.red)
                     }
                     Button("Neue Aufnahmen laden") { model.downloadAll() }
                         .disabled(!idle)
@@ -126,7 +125,7 @@ struct PlaudView: View {
                 OpeningRecordingPlaceholder(recordings: model.recordings)
             }
         }
-        .onAppear { model.screenVisible = true }
+        .onAppear { model.screenAppeared() }
         .onDisappear { model.screenVisible = false }
         // A Bluetooth download stops when the iPhone locks with the app in front; keep the screen on meanwhile.
         .onChange(of: model.busy != nil) { _, busy in ScreenAwake.set(.plaudDownload, busy) }
@@ -143,25 +142,6 @@ struct PlaudView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { model.loginFor = nil } }
-                }
-            }
-        }
-        .sheet(item: $details) { shown in
-            NavigationStack {
-                ScrollView {
-                    Text(shown.text).font(.caption.monospaced()).textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading).padding()
-                }
-                .navigationTitle("Dateidetails \(shown.title)")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Schließen") { details = nil } }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Kopieren") {
-                            UIPasteboard.general.string = shown.text
-                            details = nil
-                        }
-                    }
                 }
             }
         }
@@ -195,19 +175,6 @@ struct PlaudView: View {
             VStack(alignment: .leading) {
                 Text(title)
                 Text("\(Self.size(row.sizeBytes)) · \(Self.status(row))").font(.caption).foregroundStyle(.secondary)
-                Text(String(format: "Zusatzbytes %02X %02X", row.attribute & 0xFF, row.scene & 0xFF))
-                    .font(.caption2).foregroundStyle(.secondary)
-                // Header and Ogg streams of the downloaded file, to find where the recorder stores marks.
-                if row.complete {
-                    Button("Dateidetails") {
-                        Task {
-                            let text = await model.fileDetails(row) ?? "Die Aufnahme ist nicht auf dem iPhone."
-                            details = FileDetails(title: title, text: text)
-                        }
-                    }
-                    .buttonStyle(.borderless)
-                    .font(.caption2)
-                }
             }
             Spacer()
             if row.sizeBytes > 0 {
