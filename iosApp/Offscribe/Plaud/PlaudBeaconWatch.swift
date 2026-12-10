@@ -29,9 +29,15 @@ final class PlaudBeaconWatch: NSObject {
     func requestAlways() { manager.requestAlwaysAuthorization() }
 
     /// Watches the beacons of `serial`; keeps already running regions of the same serial (iOS restored them).
-    func watch(serial: String) {
+    /// False if the serial gives no beacon UUIDs (shorter than 15 characters or not ASCII).
+    @discardableResult
+    func watch(serial: String) -> Bool {
         let wanted = PlaudBeacon.shared.uuids(serial: serial).compactMap { UUID(uuidString: $0) }
-        guard Set(wanted) != Set(ownRegions.map(\.uuid)) else { return }
+        guard !wanted.isEmpty else {
+            stop()
+            return false
+        }
+        guard Set(wanted) != Set(ownRegions.map(\.uuid)) else { return true }
         stop()
         for (index, uuid) in wanted.enumerated() {
             let region = CLBeaconRegion(uuid: uuid, identifier: Self.prefix + String(index))
@@ -40,6 +46,7 @@ final class PlaudBeaconWatch: NSObject {
             region.notifyEntryStateOnDisplay = true
             manager.startMonitoring(for: region)
         }
+        return true
     }
 
     func stop() {
@@ -68,6 +75,8 @@ extension PlaudBeaconWatch: @preconcurrency CLLocationManagerDelegate {
 
     func locationManager(_ manager: CLLocationManager, monitoringDidFailFor region: CLRegion?, withError error: any Error) {
         guard region?.identifier.hasPrefix(Self.prefix) ?? true else { return }
+        // Dropped, so that the next `watch` registers it again instead of counting it as running.
+        if let region { manager.stopMonitoring(for: region) }
         onChange?("Beacon-Überwachung fehlgeschlagen: \(error.localizedDescription)")
     }
 }

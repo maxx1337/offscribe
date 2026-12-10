@@ -78,7 +78,19 @@ final class PlaudModel {
     private let beacons = PlaudBeaconWatch()
     private var beaconError: String?
     /// Beacons come every ~10 s while the recorder sends them: forget failures at most every 10 min because of them.
-    private var lastBeaconResume: Date?
+    /// Kept in UserDefaults, because each beacon may be a fresh background launch.
+    private var lastBeaconResume: Date? {
+        get { UserDefaults.standard.object(forKey: "plaud.lastBeaconResume") as? Date }
+        set { UserDefaults.standard.set(newValue, forKey: "plaud.lastBeaconResume") }
+    }
+    /// Ends the background time of the latest beacon; replaced by each new one.
+    private var beaconTimer: Task<Void, Never>?
+    /// "Trennen" or "Abbrechen" with automatic transfer on: kept in UserDefaults, so that a relaunch for the beacon or
+    /// the waiting connection does not connect against the user's wish. Cleared when the Plaud screen is opened.
+    private var autoPausedByUser: Bool {
+        get { UserDefaults.standard.bool(forKey: "plaud.autoPausedByUser") }
+        set { UserDefaults.standard.set(newValue, forKey: "plaud.autoPausedByUser") }
+    }
     /// Loaded in the background: transcribed when the app is opened (iOS allows the long task only from the front).
     /// Kept in UserDefaults, because iOS may end the app before it is opened again.
     private var transcribeWhenActive: [String] {
@@ -109,9 +121,17 @@ final class PlaudModel {
         bluetooth.onRestore = { [weak self] ids in self?.restored(ids) }
         beacons.onNear = { [weak self] in self?.beaconSeen() }
         beacons.onChange = { [weak self] failure in
-            self?.beaconError = failure
-            self?.updateBeaconWatch()
+            guard let self else { return }
+            if let failure {
+                // Not registered again right away (a lasting failure would loop); the next launch tries again.
+                self.beaconError = failure
+                if self.beaconWake { self.beaconStatus = failure }
+            } else {
+                self.beaconError = nil
+                self.updateBeaconWatch()
+            }
         }
+        if autoPausedByUser { autoPolicy.userDisconnected() }
         autoSync = AutoSyncRecorder.Companion.shared.decode(text: UserDefaults.standard.string(forKey: Self.autoSyncKey))
         // Created at launch (also a background launch for the waiting connection or a beacon): wait for the recorder.
         updateBeaconWatch()
@@ -206,6 +226,7 @@ final class PlaudModel {
                 busy = nil
                 if autoConnected {
                     autoPolicy.resume()
+                    autoPausedByUser = false
                     autoStatus = Self.autoConnectedText
                     loadNewAutomatically(rows)
                 }
@@ -486,6 +507,7 @@ final class PlaudModel {
         if autoSync != nil {
             // "Abbrechen" or "Trennen" wins over automatic transfer until the Plaud screen is opened again.
             autoPolicy.userDisconnected()
+            autoPausedByUser = true
             cancelAutoTask()
             autoStatus = "Pausiert, bis du den Plaud-Bildschirm wieder öffnest."
         }
@@ -518,6 +540,7 @@ final class PlaudModel {
         screenVisible = true
         guard autoSync != nil else { return }
         autoPolicy.resume()
+        autoPausedByUser = false
         replaceScheduledRetry()
         armAutoSync()
     }
@@ -618,6 +641,7 @@ final class PlaudModel {
         UserDefaults.standard.set(auto.encode(), forKey: Self.autoSyncKey)
         autoSync = auto
         autoPolicy.resume()
+        autoPausedByUser = false
         autoStatus = Self.autoConnectedText
         info = "Automatisch übertragen ist an."
         updateBeaconWatch()
@@ -625,6 +649,7 @@ final class PlaudModel {
 
     func disableAutoSync() {
         UserDefaults.standard.removeObject(forKey: Self.autoSyncKey)
+        autoPausedByUser = false
         autoSync = nil
         autoStatus = nil
         stopAutoWaiting()
@@ -654,7 +679,10 @@ final class PlaudModel {
         }
         switch beacons.authorization {
         case .authorizedAlways:
-            beacons.watch(serial: auto.serial)
+            guard beacons.watch(serial: auto.serial) else {
+                beaconStatus = "Die Seriennummer dieses Rekorders passt nicht zum bekannten Beacon."
+                return
+            }
             beaconStatus = beaconError ?? "Wartet auf den Beacon des Rekorders."
         case .authorizedWhenInUse:
             // Monitoring needs "Immer"; with "Beim Verwenden" iOS would not wake the app.
@@ -672,19 +700,23 @@ final class PlaudModel {
     private func beaconSeen() {
         guard beaconWake, autoSync != nil else { return }
         beaconStatus = "Beacon zuletzt um \(Date().formatted(date: .omitted, time: .shortened)) gesehen."
-        guard connected == nil, busy == nil else { return }
-        backgroundTime.begin("Plaud-Beacon")
+        guard connected == nil, busy == nil, loginFor == nil, !autoPausedByUser else { return }
         if lastBeaconResume.map({ Date().timeIntervalSince($0) > 600 }) ?? true {
             lastBeaconResume = Date()
             // Like Android's presence event: the recorder is near, earlier failures no longer count (a "Trennen" does).
             autoPolicy.recorderAppeared()
             replaceScheduledRetry()
         }
-        armAutoSync(ignoreDelay: UIApplication.shared.applicationState != .active)
-        Task {
+        // Nothing to do: paused, or the waiting connection is already out (it wakes the app on its own).
+        if autoPolicy.paused || (autoTask != nil && !autoRetryScheduled) { return }
+        backgroundTime.begin("Plaud-Beacon")
+        beaconTimer?.cancel()
+        beaconTimer = Task {
             try? await Task.sleep(for: .seconds(25))
+            guard !Task.isCancelled else { return }
             backgroundTime.end("Plaud-Beacon")
         }
+        armAutoSync(ignoreDelay: UIApplication.shared.applicationState != .active)
     }
 
     /// The app came to the front (or was opened): forget earlier failures and wait for the recorder again.
@@ -793,7 +825,8 @@ final class PlaudModel {
             autoStatus = "\(reason) Nächster Versuch ab \(Self.clock(later.atMillis))."
             scheduleAutoRetry(at: later.atMillis)
         } else if decision is AutoSyncPolicyDecisionPaused {
-            autoStatus = "\(reason) Pausiert nach \(AutoSyncPolicy.Companion.shared.MAX_FAILURES) Versuchen, bis du Offscribe öffnest."
+            autoStatus = "\(reason) Pausiert nach \(AutoSyncPolicy.Companion.shared.MAX_FAILURES) Versuchen, bis du Offscribe öffnest"
+                + (beaconWake ? " oder der Beacon des Rekorders nach frühestens 10 min wieder kommt." : ".")
         } else {
             armAutoSync()
         }
