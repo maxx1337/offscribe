@@ -32,7 +32,7 @@ und keinen Text.
 
 | Modell | Größe | Wo |
 |---|---|---|
-| pyannote segmentation-3.0 (int8, MIT) | 1,5 MB | immer in der App |
+| Segmentierung aus pyannote speaker-diarization-community-1 (fp32, nach ONNX exportiert, CC BY 4.0, E-026) | 5,9 MB | immer in der App |
 | 3D-Speaker CAM++ zh_en advanced (Apache-2.0) | 28 MB | in Release-Builds (Android-Release, iOS-`.ipa` aus der CI); Debug-Builds: von Hand |
 
 Quellen, Revisionen und Prüfsummen: `BundledModels` (gemeinsamer Code), `androidApp/build.gradle.kts`,

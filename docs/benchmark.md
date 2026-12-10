@@ -305,6 +305,51 @@ ASR-Raum-Set). Gegenprobe: CallHome Deutsch (8 echte Telefonate, je 2 Personen, 
   besser, ist aber auf CallHome kaum prüfbar (dort sprechen 15 von 16 Personen über 90 s, eine 30 s) und würde eine leise Person mit wenig
   Sprache leicht einer anderen zuschlagen. Den Rest erledigt der Nutzer von Hand (Sprecherzahl, E-023).
 
+## Sprechertrennung: community-1 (2026-12-10)
+
+Frage: Was nutzen die Großen, und hilft es uns? Geprüft mit `bench/offbench/diarize_room.py` (Befehle `hybrid` und
+`score`), `bench/tools/diarize_pyannote.py`, `bench/tools/export_community1_segmentation.py`; Ergebnisse
+`bench/results/diarization/hybrid.txt` und `hyp_community1.json`. Daten wie im Abschnitt davor (sauber, Raum, CallHome).
+
+**Kandidaten:**
+
+- **pyannote speaker-diarization-community-1** (pyannote.audio 4.2, CC BY 4.0): Segmentierung (PyanNet), WeSpeaker
+  ResNet34, PLDA und VBx-Clustering. Quelle: `pyannote-community/speaker-diarization-community-1`, Revision
+  `8a527374`, Dateien gleich dem gesperrten Original (SHA-256 verglichen). Die volle Pipeline braucht PyTorch; auf der
+  CPU der Sandbox RTF 0,8–3,3 (pro Aufnahme, Log), für das Handy so nicht brauchbar. Für iOS gibt es CoreML-Umsetzungen
+  (FluidAudio), für Android nur lose ONNX-Teile; sherpa-onnx kennt kein VBx. Lauf abgebrochen nach 2 sauberen und
+  10 Raum-Meetings: sauber 1,0 % (2 Aufnahmen), Raum 14,4 % mit 6 zu viel (10 Aufnahmen). Auf den Raum-Meetings nicht
+  besser als die Lösung unten.
+- **DiariZen** (BUT-FIT, WavLM + pyannote): in Studien das beste offene System, aber Gewichte CC BY-NC 4.0 (nicht
+  kommerziell). Für die App nicht nutzbar, deshalb nicht gemessen (Skript `bench/tools/diarize_diarizen.py` liegt bereit).
+- **NVIDIA Sortformer:** höchstens 4 Sprecher, nicht geprüft.
+
+**Lösung für die App:** nur die Segmentierung von community-1 nehmen, selbst nach ONNX exportiert (fp32, 5,9 MB, mit den
+Metadaten, die sherpa-onnx erwartet), sonst alles wie bisher (CAM++ zh_en, FastClustering, Zusammenlegen nach
+`RecognitionPolicy`). Dazu neu: Sprecher mit weniger als 10 s Sprache gehen an den ähnlichsten größeren Sprecher
+(wie pyannotes Mindestgröße eines Clusters).
+
+| Variante | Sauber DER | zu viel / zu wenig | Raum DER | zu viel / zu wenig | CallHome DER | zu viel / zu wenig |
+|---|---|---|---|---|---|---|
+| bisher: segmentation-3.0 int8, Schwelle 0,8, Zusammenlegen | 3,8 % | 0 / 1 | 15,1 % | 9 / 0 | 19,4 % | 0 / 3 |
+| community-1-Segmentierung, 0,75, nur Zusammenlegen | 3,1 % | 1 / 0 | 8,7 % | 19 / 0 | 8,9 % | 0 / 1 |
+| **community-1-Segmentierung, 0,75, Zusammenlegen + kleine anschließen (App)** | **3,1 %** | **1 / 0** | **8,3 %** | **2 / 0** | **8,9 %** | **0 / 1** |
+| dasselbe mit Schwelle 0,7 | 4,7 % | 2 / 0 | 8,3 % | 2 / 0 | 9,0 % | 1 / 1 |
+| dasselbe mit Schwelle 0,8 | 2,3 % | 0 / 0 | 7,6 % | 1 / 0 | 15,5 % | 0 / 4 |
+| dasselbe mit Schwelle 0,9 | 4,9 % | 0 / 4 | 6,5 % | 1 / 0 | 20,2 % | 0 / 5 |
+| dasselbe, int8 quantisiert, Schwelle 0,7 | 6,3 % | | 14,9 % | | 15,4 % | |
+| kleine erst unter 20 s anschließen (0,75) | 5,2 % | 1 / 4 | 10,4 % | 2 / 4 | 8,9 % | 0 / 1 |
+
+- Die neue Segmentierung bringt den größten Teil: Raum 15 → 8 %, Telefonate 19 → 9 %. Mit 0,8 zerfallen im Raum zwar
+  weniger Sprecher, aber in den Telefonaten fehlen 4 Personen; 0,75 ist der Kompromiss.
+- Ohne „kleine anschließen“ hat der Raum mit der neuen Segmentierung 19 Sprecher zu viel, mit 2. Unter 20 s gehen
+  echte Personen verloren (4 fehlen), 10 s nicht.
+- int8 verliert viel (Raum 8,3 → 14,9 %), deshalb fp32. Größe 1,5 → 5,9 MB.
+- Auf CallHome macht das Zusammenlegen nach `RecognitionPolicy` mit der neuen Segmentierung etwas schlechter
+  (7,1 → 8,9 %, 1 Person fehlt), im Raum viel besser (19 → 2 zu viel bei 8,3 %). Behalten.
+- **Ehrlich:** Schwelle und 10 s sind auf denselben Daten gewählt, auf denen sie berichtet werden. Die Rechenzeit der
+  größeren Segmentierung am Handy ist nicht gemessen (Stichprobe am Gerät offen).
+
 ## Einschränkungen
 
 - **Synthetische Meetings sind viel zu leicht:** vorgelesene Hörbuch-Sprache, lange Beiträge (10–20 s), keine

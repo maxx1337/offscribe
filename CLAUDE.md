@@ -127,6 +127,9 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
   iOS-UI-Test). Prüfung am Gerät offen.
 - Zu viele Sprecher (E-023): ähnliche Stimmen werden nach `RecognitionPolicy` zusammengelegt; von Hand „Zu viele?“
   (Sprecherzahl) und „dieselbe Stimme wie“ (`RecordingSpeakerData.reducedTo`/`merged`). Raum-Test `bench/offbench/diarize_room.py`.
+- Sprechertrennung (E-026): Segmentierung aus pyannote community-1 (fp32-ONNX, 5,9 MB, CC BY 4.0, aus
+  `maxx1337/offscribe-models` per Commit-URL), Schwelle 0,75, Sprecher unter 10 s Sprache an den ähnlichsten größeren.
+  Benchmark: Raum 15 → 8 %, CallHome 19 → 9 % DER. DiariZen ist nicht kommerziell nutzbar (CC BY-NC).
 - Sprachmodelle (E-022): mehrere zur Auswahl (`AsrModelSpec.ALL`), FastConformer DE (Standard) und Cohere Transcribe 2
   Nano (4 Bit, 480 MB, halb so viele Fehler bei Hall und Lärm, `docs/benchmark.md` zweite Runde); Auswahl unter
   Einstellungen → Sprachmodell, eigener Ordner je Modell. sherpa-onnx 1.13.4.

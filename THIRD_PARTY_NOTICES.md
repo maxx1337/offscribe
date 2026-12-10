@@ -100,3 +100,23 @@ https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano (Cohere und Cohere 
 (geprüft an den Hugging-Face-Metadaten). 4-Bit-ONNX von whisperian, neu veröffentlicht von melser, für sherpa-onnx
 angeordnet von Sporer (`Sporer/sherpa-onnx-cohere-transcribe-2.0-nano-int4`, Revision `3091c248`, mit `LICENSE` und
 `NOTICE.md`). Das Modell liegt nicht im Repository; die App zeigt die Namensnennung beim Modell an (E-022).
+
+## Segmentierung aus pyannote speaker-diarization-community-1 (in der App)
+
+https://huggingface.co/pyannote/speaker-diarization-community-1 (pyannoteAI), Lizenz: CC BY 4.0 (geprüft an den
+Hugging-Face-Metadaten). Bezogen über den ungesperrten Spiegel `pyannote-community/speaker-diarization-community-1`,
+Revision `8a527374977391da736e0daaef26855d949d9685` (Dateien gleich dem Original). **Geändert:** nur das
+Segmentierungsmodell, von PyTorch nach ONNX (fp32) exportiert, mit Metadaten für sherpa-onnx; liegt mit Skript und
+Hinweis im Repository `maxx1337/offscribe-models` (`speakers/pyannote-community-1-segmentation/`). Die App zeigt die
+Namensnennung im Testbildschirm bei „Sprecher erkennen“ an (`BundledModels.SPEAKER_ATTRIBUTION`, E-026).
+Volltext: https://creativecommons.org/licenses/by/4.0/
+
+## Sprechermodell 3D-Speaker CAM++ zh_en advanced (in Release-Builds)
+
+https://github.com/modelscope/3D-Speaker, ONNX von sherpa-onnx (`3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx`).
+Lizenz: Apache License 2.0 (laut `docs/sprechererkennung.md`, E-013). Volltext: https://www.apache.org/licenses/LICENSE-2.0
+
+## Silero VAD (in der App)
+
+https://github.com/snakers4/silero-vad, Lizenz: MIT. Copyright Silero Team. In der App für lange Aufnahmen (E-009).
+

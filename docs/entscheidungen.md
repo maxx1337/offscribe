@@ -691,3 +691,32 @@ Start der App (`AppModels`), damit iOS die App dafür auch neu starten kann (Blu
 **Beide:** Solange Offscribe verbunden bleibt, kann sich die Plaud-App nicht mit dem Rekorder verbinden (eine
 Verbindung gleichzeitig, unbestätigt). Wie stark das dauerhafte Verbinden den Akku des Rekorders belastet, ist am Gerät
 zu prüfen; der Rekorder sendet verbunden etwa alle 10 s Meldung 138 (`plaud-protokoll.md`).
+
+
+## E-026: Sprechertrennung mit der Segmentierung von pyannote community-1, kleine Sprecher anschließen (2026-12-10)
+
+**Kontext:** Im Raum zerfallen Personen weiter in mehrere Sprecher (iPhone: 7 statt 4), CallHome hatte 19 % DER.
+Der Nutzer wollte wissen, was die Großen nutzen, und es testen. Benchmark: `docs/benchmark.md`
+„Sprechertrennung: community-1“.
+
+**Entscheidung:**
+
+- Segmentierung: statt pyannote segmentation-3.0 (int8) die Segmentierung aus pyannote speaker-diarization-community-1
+  (CC BY 4.0), von uns nach ONNX exportiert (fp32, 5,9 MB; int8 war deutlich schlechter). Embedding (CAM++ zh_en) und
+  FastClustering bleiben. Die volle community-1-Pipeline (PyTorch, PLDA, VBx) ist für die App zu schwer und im Raum
+  nicht besser.
+- Cluster-Schwelle 0,8 → 0,75. Danach wie bisher Zusammenlegen nach `RecognitionPolicy` (E-023), dann neu:
+  Sprecher mit weniger als 10 s Sprache gehen an den ähnlichsten größeren (`DiarizationSettings.MIN_SPEAKER_SECONDS`).
+  Gibt es keinen größeren, bleibt alles getrennt.
+- Ergebnis (sauber / Raum / CallHome): DER 3,8 / 15,1 / 19,4 % → 3,1 / 8,3 / 8,9 %; zu viele Sprecher im Raum 9 → 2.
+- Hosting: Die ONNX-Datei liegt im öffentlichen Repo `maxx1337/offscribe-models` (mit Export-Skript und Hinweis auf
+  die Änderung, wie CC BY verlangt) und wird beim Bauen über eine feste Commit-URL von `raw.githubusercontent.com`
+  geladen, SHA-256 geprüft (Gradle, iOS-Skript, `BundledModels`, `bench/offbench/config.py`).
+- Namensnennung in der App: Testbildschirm, bei „Sprecher erkennen“ (`BundledModels.SPEAKER_ATTRIBUTION`),
+  und `THIRD_PARTY_NOTICES.md`.
+- DiariZen (bestes offenes System) scheidet aus: Gewichte CC BY-NC 4.0. NVIDIA Sortformer: höchstens 4 Sprecher.
+  Cloud-Dienste (pyannoteAI, AssemblyAI usw.) verbietet Regel 1.
+
+**Folgen und Einschränkungen:** Wer in einer Aufnahme insgesamt weniger als 10 s spricht, wird einem anderen
+Sprecher zugeschlagen; „Zu viele?“ und „dieselbe Stimme wie“ (E-023) bleiben für den Rest. Schwelle und 10 s sind auf
+denselben Testdaten gewählt. Rechenzeit und Speicher der größeren Segmentierung am Handy sind ungeprüft.

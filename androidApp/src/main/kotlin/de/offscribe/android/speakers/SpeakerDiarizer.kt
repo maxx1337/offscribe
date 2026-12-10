@@ -34,8 +34,8 @@ class SpeakerModels(val assets: AssetManager?, val segmentation: String, val emb
 
 /**
  * Finds the speaker models (E-013). pyannote community-1 segmentation (5.9 MB, E-026) is always in the APK.
- * CAM++ (28 MB) is in the APK of release builds only; debug builds use a copy pushed with adb to [devEmbeddingFile]. Every file is checked
- * against [BundledModels] once per process before use.
+ * CAM++ (28 MB) is in the APK of release builds only; debug builds use a copy pushed with adb to [devEmbeddingFile].
+ * Every file is checked against [BundledModels] once per process before use.
  */
 object SpeakerModelLocator {
     const val ASSET_DIR = "speakers"
