@@ -32,8 +32,10 @@ Nichts davon ist bisher an unserem eigenen Gerät geprüft.
   Standort „Immer“ (docs.plaud.ai `plaud-embedded/ios-sdk`, unbestätigt, Seite aus der Sandbox nicht erreichbar).
   Zweiter Scan (2026-12-10, „Auto-Übertragung“ in der Plaud-App eingeschaltet, iPhone zeigt den Rekorder in den
   Bluetooth-Einstellungen dauerhaft als verbunden): gleiche Herstellerdaten, aber **andere Bluetooth-Adresse** (zufällige,
-  wechselnde Adresse, vermutlich RPA), und der Rekorder **sendet weiter Werbung, während er mit dem iPhone verbunden ist**.
-  Wieder kein iBeacon in 60 s. Folge: Wiederfinden über die Adresse ist ohne Kopplung unsicher (Android-Teil von E-025);
+  wechselnde Adresse, vermutlich RPA). **Solange er mit dem iPhone verbunden ist, sendet er keine Werbung**; der Scan sah
+  ihn erst mit ausgeschaltetem iPhone-Bluetooth. Auch dann kein iBeacon in 60 s. Die Plaud-App begründet „Standort
+  immer“ so: „um gekoppelte Geräte in der Nähe zu erkennen und automatisch über Bluetooth erneut zu verbinden“
+  (Systemdialog der Plaud-App, Screenshot des Nutzers); wie genau, ist unbestätigt. Folge: Wiederfinden über die Adresse ist ohne Kopplung unsicher (Android-Teil von E-025);
   iOS löst die Adresse nur für ein gekoppeltes Gerät stabil auf (unbestätigt).
 
 ## GATT
