@@ -26,6 +26,10 @@ import kotlinx.coroutines.launch
  * Keeps the process alive while [PlaudController] downloads from the recorder, so a long Bluetooth transfer
  * continues with the screen off or the app in the background (type `connectedDevice`). Shows only the
  * progress, with a cancel button; the work itself lives in [PlaudController].
+ *
+ * With automatic transfer (E-025) it also runs while the app stays connected to the recorder or waits for the next
+ * attempt ([PlaudState.keepsService]), so the recorder's "recording ended" reaches the app; the button then pauses
+ * automatic transfer ("Trennen").
  */
 class PlaudTransferService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -39,7 +43,7 @@ class PlaudTransferService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val controller = PlaudController.current()
         if (intent?.action == ACTION_CANCEL) {
-            controller?.cancel()
+            if (controller?.state?.value?.busy == null && controller?.state?.value?.autoSync != null) controller.disconnect() else controller?.cancel()
             if (collector == null) stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -58,10 +62,11 @@ class PlaudTransferService : Service() {
         if (collector?.isActive == true) return START_NOT_STICKY
         collector = scope.launch {
             controller.state
-                .map { it.busy to it.progress?.let { p -> (p * 100).toInt() } }
+                .map { Triple(it.busy, it.progress?.let { p -> (p * 100).toInt() }, it.keepsService to it.autoStatus) }
                 .distinctUntilChanged()
-                .collect { (busy, _) ->
-                    if (busy == null) {
+                .collect { (busy, _, keep) ->
+                    if (busy == null) releaseWakeLock()
+                    if (!keep.first) {
                         releaseWakeLock()
                         ServiceCompat.stopForeground(this@PlaudTransferService, ServiceCompat.STOP_FOREGROUND_REMOVE)
                         // Ignored if a newer start arrived in the meantime.
@@ -102,15 +107,17 @@ class PlaudTransferService : Service() {
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val percent = state?.progress?.let { (it * 100).toInt() }
+        // Idle with automatic transfer: no progress bar, the button pauses it.
+        val idleAuto = state != null && state.busy == null && state.autoSync != null
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle("Plaud-Rekorder")
-            .setContentText(state?.busy ?: "Lade …")
-            .setProgress(100, percent ?: 0, percent == null)
+            .setSmallIcon(if (idleAuto) android.R.drawable.stat_sys_data_bluetooth else android.R.drawable.stat_sys_download)
+            .setContentTitle(if (idleAuto) "Plaud-Rekorder: automatisch übertragen" else "Plaud-Rekorder")
+            .setContentText(if (idleAuto) state?.autoStatus ?: "Wartet auf den Rekorder …" else state?.busy ?: "Lade …")
+            .apply { if (!idleAuto) setProgress(100, percent ?: 0, percent == null) }
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(open)
-            .addAction(0, "Abbrechen", cancel)
+            .addAction(0, if (idleAuto) "Pausieren" else "Abbrechen", cancel)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
     }

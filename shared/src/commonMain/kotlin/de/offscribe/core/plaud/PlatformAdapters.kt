@@ -188,8 +188,19 @@ class PlaudDownloader(
     suspend fun downloadOnly(sessionIds: List<Long>, freeBytes: Long, progress: Progress): Result =
         download(sessionIds.toSet(), freeBytes, progress)
 
-    private suspend fun download(only: Set<Long>?, freeBytes: Long, progress: Progress): Result {
-        val pending = sync.pending(client.listRecordings(), only)
+    /**
+     * Automatic transfer (E-025): only recordings started after [newerThan] ([AutoSyncRecorder.newerThan]) that are not
+     * on the phone yet. One list request; [Result.pendingCount] 0 when there is nothing new.
+     */
+    @Throws(Exception::class)
+    suspend fun downloadNewerThan(newerThan: Long, freeBytes: Long, progress: Progress): Result {
+        val listing = client.listRecordings()
+        val ids = AutoSyncPolicy.toLoad(listing, newerThan) { false }.toSet()
+        return download(ids, freeBytes, progress, listing)
+    }
+
+    private suspend fun download(only: Set<Long>?, freeBytes: Long, progress: Progress, listing: List<DeviceRecording>? = null): Result {
+        val pending = sync.pending(listing ?: client.listRecordings(), only)
         val missing = pending.sumOf { maxOf(0L, it.sizeBytes - transferStore.partialLength(serial, it)) }
         val space = StorageCheck.beforeDownload(freeBytes, missing, pending.sumOf { it.sizeBytes })
         if (space is StorageVerdict.Blocked) return Result(emptyList(), pending.size, space.message, disconnected = false, outOfSpace = true)

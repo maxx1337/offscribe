@@ -15,11 +15,10 @@ struct ContentView: View {
     @State private var modelImportRequested = false
     let appLock: AppLockModel
 
-    init(appLock: AppLockModel) {
+    init(appLock: AppLockModel, recordings: RecordingsModel, plaud: PlaudModel) {
         self.appLock = appLock
-        let recordings = RecordingsModel()
         _recordings = State(initialValue: recordings)
-        _plaud = State(initialValue: PlaudModel(recordings: recordings))
+        _plaud = State(initialValue: plaud)
     }
 
     var body: some View {
@@ -100,5 +99,6 @@ enum DeepLink {
 }
 
 #Preview {
-    ContentView(appLock: AppLockModel())
+    let models = AppModels()
+    ContentView(appLock: AppLockModel(), recordings: models.recordings, plaud: models.plaud)
 }

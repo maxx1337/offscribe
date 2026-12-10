@@ -15,15 +15,22 @@ struct FoundRecorder: Identifiable, Equatable {
 /// a `CallbackPlaudLink` (GATT service 0x1910, notify 0x2BB0, write 0x2BB1; [PA], [OP] in docs/plaud-protokoll.md).
 /// Writes go out one at a time without response, paced by `canSendWriteWithoutResponse`. All callbacks arrive on
 /// the main queue (the main actor's).
+///
+/// Automatic transfer (E-025) uses a waiting connection (`connect(_:waitForever:)`): iOS keeps the request without a
+/// time limit and wakes the app when the recorder is in range. The central manager has a restore identifier, so iOS
+/// relaunches the app in the background for that request after it ended it for memory (not after a force quit, TN3115).
 @MainActor
 final class PlaudBluetooth: NSObject {
     var onDiscover: ((FoundRecorder) -> Void)?
+    /// iOS relaunched the app for a pending Bluetooth request (state restoration); called once with the peripherals.
+    var onRestore: (([UUID]) -> Void)?
 
     private var manager: CBCentralManager?
     private var stateWaiters: [CheckedContinuation<CBManagerState, Never>] = []
     private var peripherals: [UUID: CBPeripheral] = [:]
     private var connection: Connection?
 
+    private static let restoreIdentifier = "de.offscribe.plaud"
     private static let service = CBUUID(string: "1910")
     private static let notifyUUID = CBUUID(string: "2BB0")
     private static let writeUUID = CBUUID(string: "2BB1")
@@ -45,7 +52,8 @@ final class PlaudBluetooth: NSObject {
 
     func waitUntilReady() async -> CBManagerState {
         let manager = self.manager ?? {
-            let created = CBCentralManager(delegate: self, queue: nil)
+            let created = CBCentralManager(delegate: self, queue: nil,
+                                           options: [CBCentralManagerOptionRestoreIdentifierKey: Self.restoreIdentifier])
             self.manager = created
             return created
         }()
@@ -63,8 +71,10 @@ final class PlaudBluetooth: NSObject {
         manager.stopScan()
     }
 
-    /// Connects to `recorder`, subscribes to notifications and returns the link for the shared core.
-    func connect(_ recorder: FoundRecorder) async throws -> CallbackPlaudLink {
+    /// Connects to `recorder`, subscribes to notifications and returns the link for the shared core. With
+    /// `waitForever` the request has no time limit (automatic transfer): it completes when the recorder comes in range,
+    /// also with the app in the background; `disconnect()` withdraws it.
+    func connect(_ recorder: FoundRecorder, waitForever: Bool = false) async throws -> CallbackPlaudLink {
         disconnect()
         guard let manager, manager.state == .poweredOn else { throw SpeechToTextError(message: "Bluetooth ist nicht bereit.") }
         guard let peripheral = peripherals[recorder.id] ?? manager.retrievePeripherals(withIdentifiers: [recorder.id]).first else {
@@ -76,11 +86,8 @@ final class PlaudBluetooth: NSObject {
             connection.setup = continuation
             self.connection = connection
             peripheral.delegate = self
-            connection.timeout = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(30))
-                guard !Task.isCancelled else { return }
-                self?.failSetup("Zeitüberschreitung beim Verbinden")
-            }
+            // The 30 s limit runs from the connection on (services, notifications); waiting for the recorder is unlimited.
+            if !waitForever { armSetupTimeout(connection) }
             manager.connect(peripheral)
         }
     }
@@ -97,6 +104,15 @@ final class PlaudBluetooth: NSObject {
         if let setup = connection.setup {
             connection.setup = nil
             setup.resume(throwing: SpeechToTextError(message: "Verbindung abgebrochen"))
+        }
+    }
+
+    private func armSetupTimeout(_ connection: Connection) {
+        connection.timeout?.cancel()
+        connection.timeout = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(30))
+            guard !Task.isCancelled else { return }
+            self?.failSetup("Zeitüberschreitung beim Verbinden")
         }
     }
 
@@ -208,8 +224,21 @@ extension PlaudBluetooth: @preconcurrency CBCentralManagerDelegate {
         onDiscover?(FoundRecorder(id: peripheral.identifier, name: name, serial: ad.serial, protocolVersion: Int(ad.protocolVersion), rssi: RSSI.intValue))
     }
 
+    func centralManager(_ central: CBCentralManager, willRestoreState dict: [String: Any]) {
+        let restored = dict[CBCentralManagerRestoredStatePeripheralsKey] as? [CBPeripheral] ?? []
+        for peripheral in restored { peripherals[peripheral.identifier] = peripheral }
+        let ids = restored.map(\.identifier)
+        // After the state update: the model connects again, which needs a powered-on manager.
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            _ = await self.waitUntilReady()
+            self.onRestore?(ids)
+        }
+    }
+
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
-        guard connection?.peripheral.identifier == peripheral.identifier else { return }
+        guard let connection, connection.peripheral.identifier == peripheral.identifier else { return }
+        if connection.timeout == nil { armSetupTimeout(connection) }
         peripheral.discoverServices([Self.service])
     }
 

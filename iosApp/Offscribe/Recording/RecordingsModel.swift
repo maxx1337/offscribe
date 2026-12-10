@@ -122,6 +122,12 @@ final class RecordingsModel {
         startNextWaiting()
     }
 
+    /// A Plaud recording loaded in the background (E-025): transcribe it now or after the running one.
+    func enqueueTranscription(_ id: String) {
+        reload()
+        transcribeOrWait(id)
+    }
+
     /// The next waiting import, once a transcription has ended or the model check is done.
     private func startNextWaiting() {
         guard transcription == nil, modelReady == true, !waiting.isEmpty else { return }
