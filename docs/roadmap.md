@@ -131,6 +131,8 @@ Ablauf vor jeder Code-Arbeit:
 - [x] Einwilligung und Löschfunktion (DSGVO Art. 9): Kern (Stimmabdruck nur mit Einwilligung, Widerruf löscht ihn)
 - [x] Einwilligung und Löschen in der Oberfläche (Bildschirm „Sprecher“, E-015)
 - [ ] **[wartet: Nutzer am Gerät]** Sprecher-Oberfläche am Gerät prüfen (Android und iPhone)
+- [ ] **[in Arbeit: Claude Stimmprofil, 2026-12-10, claude/project-thread-auckjr]** Eigenes Stimmprofil (Nutzer, 2026-12-10):
+  die eigene Stimme einmal einsprechen, damit die App einen in Aufnahmen von selbst erkennt (beide Apps)
 
 ## Phase 4: WLAN-Schnelltransfer
 
