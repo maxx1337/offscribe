@@ -106,6 +106,7 @@ class DiarizationTest {
         assertEquals(1, r.speakers.size)
         assertEquals(31.4, r.speakers[0].speechSeconds, 1e-9)
         assertEquals(listOf(0, 0, 0), r.turns.map { it.speaker })
+        assertTrue(r.speakers[0].embedding!!.contentEquals(bob), "keeps its own voiceprint, without alice")
     }
 
     @Test
@@ -122,6 +123,8 @@ class DiarizationTest {
         val r = rs.result()
         assertEquals(2, r.speakers.size)
         assertEquals(listOf(0, 1, 1), r.turns.map { it.speaker })
+        assertTrue(r.speakers[1].embedding!!.contentEquals(carol), "the small speaker's voice is not mixed in")
+        assertEquals(25.0, r.speakers[1].speechSeconds, 1e-9)
 
         val few = RecordingSpeakers()
         few.add(ChunkSpeakers(0.0, listOf(SpeakerTurn(0.0, 5.0, 0), SpeakerTurn(5.0, 9.0, 1)), mapOf(0 to alice, 1 to bob)))

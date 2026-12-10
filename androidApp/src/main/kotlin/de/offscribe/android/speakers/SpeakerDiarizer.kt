@@ -73,6 +73,7 @@ object SpeakerModelLocator {
             verify(embedding) { dev.inputStream() }
             // File mode for both: copy the small segmentation model out of the APK (no backup, app-internal).
             val segFile = File(context.noBackupFilesDir, "$ASSET_DIR/${segmentation.name}")
+            File(context.noBackupFilesDir, "$ASSET_DIR/model.int8.onnx").delete() // segmentation-3.0 before E-026
             if (!segFile.isFile || runCatching { verify(segmentation) { segFile.inputStream() } }.isFailure) {
                 segFile.parentFile!!.mkdirs()
                 assets.open("$ASSET_DIR/${segmentation.name}").use { input -> segFile.outputStream().use { input.copyTo(it) } }

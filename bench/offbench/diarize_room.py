@@ -221,9 +221,8 @@ def merge_rule(turns, embs, rule):
         merged = merge_rule(turns, embs, ("policy",))
         # recompute cluster embeddings of the merged labels (speech-weighted sums of the parts)
         parts: dict = {}
-        old = {(s, e): k for s, e, k in turns}
-        for s, e, k in merged:
-            parts.setdefault(k, set()).add(old[(s, e)])
+        for (_, _, o), (_, _, k) in zip(turns, merged):  # merge_rule keeps the order of the turns
+            parts.setdefault(k, set()).add(o)
         new_embs = {}
         for k, olds in parts.items():
             vs = [(np.array(embs[str(o)][0]) * embs[str(o)][1], embs[str(o)][1]) for o in olds if str(o) in embs]

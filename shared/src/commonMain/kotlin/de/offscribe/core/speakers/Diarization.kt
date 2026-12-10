@@ -4,9 +4,9 @@ import de.offscribe.core.asr.TranscriptFormat
 import de.offscribe.core.asr.TranscriptSegment
 
 /**
- * Settings for finding the speakers of a recording with sherpa-onnx: pyannote segmentation-3.0 finds who speaks
- * when, CAM++ turns speech into embeddings, FastClustering groups them. Values from bench/offbench/diarize.py
- * (docs/benchmark.md, "Sprechertrennung"), E-013.
+ * Settings for finding the speakers of a recording with sherpa-onnx: the segmentation of pyannote community-1
+ * (E-026) finds who speaks when, CAM++ turns speech into embeddings, FastClustering groups them. Values from
+ * bench/offbench/diarize.py (docs/benchmark.md, "Sprechertrennung"), E-013.
  */
 object DiarizationSettings {
     const val SAMPLE_RATE = 16_000
@@ -219,27 +219,28 @@ class RecordingSpeakers {
 
     /**
      * Like pyannote's minimum cluster size: a speaker with less than [DiarizationSettings.MIN_SPEAKER_SECONDS] of speech
-     * joins the most similar larger speaker (cosine, no threshold), or the one nearest in time without an embedding.
-     * Nothing happens when no speaker is that large.
+     * joins the most similar larger speaker (cosine, no threshold), or the one nearest in time if it has no embedding
+     * or no larger speaker has one. Nothing happens when no speaker is that large. All targets are chosen before any
+     * speaker is joined, so the order does not matter (as in bench `absorb_small`). The larger speaker keeps its own
+     * embedding: a voiceprint never takes in speech of a possibly different person (as `RecordingSpeakerData.merged`).
      */
     private fun absorbSmall(groups: MutableMap<Int, Global>, target: MutableMap<Int, Int>) {
         val large = groups.filterValues { it.speech >= DiarizationSettings.MIN_SPEAKER_SECONDS }.keys
         if (large.isEmpty()) return
-        for (k in groups.keys.filter { it !in large }) {
-            val g = groups.getValue(k)
-            val e = g.embedding?.result()
-            val into = e?.let { mine ->
+        val into = groups.keys.filter { it !in large }.associateWith { k ->
+            groups.getValue(k).embedding?.result()?.let { mine ->
                 large.mapNotNull { l ->
                     groups.getValue(l).embedding?.result()?.takeIf { it.size == mine.size }?.let { l to cosineSimilarity(mine, it) }
                 }.maxByOrNull { it.second }?.first
             } ?: nearestInTime(k, large, target)
-            val gi = groups.getValue(into)
-            g.embedding?.let { (gi.embedding ?: ClusterEmbedding().also { n -> gi.embedding = n }).addAll(it) }
-            gi.speech += g.speech
-            gi.firstStart = minOf(gi.firstStart, g.firstStart)
-            groups.remove(k)
-            for ((t, v) in target) if (v == k) target[t] = into
         }
+        for ((k, l) in into) {
+            val g = groups.remove(k)!!
+            val gl = groups.getValue(l)
+            gl.speech += g.speech
+            gl.firstStart = minOf(gl.firstStart, g.firstStart)
+        }
+        for ((t, v) in target) into[v]?.let { target[t] = it }
     }
 
     private fun nearestInTime(group: Int, candidates: Set<Int>, target: Map<Int, Int>): Int {
@@ -258,12 +259,13 @@ class RecordingSpeakers {
      * into several speakers in a reverberant room (iPhone, 2026-12-09: 7 instead of 4 people). Benchmark
      * (`bench/offbench/diarize_room.py`, docs/benchmark.md "Zu viele Sprecher im Raum"): synthetic room DER 16.0 →
      * 15.1 %, 12 → 9 surplus speakers, clean meetings and CallHome not worse. A fixed threshold of 0.6 helped more in
-     * the synthetic room but joined real people in 6 of 8 phone calls. Speakers without an embedding stay apart.
+     * the synthetic room but joined real people in 6 of 8 phone calls. Speakers without an embedding stay apart here.
      *
      * Then speakers with less than [DiarizationSettings.MIN_SPEAKER_SECONDS] of speech join the most similar larger
-     * one (E-026, like pyannote's minimum cluster size). With the community-1 segmentation this brought the room to
-     * 8.3 % and CallHome from 19.4 to 8.9 % (docs/benchmark.md "Sprechertrennung: community-1"). Trade-off: a person
-     * who says less than 10 s in total becomes part of another speaker.
+     * one, without an embedding the nearest in time (E-026, like pyannote's minimum cluster size). With the
+     * community-1 segmentation this brought the room to 8.3 % and CallHome from 19.4 to 8.9 % (docs/benchmark.md
+     * "Sprechertrennung: community-1"). Trade-off: a person who says less than 10 s in total becomes part of another
+     * speaker.
      */
     fun result(): RecordingDiarization {
         val used = turns.map { it.speaker }.toSet()

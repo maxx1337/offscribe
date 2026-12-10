@@ -147,8 +147,9 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
   Neuere Versionen spiegelt der Maintainer in `csukuangfj2/sherpa-onnx-libs` (Android bis 2.0.3, iOS nur bis 1.13.4);
   die App nutzt 1.13.4 auf beiden Plattformen (E-022).
 - **CAM++ (28 MB)** nur in Android-Release und iOS; Android-Debug braucht `adb push` (Nutzerwunsch, E-013).
-- **Kleine Modelle (< 10 MB)** kommen beim Bauen von HF (Android-Task `fetchSileroVad`, iOS-Skript) und liegen in
-  der App; Hash steht dreimal (Gradle, Skript, `BundledModels`) und muss gleich bleiben.
+- **Kleine Modelle (< 10 MB)** kommen beim Bauen von HF (Android-Task `fetchSileroVad`, iOS-Skript), die Segmentierung
+  (E-026) von `raw.githubusercontent.com` (`maxx1337/offscribe-models`, feste Commit-URL), und liegen in der App;
+  Hash steht dreimal (Gradle, Skript, `BundledModels`) und muss gleich bleiben.
 - **sherpa-onnx 1.12.21** setzte Leerzeichen vor Satzzeichen; `TranscriptText.normalize` behebt das (bleibt drin).
 - **Repo öffentlich (seit 2026-12-07):** neu angelegt ohne alte PR-Stände; das alte Repo hieß zuletzt `offscribe-alt`.
   Alles im Repo, in Commits und PR-Texten ist öffentlich: keine privaten E-Mail-Adressen, Namen oder Nutzerdaten.
