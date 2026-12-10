@@ -47,6 +47,22 @@ class PlaudStatusTest {
     }
 
     @Test
+    fun recordingStartAndStopAsSeenAtTheRecorder() {
+        // Payloads as observed at our own Note Pro, with a made-up session_id (start time) in front.
+        val started = DeviceReport.from(bytes("011400" + "00e1f505" + "000400000001"))!!
+        assertTrue(started.recordingStarted)
+        assertFalse(started.recordingStopped)
+        assertEquals(100_000_000L, started.recordingSessionId)
+        assertEquals("Aufnahme gestartet (20: 00e1f505000400000001)", started.describe())
+        val stopped = DeviceReport.from(bytes("011700" + "00e1f505" + "0101009a0000"))!!
+        assertTrue(stopped.recordingStopped)
+        assertEquals(100_000_000L, stopped.recordingSessionId)
+        assertEquals("Aufnahme beendet (23: 00e1f5050101009a0000)", stopped.describe())
+        assertNull(DeviceReport.from(bytes("011400"))!!.recordingSessionId)
+        assertNull(DeviceReport.from(bytes("018a00ff010000"))!!.recordingSessionId)
+    }
+
+    @Test
     fun logKeepsNewestFirstWithinLimit() {
         val log = DeviceReportLog(limit = 2)
         log.add(DeviceReport(9, bytes("0050")), "10:00:00")
