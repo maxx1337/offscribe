@@ -800,7 +800,7 @@ final class PlaudModel {
     /// Starts or stops the region monitoring to match the switches and the permission.
     private func updateBeaconWatch() {
         let authorization = beacons.authorization
-        beaconNeedsAlways = beaconWake && autoSync != nil && authorization != .authorizedAlways && authorization != .notDetermined
+        beaconNeedsAlways = false
         guard beaconWake, let auto = autoSync else {
             beacons.stop()
             beaconStatus = nil
@@ -822,13 +822,20 @@ final class PlaudModel {
                 ? "Bereit. Offscribe startet, sobald der Rekorder sein Signal sendet."
                 : "Das Funksignal wird beim nächsten Verbinden am Rekorder eingeschaltet.")
         case .authorizedWhenInUse:
-            // Monitoring needs "Immer"; with "Beim Verwenden" iOS would not wake the app.
+            // Monitoring needs "Immer"; with "Beim Verwenden" (or "Einmal erlauben") iOS would not wake the app.
             beacons.stop()
-            beaconStatus = "Standortzugriff steht auf „Beim Verwenden“. Damit Offscribe auch geschlossen starten kann, braucht iOS „Immer“."
+            beaconNeedsAlways = true
+            beaconStatus = "Standortzugriff steht auf „Beim Verwenden“ oder „Einmal“. Damit Offscribe auch geschlossen starten kann, braucht iOS „Immer“."
         case .notDetermined:
+            // Never asked, or reset (e.g. after "Einmal erlauben"): ask again; iOS shows it only while the app is open.
+            beacons.requestAlways()
             beaconStatus = "Bitte beantworte die Frage zum Standortzugriff."
+        case .restricted:
+            beacons.stop()
+            beaconStatus = "Standortzugriff ist auf diesem iPhone gesperrt (z. B. Bildschirmzeit). Ohne ihn geht das Starten bei geschlossener App nicht."
         default:
             beacons.stop()
+            beaconNeedsAlways = true
             beaconStatus = "Standortzugriff ist aus. Damit Offscribe auch geschlossen starten kann, braucht iOS „Immer“."
         }
     }
