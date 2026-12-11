@@ -37,6 +37,9 @@ class FakePlaudDevice(
         private set
     val receivedCommands = mutableListOf<Int>()
 
+    /** Settings written with command 8 (id → value), like "Autom. App-Übertragung" (0x31). */
+    val settings = mutableMapOf<Int, Long>()
+
     private val random = Random(42)
     private val key = random.nextBytes(32)
     private val nonce = random.nextBytes(12)
@@ -92,7 +95,17 @@ class FakePlaudDevice(
             PlaudCommand.HANDSHAKE -> onHandshake(packet)
             PlaudCommand.SESSION_LIST -> onList(packet)
             PlaudCommand.DOWNLOAD -> onDownload(packet)
+            PlaudCommand.SETTING -> onSetting(packet)
         }
+    }
+
+    /** As captured from the Plaud app (docs/plaud-protokoll.md): op 1 read, op 2 write; answer `id u16 | value u32`. */
+    private suspend fun onSetting(packet: ByteArray) {
+        val id = packet.u16le(4)
+        if (packet.u8(3) == 2) settings[id] = packet.u32le(6)
+        // A report in between, as the real recorder sends them at any time.
+        if (options.sendsUnsolicitedReports) send(byteArrayOf(1, 9, 0, 0, 0x5d))
+        send(byteArrayOf(1, PlaudCommand.SETTING.toByte(), 0) + u16le(id) + u32le(settings[id] ?: 0))
     }
 
     private suspend fun onHandshake(packet: ByteArray) {

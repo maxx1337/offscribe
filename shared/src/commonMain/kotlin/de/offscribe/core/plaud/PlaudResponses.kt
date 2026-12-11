@@ -111,6 +111,7 @@ class DeviceReport(val command: Int, val payload: ByteArray) {
         /** Answers to commands Offscribe sends itself; a late or repeated one is not a report. */
         private val OWN = setOf(
             PlaudCommand.HANDSHAKE, PlaudCommand.SERIAL_CHECK, PlaudCommand.SESSION_LIST, PlaudCommand.DOWNLOAD, PlaudCommand.DOWNLOAD_TAIL,
+            PlaudCommand.SETTING,
         )
 
         /** Null for packets that are not command responses (e.g. audio data) and for answers to our own commands. */

@@ -742,7 +742,7 @@ Automatisch übertragen an ist):
 - **Standort „Immer“** ist nötig, mit „Beim Verwenden“ weckt iOS nicht. Offscribe liest dabei **keinen Ort** und speichert
   nichts davon; nichts verlässt das iPhone (harte Regel 1 bleibt). Kein Hintergrundmodus `location`.
 - **Voraussetzung:** Der Rekorder sendet den Beacon nur mit eingeschalteter „Autom. App-Übertragung“ in der Plaud-App
-  (Nutzer). Offscribe schaltet das nicht selbst (nur lesende Befehle, harte Regel 2). Ist die Plaud-App dabei aktiv, kann
+  (Nutzer). Offscribe schaltet das nicht selbst (nur lesende Befehle, harte Regel 2; abgelöst durch E-029, seitdem schaltet Offscribe es). Ist die Plaud-App dabei aktiv, kann
   sie die Aufnahmen ebenfalls übertragen und je nach ihren Einstellungen in Plauds Cloud laden; wer das nicht will, nimmt
   der Plaud-App danach in den iOS-Einstellungen Bluetooth weg. Ob der Rekorder den Beacon dann weiter sendet, ist
   unbestätigt.
@@ -789,3 +789,24 @@ ist; vorläufige Treffer bleiben `S1 (Name?)`.
 **Unbestätigt:** Ob 30 s am Handy-Mikrofon reichen, um die Stimme in Plaud-Aufnahmen (anderes Mikrofon, Raum) sicher
 zu erkennen; die Schwellen aus E-011 sind noch nicht mit echten Aufnahmen kalibriert. Jede Bestätigung in einer
 Aufnahme verbessert den Abdruck.
+
+## E-029: Das Funksignal des Rekorders („Autom. App-Übertragung“) aus Offscribe schalten (2026-12-11)
+
+**Kontext:** Für E-027 musste der Nutzer „Autom. App-Übertragung“ in der Plaud-App einschalten, sonst sendet der
+Rekorder keinen iBeacon. Der Nutzer wollte das aus Offscribe ein- und ausschalten (2026-12-10) und hat dafür einen
+Bluetooth-Mitschnitt der Plaud-App geliefert (`plaud-protokoll.md`, 2026-12-11): Befehl 8 schreibt Einstellung 0x31
+mit dem Wert 1 oder 0, der Rekorder bestätigt mit demselben Wert.
+
+**Entscheidung:** Ausnahme von harter Regel 2 für **genau diese eine Einstellung**, mit der Bitte des Nutzers als Freigabe.
+`PlaudPackets.writeAutoTransfer(on)` baut nur das Paket `01 08 00 02 31 00 0v 00 00 00`; `PlaudPackets.command` lässt
+Befehl 8 weiterhin nicht zu, andere Einstellungen kann Offscribe also nicht schreiben, auch nicht lesen.
+
+- **Wann:** iOS, Schalter „Auch bei geschlossener App“ an → Offscribe schreibt 1 sofort (wenn verbunden) und bei jedem
+  Verbinden mit dem Rekorder von „Automatisch übertragen“ (wie die Plaud-App, die den Wert auch bei jedem Verbinden
+  schreibt). Schalter oder Automatisch übertragen aus → 0, aber nur, wenn Offscribe selbst vorher 1 geschrieben hat (dann auch,
+  wenn die Plaud-App es schon an hatte: lesen kann Offscribe die Einstellung nicht). Hat Offscribe nie 1 geschrieben,
+  bleibt die Einstellung aus der Plaud-App unberührt. Während eines Downloads wartet das Schreiben, bis er fertig ist. Der zuletzt bestätigte Wert steht in den UserDefaults.
+- **Android:** schreibt die Einstellung nicht (dort weckt das Begleitgerät, E-025).
+- **Folge:** Der Rekorder sendet den iBeacon dann auch ohne Plaud-App. Ist die Plaud-App installiert und darf Bluetooth,
+  kann sie den Rekorder ebenfalls finden und Aufnahmen holen (je nach ihren Einstellungen in Plauds Cloud). Ob ihr
+  eigener Schalter dann den Wert beim nächsten Verbinden wieder überschreibt, ist unbestätigt.

@@ -1,11 +1,21 @@
 package de.offscribe.core.plaud
 
+import de.offscribe.core.bytes.u16le
 import de.offscribe.core.bytes.u32le
 
-/** Command IDs. Only read-only commands are listed on purpose: Offscribe never deletes or resets. */
+/**
+ * Command IDs. Read-only commands, plus [SETTING] for the one setting the user allowed Offscribe to write
+ * ([PlaudSetting.AUTO_TRANSFER], E-029). Offscribe never deletes or resets.
+ */
 object PlaudCommand {
     const val HANDSHAKE = 1
     const val SERIAL_CHECK = 2
+
+    /**
+     * Read or write a setting: `op u8 | id u16 LE | [value u32 LE]`, op 1 read, 2 write; answer `id u16 LE | value u32 LE`.
+     * From a capture of the Plaud app at our own Note Pro (docs/plaud-protokoll.md, 2026-12-11), not in [PA]/[OP].
+     */
+    const val SETTING = 8
     const val SESSION_LIST = 26
     const val DOWNLOAD = 28
     const val DOWNLOAD_TAIL = 29
@@ -48,6 +58,17 @@ object PlaudPackets {
     fun sessionList(requestId: Long, startSessionId: Long = 0, ascending: Boolean = false): ByteArray =
         command(PlaudCommand.SESSION_LIST, u32le(requestId) + u32le(startSessionId) + byteArrayOf(if (ascending) 1 else 0))
 
+    /**
+     * Switches the recorder's "Autom. App-Übertragung" (setting 0x31) on or off: with 1 it sends its iBeacon. The only
+     * writing command Offscribe has (user's approval 2026-12-10, E-029); it is built here, not through [command], so
+     * that no other setting or command can be written.
+     */
+    fun writeAutoTransfer(on: Boolean): ByteArray =
+        byteArrayOf(TYPE_RESPONSE.toByte(), PlaudCommand.SETTING.toByte(), 0, SETTING_WRITE.toByte()) +
+            u16le(PlaudSetting.AUTO_TRANSFER) + u32le(if (on) 1 else 0)
+
+    private const val SETTING_WRITE = 2
+
     fun download(sessionId: Long, fromOffset: Long, toOffset: Long): ByteArray {
         require(fromOffset in 0 until toOffset) { "Download range must be non-empty" }
         return command(PlaudCommand.DOWNLOAD, u32le(sessionId) + u32le(fromOffset) + u32le(toOffset))
@@ -63,4 +84,10 @@ object PlaudPackets {
             header + payload.copyOfRange(index * PRE_HANDSHAKE_CHUNK, minOf(payload.size, (index + 1) * PRE_HANDSHAKE_CHUNK))
         }
     }
+}
+
+/** Setting IDs for [PlaudCommand.SETTING] (capture of the Plaud app, docs/plaud-protokoll.md). */
+object PlaudSetting {
+    /** "Autom. App-Übertragung" of the Plaud app: 1 = the recorder sends its iBeacon ([PlaudBeacon]), 0 = it does not. */
+    const val AUTO_TRANSFER = 0x31
 }

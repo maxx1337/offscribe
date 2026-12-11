@@ -77,6 +77,8 @@ final class PlaudModel {
     private(set) var beaconStatus: String?
     private let beacons = PlaudBeaconWatch()
     private var beaconError: String?
+    /// The last write of the recorder's signal setting failed (shown until the next one succeeds).
+    private var signalError: String?
     /// Beacons come every ~10 s while the recorder sends them: forget failures at most every 10 min because of them.
     /// Kept in UserDefaults, because each beacon may be a fresh background launch.
     private var lastBeaconResume: Date? {
@@ -264,6 +266,8 @@ final class PlaudModel {
         try Task.checkCancellation()
         self.rows = rows
         connected = recorder
+        // Not awaited: a background wake has only seconds, the automatic download comes first.
+        applyRecorderSignalNow()
         startRefreshLoop()
         return rows
     }
@@ -645,6 +649,7 @@ final class PlaudModel {
         autoStatus = Self.autoConnectedText
         info = "Automatisch übertragen ist an."
         updateBeaconWatch()
+        applyRecorderSignalNow()
     }
 
     func disableAutoSync() {
@@ -652,16 +657,64 @@ final class PlaudModel {
         autoPausedByUser = false
         autoSync = nil
         autoStatus = nil
+        // Switch the recorder's signal off again while still connected (stopAutoWaiting keeps an open connection).
+        applyRecorderSignalNow()
         stopAutoWaiting()
         updateBeaconWatch()
     }
 
-    /// Switches waking through the recorder's beacon on or off (asks for location "Immer" when switched on).
+    /// Switches waking through the recorder's beacon on or off (asks for location "Immer" when switched on). The
+    /// recorder's own setting follows now if connected, otherwise at the next connection (E-029).
     func setBeaconWake(_ on: Bool) {
         beaconWake = on
         UserDefaults.standard.set(on, forKey: "plaud.beaconWake")
         beaconError = nil
         if on, beacons.authorization != .authorizedAlways { beacons.requestAlways() }
+        updateBeaconWatch()
+        applyRecorderSignalNow()
+    }
+
+    /// The recorder's "Autom. App-Übertragung" (its signal) as last confirmed by it: "serial\t0|1".
+    private var recorderSignal: (serial: String, on: Bool)? {
+        get {
+            let parts = UserDefaults.standard.string(forKey: "plaud.recorderSignal")?.split(separator: "\t") ?? []
+            guard parts.count == 2 else { return nil }
+            return (String(parts[0]), parts[1] == "1")
+        }
+        set {
+            UserDefaults.standard.set(newValue.map { "\($0.serial)\t\($0.on ? 1 : 0)" }, forKey: "plaud.recorderSignal")
+        }
+    }
+
+    /// What the recorder's signal setting should be, for which serial: on while "Auch bei geschlossener App" is on;
+    /// off again only if Offscribe wrote "on" before (even if the Plaud app had it on already: Offscribe cannot read it).
+    private var recorderSignalTarget: (serial: String, on: Bool)? {
+        if let auto = autoSync, beaconWake { return (auto.serial, true) }
+        if let last = recorderSignal, last.on { return (last.serial, false) }
+        return nil
+    }
+
+    /// While connected: writes the signal setting (the switch was just flipped, or the session just opened). During a
+    /// download the write waits for it (the shared core runs one exchange at a time).
+    private func applyRecorderSignalNow() {
+        guard let downloader, let connected else { return }
+        Task { await applyRecorderSignal(downloader, serial: connected.serial) }
+    }
+
+    /// Writes the recorder's signal setting if it should change (command 8, setting 0x31, E-029). "On" is written at
+    /// every connection, as the Plaud app does: the Plaud app may have switched it off in between.
+    private func applyRecorderSignal(_ downloader: PlaudDownloader, serial: String) async {
+        guard let target = recorderSignalTarget, target.serial == serial else { return }
+        if !target.on, recorderSignal?.on != true { return }
+        do {
+            let confirmed = try await downloader.setAutoTransfer(on: target.on).boolValue
+            recorderSignal = (serial, confirmed)
+            signalError = nil
+        } catch {
+            // Closed or cancelled in between (disconnect, "Abbrechen"): the next connection tries again, no message.
+            guard !(error is CancellationError), self.downloader === downloader else { return }
+            signalError = "Der Rekorder ließ sich nicht umstellen: \(UserErrors.describe(error)) Nächster Versuch beim nächsten Verbinden."
+        }
         updateBeaconWatch()
     }
 
@@ -683,7 +736,10 @@ final class PlaudModel {
                 beaconStatus = "Bei diesem Rekorder geht das Starten bei geschlossener App nicht."
                 return
             }
-            beaconStatus = beaconError ?? "Bereit. Offscribe startet, sobald der Rekorder sein Signal sendet."
+            let signalOn = recorderSignal.map { $0.serial == auto.serial && $0.on } ?? false
+            beaconStatus = signalError ?? beaconError ?? (signalOn
+                ? "Bereit. Offscribe startet, sobald der Rekorder sein Signal sendet."
+                : "Das Funksignal wird beim nächsten Verbinden am Rekorder eingeschaltet.")
         case .authorizedWhenInUse:
             // Monitoring needs "Immer"; with "Beim Verwenden" iOS would not wake the app.
             beacons.stop()
