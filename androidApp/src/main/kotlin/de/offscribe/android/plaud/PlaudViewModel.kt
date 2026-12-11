@@ -184,8 +184,6 @@ class PlaudController private constructor(private val app: Application) {
     private var session: Pair<AndroidPlaudLink, PlaudClient>? = null
     /** The Plaud screen is in the composition (it may still be in the background). */
     private var screenOpen = false
-    /** The screen just handed a recording to the player (see [screenLeft]). */
-    private var openedRecording = false
     /** Recordings downloaded while the app was in the background, not yet handed to the transcription. */
     private var waitingForTranscription = 0
 
@@ -527,17 +525,15 @@ class PlaudController private constructor(private val app: Application) {
      */
     fun screenLeft() {
         screenOpen = false
-        val toPlayer = openedRecording
-        openedRecording = false
         _state.update { it.copy(openRecording = null) }
         if (_state.value.refreshing) refreshJob?.cancel()
         // Automatic transfer stays connected, so the recorder's "recording ended" reaches the app (E-025).
-        if (_state.value.busy == null && !_state.value.autoConnected) closeIdleSession(clearMessages = true, offerReconnect = toPlayer)
+        if (_state.value.busy == null && !_state.value.autoConnected) closeIdleSession(clearMessages = true, offerReconnect = true)
     }
 
     /**
-     * [offerReconnect]: the user went to the player from here; back on this screen, "Erneut verbinden" connects to
-     * the same recorder without a new search.
+     * [offerReconnect]: the user left the screen (another tab or the player); back on it, "Erneut verbinden" connects
+     * to the same recorder without a new search.
      */
     private fun closeIdleSession(clearMessages: Boolean, offerReconnect: Boolean = false) {
         stopScan()
@@ -559,7 +555,6 @@ class PlaudController private constructor(private val app: Application) {
     }
 
     fun openHandled() {
-        openedRecording = true
         _state.update { it.copy(openRecording = null) }
     }
 

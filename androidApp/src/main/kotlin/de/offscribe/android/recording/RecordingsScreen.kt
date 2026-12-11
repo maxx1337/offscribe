@@ -169,7 +169,6 @@ fun RecordingsScreen(
     ScreenScaffold(
         title = "Aufnahmen",
         snackbar = snackbar,
-        actions = { TextButton(onClick = onOpenPlaud) { Text("Plaud") } },
         floatingActionButton = {
             if (!recording) {
                 // Recording is the main action; importing sits above it, smaller and in the secondary colour.
