@@ -14,6 +14,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import de.offscribe.android.asr.AudioDecoder
 import de.offscribe.android.errors.UserErrors
+import de.offscribe.core.errors.UserMessages
 import de.offscribe.core.audio.Pcm16Wav
 import de.offscribe.core.audio.PlaybackSpeed
 import de.offscribe.core.audio.Resampler
@@ -88,6 +89,11 @@ class RecordingPlayer(context: Context) {
     suspend fun open(audio: File, startSeconds: Double? = null) {
         if (opened || released) return
         opened = true
+        if (!audio.isFile) {
+            // Plaud original not decrypted yet: say so instead of MediaPlayer's error code.
+            _state.update { it.copy(preparing = null, error = UserMessages.AUDIO_NOT_READY) }
+            return
+        }
         try {
             // Not cancellable: what is created here must end up in a field, or [release] could not free it.
             val playable = if (isOgg(audio)) {

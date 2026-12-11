@@ -106,6 +106,14 @@ class OggOpusDemuxer {
     private var droppingLostPacket = false
     private var lastToc: Int? = null
 
+    /** Pages of the Opus stream that came after a later one and were skipped. */
+    var latePages = 0
+        private set
+
+    /** Times the Opus stream went on after an end-of-stream page. */
+    var reopened = 0
+        private set
+
     /** Pages of the Opus stream that were missing (their time is filled with lost frames). */
     var missingPages = 0
         private set
@@ -202,10 +210,15 @@ class OggOpusDemuxer {
         // the Opus stream some pages before deciding the file holds none.
         if (opusSerial == null && pagesRead >= MAX_PAGES_BEFORE_OPUS) throw NotOpusException("No Opus stream in this Ogg file")
         if (serial != opusSerial) return
-        if (linkEnded) throw InvalidAudioException("Ogg page after end of Opus stream")
-        // Missing pages: a Plaud file paused from the app lacked one page (user report, 2026-12-11: sequence 14 after
-        // 12; cause unbestätigt). The audio after it is still good, so go on and fill the gap with lost frames (see
-        // below). Only the header pages must be there.
+        // Recordings paused from the app (user reports, 2026-12-11; layout unbestätigt): a page is missing, the stream
+        // is marked ended and goes on after that, pages may come a little late. Late pages are skipped (their time is
+        // already filled), a page after the end reopens the stream, a gap is filled with lost frames (see below).
+        // Only the header pages must be complete and in order.
+        if (packetsSeen >= 2 && sequence < nextSequence) {
+            latePages++
+            return
+        }
+        if (linkEnded) reopen()
         if (sequence < nextSequence || (sequence > nextSequence && packetsSeen < 2)) throw InvalidAudioException("Missing Ogg page in Opus stream")
         val skipped = sequence > nextSequence
         if (skipped) {
@@ -285,7 +298,7 @@ class OggOpusDemuxer {
         }
         samplesEmitted += pageSamples
         if (flags and 0x04 != 0) {
-            if (partial != null) throw InvalidAudioException("Opus stream ends inside a packet")
+            // A packet open at the end stays in [partial]: if the stream goes on after all (see [reopen]), it completes.
             if (packetsSeen < 2) throw InvalidAudioException("Opus stream ends before its headers")
             val linkStart = linkStartGranule ?: 0L
             if (linkStartGranule == null) linkStartGranule = 0L
@@ -311,6 +324,14 @@ class OggOpusDemuxer {
         if (missing > MAX_LOST_SAMPLES) throw InvalidAudioException("Gap of ${missing / 48_000} s in Opus stream")
         val count = ((missing + frame / 2) / frame).toInt()
         return List(count) { OpusPacket(tocByte.copyOf(), frame) }
+    }
+
+    /** A page of the Opus stream after its end-of-stream page: the stream goes on, its end is not known yet. */
+    private fun reopen() {
+        linkEnded = false
+        endGranule = null
+        paddings.removeLastOrNull()
+        reopened++
     }
 
     /** A first page with an OpusHead: the first Opus stream, or a chained link after it. */

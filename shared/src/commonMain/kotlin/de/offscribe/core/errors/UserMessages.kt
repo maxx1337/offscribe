@@ -42,6 +42,9 @@ object UserMessages {
         else -> "Der Rekorder hat die Verbindung abgelehnt (Status $status)."
     }
 
+    /** Playback of a recording whose audio file is not there yet (a Plaud original not decrypted, E-016). */
+    const val AUDIO_NOT_READY = "Diese Aufnahme ist noch nicht entschlüsselt. Offscribe versucht es beim nächsten Verbinden mit dem Rekorder erneut."
+
     const val RESUME_HINT = "Beim nächsten Verbinden geht es an derselben Stelle weiter."
     const val RECORDER_DISCONNECTED = "Verbindung zum Rekorder getrennt. $RESUME_HINT"
 

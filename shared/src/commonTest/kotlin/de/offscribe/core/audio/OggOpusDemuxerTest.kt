@@ -233,6 +233,26 @@ class OggOpusDemuxerTest {
     }
 
     @Test
+    fun streamGoesOnAfterAnEarlyEndAndLatePagesAreSkipped() {
+        // 0, 1 header; 2 (packets 0, 1); 4 with end-of-stream (packets 4, 5); 3 late (packets 2, 3); 5 (packets 6, 7) end.
+        val pages = ArrayList<ByteArray>()
+        pages += page(0, 0, 0x02, listOf(OggTestData.opusHead(1)))
+        pages += page(1, 0, 0, listOf(tags()))
+        pages += page(2, 2 * 960L, 0, listOf(packet(0), packet(1)))
+        pages += page(4, 6 * 960L, 0x04, listOf(packet(4), packet(5)))
+        pages += page(3, 4 * 960L, 0, listOf(packet(2), packet(3)))
+        pages += page(5, 8 * 960L - 100, 0x04, listOf(packet(6), packet(7)))
+        val (demuxer, packets) = demuxAll(pages.fold(ByteArray(0)) { a, b -> a + b })
+        assertEquals(1, demuxer.latePages)
+        assertEquals(1, demuxer.reopened)
+        assertEquals(8, packets.size) // 2 lost frames stand in for the late page
+        assertContentEquals(packet(7), packets[7].data)
+        assertEquals(8 * 960L - 100, demuxer.endGranule)
+        val trimmer = OpusTrimmer(demuxer)
+        assertEquals(8 * 960 - 312 - 100, packets.sumOf { trimmer.keep(it.samples).count })
+    }
+
+    @Test
     fun gapEndingInAContinuedPacketDropsItsTail() {
         val big = packet(9, size = 300) // laced as 255, 45
         val pages = ArrayList<ByteArray>()
