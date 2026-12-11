@@ -60,6 +60,8 @@ final class PlaudModel {
     private(set) var recorderPaused = false
     /// `session_id` of the running recording, for pause and resume.
     private(set) var recordingSessionId: Int64?
+    /// Elapsed time of the running recording, from messages 20–23; nil when none runs or it is unknown.
+    private(set) var recordingClock: RecordingClock?
     /// Battery of the connected recorder (command 9), nil until known.
     private(set) var battery: RecorderBatteryState?
     /// Recording mode of the connected recorder (setting 0x20), nil until known.
@@ -275,6 +277,7 @@ final class PlaudModel {
         recorderRecording = false
         recorderPaused = false
         recordingSessionId = nil
+        recordingClock = nil
         battery = nil
         recordingMode = nil
         let listing = try await downloader.list()
@@ -302,7 +305,12 @@ final class PlaudModel {
         if event.paused { recorderPaused = true }
         if event.resumed || event.started || event.stopped { recorderPaused = false }
         if let id = event.sessionId { recordingSessionId = id }
-        if event.started { recorderRecording = true }
+        recordingClock = RecordingClock.Companion.shared.next(
+            clock: recordingClock, started: event.started, paused: event.paused, resumed: event.resumed,
+            stopped: event.stopped, sessionId: event.sessionId.map { KotlinLong(value: $0) }, nowMillis: Self.nowMillis()
+        )
+        // Pause and resume also say that a recording runs (Offscribe may have connected during it).
+        if event.started || event.paused || event.resumed { recorderRecording = true }
         if event.stopped {
             recordingSessionId = nil
             recorderRecording = false

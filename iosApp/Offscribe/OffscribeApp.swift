@@ -16,7 +16,10 @@ struct OffscribeApp: App {
             }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { models.plaud.appBecameActive() }
+            if phase == .active {
+                models.plaud.appBecameActive()
+                models.liveActivity.appBecameActive()
+            }
         }
     }
 }
@@ -26,9 +29,12 @@ struct OffscribeApp: App {
 final class AppModels {
     let recordings: RecordingsModel
     let plaud: PlaudModel
+    /// Lock screen and Dynamic Island while a recording runs.
+    let liveActivity: RecordingActivityController
 
     init() {
         recordings = RecordingsModel()
         plaud = PlaudModel(recordings: recordings)
+        liveActivity = RecordingActivityController(plaud: plaud, phone: recordings.recorder)
     }
 }

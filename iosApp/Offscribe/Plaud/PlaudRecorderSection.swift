@@ -16,6 +16,9 @@ struct PlaudRecorderSection: View {
         Section {
             VStack(spacing: 20) {
                 header
+                if model.recorderRecording, let clock = model.recordingClock {
+                    RecordingElapsedView(clock: clock)
+                }
                 controls
             }
             .padding(.vertical, 8)
@@ -107,6 +110,35 @@ struct PlaudRecorderSection: View {
         case RecordingMode.energySaving: "Sparmodus"
         default: "Adaptiv"
         }
+    }
+}
+
+/// The running recording's time, large and centred like a stopwatch (tabular digits, so it does not jitter). Counts
+/// once a second while running, stands still and dimmed while paused.
+private struct RecordingElapsedView: View {
+    let clock: RecordingClock
+
+    var body: some View {
+        if clock.paused {
+            label(millis: clock.elapsedMillis(nowMillis: 0))
+        } else {
+            // Ticks on the recording's own second boundaries (from its start), like the recorder.
+            TimelineView(.periodic(from: Date(timeIntervalSince1970: Double(clock.anchorMillis) / 1000), by: 1)) { context in
+                label(millis: clock.elapsedMillis(nowMillis: Int64(context.date.timeIntervalSince1970 * 1000)))
+            }
+        }
+    }
+
+    private func label(millis: Int64) -> some View {
+        Text(RecordingClock.Companion.shared.format(elapsedMillis: millis))
+            .font(.system(.largeTitle, design: .rounded).weight(.semibold).monospacedDigit())
+            .foregroundStyle(clock.paused ? .secondary : .primary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .frame(maxWidth: .infinity)
+            .accessibilityLabel((clock.paused ? "Pausiert bei " : "Aufnahmezeit ")
+                                + RecordingClock.Companion.shared.spoken(elapsedMillis: millis))
+            .accessibilityAddTraits(.updatesFrequently)
     }
 }
 

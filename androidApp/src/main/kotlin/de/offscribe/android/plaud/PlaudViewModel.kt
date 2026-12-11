@@ -11,6 +11,7 @@ import de.offscribe.android.recording.Recordings
 import de.offscribe.core.plaud.AutoSyncPolicy
 import de.offscribe.core.plaud.AutoSyncRecorder
 import de.offscribe.core.plaud.DeviceRecording
+import de.offscribe.core.plaud.RecordingClock
 import de.offscribe.core.plaud.PlaudAdvertisement
 import de.offscribe.core.plaud.PlaudClient
 import de.offscribe.core.plaud.PlaudHandshakeRejected
@@ -83,6 +84,8 @@ data class PlaudState(
     val recorderPaused: Boolean = false,
     /** `session_id` of the running recording, for pause and resume. */
     val recordingSessionId: Long? = null,
+    /** Elapsed time of the running recording, from messages 20–23; null when none runs or it is unknown. */
+    val recordingClock: RecordingClock? = null,
     /** Battery of the connected recorder (command 9), null until known. */
     val battery: RecorderBattery? = null,
     /** Recording mode of the connected recorder (setting 0x20), null until known. */
@@ -278,7 +281,7 @@ class PlaudController private constructor(private val app: Application) {
                 _state.update {
                     it.copy(
                         status = PlaudStatus.lines(info), recorderRecording = false, recorderPaused = false,
-                        recordingSessionId = null, battery = null, recordingMode = null,
+                        recordingSessionId = null, recordingClock = null, battery = null, recordingMode = null,
                     )
                 }
                 val listing = client.listRecordings()
@@ -335,7 +338,8 @@ class PlaudController private constructor(private val app: Application) {
             it.copy(
                 reports = entries,
                 recorderRecording = when {
-                    report.recordingStarted -> true
+                    // Pause and resume also say that a recording runs (Offscribe may have connected during it).
+                    report.recordingStarted || report.recordingPaused || report.recordingResumed -> true
                     report.recordingStopped -> false
                     else -> it.recorderRecording
                 },
@@ -348,6 +352,7 @@ class PlaudController private constructor(private val app: Application) {
                     report.recordingStopped -> null
                     else -> report.recordingSessionId ?: it.recordingSessionId
                 },
+                recordingClock = RecordingClock.next(it.recordingClock, report, System.currentTimeMillis()),
                 battery = report.battery ?: it.battery,
             )
         }

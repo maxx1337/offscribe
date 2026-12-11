@@ -16,6 +16,8 @@ targets:
     platform: iOS
     sources:
       - Offscribe
+      # Live Activity state, shared with the widget extension (OffscribeLiveActivity).
+      - ActivityShared
       # Small models inside the app (E-009), fetched by scripts/fetch-sherpa-onnx-ios.sh with a pinned SHA-256.
       - path: Vendor/models/silero_vad.onnx
         buildPhase: resources
@@ -45,6 +47,8 @@ targets:
         # App lock (E-017): Face ID with the device code as fallback.
         NSFaceIDUsageDescription: "Offscribe schützt Aufnahmen und Transkripte mit Face ID."
         UIBackgroundModes: [bluetooth-central, audio]
+        # Running recording on the lock screen and in the Dynamic Island (local only, no push).
+        NSSupportsLiveActivities: true
         # Long transcriptions continue in the background with the system's progress display (E-010).
         # The app registers one unique identifier per run under this prefix (ContinuedProcessing.swift).
         BGTaskSchedulerPermittedIdentifiers: ["$(PRODUCT_BUNDLE_IDENTIFIER).transcription.*"]
@@ -78,6 +82,7 @@ targets:
               public.filename-extension: [opus]
               public.mime-type: [audio/opus]
     dependencies:
+      - target: OffscribeLiveActivity
       # Static libraries from scripts/fetch-sherpa-onnx-ios.sh (E-008): linked, not embedded.
       - framework: Vendor/sherpa-onnx.xcframework
         embed: false
@@ -105,6 +110,26 @@ targets:
         script: |
           cd "$SRCROOT/.."
           ./gradlew :shared:embedAndSignAppleFrameworkForXcode
+
+  # Widget extension for the Live Activity of a running recording (lock screen, Dynamic Island). Plain Swift, does not
+  # link the Kotlin framework. With a free Apple ID (AltStore) the extension needs its own App ID (docs/ios-altstore.md).
+  OffscribeLiveActivity:
+    type: app-extension
+    platform: iOS
+    sources:
+      - LiveActivity
+      - ActivityShared
+    info:
+      path: LiveActivity/Info.plist
+      properties:
+        CFBundleDisplayName: Offscribe
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.offscribe.ios.liveactivity
 
   OffscribeTests:
     type: bundle.unit-test
