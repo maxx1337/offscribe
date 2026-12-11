@@ -172,7 +172,8 @@ aus den Paketen mit Offset `ffffffff` und der Download-Anfrage verlängert; `<si
   die Lücke noch nicht (`missingPages` im Kern). Danach meldete die App „Ogg page after end of stream (page 30)“: auf
   Seite 29 (Nummer 14) folgt eine weitere Seite desselben Streams, Seite 29 trägt also vermutlich schon das Stream-Ende.
   Seitdem gilt auch: Stream-Ende mitten in der Datei mit Seiten danach und Seiten bis 2 Nummern zu spät (z. B. die
-  fehlende 13 nach der 14) sind erlaubt; Fehlermeldungen hängen die Köpfe der letzten 6 Seiten an. Die erste Vermutung (neuer Ogg-Stream nach „Weiter“) war falsch; verkettete Streams werden
+  fehlende 13 nach der 14) sind erlaubt; Fehlermeldungen hängen die Köpfe der letzten 6 Seiten an. Damit ließ sich die
+  Aufnahme mit Pause lesen (Nutzer, 2026-12-11); das genaue Seitenlayout bleibt unbestätigt. Die erste Vermutung (neuer Ogg-Stream nach „Weiter“) war falsch; verkettete Streams werden
   trotzdem gelesen.
 - **Stopp** (01:24:10): App → 23 `01`, Antwort 23 `<sid> 02 01 00ba0400` (`[6..9]` = 0x4BA00 = 309 760, die Größe in der
   Liste danach).

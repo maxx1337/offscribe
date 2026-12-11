@@ -70,7 +70,7 @@ Ablauf vor jeder Code-Arbeit:
   Lücke (bis 2 Seiten) wird toleriert und mit verlorenen Frames gefüllt
 - [x] Aufnahme mit Pause weiter nicht lesbar: „Ogg page after end of stream (page 30)“ (Nutzer, 2026-12-11). Stream-Ende
   mitten in der Datei und späte Seiten werden toleriert, Fehlermeldung zeigt die letzten Seitenköpfe
-- [ ] **[wartet: Nutzer am Gerät]** Aufnahme mit Pause erneut laden (Rekorder neu verbinden): lesbar? Sonst Meldung mit Seitenköpfen schicken
+- [x] Aufnahme mit Pause am Gerät geprüft: lesbar (Nutzer, 2026-12-11)
 - [ ] **[wartet: Nutzer am Gerät]** Rekorder-Karte prüfen: Start aus der App (nimmt der Rekorder wirklich auf? Offscribe
   schickt wie die Plaud-App nach dem Start 22), Pause/Fortsetzen/Beenden, Moduswechsel, Akku-Anzeige und Laden
 - [ ] **[wartet: Nutzer am Gerät]** Firmware-Update V1.1.6 erst nach Test mit der jetzigen Firmware (ändert laut Hinweis die
