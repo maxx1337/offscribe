@@ -9,6 +9,7 @@ import android.media.MediaRecorder
 import android.annotation.SuppressLint
 import androidx.core.content.ContextCompat
 import de.offscribe.android.errors.UserErrors
+import de.offscribe.core.audio.AudioEnhancer
 import de.offscribe.core.audio.AudioLevel
 import de.offscribe.core.audio.Pcm16Wav
 import de.offscribe.core.audio.Resampler
@@ -96,7 +97,7 @@ object PhoneRecorder {
             var error: String? = null
             try {
                 store.create(RecordingInfo(id, RecordingSource.PHONE, title, System.currentTimeMillis()))
-                wrote = record(app, store.audioFile(id))
+                wrote = record(app, store.audioFile(id), RecordingSettings.noiseReductionOn(app))
             } catch (e: Exception) {
                 error = UserErrors.describe(e)
             }
@@ -120,22 +121,24 @@ object PhoneRecorder {
         if (isRecording) stopRequested = true
     }
 
-    /** Returns false if nothing was recorded. */
-    private fun record(context: Context, file: File): Boolean {
+    /** Returns false if nothing was recorded. [enhance]: noise reduction and level (E-031). */
+    private fun record(context: Context, file: File, enhance: Boolean): Boolean {
         val (record, inputRate) = openMicrophone()
         val resampler = if (inputRate != RATE) Resampler(inputRate, RATE) else null
+        val enhancer = if (enhance) AudioEnhancer(RATE) else null
         var dataBytes = 0L
         try {
             RandomAccessFile(file, "rw").use { out ->
                 out.setLength(0)
                 out.write(Pcm16Wav.header(RATE, 0))
                 var headerAt = 0L
-                fun write(samples: FloatArray) {
+                fun writeOut(samples: FloatArray) {
                     if (samples.isEmpty()) return
                     val bytes = Pcm16Wav.encode(samples)
                     out.write(bytes)
                     dataBytes += bytes.size
                 }
+                fun write(raw: FloatArray) = writeOut(enhancer?.process(raw) ?: raw)
                 fun writeHeader() {
                     out.seek(0)
                     out.write(Pcm16Wav.header(RATE, dataBytes))
@@ -166,6 +169,7 @@ object PhoneRecorder {
                     _state.update { it?.copy(seconds = dataBytes / 2.0 / RATE, levelDb = level) }
                 }
                 resampler?.let { write(it.flush()) }
+                enhancer?.let { writeOut(it.flush()) }
                 writeHeader()
                 out.fd.sync()
             }

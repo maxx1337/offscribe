@@ -55,8 +55,10 @@ final class MicrophoneCapture: @unchecked Sendable {
     private var writer: (any SampleSink)?
     private var failure: Error?
 
-    func start(url: URL, onUpdate: @escaping @Sendable (Update) -> Void) throws {
-        try start(sink: WavFileWriter(url: url, sampleRate: RecordingStore.sampleRate), onUpdate: onUpdate)
+    /// `enhance`: noise reduction and level with the shared `AudioEnhancer` before writing (E-031).
+    func start(url: URL, enhance: Bool, onUpdate: @escaping @Sendable (Update) -> Void) throws {
+        let file = try WavFileWriter(url: url, sampleRate: RecordingStore.sampleRate)
+        try start(sink: enhance ? EnhancingSink(file) : file, onUpdate: onUpdate)
     }
 
     /// Starts capturing into `sink`; it is only touched on the capture's own queue until `stop` returns.

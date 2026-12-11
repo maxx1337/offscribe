@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.core.content.IntentCompat
 import de.offscribe.android.recording.AudioImporter
+import de.offscribe.android.recording.RecordingSettings
 import de.offscribe.android.recording.Recordings
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -62,6 +63,7 @@ class MainActivity : ComponentActivity() {
         // Before any shared file is imported: the follow-up (transcription) must be wired even while locked.
         Recordings.install(this)
         ThemeSettings.load(this)
+        RecordingSettings.load(this)
         if (savedInstanceState == null) handleDeepLink(intent)
         setContent {
             OffscribeTheme {

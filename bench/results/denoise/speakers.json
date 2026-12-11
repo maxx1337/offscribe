@@ -1,0 +1,26 @@
+{
+ "n_utterances": 100,
+ "n_speakers": 30,
+ "same_speaker_trials": 248,
+ "raw": {
+  "eer_percent": 2.02,
+  "same_speaker_mean": 0.701,
+  "other_speaker_mean": 0.201
+ },
+ "enhanced_6db": {
+  "eer_percent": 2.02,
+  "same_speaker_mean": 0.663,
+  "other_speaker_mean": 0.197
+ },
+ "enhanced_12db": {
+  "eer_percent": 4.03,
+  "same_speaker_mean": 0.606,
+  "other_speaker_mean": 0.18
+ },
+ "both_enhanced_12db": {
+  "eer_percent": 4.03,
+  "same_speaker_mean": 0.638,
+  "other_speaker_mean": 0.212
+ },
+ "same_utterance_raw_vs_enhanced_12db": 0.876
+}

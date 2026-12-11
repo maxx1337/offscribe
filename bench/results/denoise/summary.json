@@ -1,0 +1,33 @@
+{
+ "n": 120,
+ "wer_percent": {
+  "clean": {
+   "aus": 6.9,
+   "offscribe_6db": 6.7,
+   "offscribe_12db": 6.7,
+   "offscribe_12db_ohne_pegel": 7.0,
+   "rnnoise": 7.3
+  },
+  "room15": {
+   "aus": 15.4,
+   "offscribe_6db": 15.5,
+   "offscribe_12db": 17.5,
+   "offscribe_12db_ohne_pegel": 17.1,
+   "rnnoise": 80.4
+  },
+  "fan5": {
+   "aus": 23.1,
+   "offscribe_6db": 21.6,
+   "offscribe_12db": 22.5,
+   "offscribe_12db_ohne_pegel": 22.1,
+   "rnnoise": 31.1
+  },
+  "fan0_far": {
+   "aus": 60.0,
+   "offscribe_6db": 56.1,
+   "offscribe_12db": 57.4,
+   "offscribe_12db_ohne_pegel": 56.6,
+   "rnnoise": 70.2
+  }
+ }
+}
