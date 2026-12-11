@@ -58,7 +58,7 @@ final class PhoneRecorder {
             try session.setCategory(.record, mode: .default)
             try session.setActive(true)
             try store.create(id: id, title: title, startedAt: now)
-            try capture.start(url: store.audioURL(id)) { @Sendable update in
+            try capture.start(url: store.audioURL(id), enhance: RecordingSettings.noiseReduction) { @Sendable update in
                 Task { @MainActor [weak self] in self?.apply(update) }
             }
         } catch {

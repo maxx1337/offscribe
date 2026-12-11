@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import de.offscribe.android.recording.RecordingSettings
 import de.offscribe.android.ui.AppIcons
 import de.offscribe.android.ui.ThemeSettings
 import de.offscribe.core.security.AppLockDelay
@@ -104,6 +105,20 @@ fun SettingsScreen(appLock: AppLockSetting, onOpen: (SettingsTarget) -> Unit) {
         )
         HorizontalDivider()
         Section("Aufnahmen")
+        ListItem(
+            headlineContent = { Text("Rauschunterdrückung") },
+            supportingContent = {
+                Text(
+                    "Bei Aufnahmen mit dem Handy: dämpft gleichmäßiges Rauschen wie Lüftung oder Brummen und hebt leise " +
+                        "Stimmen an. Läuft nur auf dem Handy. Gilt ab der nächsten Aufnahme, nicht für den Plaud-Rekorder.",
+                )
+            },
+            trailingContent = { Switch(checked = RecordingSettings.noiseReduction, onCheckedChange = null) },
+            modifier = Modifier.toggleable(
+                value = RecordingSettings.noiseReduction, role = Role.Switch,
+                onValueChange = { RecordingSettings.setNoiseReduction(context, it) },
+            ),
+        )
         Entry("Plaud-Rekorder", "Rekorder verbinden und Aufnahmen aufs Handy laden") { onOpen(SettingsTarget.PLAUD) }
         Entry("Sprachmodell", "Modell einrichten und eine Audiodatei testweise transkribieren") { onOpen(SettingsTarget.SPEECH_MODEL) }
         Entry("Meine Stimme", "Einmal einsprechen, damit Offscribe dich in Aufnahmen erkennt") { onOpen(SettingsTarget.OWN_VOICE) }
