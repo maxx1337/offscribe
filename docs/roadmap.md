@@ -58,8 +58,9 @@ Ablauf vor jeder Code-Arbeit:
 - [x] Akku des Rekorders als Symbol mit Füllstand, Laden und Warnfarbe (Nutzer, 2026-12-11), in beiden Apps
 - [x] Aufnahme mit Pause (aus der App) war nach dem Laden „nicht lesbar“ (Nutzer, 2026-12-11): Meldung nennt jetzt den
   technischen Grund, verkettete Ogg-Streams werden gelesen. Ursache am Gerät unbestätigt
-- [ ] **[in Arbeit: Claude, 2026-12-11, claude/project-thread-8eugy1]** Aufnahme mit Pause: am Gerät fehlt nach der Pause
-  eine Ogg-Seite („sequence 14 after 12“, Nutzer 2026-12-11). Lücke tolerieren und mit verlorenen Frames füllen
+- [x] Aufnahme mit Pause: am Gerät fehlt nach der Pause eine Ogg-Seite („sequence 14 after 12“, Nutzer 2026-12-11).
+  Lücke (bis 2 Seiten) wird toleriert und mit verlorenen Frames gefüllt
+- [ ] **[wartet: Nutzer am Gerät]** Aufnahme mit Pause erneut laden (Rekorder neu verbinden): lesbar, Zeit nach der Pause stimmt?
 - [ ] **[wartet: Nutzer am Gerät]** Rekorder-Karte prüfen: Start aus der App (nimmt der Rekorder wirklich auf? Offscribe
   schickt wie die Plaud-App nach dem Start 22), Pause/Fortsetzen/Beenden, Moduswechsel, Akku-Anzeige und Laden
 - [ ] **[wartet: Nutzer am Gerät]** Firmware-Update V1.1.6 erst nach Test mit der jetzigen Firmware (ändert laut Hinweis die
