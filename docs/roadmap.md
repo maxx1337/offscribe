@@ -66,7 +66,9 @@ Ablauf vor jeder Code-Arbeit:
   technischen Grund, verkettete Ogg-Streams werden gelesen. Ursache am Gerät unbestätigt
 - [x] Aufnahme mit Pause: am Gerät fehlt nach der Pause eine Ogg-Seite („sequence 14 after 12“, Nutzer 2026-12-11).
   Lücke (bis 2 Seiten) wird toleriert und mit verlorenen Frames gefüllt
-- [ ] **[wartet: Nutzer am Gerät]** Aufnahme mit Pause erneut laden (Rekorder neu verbinden): lesbar, Zeit nach der Pause stimmt?
+- [ ] **[in Arbeit: Claude, 2026-12-11, claude/project-thread-8eugy1]** Aufnahme mit Pause weiter nicht lesbar: „Ogg page
+  after end of stream (page 30)“ (Nutzer, 2026-12-11). Stream-Ende mitten in der Datei und späte Seiten tolerieren,
+  Fehlermeldung mit den letzten Seitenköpfen
 - [ ] **[wartet: Nutzer am Gerät]** Rekorder-Karte prüfen: Start aus der App (nimmt der Rekorder wirklich auf? Offscribe
   schickt wie die Plaud-App nach dem Start 22), Pause/Fortsetzen/Beenden, Moduswechsel, Akku-Anzeige und Laden
 - [ ] **[wartet: Nutzer am Gerät]** Firmware-Update V1.1.6 erst nach Test mit der jetzigen Firmware (ändert laut Hinweis die
