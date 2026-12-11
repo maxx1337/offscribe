@@ -237,7 +237,11 @@ dem Start/Stopp-Fall, wo der Klartext kurz und ratbar ist.
 
 ### Firmware mitschneiden — Bewertung
 
-- **Übertragungsweg unbekannt (unbestätigt).** Zwei plausible Wege:
+- **Übertragungsweg unbekannt (unbestätigt), aber BLE wahrscheinlich.** Der Nutzer berichtet (2026-12-11), dass sich in der
+  Plaud-App für dieses Gerät **kein WLAN aktivieren** lässt (weder Schnelltransfer-Hotspot noch „Sync in idle“). Damit gibt
+  es keinen WLAN-Weg Gerät↔Handy, und ein Firmware-Push vom Handy aufs Gerät liefe über **BLE** (DFU/OTA). Achtung: Das Handy
+  **lädt die Firmware vorher aus Plauds Cloud über sein eigenes Internet** (Handy-WLAN/Mobilfunk), unabhängig vom Gerät-WLAN;
+  „BLE-Weg“ meint nur die Strecke Handy→Gerät. Zwei plausible Wege für diese Strecke:
   1. **Über BLE** (DFU/OTA in Chunks, Befehle 50/51 „Firmware-Update“ laut [PD], Nutzdaten dort unbekannt). Dann stünden
      die Chunks im `.pklg`, aber nur bis zur rekonstruierten Schlüsselstrom-Länge lesbar (siehe oben). Außerdem wäre BLE
      für mehrere MB quälend langsam (am eigenen Gerät ~4,4 kB/s beobachtet → Minuten bis Stunden), was gegen BLE spricht.
