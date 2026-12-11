@@ -81,7 +81,11 @@ object RecordingJoiner {
         (StorageCheck.beforeJoin(UserErrors.freeBytes(context), total) as? StorageVerdict.Blocked)?.let { throw IOException(it.message) }
 
         val now = ZonedDateTime.now()
-        val id = RecordingFiles.createId(now.year, now.monthValue, now.dayOfMonth, now.hour, now.minute, now.second)
+        var id: String
+        // The random suffix makes a clash with a recording started in the same second unlikely; rule it out.
+        do {
+            id = RecordingFiles.createId(now.year, now.monthValue, now.dayOfMonth, now.hour, now.minute, now.second)
+        } while (store.dir(id).exists())
         val work = File(File(context.cacheDir, TEMP_DIR), id)
         try {
             work.deleteRecursively()
@@ -97,7 +101,7 @@ object RecordingJoiner {
                 )
             }
             val result = RecordingMerge.merge(id, title, recordings.minOf { it.info.startedAtMillis }, sources)
-            for (f in result.files) File(work, f.name).writeText(f.content)
+            for (f in result.files) f.content?.let { File(work, f.name).writeText(it) }
             if (cancelled) throw JoinCancelledException()
             store.adopt(id, work)
             return id to result.needsTranscription
@@ -191,16 +195,21 @@ object RecordingJoiner {
         fun text(d: File, name: String) = File(d, name).takeIf { it.isFile }?.readText()
         // The speaker lock keeps a speaker decision from landing between reading and writing.
         SpeakerStore.locked {
-            val present = parts.filter { store.dir(it.id).isDirectory }
-            val sources = present.map { p ->
+            val sources = parts.map { p ->
                 val d = store.dir(p.id)
-                SplitSource(text(d, RecordingFiles.TRANSCRIPT), text(d, RecordingFiles.TRANSCRIPT_ORIGINAL), text(d, RecordingFiles.SPEAKERS))
+                if (!File(d, RecordingFiles.INFO).isFile) SplitSource.MISSING else
+                    SplitSource(text(d, RecordingFiles.TRANSCRIPT), text(d, RecordingFiles.TRANSCRIPT_ORIGINAL), text(d, RecordingFiles.SPEAKERS))
             }
-            val files = RecordingMerge.split(present, text(dir, RecordingFiles.TRANSCRIPT), text(dir, RecordingFiles.SPEAKERS), sources)
-            for ((i, p) in present.withIndex()) {
+            // Without any part the joined recording is the only copy of the audio: keep it.
+            if (sources.all { it.missing }) throw IOException("Die einzelnen Aufnahmen sind nicht mehr da; die verbundene bleibt erhalten")
+            val files = RecordingMerge.split(parts, text(dir, RecordingFiles.TRANSCRIPT), text(dir, RecordingFiles.SPEAKERS), sources)
+            for ((i, p) in parts.withIndex()) {
                 val d = store.dir(p.id)
                 // The original first: a crash in between then never loses the recognized version.
-                for (f in files[i].sortedBy { it.name != RecordingFiles.TRANSCRIPT_ORIGINAL }) store.writeReplacing(File(d, f.name), f.content)
+                for (f in files[i].sortedBy { it.name != RecordingFiles.TRANSCRIPT_ORIGINAL || it.content == null }) {
+                    val content = f.content
+                    if (content == null) File(d, f.name).delete() else store.writeReplacing(File(d, f.name), content)
+                }
             }
         }
         if (!dir.deleteRecursively()) throw IOException("Die verbundene Aufnahme ließ sich nicht entfernen")

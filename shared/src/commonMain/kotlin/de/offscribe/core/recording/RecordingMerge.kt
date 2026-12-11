@@ -57,8 +57,8 @@ object RecordingPartsCodec {
     fun decodeOrNull(text: String): List<RecordingPart>? = runCatching { decode(text) }.getOrNull()
 }
 
-/** A file to write into a recording folder: name from [RecordingFiles], content as text. */
-class RecordingFileContent(val name: String, val content: String)
+/** A file to write into a recording folder: name from [RecordingFiles], content as text; null content removes it. */
+class RecordingFileContent(val name: String, val content: String?)
 
 /** What the platform reads from one recording before joining it. */
 class MergeSource(
@@ -72,8 +72,20 @@ class MergeSource(
     val marks: String?,
 )
 
-/** What the platform reads from one part before splitting a joined recording. */
-class SplitSource(val transcript: String?, val transcriptOriginal: String?, val speakers: String?)
+/** What the platform reads from one part before splitting a joined recording; [MISSING] for a part that is gone. */
+class SplitSource private constructor(
+    val transcript: String?,
+    val transcriptOriginal: String?,
+    val speakers: String?,
+    val missing: Boolean,
+) {
+    constructor(transcript: String?, transcriptOriginal: String?, speakers: String?) : this(transcript, transcriptOriginal, speakers, false)
+
+    companion object {
+        /** The part's folder is gone: it gets nothing, the other parts still keep exactly their own time. */
+        val MISSING = SplitSource(null, null, null, true)
+    }
+}
 
 /** The joined recording's files except `audio.wav`, which the platform writes. */
 class MergeResult(
@@ -198,6 +210,7 @@ object RecordingMerge {
      * - Speakers: see [JoinedSpeakers.splitBack]; only written with a transcript to go with.
      *
      * [joinedTranscript], [joinedSpeakers]: contents of the joined recording's files, null when not there.
+     * [sources]: one per part of `teile.txt`, [SplitSource.MISSING] for a part whose folder is gone.
      */
     fun split(
         parts: List<RecordingPart>,
@@ -219,7 +232,7 @@ object RecordingMerge {
             }
         }
         return parts.mapIndexed { p, part ->
-            val source = sources[p]
+            val source = sources[p].takeUnless { it.missing } ?: return@mapIndexed emptyList()
             val files = mutableListOf<RecordingFileContent>()
             val own = source.transcript?.let { runCatching { TranscriptCodec.decode(it) }.getOrNull() }
             val start = part.offsetSeconds
@@ -232,12 +245,19 @@ object RecordingMerge {
                     files += RecordingFileContent(RecordingFiles.TRANSCRIPT, TranscriptCodec.encode(slice))
                     hasTranscript = true
                 } else if (sameTimes(own, slice) && TranscriptEdits.differs(own, slice)) {
-                    if (source.transcriptOriginal == null) {
-                        files += RecordingFileContent(RecordingFiles.TRANSCRIPT_ORIGINAL, TranscriptCodec.encode(own))
-                    }
+                    val original = source.transcriptOriginal?.let { runCatching { TranscriptCodec.decode(it) }.getOrNull() }
                     // The part's own times stay exactly as they were; only the texts change.
                     val corrected = own.mapIndexed { i, o -> TranscriptSegment(o.startSeconds, o.endSeconds, slice[i].text) }
-                    files += RecordingFileContent(RecordingFiles.TRANSCRIPT, TranscriptCodec.encode(corrected))
+                    if (original != null && !TranscriptEdits.differs(original, corrected)) {
+                        // Back to the recognized version ("Original wiederherstellen" in the joined recording).
+                        files += RecordingFileContent(RecordingFiles.TRANSCRIPT, source.transcriptOriginal)
+                        files += RecordingFileContent(RecordingFiles.TRANSCRIPT_ORIGINAL, null)
+                    } else {
+                        if (source.transcriptOriginal == null) {
+                            files += RecordingFileContent(RecordingFiles.TRANSCRIPT_ORIGINAL, TranscriptCodec.encode(own))
+                        }
+                        files += RecordingFileContent(RecordingFiles.TRANSCRIPT, TranscriptCodec.encode(corrected))
+                    }
                 }
             }
             if (speakers != null && hasTranscript) {

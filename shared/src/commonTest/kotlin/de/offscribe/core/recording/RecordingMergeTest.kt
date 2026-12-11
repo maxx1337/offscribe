@@ -198,14 +198,14 @@ class RecordingMergeTest {
         )
         // Part A: text unchanged, speaker named, embedding gone (learned in the joined recording).
         assertNull(files[0].firstOrNull { it.name == RecordingFiles.TRANSCRIPT })
-        val a = RecordingSpeakersCodec.decode(files[0].first { it.name == RecordingFiles.SPEAKERS }.content)
+        val a = RecordingSpeakersCodec.decode(files[0].first { it.name == RecordingFiles.SPEAKERS }.content!!)
         assertEquals(9L, a.speakers[0].personId)
         assertFalse(a.speakers[0].hasEmbedding)
         // Part B: corrected text with its own times, recognized version kept.
-        val b = TranscriptCodec.decode(files[1].first { it.name == RecordingFiles.TRANSCRIPT }.content)
+        val b = TranscriptCodec.decode(files[1].first { it.name == RecordingFiles.TRANSCRIPT }.content!!)
         assertEquals(transcript(Triple(0.5, 1.5, "Zweiter Teil, korrigiert")), TranscriptCodec.encode(b))
-        assertEquals(ownB, files[1].first { it.name == RecordingFiles.TRANSCRIPT_ORIGINAL }.content)
-        assertEquals(9L, RecordingSpeakersCodec.decode(files[1].first { it.name == RecordingFiles.SPEAKERS }.content).speakers[0].personId)
+        assertEquals(ownB, files[1].first { it.name == RecordingFiles.TRANSCRIPT_ORIGINAL }.content!!)
+        assertEquals(9L, RecordingSpeakersCodec.decode(files[1].first { it.name == RecordingFiles.SPEAKERS }.content!!).speakers[0].personId)
     }
 
     @Test
@@ -232,13 +232,36 @@ class RecordingMergeTest {
             parts, joinedText, RecordingSpeakersCodec.encode(joinedSpeakers),
             listOf(SplitSource(null, null, null), SplitSource(null, null, null)),
         )
-        assertEquals(transcript(Triple(1.0, 2.0, "eins")), files[0].first { it.name == RecordingFiles.TRANSCRIPT }.content)
-        assertEquals(transcript(Triple(2.0, 3.0, "zwei")), files[1].first { it.name == RecordingFiles.TRANSCRIPT }.content)
-        val a = RecordingSpeakersCodec.decode(files[0].first { it.name == RecordingFiles.SPEAKERS }.content)
-        val b = RecordingSpeakersCodec.decode(files[1].first { it.name == RecordingFiles.SPEAKERS }.content)
+        assertEquals(transcript(Triple(1.0, 2.0, "eins")), files[0].first { it.name == RecordingFiles.TRANSCRIPT }.content!!)
+        assertEquals(transcript(Triple(2.0, 3.0, "zwei")), files[1].first { it.name == RecordingFiles.TRANSCRIPT }.content!!)
+        val a = RecordingSpeakersCodec.decode(files[0].first { it.name == RecordingFiles.SPEAKERS }.content!!)
+        val b = RecordingSpeakersCodec.decode(files[1].first { it.name == RecordingFiles.SPEAKERS }.content!!)
         assertFalse(a.speakers[0].hasEmbedding) // 2 s here, 10 s in part B
         assertTrue(b.speakers[0].hasEmbedding)
         assertEquals(listOf(SpeakerTurn(0.0, 10.0, 0)), b.turns)
+    }
+
+    @Test
+    fun splitKeepsEachPartToItsOwnTimeWhenOneIsGone() {
+        val parts = listOf(RecordingPart(idA, 0.0, 10.0), RecordingPart(idB, 10.0, 10.0), RecordingPart(idC, 20.0, 5.0))
+        val joinedText = transcript(Triple(1.0, 2.0, "eins"), Triple(12.0, 13.0, "zwei"), Triple(21.0, 22.0, "drei"))
+        val files = RecordingMerge.split(parts, joinedText, null, listOf(SplitSource(null, null, null), SplitSource.MISSING, SplitSource(null, null, null)))
+        assertEquals(transcript(Triple(1.0, 2.0, "eins")), files[0].first { it.name == RecordingFiles.TRANSCRIPT }.content!!)
+        assertEquals(emptyList(), files[1])
+        assertEquals(transcript(Triple(1.0, 2.0, "drei")), files[2].first { it.name == RecordingFiles.TRANSCRIPT }.content!!)
+    }
+
+    @Test
+    fun splitAfterRestoringTheOriginalRemovesThePartsCorrection() {
+        val original = transcript(Triple(1.0, 2.0, "Halo"))
+        val corrected = transcript(Triple(1.0, 2.0, "Hallo"))
+        val parts = listOf(RecordingPart(idA, 0.0, 10.0), RecordingPart(idB, 10.0, 5.0))
+        val files = RecordingMerge.split(
+            parts, original, null,
+            listOf(SplitSource(corrected, original, null), SplitSource(transcript(), null, null)),
+        )
+        assertEquals(original, files[0].first { it.name == RecordingFiles.TRANSCRIPT }.content!!)
+        assertNull(files[0].first { it.name == RecordingFiles.TRANSCRIPT_ORIGINAL }.content)
     }
 
     @Test
@@ -255,7 +278,7 @@ class RecordingMergeTest {
             parts, ownA, RecordingSpeakersCodec.encode(joinedSpeakers),
             listOf(SplitSource(ownA, null, RecordingSpeakersCodec.encode(spA)), SplitSource(transcript(), null, null)),
         )
-        val a = RecordingSpeakersCodec.decode(files[0].first { it.name == RecordingFiles.SPEAKERS }.content)
+        val a = RecordingSpeakersCodec.decode(files[0].first { it.name == RecordingFiles.SPEAKERS }.content!!)
         assertEquals(1, a.speakers.size)
         assertEquals(3L, a.speakers[0].personId)
         assertEquals(8.0, a.speakers[0].speechSeconds)

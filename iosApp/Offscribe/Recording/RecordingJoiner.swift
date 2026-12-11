@@ -46,10 +46,14 @@ enum RecordingJoiner {
 
         let now = Date()
         let c = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: now)
-        let id = RecordingFiles.shared.createId(
-            year: Int32(c.year ?? 2000), month: Int32(c.month ?? 1), day: Int32(c.day ?? 1),
-            hour: Int32(c.hour ?? 0), minute: Int32(c.minute ?? 0), second: Int32(c.second ?? 0)
-        )
+        var id: String
+        // The random suffix makes a clash with a recording started in the same second unlikely; rule it out.
+        repeat {
+            id = RecordingFiles.shared.createId(
+                year: Int32(c.year ?? 2000), month: Int32(c.month ?? 1), day: Int32(c.day ?? 1),
+                hour: Int32(c.hour ?? 0), minute: Int32(c.minute ?? 0), second: Int32(c.second ?? 0)
+            )
+        } while FileManager.default.fileExists(atPath: try store.dir(id).path)
         let work = tempRoot.appendingPathComponent(id, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: work) }
         try? FileManager.default.removeItem(at: work)
@@ -98,7 +102,8 @@ enum RecordingJoiner {
         let start = infos.map(\.startedAtMillis).min() ?? Int64(now.timeIntervalSince1970 * 1000)
         let result = try RecordingMerge.shared.merge(id: id, title: title, startedAtMillis: start, sources: sources)
         for file in result.files {
-            try Data(file.content.utf8).write(to: work.appendingPathComponent(file.name), options: .atomic)
+            guard let content = file.content else { continue }
+            try Data(content.utf8).write(to: work.appendingPathComponent(file.name), options: .atomic)
         }
         try Task.checkCancellation()
         try store.adopt(work, as: id)
@@ -116,28 +121,36 @@ enum RecordingJoiner {
         }
         // The speaker lock keeps a speaker decision from landing between reading and writing.
         try SpeakerStore.locked {
-            let present = parts.filter { part in
-                (try? store.dir(part.id)).map { FileManager.default.fileExists(atPath: $0.path) } ?? false
-            }
-            let sources = try present.map { part -> SplitSource in
+            let sources: [SplitSource] = try parts.map { part in
                 let folder = try store.dir(part.id)
+                guard FileManager.default.fileExists(atPath: folder.appendingPathComponent(RecordingFiles.shared.INFO).path) else { return SplitSource.Companion.shared.MISSING }
                 return SplitSource(
                     transcript: text(folder, RecordingFiles.shared.TRANSCRIPT),
                     transcriptOriginal: text(folder, RecordingFiles.shared.TRANSCRIPT_ORIGINAL),
                     speakers: text(folder, RecordingFiles.shared.SPEAKERS)
                 )
             }
+            // Without any part the joined recording is the only copy of the audio: keep it.
+            guard sources.contains(where: { !$0.missing }) else {
+                throw SpeechToTextError(message: "Die einzelnen Aufnahmen sind nicht mehr da; die verbundene bleibt erhalten")
+            }
             let files = RecordingMerge.shared.split(
-                parts: present, joinedTranscript: text(dir, RecordingFiles.shared.TRANSCRIPT),
+                parts: parts, joinedTranscript: text(dir, RecordingFiles.shared.TRANSCRIPT),
                 joinedSpeakers: text(dir, RecordingFiles.shared.SPEAKERS), sources: sources
             )
-            for (index, part) in present.enumerated() {
+            let original = RecordingFiles.shared.TRANSCRIPT_ORIGINAL
+            for (index, part) in parts.enumerated() {
                 let folder = try store.dir(part.id)
-                // The original first: a crash in between then never loses the recognized version.
-                let original = RecordingFiles.shared.TRANSCRIPT_ORIGINAL
-                let ordered = files[index].sorted { $0.name == original && $1.name != original }
-                for file in ordered {
-                    try Data(file.content.utf8).write(to: folder.appendingPathComponent(file.name), options: .atomic)
+                // A new original first: a crash in between then never loses the recognized version. A removal last.
+                let first = files[index].filter { $0.name == original && $0.content != nil }
+                let rest = files[index].filter { !($0.name == original && $0.content != nil) }
+                for file in first + rest {
+                    let url = folder.appendingPathComponent(file.name)
+                    if let content = file.content {
+                        try Data(content.utf8).write(to: url, options: .atomic)
+                    } else if FileManager.default.fileExists(atPath: url.path) {
+                        try FileManager.default.removeItem(at: url)
+                    }
                 }
             }
         }

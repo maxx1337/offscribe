@@ -538,6 +538,11 @@ private struct JoinSheet: View {
                     proposeTitle()
                 }
             }
+            .onChange(of: recordings) { _, fresh in
+                // A recording that disappears while the sheet is open (deleted elsewhere) drops out of the order.
+                let ids = Set(fresh.map(\.id))
+                if order.contains(where: { !ids.contains($0.id) }) { order = order.filter { ids.contains($0.id) } }
+            }
         }
     }
 

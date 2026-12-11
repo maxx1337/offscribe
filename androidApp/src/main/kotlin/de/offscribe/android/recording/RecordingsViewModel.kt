@@ -291,6 +291,7 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             val outcome = withContext(Dispatchers.IO) { runCatching { RecordingJoiner.join(app, ids, clean) } }
             outcome.onSuccess { (id, needsTranscription) ->
+                Recordings.dropWaiting(ids)
                 pendingOpen = id to System.currentTimeMillis()
                 val note = if (needsTranscription && Recordings.transcribeAfterRecording && _state.value.modelReady != false) {
                     "${ids.size} Aufnahmen verbunden. Nicht alle hatten ein Transkript: die verbundene wird jetzt transkribiert."

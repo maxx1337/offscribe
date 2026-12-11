@@ -471,6 +471,8 @@ final class RecordingsModel {
                 } onCancel: {
                     job.cancel()
                 }
+                // The parts need no transcription of their own any more.
+                waiting.removeAll { ids.contains($0) }
                 pendingOpen = (result.id, Date())
                 let transcribing = result.needsTranscription && transcribeAfterRecording && modelReady != false
                 info = transcribing
@@ -500,14 +502,18 @@ final class RecordingsModel {
             return
         }
         let count = recordings.first { $0.id == id }?.parts.count ?? 0
-        do {
-            try RecordingJoiner.split(id, store: store)
-            info = "In \(count) Aufnahmen getrennt"
-            error = nil
-        } catch {
-            self.error = "Trennen fehlgeschlagen: \(UserErrors.describe(error))"
+        let store = store
+        // Off the main actor: many files, and the speaker lock may be held by a save right now.
+        Task {
+            do {
+                try await Task.detached(priority: .userInitiated) { try RecordingJoiner.split(id, store: store) }.value
+                info = "In \(count) Aufnahmen getrennt"
+                error = nil
+            } catch {
+                self.error = "Trennen fehlgeschlagen: \(UserErrors.describe(error))"
+            }
+            reload()
         }
-        reload()
     }
 
     /// Deletes joined recording [id] together with its parts.
@@ -516,12 +522,15 @@ final class RecordingsModel {
             error = "Die Aufnahme wird gerade transkribiert"
             return
         }
-        do {
-            try RecordingJoiner.deleteWithParts(id, store: store)
-        } catch {
-            self.error = "Löschen fehlgeschlagen: \(UserErrors.describe(error))"
+        let store = store
+        Task {
+            do {
+                try await Task.detached(priority: .userInitiated) { try RecordingJoiner.deleteWithParts(id, store: store) }.value
+            } catch {
+                self.error = "Löschen fehlgeschlagen: \(UserErrors.describe(error))"
+            }
+            reload()
         }
-        reload()
     }
 
     private func updateStage(_ text: String) {

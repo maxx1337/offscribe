@@ -349,6 +349,8 @@ private fun JoinSheet(
 ) {
     var order by rememberSaveable { mutableStateOf(recordings.map { it.info.id }) }
     val byId = recordings.associateBy { it.info.id }
+    // A recording that disappears while the sheet is open (deleted elsewhere) drops out of the order.
+    LaunchedEffect(recordings) { if (order.any { it !in byId }) order = order.filter { it in byId } }
     val ordered = order.mapNotNull { byId[it] }
     var title by rememberSaveable { mutableStateOf(RecordingMerge.defaultTitle(ordered.map { it.info.title })) }
     var titleEdited by rememberSaveable { mutableStateOf(false) }
