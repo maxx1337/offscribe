@@ -132,6 +132,24 @@ und `03` bedeuten, und ob es andere Arten von Paketen gibt.
 Nächster Kandidat: Kopf und Ogg-Streams der Datei. „Dateidetails“ je geladener Aufnahme zeigte die unbekannten
 Kopffelder (ohne Schlüssel), die Opus-Kommentare und den Zusatz-Stream (`PlaudFileDetails`, bis 2026-12-10 in der App).
 
+**Mitschnitt der Plaud-App (Nutzer, 2026-12-11, Note Pro, Firmware vor V1.1.6, Protokoll 20, Plaud-App für iOS,
+iOS 27.2.1, Bluetooth-Profil von Apple, `bluetoothd-hci-latest.pklg`; Mitschnitt nicht im Repo):** Lesbar ohne den
+privaten Schlüssel, weil die Nonce fest ist (siehe Ablauf, Schritt 4): jedes Paket wird mit demselben Schlüsselstrom
+verschlüsselt. Der Strom ergibt sich aus bekannten Klartexten (Zählerstand, `01 <Befehl u16>`, Handshake-Antwort mit
+Status 0, Protokoll 20, Zeitzone +1, Akku-Meldung). Zählerstände, Befehle und Antworten passen danach durchgehend.
+
+- **Befehl 8 = Einstellung lesen/schreiben:** `01 08 00 | op u8 | id u16 LE | [Wert u32 LE]`, op 1 = lesen, op 2 =
+  schreiben. Antwort `01 08 00 | id u16 LE | Wert u32 LE`. Gelesen hat die App beim Verbinden die IDs 0x0F, 0x20, 0x18,
+  0x14, 0x13, 0x17, 0x1B, 0x1A (alle Wert 0; Bedeutung unbekannt).
+- **„Autom. App-Übertragung“ = Einstellung 0x31:** Die vier Schaltvorgänge des Nutzers (00:32:00 aus, :15 an, :30 aus,
+  :45 an) sind genau vier Pakete `01 08 00 02 31 00 0v 00 00 00` mit v = 0 (aus) bzw. 1 (an), jeweils beantwortet mit
+  `01 08 00 31 00 0v 00 00 00`. Die Plaud-App schreibt den Wert außerdem bei jedem Verbinden (nach Liste und 138).
+  Mit 1 sendet der Rekorder den iBeacon (siehe Erkennung), mit 0 nicht (Nutzer).
+- Weitere Befehle beim Verbinden (Bedeutung aus dem Mitschnitt geschlossen, unbestätigt): 4 mit `u32` Unix-Zeit + `01 00`
+  (Uhrzeit stellen, Echo als Antwort), 108 (Antwort beginnt mit dem Gerätenamen als Text), 3 (Status, 18 Byte),
+  24 → Antwort 33, 6 (Speicher, 27 Byte), 9 (Akku), 141, 26 (Liste). Auf Meldung 138 `ff010000` antwortet die App mit
+  138 `ff 08`. Befehl 109 mit einem Byte (0 oder 1) etwa jede Minute, Antwort `00`.
+
 **Nicht verwendete Befehle:** 30 (Datei löschen) und alles, was bindet, resettet oder Firmware ändert.
 Offscribe sendet sie nicht (`PlaudPackets.command` lässt sie nicht zu).
 
