@@ -830,3 +830,32 @@ freigegeben („Den Modus kannst du auch umstellen“, 2026-12-11) und eine bess
   dazu die Meldungen, die der Rekorder von sich aus schickt. Anzeige als Symbol mit Füllstand und Ladezustand.
 
 **Folgen:** Regel 2 in `CLAUDE.md` nennt diese Ausnahmen.
+
+## E-031: Rauschunterdrückung für Aufnahmen mit dem Handy (2026-12-11)
+
+**Anlass:** Der Nutzer möchte die Aufnahme in der App verbessern und fragte nach Rauschunterdrückung (2026-12-11).
+
+**Geprüfte Wege:**
+
+- **System-Filter** (Android `NoiseSuppressor`/Quelle `VOICE_COMMUNICATION`, iOS Voice Processing): für Telefonate
+  gebaut, je Handy verschieden, dämpfen entfernte Sprecher im Besprechungsraum und lassen sich nicht messen. Nicht genommen;
+  Android bleibt bei `VOICE_RECOGNITION` (E-012).
+- **RNNoise** (BSD, 48 kHz, C): bräuchte nativen Code in beiden Apps und war im Benchmark in jeder Lage schlechter,
+  im Raum mit Gemurmel unbrauchbar (`benchmark.md`, Rauschunterdrückung).
+- **Eigener Filter im gemeinsamen Kern** (`core/audio/AudioEnhancer`, reines Kotlin, gleich auf beiden Plattformen,
+  mit `jvmTest` geprüft): genommen.
+
+**Entscheidung:** `AudioEnhancer` läuft während der Aufnahme mit dem Handy-Mikrofon, bevor `audio.wav` geschrieben
+wird: Hochpass 80 Hz, spektrale Rauschunterdrückung (Minimum-Statistik über ~1,5 s, Wiener-Gewinn mit
+Entscheidungs-Rückkopplung) um höchstens 6 dB, langsame Pegelanpassung auf −23 dBFS Sprache (höchstens +18 dB,
+Spitzen ≤ −1 dBFS, +1 dB/s). Verzögerung höchstens 32 ms, Rechenaufwand gering (zwei FFT mit 512 Punkten je 16 ms).
+Schalter „Rauschunterdrückung“ unter Einstellungen › Aufnahmen, **Standard an**, gilt ab der nächsten Aufnahme
+(Android `RecordingSettings`, iOS `RecordingSettings`/`EnhancingSink`). Plaud-Aufnahmen, Import und „Meine Stimme“
+bleiben unverändert; das Original ohne Filter wird nicht zusätzlich gespeichert.
+
+**Warum 6 dB:** Im Benchmark ist −6 dB in keiner Lage schlechter als ohne Filter (bei Lüftung 23,1 → 21,6 % WER) und
+lässt die Sprechererkennung unverändert (EER 2,0 %). −12 dB verschlechterte die Erkennung im Raum mit Gemurmel
+(15,4 → 17,5 %) und verdoppelte die EER der Stimmabdrücke (Stimmabdruck ungefiltert, Aufnahme gefiltert).
+
+**Unbestätigt:** Klang und Wirkung an echten Handys und Räumen; ob die Pegelanpassung bei sehr lauten Räumen pumpt.
+Datenschutz unverändert: alles läuft auf dem Gerät.

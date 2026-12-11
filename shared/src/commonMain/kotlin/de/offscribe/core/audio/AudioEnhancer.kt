@@ -16,8 +16,8 @@ import kotlin.math.sqrt
  * 1. High-pass at 80 Hz (2nd-order Butterworth): rumble, handling noise, mains hum below speech.
  * 2. Spectral noise reduction: the noise floor per frequency is the minimum of the smoothed spectrum over the
  *    last ~1.5 s (minimum statistics), the gain a Wiener filter with decision-directed a-priori SNR
- *    (Ephraim–Malah). At most [maxReductionDb] less, so speech stays natural and the speech model keeps its
- *    cues. Steady noise (ventilation, projector, traffic hum) goes down; murmur of other voices stays.
+ *    (Ephraim–Malah). At most [maxReductionDb] less (6 dB): more made the transcription in rooms with murmur
+ *    and the speaker recognition worse (`docs/benchmark.md`, Rauschunterdrückung). Steady noise (ventilation, projector, traffic hum) goes down; murmur of other voices stays.
  * 3. Level ([level]): slow gain towards -23 dBFS speech level, at most +18 dB, peaks never above -1 dBFS.
  *    Down at once, up by at most 1 dB per second, so quiet or distant voices get louder without pumping.
  *
@@ -29,7 +29,7 @@ import kotlin.math.sqrt
  */
 class AudioEnhancer(
     val sampleRate: Int = SAMPLE_RATE,
-    maxReductionDb: Double = 12.0,
+    maxReductionDb: Double = DEFAULT_REDUCTION_DB,
     private val level: Boolean = true,
 ) {
     init {
@@ -218,6 +218,9 @@ class AudioEnhancer(
 
     companion object {
         const val SAMPLE_RATE = 16_000
+
+        /** 6 dB: never worse for transcription and speaker recognition in the benchmark; 12 dB hurt both. */
+        const val DEFAULT_REDUCTION_DB = 6.0
         private const val FFT = 512
         private const val HOP = 256
         private const val BINS = FFT / 2 + 1

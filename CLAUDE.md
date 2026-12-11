@@ -42,7 +42,7 @@ Lies vor größeren Änderungen: `docs/architektur.md`, `docs/plaud-protokoll.md
 | `shared/` | Kotlin Multiplatform, gemeinsame Logik: Plaud-Protokoll, Krypto, Audio-Container. Ziele: `jvm` (Tests unter Linux), `android`, `iosArm64`, `iosSimulatorArm64` |
 | `shared/src/commonMain/kotlin/de/offscribe/core/plaud` | Pakete, Antworten, Sitzungsverschlüsselung, `PlaudClient` (Ablauf), `PlaudLink` (Schnittstelle zur Bluetooth-Schicht) |
 | `shared/src/commonMain/kotlin/de/offscribe/core/crypto` | ChaCha20, Poly1305, ChaCha20-Poly1305 (reines Kotlin), PEM, RSA-Schnittstelle |
-| `shared/src/commonMain/kotlin/de/offscribe/core/audio` | PLAUD.AI-Container entschlüsseln, Ogg-Prüfung, `OggOpusDemuxer` + `OpusTrimmer` (Ogg Opus → Pakete für den Decoder der Plattform, E-014); `Waveform` (Pegel für die Wellenform des Players, Sprach-Maske aus dem Transkript, `PlaybackSpeed`) |
+| `shared/src/commonMain/kotlin/de/offscribe/core/audio` | PLAUD.AI-Container entschlüsseln, Ogg-Prüfung, `OggOpusDemuxer` + `OpusTrimmer` (Ogg Opus → Pakete für den Decoder der Plattform, E-014); `Waveform` (Pegel für die Wellenform des Players, Sprach-Maske aus dem Transkript, `PlaybackSpeed`); `AudioEnhancer` (Rauschunterdrückung, E-031) |
 | `testdata/opus/` | Synthetische Ogg-Testdateien (Töne, `scripts/make-opus-testdata.py`), genutzt von `jvmTest`, Android-Geräte-Tests und iOS-Tests |
 | `shared/src/jvmCommonMain` | JCA-Code für JVM und Android (RSA) |
 | `shared/src/commonTest/.../testing` | `FakePlaudDevice` (Geräte-Simulator), Testdaten-Erzeuger |
@@ -119,6 +119,9 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
 - Lange Aufnahmen: Silero VAD (in der App, unter 10 MB → eingebaut, E-009) teilt in Stücke ≤ 20 s, keine Längengrenze.
 - Hintergrund (E-010): Android `TranscriptionJob` + Foreground-Service `TranscriptionService`; iOS `ContinuedProcessing`
   (`BGContinuedProcessingTask`, ein Bezeichner pro Durchgang, nur wenn die Bundle-ID zur Info.plist passt).
+- Rauschunterdrückung (E-031): `core/audio/AudioEnhancer` (Hochpass, −6 dB Rauschen, Pegel) läuft bei Aufnahmen mit dem
+  Handy vor dem Schreiben, Schalter unter Einstellungen › Aufnahmen (Standard an). Messung `bench/tools/denoise_eval.py`,
+  `docs/benchmark.md`. Mehr als 6 dB verschlechtert Sprechererkennung und Raum-WER; RNNoise war schlechter.
 - Aufnahme in der App (E-012): Android `PhoneRecorder` + Foreground-Service `RecordingService` (Typ `microphone`),
   iOS `PhoneRecorder`/`MicrophoneCapture` (Hintergrundmodus `audio`); nach dem Stoppen automatisch transkribieren.
   iOS teilt eine Erkennung (`AsrWorker.shared`) zwischen Testbildschirm und Aufnahmen.

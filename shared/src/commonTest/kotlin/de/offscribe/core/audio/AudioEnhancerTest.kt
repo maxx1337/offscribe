@@ -75,10 +75,11 @@ class AudioEnhancerTest {
     @Test
     fun steadyNoiseGoesDownByAboutTheMaximum() {
         val input = noise(rate * 4, 0.1)
-        val out = AudioEnhancer(level = false).all(input)
         val settled = rate * 2 // after the 1.5 s minimum search
-        val reduction = db(rms(input, settled) / rms(out, settled))
-        assertTrue(reduction in 9.0..13.0, "reduction $reduction dB")
+        val reduction = db(rms(input, settled) / rms(AudioEnhancer(level = false).all(input), settled))
+        assertTrue(reduction in 4.5..6.5, "reduction $reduction dB")
+        val strong = db(rms(input, settled) / rms(AudioEnhancer(maxReductionDb = 12.0, level = false).all(input), settled))
+        assertTrue(strong in 9.0..13.0, "reduction $strong dB")
     }
 
     @Test
@@ -139,7 +140,7 @@ class AudioEnhancerTest {
         val out = AudioEnhancer().all(input)
         val from = rate / 2 + rate * 2
         val change = db(rms(out, from) / rms(input, from))
-        assertTrue(change < -8, "noise only changed by $change dB")
+        assertTrue(change < -4.5, "noise only changed by $change dB")
     }
 
     @Test

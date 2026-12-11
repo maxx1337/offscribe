@@ -125,8 +125,9 @@ Ablauf vor jeder Code-Arbeit:
   transkribieren; Liste mit Transkript, Neu-Transkribieren und Löschen; gemeinsame Ablage für Handy- und später
   Plaud-Aufnahmen (`core/recording`). Android Foreground-Service `microphone`, iOS Hintergrundmodus `audio` (E-012)
 - [ ] **[wartet: Nutzer am Gerät]** Aufnahme am Gerät prüfen: Klang im Besprechungsraum, Aufnahme bei gesperrtem Bildschirm, Unterbrechung durch Anruf
-- [ ] **[in Arbeit: Claude-Rauschunterdrückung, 2026-12-11, claude/project-thread-pwd5pq]** Aufnahme in der App verbessern
-  (Nutzer, 2026-12-11): Rauschunterdrückung und Pegelanpassung auf dem Gerät, Schalter in den Einstellungen, beide Apps
+- [x] Aufnahme in der App verbessern (Nutzer, 2026-12-11): Rauschunterdrückung (−6 dB) und Pegelanpassung auf dem Gerät,
+  Schalter unter Einstellungen › Aufnahmen, beide Apps (E-031, Messung in `benchmark.md`)
+- [ ] **[wartet: Nutzer am Gerät]** Rauschunterdrückung am Handy anhören: Lüftung/Brummen leiser? Stimmen natürlich? Pumpt der Pegel?
 
 ## Phase 3: Sprechererkennung
 

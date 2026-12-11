@@ -350,6 +350,33 @@ Metadaten, die sherpa-onnx erwartet), sonst alles wie bisher (CAM++ zh_en, FastC
 - **Ehrlich:** Schwelle und 10 s sind auf denselben Daten gewählt, auf denen sie berichtet werden. Die Rechenzeit der
   größeren Segmentierung am Handy ist nicht gemessen (Stichprobe am Gerät offen).
 
+## Rauschunterdrückung für Aufnahmen mit dem Handy (2026-12-11)
+
+Frage: Hilft der eigene Filter der App (`AudioEnhancer`, E-031: Hochpass 80 Hz, spektrale Rauschunterdrückung,
+Pegel) der Transkription und schadet er der Sprechererkennung? Skripte `bench/tools/denoise_eval.py` (numpy-Nachbau,
+gleiche Ausgabe wie der Kotlin-Code, geprüft auf drei Dateien) und `bench/tools/denoise_speakers.py`, Ergebnisse in
+`bench/results/denoise/`. Synthetisch, nur zum Vergleichen der Varianten.
+
+**Transkription** (FastConformer DE, WER in %, 120 FLEURS-Sätze je Lage):
+
+| Lage | ohne Filter | Filter −6 dB (App) | Filter −12 dB | −12 dB ohne Pegel | RNNoise |
+|---|---|---|---|---|---|
+| sauber, nah am Mikrofon | 6,9 | 6,7 | 6,7 | 7,0 | 7,3 |
+| Raum mit Gemurmel, 15 dB (Raum-Set) | 15,4 | 15,5 | 17,5 | 17,1 | 80,4 |
+| Lüftung (rosa Rauschen), 5 dB | 23,1 | 21,6 | 22,5 | 22,1 | 31,1 |
+| weit weg, Nachhall, Lüftung 0 dB, −46 dBFS | 60,0 | 56,1 | 57,4 | 56,6 | 70,2 |
+
+**Sprechererkennung** (CAM++, 100 MLS-Äußerungen, 30 Sprecher; Stimmabdruck aus sauberer Aufnahme, Test im Raum
+mit Lüftung bei 5 dB): EER ohne Filter 2,0 %, mit −6 dB 2,0 %, mit −12 dB 4,0 % (auch wenn beide Seiten gefiltert
+sind). Mittlere Ähnlichkeit gleicher Sprecher 0,70 → 0,66 (−6 dB) bzw. 0,61 (−12 dB).
+
+**Bewertung:** Die Sprachmodelle sind schon robust gegen Rauschen; ein Filter verbessert die Erkennung nur bei
+starkem gleichmäßigem Rauschen (bis 7 % weniger Fehler) und kann sie bei Gemurmel verschlechtern. Mit −6 dB ist der
+Filter in keiner Lage schlechter als ohne und lässt die Sprechererkennung unverändert; −12 dB kostet bei Gemurmel und
+bei den Stimmabdrücken. Hörbar ist der Gewinn vor allem beim Abhören (Lüftung, Brummen leiser, leise Stimmen lauter).
+RNNoise (48 kHz, über pyrnnoise) war in jeder Lage schlechter, im Raum-Set unbrauchbar (unterdrückt Sprache im
+Gemurmel). Am echten Handy ungeprüft.
+
 ## Einschränkungen
 
 - **Synthetische Meetings sind viel zu leicht:** vorgelesene Hörbuch-Sprache, lange Beiträge (10–20 s), keine

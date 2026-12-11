@@ -15,7 +15,7 @@ enum RecordingSettings {
 /// queue only, like every `SampleSink`. The enhancer holds back up to 32 ms; `finish` writes them.
 final class EnhancingSink: SampleSink {
     private let inner: any SampleSink
-    private let enhancer = AudioEnhancer(sampleRate: RecordingStore.sampleRate, maxReductionDb: 12, level: true)
+    private let enhancer = AudioEnhancer(sampleRate: RecordingStore.sampleRate, maxReductionDb: AudioEnhancer.companion.DEFAULT_REDUCTION_DB, level: true)
 
     init(_ inner: any SampleSink) {
         self.inner = inner

@@ -45,7 +45,7 @@ class Enhancer:
     POWER_SMOOTHING = 0.8
     SILENCE = 1e-9  # -90 dBFS
 
-    def __init__(self, rate=16000, max_reduction_db=12.0, level=True):
+    def __init__(self, rate=16000, max_reduction_db=6.0, level=True):
         self.rate = rate
         self.gmin = 10 ** (-max_reduction_db / 20)
         self.level = level
@@ -186,20 +186,27 @@ def conditions(limit):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--variants", nargs="*", default=None)
+    ap.add_argument("--conditions", nargs="*", default=None)
     ap.add_argument("--out", default=str(C.BENCH_DIR / "results" / "denoise" / "summary.json"))
     a = ap.parse_args()
     rec = Recognizer("fastconformer-de-large-int8", C.NUM_THREADS)
     variants = {
         "aus": lambda x: x,
-        "offscribe": lambda x: Enhancer().process_file(x),
-        "offscribe_ohne_pegel": lambda x: Enhancer(level=False).process_file(x),
+        "offscribe_6db": lambda x: Enhancer().process_file(x),  # the app (DEFAULT_REDUCTION_DB)
+        "offscribe_12db": lambda x: Enhancer(max_reduction_db=12).process_file(x),
+        "offscribe_12db_ohne_pegel": lambda x: Enhancer(max_reduction_db=12, level=False).process_file(x),
         "rnnoise": rnnoise,
     }
+    if a.variants:
+        variants = {k: v for k, v in variants.items() if k in a.variants}
     refs: list[str] = []
     hyps: dict[tuple[str, str], list[str]] = {}
     for i, (ref, conds) in enumerate(conditions(a.limit)):
         refs.append(ref)
         for cname, x in conds.items():
+            if a.conditions and cname not in a.conditions:
+                continue
             for vname, f in variants.items():
                 hyps.setdefault((cname, vname), []).append(rec(np.ascontiguousarray(f(x), dtype=np.float32)))
         print(f"{i + 1} ", end="", flush=True)
