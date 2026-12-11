@@ -235,9 +235,11 @@ Vom Nutzer am 2026-12-08 angestoßen. Mit dem UI/UX-Skill (`ui-ux-pro-max`):
   `testDeviceDiagnosisStaysOpen`
 - [x] Fehler am iPhone (Nutzer, 2026-12-09): Bestätigung „Aufnahme löschen?“ erschien als Popover mitten über dem
   Player. Die Dialoge hängen jetzt am auslösenden Knopf („…“-Menü, Teilen, Original wiederherstellen). Am Gerät ungeprüft
-- [ ] **[in Arbeit: Claude-Aufnahme-Button, 2026-12-11, claude/project-thread-tt490o]** Kontrast im Dunkelmodus
-  (Nutzer, 2026-12-11): heller „Aufnehmen“-Knopf mit weißer Schrift zu schwach; alle Farbpaare in beiden Modi nach WCAG
-  prüfen. Dazu Rekorder-Karte auf dem Plaud-Bildschirm neu gestalten (Start/Pause/Stopp, Akku, Modus), beide Apps
+- [x] Kontrast im Dunkelmodus (Nutzer, 2026-12-11): iOS-Hauptknöpfe mit eigenem Stil (`FilledButtonStyle`, dunkle
+  Schrift auf hellem Türkis, 7,7:1 statt 1,7:1), Status-, Warn- und Erfolgsfarben mit WCAG AA in hell und dunkel
+  (iOS `UI/Theme.swift`, Android `StatusColors`). Rekorder-Karte neu: runde Bedienknöpfe, Status als Kapsel, Modus als
+  Segmente (Leistung/Adaptiv/Sparmodus), Gerätedetails eingeklappt. iOS-Dunkelmodus nur am Gerät prüfbar (der
+  CI-Simulator schaltet nicht um)
 - [ ] **[wartet: Nutzer am Gerät]** Neue Oberfläche am Gerät prüfen (Reiter, Aufnahme-Ansicht, Dunkelmodus, App-Icon, TalkBack/VoiceOver, große Schrift)
 - [x] iOS-Screenshots zeigen überall die App-Sperre (Gerätecode-Abfrage im Simulator, Hinweis des Nutzers
   2026-12-08): im UI-Test die Sperre über das Argument-Domain von `UserDefaults` abschalten (Launch-Argument mit dem
