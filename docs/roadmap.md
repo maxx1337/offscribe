@@ -56,6 +56,10 @@ Ablauf vor jeder Code-Arbeit:
 - [x] Aufnahme am Rekorder starten/pausieren/fortsetzen/beenden (E-024) und Aufnahmemodus umstellen (E-030), in beiden
   Apps auf der Rekorder-Karte. Rauschunterdrückung: nicht freigegeben
 - [x] Akku des Rekorders als Symbol mit Füllstand, Laden und Warnfarbe (Nutzer, 2026-12-11), in beiden Apps
+- [ ] **[in Arbeit: Live-Aktivität-Thread, 2026-12-11, claude/project-thread-gso19z]** Laufende Aufnahmezeit auf der
+  Rekorder-Karte (beide Apps) und iOS-Live-Aktivität (Sperrbildschirm, Dynamic Island) während einer Aufnahme (Nutzer, 2026-12-11)
+- [ ] **[in Arbeit: Live-Aktivität-Thread, 2026-12-11, claude/project-thread-gso19z]** iOS: Standort bleibt auf „Beim Verwenden“
+  statt „Immer“ (Nutzer, 2026-12-11): Nachfrage auf „Immer“ und Weg in die Einstellungen
 - [x] Aufnahme mit Pause (aus der App) war nach dem Laden „nicht lesbar“ (Nutzer, 2026-12-11): Meldung nennt jetzt den
   technischen Grund, verkettete Ogg-Streams werden gelesen. Ursache am Gerät unbestätigt
 - [x] Aufnahme mit Pause: am Gerät fehlt nach der Pause eine Ogg-Seite („sequence 14 after 12“, Nutzer 2026-12-11).
