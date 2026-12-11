@@ -207,6 +207,32 @@ class OggOpusDemuxerTest {
     }
 
     @Test
+    fun lostPacketRunningOverSeveralPagesIsDropped() {
+        val big = packet(9, size = 600) // 255, 255, 90
+        val pages = ArrayList<ByteArray>()
+        pages += page(0, 0, 0x02, listOf(OggTestData.opusHead(1)))
+        pages += page(1, 0, 0, listOf(tags()))
+        pages += page(2, 960, 0, listOf(packet(0)))
+        // Page 3 (start of the big packet) is missing; page 4 is only its middle, page 5 its end and one more packet.
+        pages += rawPage(serial, 4, -1, 0x01, byteArrayOf(255.toByte()), big.copyOfRange(255, 510))
+        pages += rawPage(serial, 5, 3 * 960, 0x01 or 0x04, byteArrayOf(90, 40), big.copyOfRange(510, 600) + packet(2))
+        val (_, packets) = demuxAll(pages.fold(ByteArray(0)) { a, b -> a + b })
+        assertEquals(listOf(packet(0).toList(), listOf(0xf8.toByte()), packet(2).toList()), packets.map { it.data.toList() })
+    }
+
+    @Test
+    fun missingFirstAudioPageStartsTheStreamLater() {
+        val pages = ArrayList<ByteArray>()
+        pages += page(0, 0, 0x02, listOf(OggTestData.opusHead(1)))
+        pages += page(1, 0, 0, listOf(tags()))
+        pages += page(3, 48_000L * 60 + 960, 0, listOf(packet(1)))
+        pages += page(4, 48_000L * 60 + 1920, 0x04, listOf(packet(2)))
+        val (demuxer, packets) = demuxAll(pages.fold(ByteArray(0)) { a, b -> a + b })
+        assertEquals(2, packets.size) // no minute of filler in front
+        assertEquals(48_000L * 60, demuxer.startGranule)
+    }
+
+    @Test
     fun gapEndingInAContinuedPacketDropsItsTail() {
         val big = packet(9, size = 300) // laced as 255, 45
         val pages = ArrayList<ByteArray>()

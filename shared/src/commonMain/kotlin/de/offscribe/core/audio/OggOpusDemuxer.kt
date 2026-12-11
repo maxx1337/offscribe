@@ -84,7 +84,9 @@ class OpusPacket(val data: ByteArray, val samples: Int)
  * padding of every link is cut, but only the first link's pre-skip (a later link's few ms stay in). A link must
  * match the first link's channel count and output gain, since the decoder stays set up for the first header.
  * A second Opus stream starting while the first is still open (grouping) is ignored, as before.
- * Recordings paused from the app need chaining (user report, 2026-12-11; that the recorder chains is unbestätigt).
+ *
+ * A missing page (sequence number skipped) is filled with lost frames, so the time after it stays right. A recording
+ * paused from the app lacked one page (user report, 2026-12-11); whether that always happens at a pause is unbestätigt.
  */
 class OggOpusDemuxer {
     private var pending = ByteArray(0)
@@ -101,6 +103,7 @@ class OggOpusDemuxer {
     private var linkStartGranule: Long? = null
     private var linkEnded = false
     private var gapPending = false
+    private var droppingLostPacket = false
     private var lastToc: Int? = null
 
     /** Pages of the Opus stream that were missing (their time is filled with lost frames). */
@@ -200,9 +203,9 @@ class OggOpusDemuxer {
         if (opusSerial == null && pagesRead >= MAX_PAGES_BEFORE_OPUS) throw NotOpusException("No Opus stream in this Ogg file")
         if (serial != opusSerial) return
         if (linkEnded) throw InvalidAudioException("Ogg page after end of Opus stream")
-        // Missing pages: Plaud files after a pause from the app lack one page (user report, 2026-12-11: sequence
-        // 14 after 12). The audio after it is still good, so go on and fill the gap with lost frames (see below).
-        // Only the header pages must be there.
+        // Missing pages: a Plaud file paused from the app lacked one page (user report, 2026-12-11: sequence 14 after
+        // 12; cause unbestätigt). The audio after it is still good, so go on and fill the gap with lost frames (see
+        // below). Only the header pages must be there.
         if (sequence < nextSequence || (sequence > nextSequence && packetsSeen < 2)) throw InvalidAudioException("Missing Ogg page in Opus stream")
         val skipped = sequence > nextSequence
         if (skipped) {
@@ -215,8 +218,10 @@ class OggOpusDemuxer {
         val completed = ArrayList<ByteArray>()
         var position = 27 + segments
         var current = partial
-        // After a gap the first piece may continue a packet from the missing page: it is dropped.
-        var dropFirst = skipped && flags and 0x01 != 0
+        // After a gap the first piece may continue a packet from the missing page: it is dropped, over as many pages
+        // as that packet still runs.
+        if (skipped) droppingLostPacket = flags and 0x01 != 0
+        var dropFirst = droppingLostPacket
         if (current != null && flags and 0x01 == 0) throw InvalidAudioException("Opus packet is cut off")
         if (current == null && flags and 0x01 != 0 && !dropFirst) throw InvalidAudioException("Unexpected continued Ogg packet")
         var segmentStart = position
@@ -232,8 +237,10 @@ class OggOpusDemuxer {
             }
         }
         if (dropFirst) {
-            // The whole page continues a lost packet (and maybe goes on): nothing of it is usable.
+            // The whole page continues the lost packet, which goes on on the next page: nothing of it is usable.
             segmentStart = position
+        } else {
+            droppingLostPacket = false
         }
         partial = if (segmentStart < position) (current ?: ByteArray(0)) + page.copyOfRange(segmentStart, position) else current
 
@@ -262,15 +269,13 @@ class OggOpusDemuxer {
         }
         if (gapPending && granule != -1L) {
             gapPending = false
-            // Plaud streams start at granule 0; with the first audio page missing the start cannot be worked out.
-            if (linkStartGranule == null) {
-                linkStartGranule = 0L
-                if (startGranule == null) startGranule = 0L
+            // With the first audio page missing the start is unknown: the stream then starts with this page (below).
+            val linkStart = linkStartGranule
+            if (linkStart != null) {
+                val fill = lostFrames(granule - linkStart - samplesEmitted - pageSamples)
+                out.addAll(pageOut, fill)
+                samplesEmitted += fill.sumOf { it.samples.toLong() }
             }
-            val missing = granule - linkStartGranule!! - samplesEmitted - pageSamples
-            val fill = lostFrames(missing)
-            out.addAll(pageOut, fill)
-            samplesEmitted += fill.sumOf { it.samples.toLong() }
         }
         if (pageSamples > 0 && linkStartGranule == null && granule != -1L) {
             // RFC 7845, section 4.5: the first audio page's granule minus its samples is where the stream starts.
@@ -303,7 +308,8 @@ class OggOpusDemuxer {
         val toc = (lastToc ?: CELT_FULLBAND_20MS) and 0xfc
         val tocByte = byteArrayOf(toc.toByte())
         val frame = OpusHead.packetSamples(tocByte)
-        val count = ((missing + frame / 2) / frame).toInt().coerceAtMost(MAX_LOST_FRAMES)
+        if (missing > MAX_LOST_SAMPLES) throw InvalidAudioException("Gap of ${missing / 48_000} s in Opus stream")
+        val count = ((missing + frame / 2) / frame).toInt()
         return List(count) { OpusPacket(tocByte.copyOf(), frame) }
     }
 
@@ -328,8 +334,8 @@ class OggOpusDemuxer {
         const val MAX_PAGES_BEFORE_OPUS = 64
         /** TOC config 31 (CELT fullband 20 ms), mono, code 0. */
         const val CELT_FULLBAND_20MS = 0xf8
-        /** At most 10 minutes of filler at 20 ms per packet: more means the granule is nonsense. */
-        const val MAX_LOST_FRAMES = 30_000
+        /** At most 10 minutes of filler: a longer gap means the granule is nonsense. */
+        const val MAX_LOST_SAMPLES = 10 * 60 * 48_000L
     }
 }
 

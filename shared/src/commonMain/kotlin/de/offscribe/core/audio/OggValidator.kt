@@ -17,14 +17,14 @@ class InvalidAudioException(message: String) : Exception(message)
  *
  * A sequence number may skip ahead: the recorder leaves out a page when a recording is paused from the app
  * (user report, 2026-12-11, Note Pro, protocol 20: "sequence 14 after 12" at page 29; which stream and why is
- * unbestätigt). The pages around it are intact, so the file is kept and [OggOpusDemuxer] fills the gap. Going back
- * or repeating a number stays an error.
+ * unbestätigt). The pages around it are intact, so the file is kept and [OggOpusDemuxer] fills the gap. Only small
+ * gaps ([MAX_PAGES_PER_GAP]) pass, and none before the second page of an Opus stream (its header, which the demuxer
+ * needs): a download losing a longer stretch must still fail. Going back or repeating a number stays an error.
  *
  * Chained streams (RFC 3533/RFC 7845 "chaining") are accepted: after the Opus stream has ended, a new
- * first page (new serial, or a known serial that has ended, at sequence 0) starts a new link. A recording
- * paused and resumed from the app could not be read before (user report, 2026-12-11); that the recorder
- * writes such a link on resume is unbestätigt. A second Opus stream while the first is still open, or a
- * stream restarting before its end, stays an error: that is what a broken resume of a download looks like.
+ * first page (new serial, or a known serial that has ended, at sequence 0) starts a new link. A second Opus
+ * stream while the first is still open, or a stream restarting before its end, stays an error: that is what
+ * a broken resume of a download looks like.
  *
  * Error messages name the page (counted from 1), so a report from the device says where the file breaks.
  */
@@ -46,7 +46,7 @@ class OggValidator(private val expectedChannels: Int) {
         val missingPages: Int = 0,
     )
 
-    private class Stream(var sequence: Long, var ended: Boolean)
+    private class Stream(var sequence: Long, var ended: Boolean, val opus: Boolean)
 
     private var pending = ByteArray(0)
     private val streams = HashMap<Long, Stream>()
@@ -121,7 +121,7 @@ class OggValidator(private val expectedChannels: Int) {
             val payloadStart = 27 + page.u8(26)
             val opus = length - payloadStart >= 19 && page.decodeToString(payloadStart, payloadStart + 8) == "OpusHead"
             if (opus) startOpusLink(page, payloadStart, serial, number)
-            streams[serial] = Stream(sequence, endOfStream)
+            streams[serial] = Stream(sequence, endOfStream, opus)
             serials += serial
         } else {
             if (stream == null) throw InvalidAudioException("Ogg stream does not start with a first page (page $number)")
@@ -129,7 +129,11 @@ class OggValidator(private val expectedChannels: Int) {
             if (sequence <= stream.sequence) {
                 throw InvalidAudioException("Discontinuous Ogg stream: sequence $sequence after ${stream.sequence} (page $number)")
             }
-            missingPages += (sequence - stream.sequence - 1).toInt()
+            val skipped = sequence - stream.sequence - 1
+            if (skipped > MAX_PAGES_PER_GAP || (skipped > 0 && stream.opus && stream.sequence < 1)) {
+                throw InvalidAudioException("Discontinuous Ogg stream: sequence $sequence after ${stream.sequence} (page $number)")
+            }
+            missingPages += skipped.toInt()
             stream.sequence = sequence
             stream.ended = endOfStream
         }
@@ -151,5 +155,10 @@ class OggValidator(private val expectedChannels: Int) {
         opusLinks++
         opusPreSkip = page.u16le(payloadStart + 10)
         opusLastGranule = 0L
+    }
+
+    private companion object {
+        /** Seen on the device: 1 (user report, 2026-12-11). One more as margin. */
+        const val MAX_PAGES_PER_GAP = 2
     }
 }

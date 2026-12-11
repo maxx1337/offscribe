@@ -92,6 +92,16 @@ class OggValidatorTest {
     }
 
     @Test
+    fun rejectsLongGapsAndMissingHeaders() {
+        val head = OggTestData.page(0x10, 0, 0, 0x02, OggTestData.opusHead(1))
+        val tags = OggTestData.page(0x10, 1, 0, 0, "OpusTags".encodeToByteArray() + ByteArray(8))
+        val long = head + tags + OggTestData.page(0x10, 5, 312L + 960, 0x04, ByteArray(80))
+        assertFailsWith<InvalidAudioException> { OggValidator(1).feed(long) }
+        val noTags = head + OggTestData.page(0x10, 2, 312L + 960, 0x04, ByteArray(80))
+        assertFailsWith<InvalidAudioException> { OggValidator(1).feed(noTags) }
+    }
+
+    @Test
     fun errorsNameThePage() {
         val repeated = OggTestData.page(0x10, 0, 0, 0x02, OggTestData.opusHead(1)) +
             OggTestData.page(0x10, 1, 0, 0, ByteArray(10)) + OggTestData.page(0x10, 1, 0, 0x04, ByteArray(10))

@@ -168,7 +168,8 @@ aus den Paketen mit Offset `ffffffff` und der Download-Anfrage verlängert; `<si
   (Opus oder Zusatz-Stream), ob genau beim Pausieren und ob immer nur eine Seite. Die Plaud-App lädt live mit und
   stört sich offenbar nicht daran. Offscribe akzeptiert seitdem übersprungene Seitennummern (`OggValidator`) und füllt
   die Lücke im Opus-Stream mit leeren Frames, die der Decoder als verloren behandelt (`OggOpusDemuxer`), damit die
-  Zeit danach stimmt. Die erste Vermutung (neuer Ogg-Stream nach „Weiter“) war falsch; verkettete Streams werden
+  Zeit danach stimmt. Erlaubt sind höchstens 2 fehlende Seiten am Stück und keine vor dem Opus-Kopf; angezeigt wird
+  die Lücke noch nicht (`missingPages` im Kern). Die erste Vermutung (neuer Ogg-Stream nach „Weiter“) war falsch; verkettete Streams werden
   trotzdem gelesen.
 - **Stopp** (01:24:10): App → 23 `01`, Antwort 23 `<sid> 02 01 00ba0400` (`[6..9]` = 0x4BA00 = 309 760, die Größe in der
   Liste danach).
