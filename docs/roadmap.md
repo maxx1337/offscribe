@@ -50,10 +50,11 @@ Ablauf vor jeder Code-Arbeit:
   Meldungen des Rekorders protokollieren (für Aufnahmestatus). Nur lesend.
 - [x] Aufnahmestart
   und -ende des Rekorders erkennen (Meldungen 20/23, am Gerät beobachtet): anzeigen, nach dem Ende Liste neu laden
-- [ ] **[wartet: Bluetooth-Mitschnitt, Freigabe]** Markierung aus der App setzen (Plaud-App kann das, Nutzer 2026-12-10);
-  laut Firmware-Analyse vermutlich Befehl 38, Format unbekannt; nicht von E-024 gedeckt
-- [ ] **[wartet: Bluetooth-Mitschnitt]** Aufnahme am Rekorder starten/pausieren/beenden (freigegeben, E-024); braucht einen
-  Mitschnitt der Plaud-App, Befehle laut Firmware-Analyse 20–23. Rauschunterdrückung/Aufnahmemodus umstellen: nicht freigegeben
+- [ ] **[wartet: Entscheidung Nutzer]** Markierung aus der App setzen: die Plaud-App schickt dafür nichts an den Rekorder
+  (Mitschnitt 2026-12-11), sie speichert Markierungen nur bei sich. Ginge in Offscribe also nur in der App, z. B.
+  beim Mitlesen einer laufenden Aufnahme. Befehl 38 kommt beim Start mit einem Bereich, ist aber keine Markierung
+- [ ] **[frei]** Aufnahme am Rekorder starten/pausieren/beenden (freigegeben, E-024); Befehle 20–23 belegt im Mitschnitt
+  vom 2026-12-11 (`plaud-protokoll.md`). Rauschunterdrückung/Aufnahmemodus umstellen: nicht freigegeben
 - [ ] **[wartet: Nutzer am Gerät]** Firmware-Update V1.1.6 erst nach Test mit der jetzigen Firmware (ändert laut Hinweis die
   Verschlüsselung, evtl. Protokoll 30); vorher Diagnosebericht mit Protokollversion festhalten
 - [x] Automatisch verbinden und neue Aufnahmen laden (Nutzer, 2026-12-10, E-025): Schalter „Automatisch übertragen“ auf dem

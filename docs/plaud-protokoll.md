@@ -97,7 +97,7 @@ MTU 247 anfordern; das Protokoll braucht mindestens 104 Byte pro Schreibvorgang.
      nach ~10 s Markierung, ~10 s später Stopp): 20 `4a031a6b 000400000001`, dann erst beim Stopp 23
      `4a031a6b 0101 000e0200`. **Die Markierung sendet keine Meldung.** `[6..9]` als u32 = 39 424 bzw. 134 656,
      etwa 4,4 kB/s, vermutlich die Dateigröße (unbestätigt, mit der Liste vergleichen). `[4]`, `[5]` unbekannt.
-   Pause/Fortsetzen (vermutlich 21/22) noch nicht beobachtet. Offscribe zeigt „Rekorder nimmt gerade auf“ und lädt nach 23 die Liste neu (`DeviceReport.recordingStarted/Stopped`).
+   Pause/Fortsetzen sind 21/22 (Mitschnitt der Plaud-App, siehe unten). Offscribe zeigt „Rekorder nimmt gerade auf“ und lädt nach 23 die Liste neu (`DeviceReport.recordingStarted/Stopped`).
 
 **Weitere Befehle der Firmware** (nicht gesendet; [PD] `firmware-research/USB-WIFI-RE-20261020.md`, Befehlstabelle
 aus der NotePin-S-Firmware 1.2.7, Bedeutungen dort aus dem Code geschlossen, Nutzdaten unbekannt): 3 Status,
@@ -149,6 +149,26 @@ Status 0, Protokoll 20, Zeitzone +1, Akku-Meldung). Zählerstände, Befehle und 
   (Uhrzeit stellen, Echo als Antwort), 108 (Antwort beginnt mit dem Gerätenamen als Text), 3 (Status, 18 Byte),
   24 → Antwort 33, 6 (Speicher, 27 Byte), 9 (Akku), 141, 26 (Liste). Auf Meldung 138 `ff010000` antwortet die App mit
   138 `ff 08`. Befehl 109 mit einem Byte (0 oder 1) etwa jede Minute, Antwort `00`.
+
+**Zweiter Mitschnitt der Plaud-App (Nutzer, 2026-12-11, gleicher Rekorder und dieselbe Sitzung wie oben, Schlüsselstrom
+aus den Paketen mit Offset `ffffffff` und der Download-Anfrage verlängert; `<sid>` = `session_id` der neuen Aufnahme):**
+
+- **Aufnahmemodus = Einstellung 0x20** (Befehl 8 schreiben): 2 = adaptiv, 1 = Energiesparmodus, 0 = Leistungsmodus
+  (01:21:30, :45, 01:22:00, Antwort jeweils mit demselben Wert). Schreiben ist nicht freigegeben (E-024).
+- **Start** (01:22:50): App → `01 14 00 | 01 00`, Antwort 20 `<sid> 00 04 00 00 00 01` (wie die Meldung beim Start am
+  Gerät). Direkt danach schickt die App 38 `<sid> 00000000 ffffff7f` (Antwort 38 `<sid> 00000000`) und 22 `<sid>`
+  (Antwort 22 `<sid> 00 04 00 00 04 01`), dann Download (28) ab 0 bis 0x200 und ab 0x400 bis 0: **die App lädt die
+  laufende Aufnahme live mit** („bis 0“ = offen, vermutlich bis zum Ende der Aufnahme; unbestätigt).
+- **Pause** (01:23:10): App → 21 `<sid>`, Antwort 21 `<sid> 00 60010000 01`. **Weiter** (01:23:20): App → 22 `<sid>`,
+  Antwort 22 `<sid> 00 5a010000 01`, danach wieder Download ab der bisherigen Größe bis 0. Die Werte `60010000` und
+  `5a010000` sind unbekannt.
+- **Stopp** (01:24:10): App → 23 `01`, Antwort 23 `<sid> 02 01 00ba0400` (`[6..9]` = 0x4BA00 = 309 760, die Größe in der
+  Liste danach).
+- **Markierungen aus der App** (01:23:30, :40) und **Fotos** (01:24:00): **kein Paket an den Rekorder**, nur die übliche
+  109 (`016d0001`/`016d0000`). Die Plaud-App speichert sie offenbar nur bei sich.
+- **Nach dem Stopp:** Liste (26), Download des Rests, dann **Befehl 30 `<sid>`, Antwort 31 `<sid> 00`**. Laut [PD] ist 30
+  „Datei löschen“: die Plaud-App hat die Aufnahme nach dem Übertragen vermutlich vom Rekorder gelöscht (unbestätigt,
+  am Gerät prüfen). Danach 142 `02`/`03`/`05`/`06`, 143, 144, 146 mit kurzen Werten (Bedeutung unbekannt).
 
 **Nicht verwendete Befehle:** 30 (Datei löschen) und alles, was bindet, resettet oder Firmware ändert.
 Offscribe sendet sie nicht (`PlaudPackets.command` lässt sie nicht zu).
