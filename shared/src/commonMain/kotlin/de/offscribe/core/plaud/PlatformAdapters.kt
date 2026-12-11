@@ -157,8 +157,13 @@ class PlaudDownloader(
     @Throws(Exception::class)
     suspend fun list(): List<DeviceRecording> = client.listRecordings()
 
-    /** The recorder's "Autom. App-Übertragung" (iBeacon) on or off (E-028); returns the confirmed value. */
-    suspend fun setAutoTransfer(on: Boolean): Boolean = client.setAutoTransfer(on)
+    /** The recorder's "Autom. App-Übertragung" (iBeacon) on or off (E-029); returns the confirmed value. */
+    @Throws(Exception::class)
+    suspend fun setAutoTransfer(on: Boolean): Boolean = try {
+        client.setAutoTransfer(on)
+    } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+        throw PlaudTimeoutException("No setting answer: ${e.message}")
+    }
 
     /**
      * Like [list], for "Liste aktualisieren" on an open connection: no answer in time becomes a

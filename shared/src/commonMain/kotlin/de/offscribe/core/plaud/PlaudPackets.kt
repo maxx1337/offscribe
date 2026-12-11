@@ -5,7 +5,7 @@ import de.offscribe.core.bytes.u32le
 
 /**
  * Command IDs. Read-only commands, plus [SETTING] for the one setting the user allowed Offscribe to write
- * ([PlaudSetting.AUTO_TRANSFER], E-028). Offscribe never deletes or resets.
+ * ([PlaudSetting.AUTO_TRANSFER], E-029). Offscribe never deletes or resets.
  */
 object PlaudCommand {
     const val HANDSHAKE = 1
@@ -60,7 +60,7 @@ object PlaudPackets {
 
     /**
      * Switches the recorder's "Autom. App-Übertragung" (setting 0x31) on or off: with 1 it sends its iBeacon. The only
-     * writing command Offscribe has (user's approval 2026-12-10, E-028); it is built here, not through [command], so
+     * writing command Offscribe has (user's approval 2026-12-10, E-029); it is built here, not through [command], so
      * that no other setting or command can be written.
      */
     fun writeAutoTransfer(on: Boolean): ByteArray =
