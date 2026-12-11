@@ -122,6 +122,26 @@ class PlaudClient(
 
     suspend fun listRecordings(): List<DeviceRecording> = exchange.withLock { listLocked() }
 
+    /**
+     * Switches the recorder's "Autom. App-Übertragung" (its iBeacon) on or off, the one setting Offscribe may write
+     * (E-028). Returns the value the recorder confirms.
+     */
+    suspend fun setAutoTransfer(on: Boolean): Boolean = exchange.withLock {
+        send(PlaudPackets.writeAutoTransfer(on))
+        withTimeout(timeouts.listing) {
+            var confirmed: Boolean? = null
+            while (confirmed == null) {
+                val packet = receive()
+                if (packet.isResponse(PlaudCommand.SETTING) && packet.size >= 9 && packet.u16le(3) == PlaudSetting.AUTO_TRANSFER) {
+                    confirmed = packet.u32le(5) != 0L
+                } else {
+                    report(packet)
+                }
+            }
+            confirmed
+        }
+    }
+
     private suspend fun listLocked(): List<DeviceRecording> {
         val requestId = nextRequestId++
         val assembler = SessionListAssembler(requestId, protocolVersion)

@@ -40,6 +40,21 @@ class PlaudClientTest {
     }
 
     @Test
+    fun autoTransferIsWrittenAndConfirmed() = runTest {
+        val (client, device, _) = connect()
+        val reports = mutableListOf<DeviceReport>()
+        client.onReport = { reports += it }
+        client.unlock()
+        assertEquals(true, client.setAutoTransfer(true))
+        assertEquals(1L, device.settings[PlaudSetting.AUTO_TRANSFER])
+        assertEquals(false, client.setAutoTransfer(false))
+        assertEquals(0L, device.settings[PlaudSetting.AUTO_TRANSFER])
+        // The battery report in between still reaches the listener, the answers do not.
+        assertEquals(listOf(DeviceReport.BATTERY, DeviceReport.BATTERY, DeviceReport.BATTERY), reports.map { it.command })
+        assertEquals(setOf(PlaudSetting.AUTO_TRANSFER), device.settings.keys)
+    }
+
+    @Test
     fun unsolicitedPacketsAreReported() = runTest {
         val (client, _, _) = connect()
         val reports = mutableListOf<DeviceReport>()

@@ -36,6 +36,15 @@ class PlaudPacketsTest {
     @Test
     fun destructiveCommandsCannotBeBuilt() {
         assertFailsWith<IllegalArgumentException> { PlaudPackets.command(30, ByteArray(4)) } // delete file
+        // Settings only through writeAutoTransfer: no other setting can be written.
+        assertFailsWith<IllegalArgumentException> { PlaudPackets.command(PlaudCommand.SETTING, ByteArray(7)) }
+    }
+
+    @Test
+    fun autoTransferPacketsMatchTheCapturedPlaudApp() {
+        // docs/plaud-protokoll.md, capture 2026-12-11: "an" and "aus" of the Plaud app.
+        assertEquals("01080002310001000000", PlaudPackets.writeAutoTransfer(on = true).toHex())
+        assertEquals("01080002310000000000", PlaudPackets.writeAutoTransfer(on = false).toHex())
     }
 
     @Test

@@ -42,7 +42,8 @@ struct PlaudAutoSyncSection: View {
                          + "(am iPhone noch nicht geprüft).")
                     Text("Warum der Standort? iOS lässt Apps solche Funksignale nur mit dem Standortzugriff „Immer“ erkennen. "
                          + "Offscribe fragt dabei nicht ab, wo du bist, und speichert nichts davon.")
-                    Text("Voraussetzung: In der Plaud-App ist „Autom. App-Übertragung“ eingeschaltet. Sonst sendet der Rekorder das Signal nicht.")
+                    Text("Offscribe schaltet das Funksignal dafür am Rekorder ein (dieselbe Einstellung wie „Autom. App-Übertragung“ "
+                         + "in der Plaud-App) und beim Ausschalten wieder aus.")
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
