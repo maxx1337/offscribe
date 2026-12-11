@@ -132,7 +132,10 @@ final class PlaudModel {
         setUpSerials = Set(secrets.account().map { Array($0.signatures.keys) } ?? [])
         bluetooth.onDiscover = { [weak self] recorder in
             guard let self else { return }
-            self.recorders = (self.recorders.filter { $0.id != recorder.id } + [recorder]).sorted { $0.rssi > $1.rssi }
+            if self.scanning {
+                self.recorders = (self.recorders.filter { $0.id != recorder.id } + [recorder]).sorted { $0.rssi > $1.rssi }
+            }
+            self.autoRecorderSeen(recorder)
         }
         bluetooth.onRestore = { [weak self] ids in self?.restored(ids) }
         beacons.onNear = { [weak self] in self?.beaconSeen() }
@@ -744,6 +747,7 @@ final class PlaudModel {
         autoPausedByUser = false
         autoSync = nil
         autoStatus = nil
+        bluetooth.autoScan = false
         // Switch the recorder's signal off again while still connected (stopAutoWaiting keeps an open connection).
         applyRecorderSignalNow()
         stopAutoWaiting()
@@ -910,6 +914,7 @@ final class PlaudModel {
                 return
             }
             autoStatus = "Wartet auf den Rekorder …"
+            bluetooth.autoScan = true
             do {
                 let link = try await bluetooth.connect(recorder, waitForever: true)
                 guard generation == autoGeneration, !Task.isCancelled else { return }
@@ -925,6 +930,7 @@ final class PlaudModel {
                 guard generation == autoGeneration else { return }
                 busy = nil
                 autoTask = nil
+                bluetooth.autoScan = false
                 autoPolicy.succeeded()
                 autoStatus = Self.autoConnectedText
                 loadNewAutomatically(rows)
@@ -937,6 +943,26 @@ final class PlaudModel {
                 autoFailed(Self.connectHint(error), recorderRecording: rejected?.status == 2)
             }
         }
+    }
+
+    /// The quiet scan of automatic transfer found the recorder (E-025). Its Bluetooth address changes now and then
+    /// (docs/plaud-protokoll.md), and iOS then gives it a new identifier: the waiting connection to the old one would
+    /// never complete. So connect to the one just seen, and keep it for next time.
+    private func autoRecorderSeen(_ recorder: FoundRecorder) {
+        guard let auto = autoSync, recorder.serial == auto.serial, connected == nil, busy == nil, loginFor == nil,
+              !autoPausedByUser
+        else { return }
+        if recorder.id.uuidString != auto.address {
+            let moved = AutoSyncRecorder(serial: auto.serial, address: recorder.id.uuidString, name: recorder.name ?? auto.name,
+                                         protocolVersion: auto.protocolVersion, newerThan: auto.newerThan)
+            UserDefaults.standard.set(moved.encode(), forKey: Self.autoSyncKey)
+            autoSync = moved
+            // Failures so far were tries at the old identifier: they no longer count ("Trennen" still does).
+            autoPolicy.recorderAppeared()
+            stopAutoWaiting()
+            armAutoSync(ignoreDelay: true)
+        }
+        // Same identifier: the waiting connection (or the scheduled retry after failures) covers it.
     }
 
     /// Withdraws the waiting connection, a scheduled retry or a connection still being unlocked. An established

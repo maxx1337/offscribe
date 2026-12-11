@@ -698,6 +698,13 @@ Verbindung gleichzeitig, unbestätigt). Wie stark das dauerhafte Verbinden den A
 zu prüfen; der Rekorder sendet verbunden etwa alle 10 s Meldung 138 (`plaud-protokoll.md`).
 
 
+**Nachtrag (2026-12-11, iOS):** Der Nutzer musste nach längerer Zeit oder nach dem Schließen immer wieder selbst
+„Rekorder suchen“ und „Verbinden“ tippen, obwohl Offscribe den Rekorder über sein Funksignal erkannte. Vermutete Ursache
+(unbestätigt): der Rekorder wechselt seine Bluetooth-Adresse (docs/plaud-protokoll.md), iOS gibt ihm dann eine neue
+Kennung, und die wartende Verbindung zur alten kommt nie zustande. Offscribe sucht deshalb beim Warten zusätzlich nach
+dem Dienst 0x504C aus der Werbung des Rekorders (geht auch im Hintergrund), vergleicht die Seriennummer und verbindet
+mit der neuen Kennung, die es sich merkt. Android hat dieselbe Grenze (Begleitgerät über die Adresse), dort ungeprüft.
+
 ## E-026: Sprechertrennung mit der Segmentierung von pyannote community-1, kleine Sprecher anschließen (2026-12-10)
 
 **Kontext:** Im Raum zerfallen Personen weiter in mehrere Sprecher (iPhone: 7 statt 4), CallHome hatte 19 % DER.

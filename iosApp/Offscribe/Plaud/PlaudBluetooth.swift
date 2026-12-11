@@ -34,6 +34,18 @@ final class PlaudBluetooth: NSObject {
     private static let service = CBUUID(string: "1910")
     private static let notifyUUID = CBUUID(string: "2BB0")
     private static let writeUUID = CBUUID(string: "2BB1")
+    /// Service UUID in the recorder's advertisement (not the GATT service; docs/plaud-protokoll.md, seen on the device).
+    private static let advertisedService = CBUUID(string: "504C")
+
+    /// The Plaud screen's search (all advertisements, with duplicates for the signal strength).
+    private var uiScanning = false
+    /// Automatic transfer: look for the recorder by its advertised service, also in the background (iOS allows a
+    /// background scan only with a service filter). Needed because the recorder changes its Bluetooth address
+    /// (docs/plaud-protokoll.md): a waiting connection to the identifier iOS gave the old address may never complete
+    /// (user report, 2026-12-11; the cause is unbestätigt).
+    var autoScan = false {
+        didSet { if autoScan != oldValue { refreshScan() } }
+    }
 
     private final class Connection {
         let peripheral: CBPeripheral
@@ -62,13 +74,25 @@ final class PlaudBluetooth: NSObject {
     }
 
     func startScan() {
-        guard let manager, manager.state == .poweredOn else { return }
-        manager.scanForPeripherals(withServices: nil, options: [CBCentralManagerScanOptionAllowDuplicatesKey: true])
+        uiScanning = true
+        refreshScan()
     }
 
     func stopScan() {
-        guard let manager, manager.state == .poweredOn, manager.isScanning else { return }
-        manager.stopScan()
+        uiScanning = false
+        refreshScan()
+    }
+
+    /// The search of the Plaud screen wins; otherwise the quiet scan for automatic transfer, or none.
+    private func refreshScan() {
+        guard let manager, manager.state == .poweredOn else { return }
+        if uiScanning {
+            manager.scanForPeripherals(withServices: nil, options: [CBCentralManagerScanOptionAllowDuplicatesKey: true])
+        } else if autoScan {
+            manager.scanForPeripherals(withServices: [Self.advertisedService], options: nil)
+        } else if manager.isScanning {
+            manager.stopScan()
+        }
     }
 
     /// Connects to `recorder`, subscribes to notifications and returns the link for the shared core. With
@@ -209,6 +233,7 @@ extension PlaudBluetooth: @preconcurrency CBCentralManagerDelegate {
             disconnect()
         }
         guard state != .unknown && state != .resetting else { return }
+        refreshScan()
         let waiters = stateWaiters
         stateWaiters = []
         waiters.forEach { $0.resume(returning: state) }
