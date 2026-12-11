@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 
 /** Offscribe's teal (Material 3 tonal palette); the same colors as the iOS accent color. */
@@ -76,4 +77,19 @@ fun OffscribeTheme(content: @Composable () -> Unit) {
         else -> Light
     }
     MaterialTheme(colorScheme = colors, content = content)
+}
+
+/**
+ * Status colors Material 3 has no role for. Darker in light mode, lighter in dark mode, so text keeps at least
+ * 4.5:1 on surfaces and cards (WCAG AA); also correct with dynamic colors, which keep surfaces light or dark.
+ */
+object StatusColors {
+    /** "Works", "Bereit": #17702F (6.2:1 on white) or #6DD58C (> 9:1 on dark surfaces). */
+    val success: Color @Composable get() = if (isDark()) Color(0xFF6DD58C) else Color(0xFF17702F)
+
+    /** Warnings, "Pausiert": #8B5000 (6.5:1 on white) or #FFB95C (> 10:1 on dark surfaces). */
+    val warning: Color @Composable get() = if (isDark()) Color(0xFFFFB95C) else Color(0xFF8B5000)
+
+    @Composable
+    private fun isDark(): Boolean = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 }

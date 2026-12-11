@@ -31,7 +31,7 @@ struct SettingsView: View {
                 if let message = appLock.settingsMessage {
                     Text("Nicht eingeschaltet: \(message)")
                         .font(.callout)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(.errorText)
                 }
                 if lockOn {
                     Picker("Sperren nach Verlassen der App", selection: Binding(get: { appLock.delay }, set: { appLock.setDelay($0) })) {

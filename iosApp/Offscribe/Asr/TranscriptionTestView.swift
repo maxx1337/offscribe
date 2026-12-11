@@ -30,7 +30,7 @@ struct TranscriptionTestView: View {
                 modelSection
 
                 if let error = model.error {
-                    Text(error).foregroundStyle(.red)
+                    Text(error).foregroundStyle(.errorText)
                 }
 
                 if !model.importedDownloads.isEmpty {
@@ -46,7 +46,7 @@ struct TranscriptionTestView: View {
                     .font(.caption).foregroundStyle(.secondary)
 
                 Button("Audiodatei wählen") { open(.audio) }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.filled)
                     .frame(maxWidth: .infinity)
                     .disabled(model.status != .ready || model.isWorking)
 
@@ -62,7 +62,7 @@ struct TranscriptionTestView: View {
                     if let note = model.backgroundNote {
                         Text(note)
                             .font(.footnote)
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(.warningText)
                     }
                 }
 
@@ -166,7 +166,7 @@ struct TranscriptionTestView: View {
                     Label("Bereit, Prüfsummen stimmen.", systemImage: "checkmark.seal")
                 case .missing, .corrupt:
                     if case .corrupt(let files) = model.status {
-                        Text("Prüfsumme falsch: \(files.joined(separator: ", "))").foregroundStyle(.red)
+                        Text("Prüfsumme falsch: \(files.joined(separator: ", "))").foregroundStyle(.errorText)
                     } else {
                         Text("Dieses Modell ist noch nicht installiert (\(model.spec.totalSize / 1_000_000) MB).")
                     }
@@ -175,7 +175,7 @@ struct TranscriptionTestView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     Button("Modell herunterladen") { openURL(model.spec.downloadURL) }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.filled)
                         .frame(maxWidth: .infinity)
                 }
                 HStack {
@@ -220,11 +220,11 @@ struct TranscriptionTestView: View {
                         Text(speakers.description.isEmpty ? "Keine Sprache gefunden" : speakers.description)
                             .font(.footnote)
                         if let note = speakers.databaseNote {
-                            Text(note).font(.footnote).foregroundStyle(.red)
+                            Text(note).font(.footnote).foregroundStyle(.errorText)
                         }
                     }
                     if let speakerError = result.speakerError {
-                        Text("Sprechererkennung: \(speakerError)").font(.footnote).foregroundStyle(.red)
+                        Text("Sprechererkennung: \(speakerError)").font(.footnote).foregroundStyle(.errorText)
                     }
                     Divider()
                     Text(summary)

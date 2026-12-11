@@ -1,73 +1,199 @@
 import Shared
+import UIKit
 import SwiftUI
 
-/// The connected recorder at a glance: name, battery, what it does right now, recording control (E-024) and the
-/// recording mode (E-030).
+/// The connected recorder at a glance: name, state, battery, round recording controls (E-024) and the recording
+/// mode (E-030). Device details (firmware etc.) fold away, they are rarely needed.
 struct PlaudRecorderSection: View {
     @Bindable var model: PlaudModel
     let name: String
+    @State private var showsDetails = false
 
     private var canControl: Bool { model.busy == nil && !model.controlling }
     private static let modes: [RecordingMode] = [.performance, .adaptive, .energySaving]
 
     var body: some View {
         Section {
-            HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(name).font(.headline)
-                    Text(stateText)
-                        .font(.subheadline)
-                        .foregroundStyle(model.recorderRecording && !model.recorderPaused ? .red : .secondary)
-                }
-                Spacer()
-                BatteryBadge(battery: model.battery)
+            VStack(spacing: 20) {
+                header
+                controls
             }
-            HStack(spacing: 12) {
-                if !model.recorderRecording {
-                    Button { model.startRecording() } label: { Label("Aufnahme starten", systemImage: "record.circle") }
-                        .buttonStyle(.borderedProminent)
-                } else {
-                    if model.recorderPaused {
-                        Button { model.resumeRecording() } label: { Label("Fortsetzen", systemImage: "play.fill") }
-                            .buttonStyle(.borderedProminent)
-                            .disabled(model.recordingSessionId == nil)
-                    } else {
-                        Button { model.pauseRecording() } label: { Label("Pausieren", systemImage: "pause.fill") }
-                            .buttonStyle(.bordered)
-                            .disabled(model.recordingSessionId == nil)
+            .padding(.vertical, 8)
+            modePicker
+            if !model.status.isEmpty {
+                DisclosureGroup("Gerätedetails", isExpanded: $showsDetails) {
+                    ForEach(model.status, id: \.self) { line in
+                        Text(line).font(.footnote).foregroundStyle(.secondary)
                     }
-                    Button(role: .destructive) { model.stopRecording() } label: { Label("Beenden", systemImage: "stop.fill") }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.red)
                 }
-                if model.controlling { ProgressView() }
             }
-            .disabled(!canControl)
+        } header: {
+            Text("Rekorder")
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "recordingtape")
+                .font(.title3)
+                .foregroundStyle(.tint)
+                .frame(width: 44, height: 44)
+                .background(Color.accentColor.opacity(0.14), in: Circle())
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(name).font(.headline).lineLimit(1)
+                RecorderStatePill(recording: model.recorderRecording, paused: model.recorderPaused)
+            }
+            Spacer(minLength: 8)
+            BatteryBadge(battery: model.battery)
+        }
+    }
+
+    private var controls: some View {
+        HStack(alignment: .top, spacing: 40) {
+            if !model.recorderRecording {
+                RecorderControl(title: "Aufnahme starten", kind: .record) { model.startRecording() }
+            } else {
+                if model.recorderPaused {
+                    RecorderControl(title: "Fortsetzen", kind: .resume) { model.resumeRecording() }
+                        .disabled(model.recordingSessionId == nil)
+                } else {
+                    RecorderControl(title: "Pausieren", kind: .pause) { model.pauseRecording() }
+                        .disabled(model.recordingSessionId == nil)
+                }
+                RecorderControl(title: "Beenden", kind: .stop) { model.stopRecording() }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .overlay(alignment: .topTrailing) {
+            if model.controlling { ProgressView().accessibilityLabel("Rekorder antwortet") }
+        }
+        .disabled(!canControl)
+    }
+
+    private var modePicker: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Aufnahmemodus").font(.subheadline.weight(.semibold))
             Picker("Aufnahmemodus", selection: Binding(
                 get: { model.recordingMode },
                 set: { mode in if let mode { model.setRecordingMode(mode) } }
             )) {
                 ForEach(Self.modes, id: \.self) { mode in
-                    Text(mode.label).tag(Optional(mode))
+                    Text(Self.shortLabel(mode)).tag(Optional(mode))
                 }
             }
+            .pickerStyle(.segmented)
+            .labelsHidden()
             .disabled(!canControl || model.recorderRecording)
-            ForEach(model.status, id: \.self) { line in
-                Text(line).font(.caption).foregroundStyle(.secondary)
-            }
-        } header: {
-            Text("Rekorder")
-        } footer: {
-            Text(model.recorderRecording
-                 ? "Den Aufnahmemodus kannst du ändern, wenn keine Aufnahme läuft."
-                 : "Leistungsmodus: beste Tonqualität. Energiesparmodus: längere Laufzeit. Adaptiv: wählt selbst.")
+            Text(modeHint).font(.footnote).foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 4)
+    }
+
+    private var modeHint: String {
+        if model.recorderRecording { return "Den Modus kannst du ändern, wenn keine Aufnahme läuft." }
+        switch model.recordingMode {
+        case RecordingMode.performance: return "Beste Tonqualität."
+        case RecordingMode.energySaving: return "Längere Laufzeit des Rekorders."
+        case RecordingMode.adaptive: return "Der Rekorder wählt selbst."
+        default: return "Leistung: beste Tonqualität. Sparmodus: längere Laufzeit. Adaptiv: wählt selbst."
         }
     }
 
-    private var stateText: String {
-        if model.recorderPaused { return "Aufnahme pausiert" }
-        if model.recorderRecording { return "● Nimmt auf" }
-        return "Verbunden"
+    /// Short names that fit three segments on a small iPhone; the same words as on Android.
+    private static func shortLabel(_ mode: RecordingMode) -> String {
+        switch mode {
+        case RecordingMode.performance: "Leistung"
+        case RecordingMode.energySaving: "Sparmodus"
+        default: "Adaptiv"
+        }
+    }
+}
+
+/// "Bereit", "Nimmt auf" (pulsing dot) or "Pausiert" as a small tinted capsule; the colors keep 4.5:1 on their wash.
+private struct RecorderStatePill: View {
+    let recording: Bool
+    let paused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let (text, icon, color): (String, String, Color) =
+            paused ? ("Pausiert", "pause.circle.fill", .warningText)
+            : recording ? ("Nimmt auf", "circle.fill", .errorText)
+            : ("Bereit", "checkmark.circle.fill", .successText)
+        Label {
+            Text(text)
+        } icon: {
+            Image(systemName: icon)
+                .imageScale(.small)
+                .symbolEffect(.pulse, options: .repeating, isActive: recording && !paused && !reduceMotion)
+        }
+        .font(.footnote.weight(.semibold))
+        .foregroundStyle(color)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .background(color.opacity(0.14), in: Capsule())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Status: \(text)")
+    }
+}
+
+/// A round transport button with its name below, like on a recorder: record (red dot in a ring), pause, resume, stop.
+private struct RecorderControl: View {
+    enum Kind { case record, pause, resume, stop }
+    let title: String
+    let kind: Kind
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 8) {
+                disc.frame(width: 64, height: 64)
+                Text(title)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(.primary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(minWidth: 88)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressScaleStyle())
+    }
+
+    @ViewBuilder private var disc: some View {
+        switch kind {
+        case .record:
+            ZStack {
+                Circle().strokeBorder(Color.secondary, lineWidth: 3)
+                Circle().fill(.recordFill).padding(9)
+            }
+        case .stop:
+            Image(systemName: "stop.fill").font(.title2).foregroundStyle(.white)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(.recordFill, in: Circle())
+        case .resume:
+            Image(systemName: "play.fill").font(.title2).foregroundStyle(.labelOnAccent)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.accentColor, in: Circle())
+        case .pause:
+            Image(systemName: "pause.fill").font(.title2).foregroundStyle(.primary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color(.tertiarySystemFill), in: Circle())
+                .overlay(Circle().strokeBorder(Color.secondary, lineWidth: 1.5))
+        }
+    }
+}
+
+/// Shrinks a little while pressed; dims when disabled.
+private struct PressScaleStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .opacity(isEnabled ? 1 : 0.4)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 
@@ -92,8 +218,9 @@ private struct BatteryShapeView: View {
 
     private var fill: Color {
         guard let battery else { return .clear }
-        if battery.low { return .red }
-        if battery.charging { return .green }
+        // Fills need 3:1 against the row; the system green is too light on white.
+        if battery.low { return .errorText }
+        if battery.charging { return .successText }
         return .accentColor
     }
 

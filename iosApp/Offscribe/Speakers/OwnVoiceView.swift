@@ -309,7 +309,7 @@ struct OwnVoiceView: View {
             } label: {
                 Label("Neu einsprechen", systemImage: "mic.fill").frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent).controlSize(.large)
+            .buttonStyle(.filled).controlSize(.large)
             .disabled(model.databaseNote != nil)
             Button("Stimme löschen", role: .destructive) { confirmRemove = true }
                 .frame(maxWidth: .infinity)
@@ -348,14 +348,14 @@ struct OwnVoiceView: View {
             Text("Tipp: Such dir einen ruhigen Ort und sprich so laut wie in einem Gespräch.")
                 .font(.callout).foregroundStyle(.secondary)
             if let note = model.databaseNote {
-                Text("\(note). Lösche unter „Sprecher“ alle Stimmdaten, dann geht es wieder.").foregroundStyle(.red)
+                Text("\(note). Lösche unter „Sprecher“ alle Stimmdaten, dann geht es wieder.").foregroundStyle(.errorText)
             }
             Button {
                 Task { await model.start(name: shownName, personId: selectedId, phoneRecording: phoneRecording) }
             } label: {
                 Label("Los geht’s", systemImage: "mic.fill").frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent).controlSize(.large)
+            .buttonStyle(.filled).controlSize(.large)
             .disabled(!valid)
             Text("Mit „Los geht’s“ bist du einverstanden, dass Offscribe einen Abdruck deiner Stimme auf diesem iPhone speichert.")
                 .font(.footnote).foregroundStyle(.secondary)
@@ -399,14 +399,14 @@ struct OwnVoiceView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Lautstärke").font(.caption).foregroundStyle(.secondary)
                 ProgressView(value: AudioLevel.shared.meterFraction(dbfs: model.levelDb))
-                    .tint(.orange)
+                    .tint(.warningText)
             }
             .accessibilityHidden(true)
             HStack(spacing: 12) {
                 Button("Abbrechen") { model.cancel() }
                     .buttonStyle(.bordered).controlSize(.large).frame(maxWidth: .infinity)
                 Button("Fertig") { model.finish() }
-                    .buttonStyle(.borderedProminent).controlSize(.large).frame(maxWidth: .infinity)
+                    .buttonStyle(.filled).controlSize(.large).frame(maxWidth: .infinity)
                     .disabled(!enough)
             }
         }
@@ -425,7 +425,7 @@ struct OwnVoiceView: View {
             } label: {
                 Text("Fertig").frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent).controlSize(.large)
+            .buttonStyle(.filled).controlSize(.large)
         }
     }
 
@@ -438,7 +438,7 @@ struct OwnVoiceView: View {
             } label: {
                 Text("Nochmal versuchen").frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent).controlSize(.large)
+            .buttonStyle(.filled).controlSize(.large)
             Button("Zurück") { dismiss() }.frame(maxWidth: .infinity)
         }
     }

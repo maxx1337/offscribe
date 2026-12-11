@@ -209,12 +209,12 @@ struct SpeakersView: View {
                      "der Person gespeichert und bleibt auf diesem iPhone. Widerruf löscht ihn sofort.")
                     .font(.callout)
                 if let error = model.error {
-                    Text(error).foregroundStyle(.red)
+                    Text(error).foregroundStyle(.errorText)
                 } else if let info = model.info {
                     Text(info)
                 }
                 if let note = model.note {
-                    Text("\(note). Änderungen sind erst nach dem Löschen wieder möglich.").foregroundStyle(.red)
+                    Text("\(note). Änderungen sind erst nach dem Löschen wieder möglich.").foregroundStyle(.errorText)
                 }
             }
             Section("Personen") {
