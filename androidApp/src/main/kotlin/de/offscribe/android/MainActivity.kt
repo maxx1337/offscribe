@@ -200,6 +200,7 @@ internal fun App(
     LaunchedEffect(plaudRequested) {
         if (plaudRequested) {
             openId = null
+            openPiece = null
             page = null
             tab = Tab.RECORDER
             onPlaudHandled()

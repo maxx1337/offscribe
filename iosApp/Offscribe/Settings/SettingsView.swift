@@ -4,7 +4,7 @@ import SwiftUI
 /// Pages that open from the settings.
 enum SettingsPage: Hashable { case speechModel, ownVoice, diagnostics }
 
-/// Everything that is not used every day: app lock, recorder setup, speech model, diagnosis, privacy note.
+/// Everything that is not used every day: app lock, speech model, diagnosis, privacy note.
 struct SettingsView: View {
     let appLock: AppLockModel
     @AppStorage(RecordingSettings.noiseReductionKey) private var noiseReduction = true

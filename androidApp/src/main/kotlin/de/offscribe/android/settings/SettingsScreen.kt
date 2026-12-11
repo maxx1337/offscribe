@@ -43,7 +43,7 @@ class AppLockSetting(
 /** Where an entry of the settings leads. */
 enum class SettingsTarget { SPEECH_MODEL, OWN_VOICE, DIAGNOSTICS }
 
-/** Everything that is not used every day: app lock, recorder setup, speech model, diagnosis, privacy note. */
+/** Everything that is not used every day: app lock, speech model, diagnosis, privacy note. */
 @Composable
 fun SettingsScreen(appLock: AppLockSetting, onOpen: (SettingsTarget) -> Unit) {
     val context = LocalContext.current
