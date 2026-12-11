@@ -183,4 +183,8 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
 - **Google-Maven (`dl.google.com`) war in einer Sandbox-Sitzung gesperrt (403):** Dann baut nur die CI Android.
   Den gemeinsamen Kern kann man trotzdem testen: ein Wegwerf-Gradle-Projekt mit `kotlin("jvm")`, das
   `shared/src/commonMain`, `jvmCommonMain` und `commonTest` als Quellordner einbindet (Maven Central reicht).
+- **Farben und Kontrast (WCAG AA, Nutzer 2026-12-11):** iOS-Hauptknöpfe nie `.borderedProminent` (weiße Schrift auf dem
+  hellen Dunkelmodus-Türkis, 1,7:1), sondern `.filled`/`.tonal`/`.filledDestructive` aus `iosApp/Offscribe/UI/Theme.swift`;
+  Status-Text `.errorText`/`.warningText`/`.successText` statt `.red`/`.orange`/`.green`. Android: `StatusColors`.
+  Der iOS-CI-Simulator schaltet nicht in den Dunkelmodus (weder Startargument noch `XCUIDevice.appearance`).
 - `bench/.cache` und `bench/.venv` (~5 GB) sind lokal und gitignored; Modelle liegen dort für schnelle Versuche.
