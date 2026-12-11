@@ -167,8 +167,8 @@ aus den Paketen mit Offset `ffffffff` und der Download-Anfrage verlängert; `<si
 - **Markierungen aus der App** (01:23:30, :40) und **Fotos** (01:24:00): **kein Paket an den Rekorder**, nur die übliche
   109 (`016d0001`/`016d0000`). Die Plaud-App speichert sie offenbar nur bei sich.
 - **Nach dem Stopp:** Liste (26), Download des Rests, dann **Befehl 30 `<sid>`, Antwort 31 `<sid> 00`**. Laut [PD] ist 30
-  „Datei löschen“: die Plaud-App hat die Aufnahme nach dem Übertragen vermutlich vom Rekorder gelöscht (unbestätigt,
-  am Gerät prüfen). Danach 142 `02`/`03`/`05`/`06`, 143, 144, 146 mit kurzen Werten (Bedeutung unbekannt).
+  „Datei löschen“: **bestätigt** (Nutzer, 2026-12-11): mit eingeschalteter Auto-Übertragung lädt die Plaud-App jede
+  Aufnahme sofort und löscht sie dann auf dem Rekorder. Danach 142 `02`/`03`/`05`/`06`, 143, 144, 146 mit kurzen Werten (Bedeutung unbekannt).
 
 **Nicht verwendete Befehle:** 30 (Datei löschen) und alles, was bindet, resettet oder Firmware ändert.
 Offscribe sendet sie nicht (`PlaudPackets.command` lässt sie nicht zu).

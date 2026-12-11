@@ -807,6 +807,9 @@ Befehl 8 weiterhin nicht zu, andere Einstellungen kann Offscribe also nicht schr
   wenn die Plaud-App es schon an hatte: lesen kann Offscribe die Einstellung nicht). Hat Offscribe nie 1 geschrieben,
   bleibt die Einstellung aus der Plaud-App unberührt. Während eines Downloads wartet das Schreiben, bis er fertig ist. Der zuletzt bestätigte Wert steht in den UserDefaults.
 - **Android:** schreibt die Einstellung nicht (dort weckt das Begleitgerät, E-025).
+- **Wichtig (bestätigt 2026-12-11):** Die Plaud-App lädt mit eingeschalteter Auto-Übertragung jede Aufnahme sofort und
+  **löscht sie danach auf dem Rekorder** (Befehl 30, `plaud-protokoll.md`). Wer Offscribe nutzt, muss der Plaud-App
+  Bluetooth entziehen oder ihre Auto-Übertragung auslassen; Offscribe schaltet das Funksignal selbst.
 - **Folge:** Der Rekorder sendet den iBeacon dann auch ohne Plaud-App. Ist die Plaud-App installiert und darf Bluetooth,
   kann sie den Rekorder ebenfalls finden und Aufnahmen holen (je nach ihren Einstellungen in Plauds Cloud). Ob ihr
   eigener Schalter dann den Wert beim nächsten Verbinden wieder überschreibt, ist unbestätigt.
