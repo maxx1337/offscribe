@@ -41,7 +41,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -50,6 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.offscribe.android.ui.AppIcons
+import de.offscribe.android.ui.StatusColors
 import de.offscribe.core.plaud.RecorderBattery
 import de.offscribe.core.plaud.RecordingMode
 
@@ -189,11 +189,10 @@ internal fun RecorderCardContent(name: String, state: PlaudState, actions: Recor
 /** "Bereit", "Nimmt auf" or "Pausiert" as a small tinted capsule; text colors keep 4.5:1 on their wash. */
 @Composable
 private fun StatePill(recording: Boolean, paused: Boolean) {
-    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val (text, color) = when {
-        paused -> "Pausiert" to if (dark) Color(0xFFFFB95C) else Color(0xFF8B5000)
+        paused -> "Pausiert" to StatusColors.warning
         recording -> "Nimmt auf" to MaterialTheme.colorScheme.error
-        else -> "Bereit" to if (dark) Color(0xFF6DD58C) else Color(0xFF17702F)
+        else -> "Bereit" to StatusColors.success
     }
     Row(
         Modifier

@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import de.offscribe.android.ui.StatusColors
 import de.offscribe.core.diagnostics.DeviceDiagnosis
 import de.offscribe.core.diagnostics.GattReport
 import de.offscribe.core.diagnostics.PlaudDiagnostics
@@ -119,9 +120,9 @@ fun DiagnosticsScreen(viewModel: DiagnosticsViewModel = viewModel()) {
 @Composable
 private fun DeviceCard(diagnosis: DeviceDiagnosis, gatt: GattReport?, probing: Boolean, onProbe: () -> Unit) {
     val color = when (diagnosis.verdict) {
-        Verdict.SUPPORTED -> Color(0xFF1B7F3B)
-        Verdict.UNVERIFIED_PROTOCOL, Verdict.UNKNOWN_FORMAT -> Color(0xFFB26A00)
-        Verdict.NOT_PLAUD -> Color.Gray
+        Verdict.SUPPORTED -> StatusColors.success
+        Verdict.UNVERIFIED_PROTOCOL, Verdict.UNKNOWN_FORMAT -> StatusColors.warning
+        Verdict.NOT_PLAUD -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     val o = diagnosis.observation
     Card(colors = CardDefaults.cardColors(), modifier = Modifier.fillMaxWidth()) {
