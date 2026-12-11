@@ -53,11 +53,11 @@ Ablauf vor jeder Code-Arbeit:
 - [ ] **[wartet: Entscheidung Nutzer]** Markierung aus der App setzen: die Plaud-App schickt dafür nichts an den Rekorder
   (Mitschnitt 2026-12-11), sie speichert Markierungen nur bei sich. Ginge in Offscribe also nur in der App, z. B.
   beim Mitlesen einer laufenden Aufnahme. Befehl 38 kommt beim Start mit einem Bereich, ist aber keine Markierung
-- [ ] **[in Arbeit: Claude, 2026-12-11, claude/project-thread-8eugy1]** Aufnahme am Rekorder starten/pausieren/beenden
-  (E-024) und Aufnahmemodus umstellen (Nutzer, 2026-12-11, E-030); Befehle 20–23 und Einstellung 0x20 belegt im
-  Mitschnitt vom 2026-12-11 (`plaud-protokoll.md`). Rauschunterdrückung: nicht freigegeben
-- [ ] **[in Arbeit: Claude, 2026-12-11, claude/project-thread-8eugy1]** Akku des Rekorders besser und schöner anzeigen
-  (Nutzer, 2026-12-11): Symbol mit Füllstand und Laden, in beiden Apps
+- [x] Aufnahme am Rekorder starten/pausieren/fortsetzen/beenden (E-024) und Aufnahmemodus umstellen (E-030), in beiden
+  Apps auf der Rekorder-Karte. Rauschunterdrückung: nicht freigegeben
+- [x] Akku des Rekorders als Symbol mit Füllstand, Laden und Warnfarbe (Nutzer, 2026-12-11), in beiden Apps
+- [ ] **[wartet: Nutzer am Gerät]** Rekorder-Karte prüfen: Start aus der App (nimmt der Rekorder wirklich auf? Offscribe
+  schickt wie die Plaud-App nach dem Start 22), Pause/Fortsetzen/Beenden, Moduswechsel, Akku-Anzeige und Laden
 - [ ] **[wartet: Nutzer am Gerät]** Firmware-Update V1.1.6 erst nach Test mit der jetzigen Firmware (ändert laut Hinweis die
   Verschlüsselung, evtl. Protokoll 30); vorher Diagnosebericht mit Protokollversion festhalten
 - [x] Automatisch verbinden und neue Aufnahmen laden (Nutzer, 2026-12-10, E-025): Schalter „Automatisch übertragen“ auf dem
