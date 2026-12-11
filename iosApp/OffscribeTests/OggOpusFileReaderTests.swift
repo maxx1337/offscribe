@@ -52,6 +52,15 @@ final class OggOpusFileReaderTests: XCTestCase {
         XCTAssertEqual(decoded.progress.last ?? 0, 1, accuracy: 0.001)
     }
 
+    func testMissingPageIsConcealedAndKeepsTheTime() throws {
+        // tone-gap.opus: the page of 0.4-0.6 s is missing, as after a pause from the app; filled with lost frames.
+        let decoded = try read("tone-gap.opus")
+        XCTAssertEqual(decoded.seconds, 2.0, accuracy: 0.001)
+        XCTAssertEqual(Double(decoded.samples.count), 32_000, accuracy: 100)
+        XCTAssertGreaterThan(share(decoded.samples, from: 0.1, to: 0.35, frequency: 440), 0.9)
+        XCTAssertGreaterThan(share(decoded.samples, from: 1.2, to: 1.8, frequency: 1000), 0.9)
+    }
+
     func testPlaudExtraStreamDecodesToTheSameAudio() throws {
         let plain = try read("tone.opus")
         let plaud = try read("tone-plaud.opus")

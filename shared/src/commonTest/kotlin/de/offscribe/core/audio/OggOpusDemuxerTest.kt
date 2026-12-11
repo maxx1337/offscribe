@@ -179,12 +179,44 @@ class OggOpusDemuxerTest {
     }
 
     @Test
-    fun rejectsMissingPage() {
+    fun rejectsMissingHeaderPage() {
+        val pages = ArrayList<ByteArray>()
+        pages += page(0, 0, 0x02, listOf(OggTestData.opusHead(1)))
+        pages += page(2, 960, 0x04, listOf(packet(0)))
+        assertFailsWith<InvalidAudioException> { demuxAll(pages.fold(ByteArray(0)) { a, b -> a + b }) }
+    }
+
+    @Test
+    fun missingAudioPageIsFilledWithLostFrames() {
+        // Pages of two packets; the page with packets 2 and 3 is missing (seen after a pause from the app).
         val pages = ArrayList<ByteArray>()
         pages += page(0, 0, 0x02, listOf(OggTestData.opusHead(1)))
         pages += page(1, 0, 0, listOf(tags()))
-        pages += page(3, 960, 0x04, listOf(packet(0)))
-        assertFailsWith<InvalidAudioException> { demuxAll(pages.fold(ByteArray(0)) { a, b -> a + b }) }
+        pages += page(2, 2 * 960L, 0, listOf(packet(0), packet(1)))
+        pages += page(4, 6 * 960L, 0x04, listOf(packet(4), packet(5)))
+        val (demuxer, packets) = demuxAll(pages.fold(ByteArray(0)) { a, b -> a + b })
+        assertEquals(1, demuxer.missingPages)
+        assertEquals(6, packets.size)
+        assertContentEquals(packet(1), packets[1].data)
+        // Two empty CELT 20 ms frames (TOC of the last packet, code 0), then the audio after the gap on time.
+        assertContentEquals(byteArrayOf(0xf8.toByte()), packets[2].data)
+        assertEquals(960, packets[3].samples)
+        assertContentEquals(packet(4), packets[4].data)
+        val trimmer = OpusTrimmer(demuxer)
+        assertEquals(6 * 960 - 312, packets.sumOf { trimmer.keep(it.samples).count })
+    }
+
+    @Test
+    fun gapEndingInAContinuedPacketDropsItsTail() {
+        val big = packet(9, size = 300) // laced as 255, 45
+        val pages = ArrayList<ByteArray>()
+        pages += page(0, 0, 0x02, listOf(OggTestData.opusHead(1)))
+        pages += page(1, 0, 0, listOf(tags()))
+        pages += page(2, 960, 0, listOf(packet(0)))
+        // Page 3 (start of the big packet) is missing; page 4 starts with its tail.
+        pages += rawPage(serial, 4, 3 * 960, 0x01 or 0x04, byteArrayOf(45, 40), big.copyOfRange(255, 300) + packet(2))
+        val (_, packets) = demuxAll(pages.fold(ByteArray(0)) { a, b -> a + b })
+        assertEquals(listOf(packet(0).toList(), listOf(0xf8.toByte()), packet(2).toList()), packets.map { it.data.toList() })
     }
 
     @Test

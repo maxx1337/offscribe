@@ -12,8 +12,13 @@ class InvalidAudioException(message: String) : Exception(message)
  *
  * Plaud's file encryption is plain ChaCha20 without an authentication tag, so a wrong key or a
  * corrupted transfer is only detectable here: every Ogg page must carry a valid CRC, sequence
- * numbers must be continuous per stream, every stream must end, and the Opus streams must have the
+ * numbers must rise per stream, every stream must end, and the Opus streams must have the
  * channel count the file header announced.
+ *
+ * A sequence number may skip ahead: the recorder leaves out a page when a recording is paused from the app
+ * (user report, 2026-12-11, Note Pro, protocol 20: "sequence 14 after 12" at page 29; which stream and why is
+ * unbestätigt). The pages around it are intact, so the file is kept and [OggOpusDemuxer] fills the gap. Going back
+ * or repeating a number stays an error.
  *
  * Chained streams (RFC 3533/RFC 7845 "chaining") are accepted: after the Opus stream has ended, a new
  * first page (new serial, or a known serial that has ended, at sequence 0) starts a new link. A recording
@@ -37,6 +42,8 @@ class OggValidator(private val expectedChannels: Int) {
         val durationSeconds: Double,
         /** Opus links in the file: 1 normally, more for chained streams. */
         val opusLinks: Int = 1,
+        /** Pages left out (sequence numbers skipped), in all streams. */
+        val missingPages: Int = 0,
     )
 
     private class Stream(var sequence: Long, var ended: Boolean)
@@ -45,6 +52,7 @@ class OggValidator(private val expectedChannels: Int) {
     private val streams = HashMap<Long, Stream>()
     private val serials = LinkedHashSet<Long>()
     private var pages = 0
+    private var missingPages = 0
     private var firstOpusSerial: Long? = null
     private var opusSerial: Long? = null
     private var opusChannels = 0
@@ -70,7 +78,7 @@ class OggValidator(private val expectedChannels: Int) {
         val first = firstOpusSerial ?: throw InvalidAudioException("No Opus stream found ($pages pages)")
         if (streams.values.any { !it.ended }) throw InvalidAudioException("Incomplete Ogg stream (missing end-of-stream, $pages pages)")
         val samples = finishedSamples + currentLinkSamples()
-        return Summary(pages, serials.toSet(), first, opusChannels, samples / 48_000.0, opusLinks)
+        return Summary(pages, serials.toSet(), first, opusChannels, samples / 48_000.0, opusLinks, missingPages)
     }
 
     /** Samples of the current link; only the first link's pre-skip is taken off. */
@@ -118,9 +126,10 @@ class OggValidator(private val expectedChannels: Int) {
         } else {
             if (stream == null) throw InvalidAudioException("Ogg stream does not start with a first page (page $number)")
             if (stream.ended) throw InvalidAudioException("Ogg page after end of stream (page $number)")
-            if (sequence != stream.sequence + 1) {
+            if (sequence <= stream.sequence) {
                 throw InvalidAudioException("Discontinuous Ogg stream: sequence $sequence after ${stream.sequence} (page $number)")
             }
+            missingPages += (sequence - stream.sequence - 1).toInt()
             stream.sequence = sequence
             stream.ended = endOfStream
         }

@@ -76,6 +76,16 @@ class OggOpusDecoderTest {
     }
 
     @Test
+    fun missingPageIsConcealedAndKeepsTheTime() {
+        // tone-gap.opus: the page of 0.4-0.6 s is missing, as after a pause from the app; filled with lost frames.
+        val decoded = decode("tone-gap.opus")
+        assertEquals(96_000, decoded.samples.size)
+        assertTrue(share(decoded.samples, 48_000, 0.1, 0.35, 440.0) > 0.9)
+        assertTrue(share(decoded.samples, 48_000, 1.2, 1.8, 1000.0) > 0.9)
+        assertTrue(decoded.samples.all { it in -1f..1f })
+    }
+
+    @Test
     fun oggVorbisStillDecodesThroughMediaExtractor() {
         val decoded = decode("tone-vorbis.ogg")
         val rate = decoded.rates.single()

@@ -37,4 +37,14 @@ class OggOpusFixtureTest {
         assertEquals(plain, plaud)
         assertContentEquals(demux(fixture("tone.opus")).first.head!!.bytes, demux(fixture("tone-plaud.opus")).first.head!!.bytes)
     }
+
+    @Test
+    fun missingPageKeepsTheTimeline() {
+        // tone-gap.opus: tone.opus without the page of 0.4-0.6 s (scripts/make-opus-testdata.py).
+        val (demuxer, packets) = demux(fixture("tone-gap.opus"))
+        assertEquals(1, demuxer.missingPages)
+        assertEquals(10, packets.count { it.data.size == 1 })
+        val trimmer = OpusTrimmer(demuxer)
+        assertEquals(96_000, packets.sumOf { trimmer.keep(it.samples).count })
+    }
 }

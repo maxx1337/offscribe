@@ -80,11 +80,23 @@ class OggValidatorTest {
     }
 
     @Test
+    fun acceptsAMissingPage() {
+        // Like a recording paused from the app: sequence 14 after 12 (user report, 2026-12-11).
+        val pages = OggTestData.page(0x10, 0, 0, 0x02, OggTestData.opusHead(1)) +
+            OggTestData.page(0x10, 1, 0, 0, "OpusTags".encodeToByteArray() + ByteArray(8)) +
+            OggTestData.page(0x10, 2, 312L + 960, 0, ByteArray(80)) +
+            OggTestData.page(0x10, 4, 312L + 3 * 960, 0x04, ByteArray(80))
+        val summary = OggValidator(1).apply { feed(pages) }.finish()
+        assertEquals(1, summary.missingPages)
+        assertEquals(0.06, summary.durationSeconds, 0.0001)
+    }
+
+    @Test
     fun errorsNameThePage() {
-        val skipped = OggTestData.page(0x10, 0, 0, 0x02, OggTestData.opusHead(1)) +
-            OggTestData.page(0x10, 2, 0, 0x04, ByteArray(10))
-        val error = assertFailsWith<InvalidAudioException> { OggValidator(1).feed(skipped) }
-        assertEquals("Discontinuous Ogg stream: sequence 2 after 0 (page 2)", error.message)
+        val repeated = OggTestData.page(0x10, 0, 0, 0x02, OggTestData.opusHead(1)) +
+            OggTestData.page(0x10, 1, 0, 0, ByteArray(10)) + OggTestData.page(0x10, 1, 0, 0x04, ByteArray(10))
+        val error = assertFailsWith<InvalidAudioException> { OggValidator(1).feed(repeated) }
+        assertEquals("Discontinuous Ogg stream: sequence 1 after 1 (page 3)", error.message)
         val late = OggTestData.page(0x10, 3, 0, 0, ByteArray(10))
         assertEquals(
             "Ogg stream does not start with a first page (page 1)",

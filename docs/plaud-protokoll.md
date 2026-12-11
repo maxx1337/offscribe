@@ -163,9 +163,13 @@ aus den Paketen mit Offset `ffffffff` und der Download-Anfrage verlängert; `<si
   Antwort 22 `<sid> 00 5a010000 01`, danach wieder Download ab der bisherigen Größe bis 0. Die Werte `60010000` und
   `5a010000` sind unbekannt.
   **Datei nach Pause aus Offscribe** (Nutzer, 2026-12-11, Firmware/Protokoll wie oben): ließ sich nicht entschlüsseln
-  („nicht lesbar“), ohne Pause schon. Den genauen Grund zeigte die App damals nicht an. Vermutung (unbestätigt): nach
-  „Weiter“ beginnt in der Datei ein neuer Ogg-Stream (Chaining). Offscribe liest solche Dateien seitdem und nennt bei
-  Fehlern den technischen Grund mit Seitennummer.
+  („nicht lesbar“), ohne Pause schon. Mit dem technischen Grund in der Meldung: `Discontinuous Ogg stream: sequence 14
+  after 12 (page 29)`, also **fehlt eine Ogg-Seite** (CRCs der übrigen Seiten stimmen). Unbestätigt: in welchem Stream
+  (Opus oder Zusatz-Stream), ob genau beim Pausieren und ob immer nur eine Seite. Die Plaud-App lädt live mit und
+  stört sich offenbar nicht daran. Offscribe akzeptiert seitdem übersprungene Seitennummern (`OggValidator`) und füllt
+  die Lücke im Opus-Stream mit leeren Frames, die der Decoder als verloren behandelt (`OggOpusDemuxer`), damit die
+  Zeit danach stimmt. Die erste Vermutung (neuer Ogg-Stream nach „Weiter“) war falsch; verkettete Streams werden
+  trotzdem gelesen.
 - **Stopp** (01:24:10): App → 23 `01`, Antwort 23 `<sid> 02 01 00ba0400` (`[6..9]` = 0x4BA00 = 309 760, die Größe in der
   Liste danach).
 - **Markierungen aus der App** (01:23:30, :40) und **Fotos** (01:24:00): **kein Paket an den Rekorder**, nur die übliche
@@ -194,7 +198,7 @@ Aufnahmen liegen auf dem Gerät verschlüsselt. Header 512 Byte, little-endian. 
 | 256 | RSA-verschlüsselter Inhaltsschlüssel (256 Byte) |
 
 Inhalt = ChaCha20 ohne Authentifizierung → Ogg Opus (16 kHz, 32 kbit/s). Weil kein MAC existiert,
-prüfen wir jede Ogg-Seite (CRC, Sequenz, Ende des Opus-Streams). Plaud-Dateien enthalten einen zusätzlichen
+prüfen wir jede Ogg-Seite (CRC, steigende Sequenz, Stream-Ende; übersprungene Seiten sind erlaubt, siehe Pause). Plaud-Dateien enthalten einen zusätzlichen
 Nicht-Opus-Stream, den Androids Extractor ablehnt. [OP] Verkettete Streams (neue erste Seite, RFC 7845 Abschnitt 3)
 werden als eine Aufnahme gelesen (seit 2026-12-11, für Aufnahmen mit Pause).
 
