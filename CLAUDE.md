@@ -49,6 +49,7 @@ Lies vor größeren Änderungen: `docs/architektur.md`, `docs/plaud-protokoll.md
 | `shared/src/commonMain/kotlin/de/offscribe/core/diagnostics` | Auswertung von Scan- und GATT-Beobachtungen, Diagnosebericht |
 | `shared/.../core/speakers` | `SpeakerDatabase` (Sprecher, Einwilligung, Stimmabdrücke, Vorschläge nach dauerabhängiger Schwelle), `SpeakerDatabaseCodec` (Dateiformat), E-011; `Diarization.kt` (Einstellungen, Cluster-Embedding, Zusammenführen über 10-min-Stücke, Sprecher je Textabschnitt), E-013; `SpeakerReview.kt` (`sprecher.tsv` je Aufnahme, Vorschläge, Benennen, E-015); `OwnVoice.kt` (eigene Stimme einsprechen, E-028) |
 | `shared/.../core/recording` | Aufnahme-Ablage für beide Apps: Ordner-Layout, IDs, `info.txt`, `transkript.tsv` (Codecs); `AudioImport` (Titel, E-021); `core/audio/Pcm16Wav` schreibt/repariert den WAV-Kopf, E-012; `TranscriptEdits` (Korrekturen, `transkript-original.tsv`), `TranscriptionStatus` (`transkription-status.txt`) |
+| `shared/.../core/recording/RecordingMerge.kt` | Aufnahmen verbinden und trennen (E-033): `teile.txt`, Transkript/Marken mit Versatz, `JoinedSpeakers` (speakers), Plattform: `RecordingJoiner` |
 | `shared/.../core/errors`, `core/search`, `core/security`, `core/export` | Nutzer-Meldungen und Speicherprüfung (`StorageCheck`, `UserMessages`); Volltextsuche (`TranscriptSearch`); App-Sperre (`AppLock`, E-017); TXT/SRT/VTT zum Teilen (`TranscriptExport`, E-018) |
 | `shared/.../core/asr` | `AsrModelSpec` (Modelldateien mit SHA-256, Vertrauensanker), `ModelInstaller` (Import aus ZIP oder Einzeldateien, in `jvmCommonMain`), `LongForm.kt` (VAD-Einstellungen, `SegmentPlanner`, `BundledModels`, E-009) |
 | `androidApp/` | Android-App (Jetpack Compose), minSdk 31. `ble/` Scanner und GATT-Probe, `diagnostics/` Diagnose-Bildschirm, `asr/` Spracherkennung mit sherpa-onnx (E-007), `recording/` Aufnahme mit dem Mikrofon und Aufnahmeliste (E-012) |
@@ -149,6 +150,8 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
 - Sprachmodelle (E-022): mehrere zur Auswahl (`AsrModelSpec.ALL`), FastConformer DE (Standard) und Cohere Transcribe 2
   Nano (4 Bit, 480 MB, halb so viele Fehler bei Hall und Lärm, `docs/benchmark.md` zweite Runde); Auswahl unter
   Einstellungen → Sprachmodell, eigener Ordner je Modell. sherpa-onnx 1.13.4.
+- Aufnahmen verbinden (E-033): neue Aufnahme mit Quelle `verbunden`, `audio.wav` aller Teile, `teile.txt`; Teile bleiben
+  unverändert und sind in der Liste ausgeblendet. Trennen schreibt Korrekturen und Sprecher zurück (`RecordingMerge.split`).
 - Nächste Schritte: siehe `docs/roadmap.md` (Prüfungen am Gerät, Plaud-Testgerät).
 
 ## Umgebung und Stolpersteine
