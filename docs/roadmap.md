@@ -56,6 +56,8 @@ Ablauf vor jeder Code-Arbeit:
 - [x] Aufnahme am Rekorder starten/pausieren/fortsetzen/beenden (E-024) und Aufnahmemodus umstellen (E-030), in beiden
   Apps auf der Rekorder-Karte. Rauschunterdrückung: nicht freigegeben
 - [x] Akku des Rekorders als Symbol mit Füllstand, Laden und Warnfarbe (Nutzer, 2026-12-11), in beiden Apps
+- [ ] **[in Arbeit: Claude, 2026-12-11, claude/project-thread-8eugy1]** Aufnahme mit Pause (aus der App) ist nach dem
+  Laden „nicht lesbar“ (Nutzer, 2026-12-11): genauen Grund anzeigen, Ogg mit mehreren Abschnitten lesen
 - [ ] **[wartet: Nutzer am Gerät]** Rekorder-Karte prüfen: Start aus der App (nimmt der Rekorder wirklich auf? Offscribe
   schickt wie die Plaud-App nach dem Start 22), Pause/Fortsetzen/Beenden, Moduswechsel, Akku-Anzeige und Laden
 - [ ] **[wartet: Nutzer am Gerät]** Firmware-Update V1.1.6 erst nach Test mit der jetzigen Firmware (ändert laut Hinweis die
