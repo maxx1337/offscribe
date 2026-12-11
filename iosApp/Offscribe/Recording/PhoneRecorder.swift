@@ -13,8 +13,14 @@ final class PhoneRecorder {
     private(set) var levelDb: Double = AudioLevel.shared.FLOOR_DB
     /// Id of the running recording; the list leaves it out.
     private(set) var currentId: String?
-    /// When the running recording started (for the Live Activity's timer).
+    /// Start of the running time for the Live Activity's timer: when the recording started, moved later by each pause.
     private(set) var startedAt: Date?
+    /// The running recording is paused (nothing is written, the microphone stays open).
+    private(set) var isPaused = false
+    /// When the pause began.
+    private(set) var pausedAt: Date?
+    /// Loudest level since the last `takePeakDb()`, for the Live Activity's waveform. Not observed: changes constantly.
+    @ObservationIgnored private var peakDb: Double = AudioLevel.shared.FLOOR_DB
     var error: String?
     /// E.g. little space left, or why the recording ended by itself.
     private(set) var note: String?
@@ -72,10 +78,36 @@ final class PhoneRecorder {
         self.capture = capture
         currentId = id
         startedAt = now
+        isPaused = false
+        pausedAt = nil
         seconds = 0
         lastSpaceCheck = 0
         isRecording = true
         observeInterruptions()
+    }
+
+    /// Pauses the running recording; the time stands still.
+    func pause() {
+        guard isRecording, !isPaused, let capture else { return }
+        capture.setPaused(true)
+        isPaused = true
+        pausedAt = Date()
+        levelDb = AudioLevel.shared.FLOOR_DB
+    }
+
+    /// Continues a paused recording in the same file.
+    func resume() {
+        guard isRecording, isPaused, let capture else { return }
+        capture.setPaused(false)
+        if let pausedAt, let startedAt { self.startedAt = startedAt.addingTimeInterval(Date().timeIntervalSince(pausedAt)) }
+        isPaused = false
+        pausedAt = nil
+    }
+
+    /// The loudest level since the last call (silence while paused), then starts over.
+    func takePeakDb() -> Double {
+        defer { peakDb = AudioLevel.shared.FLOOR_DB }
+        return isPaused ? AudioLevel.shared.FLOOR_DB : peakDb
     }
 
     /// Ends the recording and completes the file.
@@ -96,7 +128,10 @@ final class PhoneRecorder {
         isRecording = false
         currentId = nil
         startedAt = nil
+        isPaused = false
+        pausedAt = nil
         levelDb = AudioLevel.shared.FLOOR_DB
+        peakDb = AudioLevel.shared.FLOOR_DB
         if recorded > 0 {
             onFinished?(id)
         } else {
@@ -109,6 +144,7 @@ final class PhoneRecorder {
         guard isRecording else { return }
         seconds = update.seconds
         levelDb = update.levelDb
+        peakDb = max(peakDb, update.levelDb)
         // Every ~5 s: end cleanly while the file can still be completed.
         if seconds - lastSpaceCheck >= 5 {
             lastSpaceCheck = seconds

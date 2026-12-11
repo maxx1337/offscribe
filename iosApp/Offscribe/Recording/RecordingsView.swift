@@ -146,16 +146,25 @@ struct RecordingsView: View {
             if model.recorder.isRecording {
                 HStack {
                     let time = TranscriptFormat.shared.timestamp(seconds: model.recorder.seconds)
+                    let paused = model.recorder.isPaused
                     VStack(alignment: .leading, spacing: 2) {
-                        Label("Aufnahme läuft", systemImage: "record.circle")
-                            .foregroundStyle(.errorText)
+                        Label(paused ? "Pausiert" : "Aufnahme läuft", systemImage: paused ? "pause.circle" : "record.circle")
+                            .foregroundStyle(paused ? Color.warningText : Color.errorText)
                             .font(.headline)
                         Text(time)
                             .font(.system(.title, design: .monospaced))
                     }
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Aufnahme läuft, \(time)")
+                    .accessibilityLabel("\(paused ? "Pausiert" : "Aufnahme läuft"), \(time)")
                     Spacer()
+                    Button {
+                        if paused { model.recorder.resume() } else { model.recorder.pause() }
+                    } label: {
+                        Label(paused ? "Fortsetzen" : "Pausieren", systemImage: paused ? "play.fill" : "pause.fill")
+                            .labelStyle(.iconOnly)
+                    }
+                    .buttonStyle(.tonal)
+                    .accessibilityLabel(paused ? "Fortsetzen" : "Pausieren")
                     Button(role: .destructive) { model.stopRecording() } label: {
                         Label("Stoppen", systemImage: "stop.fill")
                     }

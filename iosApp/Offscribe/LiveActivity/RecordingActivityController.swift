@@ -23,6 +23,10 @@ final class RecordingActivityController {
     private var dismissedRecording: String?
     /// Updates and ends reach ActivityKit one after another, in order.
     private var queue: Task<Void, Never>?
+    /// Level history of the running iPhone recording for the waveform, oldest first.
+    private var levels: [UInt8] = []
+    /// Collects a level every `RecordingLevels.barSeconds` while the iPhone records.
+    private var sampler: Task<Void, Never>?
 
     init(plaud: PlaudModel, phone: PhoneRecorder) {
         self.plaud = plaud
@@ -32,18 +36,71 @@ final class RecordingActivityController {
         let existing = Activity<RecordingActivityAttributes>.activities
         if let first = existing.first { adopt(first) }
         for extra in existing.dropFirst() { enqueue { await extra.end(nil, dismissalPolicy: .immediate) } }
+        // The buttons on the lock screen and in the Dynamic Island (RecordingControlIntent, run in this process).
+        RecordingControlBridge.handler = { [weak self] action in self?.perform(action) }
         observe()
     }
 
+    /// A button of the Live Activity: acts on the iPhone recording if one runs, else on the recorder. The new state
+    /// reaches the activity through `observe` (the recorder's once it has answered).
+    private func perform(_ action: RecordingControlAction) {
+        if phone.isRecording {
+            switch action {
+            case .pause: phone.pause()
+            case .resume: phone.resume()
+            case .stop: phone.stop()
+            }
+            return
+        }
+        guard plaud.recorderRecording else { return }
+        switch action {
+        case .pause: if !plaud.recorderPaused { plaud.pauseRecording() }
+        case .resume: if plaud.recorderPaused { plaud.resumeRecording() }
+        case .stop: plaud.stopRecording()
+        }
+    }
+
     /// Re-evaluates whenever something the activity shows changes (Observation; the phone's level and seconds are
-    /// not read, they change many times a second).
+    /// not read, they change many times a second: the sampler sends the level once a second).
     private func observe() {
         let state = withObservationTracking {
             desiredState()
         } onChange: {
             Task { @MainActor [weak self] in self?.observe() }
         }
+        updateSampler()
         apply(state)
+    }
+
+    /// Runs the level sampler while the iPhone records. Each bar is the loudest level of its quarter second; the
+    /// activity gets them once a second (four bars at a time): iOS throttles Live Activities that update more often.
+    private func updateSampler() {
+        guard phone.isRecording else {
+            sampler?.cancel()
+            sampler = nil
+            levels = []
+            return
+        }
+        guard sampler == nil else { return }
+        levels = []
+        _ = phone.takePeakDb()
+        let barsPerUpdate = max(1, Int((1 / RecordingLevels.barSeconds).rounded()))
+        sampler = Task { @MainActor [weak self] in
+            var tick = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(RecordingLevels.barSeconds))
+                guard !Task.isCancelled, let self, self.phone.isRecording else { return }
+                if !self.phone.isPaused {
+                    self.levels.append(RecordingLevels.value(dbfs: self.phone.takePeakDb()))
+                    if self.levels.count > RecordingLevels.visibleBars {
+                        self.levels.removeFirst(self.levels.count - RecordingLevels.visibleBars)
+                    }
+                }
+                tick += 1
+                // Only updates: a start refused in the background is tried again by `appBecameActive`, not every second.
+                if tick % barsPerUpdate == 0, self.activity != nil { self.apply(self.desiredState()) }
+            }
+        }
     }
 
     /// The app came to the foreground: a start that iOS refused in the background can happen now.
@@ -52,19 +109,28 @@ final class RecordingActivityController {
     /// What the activity should show now; nil ends it.
     private func desiredState() -> State? {
         if phone.isRecording, let start = phone.startedAt {
-            return State(phase: .recording, source: .phone, deviceName: "iPhone-Mikrofon", timerStart: start)
+            return State(
+                phase: phone.isPaused ? .paused : .recording, source: .phone, deviceName: "iPhone-Mikrofon",
+                timerStart: start, pausedAt: phone.pausedAt, levels: levels, canPause: true
+            )
         }
         guard let connected = plaud.connected, plaud.recorderRecording else { return nil }
         let name = connected.name ?? "Plaud-Rekorder"
         let battery = plaud.battery.map { Int($0.percent) }
+        // Pause and resume need the recorder's session id (from its start or pause message).
+        let canPause = plaud.recordingSessionId != nil
         guard let clock = plaud.recordingClock else {
-            return State(phase: .recording, source: .recorder, deviceName: name, batteryPercent: battery)
+            return State(
+                phase: plaud.recorderPaused ? .paused : .recording, source: .recorder, deviceName: name,
+                batteryPercent: battery, canPause: canPause
+            )
         }
         let now = Date()
         let elapsed = TimeInterval(clock.elapsedMillis(nowMillis: Int64(now.timeIntervalSince1970 * 1000))) / 1000
         return State(
             phase: clock.paused ? .paused : .recording, source: .recorder, deviceName: name,
-            timerStart: now.addingTimeInterval(-elapsed), pausedAt: clock.paused ? now : nil, batteryPercent: battery
+            timerStart: now.addingTimeInterval(-elapsed), pausedAt: clock.paused ? now : nil, batteryPercent: battery,
+            canPause: canPause
         )
     }
 
@@ -124,7 +190,8 @@ final class RecordingActivityController {
     /// pause move together while the shown time stays.
     private static func sameContent(_ a: State, _ b: State?) -> Bool {
         guard let b, a.phase == b.phase, a.source == b.source, a.deviceName == b.deviceName,
-              a.batteryPercent == b.batteryPercent, (a.timerStart == nil) == (b.timerStart == nil) else { return false }
+              a.batteryPercent == b.batteryPercent, a.levels == b.levels, a.canPause == b.canPause,
+              (a.timerStart == nil) == (b.timerStart == nil) else { return false }
         return abs(shown(a) - shown(b)) < 0.5
     }
 

@@ -1,4 +1,5 @@
 import ActivityKit
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -9,9 +10,10 @@ struct OffscribeWidgets: WidgetBundle {
     }
 }
 
-/// Lock screen and Dynamic Island while a recording runs.
+/// Lock screen and Dynamic Island while a recording runs: state, time, the level as a waveform (iPhone microphone
+/// only, like Voice Memos) and buttons to pause, resume and stop (`RecordingControlIntent`, runs in the app).
 /// Colors: system label colors on the system background, so text keeps its contrast in light and dark mode; system red
-/// only for the recording dot (an icon, 3:1 is enough), `islandRecording` for red text on the always black island.
+/// only for icons and the waveform (graphics, 3:1 is enough), `islandRecording` for red on the always black island.
 struct RecordingLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RecordingActivityAttributes.self) { context in
@@ -42,6 +44,17 @@ struct RecordingLiveActivity: Widget {
                         .foregroundStyle(.white)
                         .padding(.trailing, 4)
                 }
+                DynamicIslandExpandedRegion(.bottom) {
+                    HStack(spacing: 12) {
+                        if let levels = state.levels {
+                            LevelWaveform(levels: levels, paused: state.phase == .paused, onBlack: true)
+                                .frame(height: 32)
+                        }
+                        Spacer(minLength: 0)
+                        ControlButtons(state: state, size: 40, onBlack: true)
+                    }
+                    .padding(.horizontal, 4)
+                }
             } compactLeading: {
                 StateIcon(state: state, size: 22)
             } compactTrailing: {
@@ -60,30 +73,41 @@ private struct LockScreenView: View {
     let state: RecordingActivityAttributes.ContentState
 
     var body: some View {
-        HStack(spacing: 14) {
-            StateIcon(state: state, size: 44)
-            VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
                 Text(state.title)
-                    .font(.headline)
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
                 Text(subtitle)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 8)
-            ElapsedText(state: state)
-                .font(.system(size: 34, weight: .semibold).monospacedDigit())
-                .foregroundStyle(state.phase == .paused ? .secondary : .primary)
-                .frame(maxWidth: 140, alignment: .trailing)
+            .accessibilityElement(children: .combine)
+            HStack(spacing: 12) {
+                if let levels = state.levels {
+                    LevelWaveform(levels: levels, paused: state.phase == .paused, onBlack: false)
+                        .frame(height: 40)
+                } else {
+                    StateIcon(state: state, size: 44)
+                }
+                Spacer(minLength: 0)
+                ElapsedText(state: state)
+                    .font(.title.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(state.phase == .paused ? .secondary : .primary)
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
+                    .frame(maxWidth: 90, alignment: .trailing)
+                ControlButtons(state: state, size: 40, onBlack: false)
+            }
         }
-        .accessibilityElement(children: .combine)
     }
 
     private var subtitle: String {
         var parts = [state.deviceName]
         if state.source == .recorder, let battery = state.batteryPercent { parts.append("Akku \(battery) %") }
-        return parts.joined(separator: " · ")
+        return "· " + parts.joined(separator: " · ")
     }
 }
 
@@ -98,6 +122,74 @@ private struct ElapsedText: View {
         } else {
             // The start is not known yet (the recorder sent no time): no number rather than a wrong one.
             Text("")
+        }
+    }
+}
+
+/// The level of the last seconds as bars, like Voice Memos: newest on the right, dots for the part still to come.
+/// Gray while paused. Decoration only: VoiceOver reads the state and the time instead.
+private struct LevelWaveform: View {
+    let levels: [UInt8]
+    let paused: Bool
+    let onBlack: Bool
+
+    var body: some View {
+        let bars = Array(levels.suffix(RecordingLevels.visibleBars))
+        let dots = RecordingLevels.visibleBars + RecordingLevels.futureDots - bars.count
+        let barColor: Color = paused ? (onBlack ? .white.opacity(0.5) : .secondary) : (onBlack ? .islandRecording : .red)
+        let dotColor: Color = onBlack ? .white.opacity(0.45) : .secondary
+        GeometryReader { geometry in
+            let height = geometry.size.height
+            HStack(alignment: .center, spacing: 2) {
+                ForEach(Array(bars.enumerated()), id: \.offset) { _, level in
+                    let fraction = CGFloat(level) / CGFloat(RecordingLevels.maxValue)
+                    Capsule()
+                        .fill(barColor)
+                        .frame(width: 2.5, height: max(3, height * fraction))
+                }
+                ForEach(0..<max(0, dots), id: \.self) { _ in
+                    Circle()
+                        .fill(dotColor)
+                        .frame(width: 2.5, height: 2.5)
+                }
+            }
+            .frame(maxHeight: .infinity)
+        }
+        .frame(width: CGFloat(RecordingLevels.visibleBars + RecordingLevels.futureDots) * 4.5)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Pause or resume (when possible) and stop. iOS runs the intent in the app, in the background.
+private struct ControlButtons: View {
+    let state: RecordingActivityAttributes.ContentState
+    let size: CGFloat
+    let onBlack: Bool
+
+    var body: some View {
+        HStack(spacing: 10) {
+            if state.canPause == true {
+                let paused = state.phase == .paused
+                Button(intent: RecordingControlIntent(paused ? .resume : .pause)) {
+                    Image(systemName: paused ? "play.fill" : "pause.fill")
+                        .font(.system(size: size * 0.4, weight: .semibold))
+                        .foregroundStyle(onBlack ? Color.white : Color.primary)
+                        .frame(width: size, height: size)
+                        .background(onBlack ? Color.white.opacity(0.22) : Color.primary.opacity(0.12), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(paused ? "Fortsetzen" : "Pausieren")
+            }
+            Button(intent: RecordingControlIntent(.stop)) {
+                // Like Voice Memos: a red square in a ring.
+                RoundedRectangle(cornerRadius: size * 0.08)
+                    .fill(onBlack ? Color.islandRecording : Color.red)
+                    .frame(width: size * 0.4, height: size * 0.4)
+                    .frame(width: size, height: size)
+                    .overlay(Circle().strokeBorder(onBlack ? Color.white : Color.primary, lineWidth: 2.5))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Aufnahme beenden")
         }
     }
 }
