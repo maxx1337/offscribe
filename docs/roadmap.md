@@ -56,8 +56,9 @@ Ablauf vor jeder Code-Arbeit:
 - [x] Aufnahme am Rekorder starten/pausieren/fortsetzen/beenden (E-024) und Aufnahmemodus umstellen (E-030), in beiden
   Apps auf der Rekorder-Karte. Rauschunterdrückung: nicht freigegeben
 - [x] Akku des Rekorders als Symbol mit Füllstand, Laden und Warnfarbe (Nutzer, 2026-12-11), in beiden Apps
-- [ ] **[in Arbeit: Claude, 2026-12-11, claude/project-thread-8eugy1]** Aufnahme mit Pause (aus der App) ist nach dem
-  Laden „nicht lesbar“ (Nutzer, 2026-12-11): genauen Grund anzeigen, Ogg mit mehreren Abschnitten lesen
+- [x] Aufnahme mit Pause (aus der App) war nach dem Laden „nicht lesbar“ (Nutzer, 2026-12-11): Meldung nennt jetzt den
+  technischen Grund, verkettete Ogg-Streams werden gelesen. Ursache am Gerät unbestätigt
+- [ ] **[wartet: Nutzer am Gerät]** Aufnahme mit Pause erneut laden (Rekorder neu verbinden): lesbar? Sonst technischen Grund melden
 - [ ] **[wartet: Nutzer am Gerät]** Rekorder-Karte prüfen: Start aus der App (nimmt der Rekorder wirklich auf? Offscribe
   schickt wie die Plaud-App nach dem Start 22), Pause/Fortsetzen/Beenden, Moduswechsel, Akku-Anzeige und Laden
 - [ ] **[wartet: Nutzer am Gerät]** Firmware-Update V1.1.6 erst nach Test mit der jetzigen Firmware (ändert laut Hinweis die
@@ -125,6 +126,8 @@ Ablauf vor jeder Code-Arbeit:
   transkribieren; Liste mit Transkript, Neu-Transkribieren und Löschen; gemeinsame Ablage für Handy- und später
   Plaud-Aufnahmen (`core/recording`). Android Foreground-Service `microphone`, iOS Hintergrundmodus `audio` (E-012)
 - [ ] **[wartet: Nutzer am Gerät]** Aufnahme am Gerät prüfen: Klang im Besprechungsraum, Aufnahme bei gesperrtem Bildschirm, Unterbrechung durch Anruf
+- [ ] **[in Arbeit: Claude-Rauschunterdrückung, 2026-12-11, claude/project-thread-pwd5pq]** Aufnahme in der App verbessern
+  (Nutzer, 2026-12-11): Rauschunterdrückung und Pegelanpassung auf dem Gerät, Schalter in den Einstellungen, beide Apps
 
 ## Phase 3: Sprechererkennung
 

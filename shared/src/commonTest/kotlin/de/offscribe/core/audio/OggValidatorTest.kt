@@ -34,7 +34,62 @@ class OggValidatorTest {
         val head = OggTestData.page(0x1234, 0, 0, 0x02, OggTestData.opusHead(1))
         val audioWithoutEos = OggTestData.page(0x1234, 1, 312 + 960L, 0, ByteArray(80))
         val error = assertFailsWith<InvalidAudioException> { OggValidator(1).apply { feed(head + audioWithoutEos) }.finish() }
-        assertEquals("Incomplete Ogg stream (missing end-of-stream)", error.message)
+        assertEquals("Incomplete Ogg stream (missing end-of-stream, 2 pages)", error.message)
+    }
+
+    /** One Opus link: head, tags, [frames] 20 ms frames on one page, ending with end-of-stream unless [end] is false. */
+    private fun link(serial: Long, frames: Int, end: Boolean = true): ByteArray =
+        OggTestData.page(serial, 0, 0, 0x02, OggTestData.opusHead(1)) +
+            OggTestData.page(serial, 1, 0, 0, "OpusTags".encodeToByteArray() + ByteArray(8)) +
+            OggTestData.page(serial, 2, 312L + frames * 960L, if (end) 0x04 else 0, ByteArray(frames * 80))
+
+    @Test
+    fun acceptsChainedOpusStreams() {
+        // Paused and resumed: a second Opus stream with a new serial follows the first.
+        val summary = OggValidator(1).apply { feed(link(0x10, 50) + link(0x11, 25)) }.finish()
+        assertEquals(2, summary.opusLinks)
+        assertEquals(0x10L, summary.opusStreamSerial)
+        // Only the first link's pre-skip comes off (the second link's 312 samples stay, as in the decoder).
+        assertEquals((48_000 + 312 + 24_000) / 48_000.0, summary.durationSeconds, 0.0001)
+    }
+
+    @Test
+    fun acceptsARestartedSerialAfterItsEnd() {
+        val summary = OggValidator(1).apply { feed(link(0x10, 50) + link(0x10, 50)) }.finish()
+        assertEquals(2, summary.opusLinks)
+    }
+
+    @Test
+    fun rejectsLinksStartingBeforeTheEnd() {
+        // A restart or second Opus stream while the first is open looks like a broken download resume.
+        val restarted = assertFailsWith<InvalidAudioException> { OggValidator(1).feed(link(0x10, 50, end = false) + link(0x10, 50)) }
+        assertEquals("Ogg stream restarts before its end (page 4)", restarted.message)
+        val second = assertFailsWith<InvalidAudioException> { OggValidator(1).feed(link(0x10, 50, end = false) + link(0x11, 50)) }
+        assertEquals("More than one Opus stream (page 4)", second.message)
+    }
+
+    @Test
+    fun extraStreamMustEndToo() {
+        val extra = OggTestData.page(0x9999L, 0, 0, 0x02, "PLAUDMETA".encodeToByteArray())
+        assertFailsWith<InvalidAudioException> { OggValidator(1).apply { feed(extra + link(0x10, 50)) }.finish() }
+    }
+
+    @Test
+    fun lastLinkMustEnd() {
+        assertFailsWith<InvalidAudioException> { OggValidator(1).apply { feed(link(0x10, 50) + link(0x11, 25, end = false)) }.finish() }
+    }
+
+    @Test
+    fun errorsNameThePage() {
+        val skipped = OggTestData.page(0x10, 0, 0, 0x02, OggTestData.opusHead(1)) +
+            OggTestData.page(0x10, 2, 0, 0x04, ByteArray(10))
+        val error = assertFailsWith<InvalidAudioException> { OggValidator(1).feed(skipped) }
+        assertEquals("Discontinuous Ogg stream: sequence 2 after 0 (page 2)", error.message)
+        val late = OggTestData.page(0x10, 3, 0, 0, ByteArray(10))
+        assertEquals(
+            "Ogg stream does not start with a first page (page 1)",
+            assertFailsWith<InvalidAudioException> { OggValidator(1).feed(late) }.message,
+        )
     }
 
     @Test
