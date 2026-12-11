@@ -863,3 +863,25 @@ lässt die Sprechererkennung unverändert (EER 2,0 %). −12 dB verschlechterte 
 
 **Unbestätigt:** Klang und Wirkung an echten Handys und Räumen; ob die Pegelanpassung bei sehr lauten Räumen pumpt.
 Datenschutz unverändert: alles läuft auf dem Gerät.
+
+## E-032: Live-Aktivität während einer Aufnahme (iOS) und Aufnahmezeit (2026-12-11)
+
+**Entscheidung:** Läuft eine Aufnahme (am Plaud-Rekorder oder mit dem iPhone-Mikrofon), zeigt iOS sie als
+Live-Aktivität auf dem Sperrbildschirm und in der Dynamic Island: „Nimmt auf“/„Pausiert“, Gerät, Akku, laufende Zeit.
+Nur während einer Aufnahme, keine dauernde Anzeige der Verbindung (Nutzer, 2026-12-11). Die Rekorder-Karte zeigt in
+beiden Apps die Zeit groß über den Knöpfen. Umsetzung: Widget-Erweiterung `iosApp/LiveActivity` (reines Swift, ohne
+Kotlin-Framework), Zustand in `iosApp/ActivityShared`, Steuerung `RecordingActivityController`; Zeit im Kern
+`core/plaud/RecordingClock`.
+
+**Gründe:** Der Rekorder schickt keine Laufzeit. Die Zeit kommt aus seinen Meldungen 20–23: Start aus der `session_id`
+(Unix-Sekunden, einmal am Gerät beobachtet, `docs/plaud-protokoll.md`), wenn sie plausibel ist (höchstens 48 h alt,
+höchstens 5 s in der Zukunft), sonst die Uhr des Handys; Pausen halten sie an. Live-Aktivitäten werden nur lokal
+gestartet und aktualisiert, ohne Push: nichts verlässt das Handy (Regel 1).
+
+**Grenzen:** iOS startet eine Live-Aktivität nur aus der sichtbaren App (`ActivityAuthorizationError.visibility`,
+Apple-Entwicklerforum). Startet die Aufnahme am Rekorder, während Offscribe im Hintergrund ist, erscheint sie erst
+beim nächsten Öffnen. Eine dauerhafte Aktivität „Verbunden“ wie bei Plaud würde das umgehen, wurde aber abgelehnt.
+Verbindet Offscribe mitten in einer Aufnahme, ist die Zeit erst nach Pause oder Fortsetzen bekannt (dann ohne frühere
+Pausen). Mit kostenloser Apple-ID braucht die Erweiterung eine zweite App-ID (`docs/ios-altstore.md`). Am Gerät
+ungeprüft.
+

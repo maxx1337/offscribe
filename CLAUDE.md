@@ -110,6 +110,8 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
   Offscribe schaltet das Funksignal am Rekorder dafür selbst ein und aus (E-029, Befehl 8, Einstellung 0x31).
 - Rekorder-Karte (E-030): Akku als Symbol, Aufnahme starten/pausieren/fortsetzen/beenden und Aufnahmemodus in beiden Apps
   (`PlaudRecorderCard.kt`, `PlaudRecorderSection.swift`).
+  Laufende Aufnahmezeit (`core/plaud/RecordingClock`) auf der Karte; iOS zeigt laufende Aufnahmen als Live-Aktivität
+  (E-032, Widget-Erweiterung `iosApp/LiveActivity`, Zustand in `iosApp/ActivityShared`, nur während einer Aufnahme).
 - Plaud-Testgerät ist seit 2026-12-09 da, die Prüfungen am Gerät stehen noch aus; Protokollversion der Flow Edition (20 oder 30)
   ist offen. WLAN und Protokoll 30 warten aufs Gerät (Nutzer, 2026-12-08).
 - iOS: sherpa-onnx, Testbildschirm, Modell-Import mit Deeplink (E-008), Gerätediagnose (wie Android). Der Nutzer hat ein iPhone und keinen
