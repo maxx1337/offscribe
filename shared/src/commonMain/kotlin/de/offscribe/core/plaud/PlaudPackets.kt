@@ -4,8 +4,9 @@ import de.offscribe.core.bytes.u16le
 import de.offscribe.core.bytes.u32le
 
 /**
- * Command IDs. Read-only commands, plus [SETTING] for the one setting the user allowed Offscribe to write
- * ([PlaudSetting.AUTO_TRANSFER], E-029). Offscribe never deletes or resets.
+ * Command IDs. Read-only commands, plus what the user allowed Offscribe to change: recording control (E-024, E-030),
+ * the recording mode ([PlaudSetting.RECORDING_MODE], E-030) and "Autom. App-Übertragung" ([PlaudSetting.AUTO_TRANSFER],
+ * E-029). Offscribe never deletes, resets, binds or updates the recorder.
  */
 object PlaudCommand {
     const val HANDSHAKE = 1
@@ -16,6 +17,18 @@ object PlaudCommand {
      * From a capture of the Plaud app at our own Note Pro (docs/plaud-protokoll.md, 2026-12-11), not in [PA]/[OP].
      */
     const val SETTING = 8
+
+    /** Battery: request without payload, answer `charging u8 | percent u8` (Plaud app capture, 2026-12-11). */
+    const val BATTERY = 9
+
+    /**
+     * Recording control (Plaud app capture 2026-12-11, docs/plaud-protokoll.md): start `01 00`, pause and resume with
+     * the `session_id`, stop `01`. Answers carry the `session_id` first.
+     */
+    const val RECORD_START = 20
+    const val RECORD_PAUSE = 21
+    const val RECORD_RESUME = 22
+    const val RECORD_STOP = 23
     const val SESSION_LIST = 26
     const val DOWNLOAD = 28
     const val DOWNLOAD_TAIL = 29
@@ -63,11 +76,38 @@ object PlaudPackets {
      * writing command Offscribe has (user's approval 2026-12-10, E-029); it is built here, not through [command], so
      * that no other setting or command can be written.
      */
-    fun writeAutoTransfer(on: Boolean): ByteArray =
-        byteArrayOf(TYPE_RESPONSE.toByte(), PlaudCommand.SETTING.toByte(), 0, SETTING_WRITE.toByte()) +
-            u16le(PlaudSetting.AUTO_TRANSFER) + u32le(if (on) 1 else 0)
+    fun writeAutoTransfer(on: Boolean): ByteArray = setting(SETTING_WRITE, PlaudSetting.AUTO_TRANSFER, if (on) 1 else 0)
 
+    /** Reads the recording mode (setting 0x20), as the Plaud app does when it connects. */
+    fun readRecordingMode(): ByteArray = setting(SETTING_READ, PlaudSetting.RECORDING_MODE, null)
+
+    /** Sets the recording mode (setting 0x20, user's approval 2026-12-11, E-030). */
+    fun writeRecordingMode(mode: RecordingMode): ByteArray = setting(SETTING_WRITE, PlaudSetting.RECORDING_MODE, mode.value)
+
+    fun batteryQuery(): ByteArray = fixed(PlaudCommand.BATTERY, ByteArray(0))
+
+    /** Starts a recording on the recorder (E-024), payload `01 00` as sent by the Plaud app. */
+    fun startRecording(): ByteArray = fixed(PlaudCommand.RECORD_START, byteArrayOf(1, 0))
+
+    fun pauseRecording(sessionId: Long): ByteArray = fixed(PlaudCommand.RECORD_PAUSE, u32le(sessionId))
+
+    fun resumeRecording(sessionId: Long): ByteArray = fixed(PlaudCommand.RECORD_RESUME, u32le(sessionId))
+
+    /** Stops the running recording, payload `01` as sent by the Plaud app. */
+    fun stopRecording(): ByteArray = fixed(PlaudCommand.RECORD_STOP, byteArrayOf(1))
+
+    private const val SETTING_READ = 1
     private const val SETTING_WRITE = 2
+
+    /** The allowed settings only; [command] does not build command 8. */
+    private fun setting(op: Int, id: Int, value: Int?): ByteArray {
+        require(id == PlaudSetting.AUTO_TRANSFER || id == PlaudSetting.RECORDING_MODE) { "Setting $id is not allowed" }
+        return fixed(PlaudCommand.SETTING, byteArrayOf(op.toByte()) + u16le(id) + (value?.let { u32le(it.toLong()) } ?: ByteArray(0)))
+    }
+
+    /** For the commands above, each with a fixed shape: not through [command], whose list stays read-only. */
+    private fun fixed(id: Int, payload: ByteArray): ByteArray =
+        byteArrayOf(TYPE_RESPONSE.toByte(), id.toByte(), (id shr 8).toByte()) + payload
 
     fun download(sessionId: Long, fromOffset: Long, toOffset: Long): ByteArray {
         require(fromOffset in 0 until toOffset) { "Download range must be non-empty" }
@@ -90,4 +130,18 @@ object PlaudPackets {
 object PlaudSetting {
     /** "Autom. App-Übertragung" of the Plaud app: 1 = the recorder sends its iBeacon ([PlaudBeacon]), 0 = it does not. */
     const val AUTO_TRANSFER = 0x31
+
+    /** Recording mode, values in [RecordingMode] (Plaud app capture 2026-12-11). */
+    const val RECORDING_MODE = 0x20
+}
+
+/** The recorder's recording modes as the Plaud app names them; [value] is setting 0x20. */
+enum class RecordingMode(val value: Int, val label: String) {
+    PERFORMANCE(0, "Leistungsmodus"),
+    ENERGY_SAVING(1, "Energiesparmodus"),
+    ADAPTIVE(2, "Adaptiv");
+
+    companion object {
+        fun fromValue(value: Long): RecordingMode? = entries.firstOrNull { it.value.toLong() == value }
+    }
 }

@@ -89,14 +89,26 @@ class DeviceReport(val command: Int, val payload: ByteArray) {
      */
     val recordingSizeBytes: Long? get() = if (recordingStopped && payload.size >= 10) payload.u32le(6) else null
 
-    /** The recording's `session_id` (start time, Unix seconds) for [recordingStarted] and [recordingStopped]. */
-    val recordingSessionId: Long? get() = if (recordingStarted || recordingStopped) payload.u32le(0) else null
+    /** Command 21 with the `session_id`: the recording is paused (answer to a pause, Plaud app capture 2026-12-11). */
+    val recordingPaused: Boolean get() = command == RECORDING_PAUSED && payload.size >= 4
+
+    /** Command 22 with the `session_id`: the recording goes on after a pause (Plaud app capture 2026-12-11). */
+    val recordingResumed: Boolean get() = command == RECORDING_RESUMED && payload.size >= 4
+
+    /** The recording's `session_id` (start time, Unix seconds) for start, pause, resume and stop. */
+    val recordingSessionId: Long? get() =
+        if (recordingStarted || recordingStopped || recordingPaused || recordingResumed) payload.u32le(0) else null
+
+    /** Command 9: the recorder's battery ([PA] `010900005d` = 93 %; [PD]: charging, percent; Plaud app capture). */
+    val battery: RecorderBattery? get() =
+        if (command == BATTERY && payload.size >= 2 && payload.u8(1) <= 100) RecorderBattery(payload.u8(1), payload.u8(0) != 0) else null
 
     /** Short German text for the log on the Plaud screen. */
     fun describe(): String = when {
         // [PA]: `010900005d` = battery 93 %; [PD] USB-WIFI-RE: cmd 9 = (charging, percent). unbestätigt.
-        command == BATTERY && payload.size >= 2 ->
-            "Akku ${payload.u8(1)} %" + if (payload.u8(0) != 0) " (lädt)" else ""
+        battery != null -> battery!!.let { "Akku ${it.percent} %" + if (it.charging) " (lädt)" else "" }
+        recordingPaused -> "Aufnahme pausiert ($command: $hex)"
+        recordingResumed -> "Aufnahme fortgesetzt ($command: $hex)"
         // Raw bytes stay in the text: their remaining fields are still unknown.
         recordingStarted -> "Aufnahme gestartet ($command: $hex)"
         recordingStopped -> "Aufnahme beendet" + (recordingSizeBytes?.let { ", etwa ${(it + 500) / 1000} kB" } ?: "") + " ($command: $hex)"
@@ -106,6 +118,8 @@ class DeviceReport(val command: Int, val payload: ByteArray) {
     companion object {
         const val BATTERY = 9
         const val RECORDING_STARTED = 20
+        const val RECORDING_PAUSED = 21
+        const val RECORDING_RESUMED = 22
         const val RECORDING_STOPPED = 23
 
         /** Answers to commands Offscribe sends itself; a late or repeated one is not a report. */
@@ -121,6 +135,15 @@ class DeviceReport(val command: Int, val payload: ByteArray) {
             return if (command in OWN) null else DeviceReport(command, packet.copyOfRange(3, packet.size))
         }
     }
+}
+
+/** The recorder's battery as it reports it (command 9). */
+data class RecorderBattery(val percent: Int, val charging: Boolean) {
+    /** Low: shown in red, below 20 %. */
+    val low: Boolean get() = percent < 20 && !charging
+
+    /** Text for the screen and for screen readers. */
+    val text: String get() = "Akku $percent %" + if (charging) ", lädt" else ""
 }
 
 /** One recording as listed by the device. [sessionId] is the start time in Unix seconds. */
