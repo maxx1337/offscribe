@@ -63,9 +63,8 @@ Ablauf vor jeder Code-Arbeit:
   „Automatisch übertragen“, Standort „Immer“, Regionsüberwachung der zehn Beacon-UUIDs aus der Seriennummer
 - [x] Texte zum Beacon-Wecken verständlich (Nutzer, 2026-12-10): Schalter „Auch bei geschlossener App“, kein „Beacon“,
   Standort erklärt
-- [ ] **[in Arbeit: Claude, 2026-12-11, claude/project-thread-8eugy1]** „Autom. App-Übertragung“ (Beacon) des Rekorders aus Offscribe ein- und
-  ausschalten (Nutzer, 2026-12-10, als Freigabe für diesen einen schreibenden Befehl): Befehl unbekannt, Mitschnitt der
-  Plaud-App per iOS-Bluetooth-Profil; belegt am 2026-12-11: Befehl 8, Einstellung 0x31 (`plaud-protokoll.md`)
+- [x] „Autom. App-Übertragung“ (Funksignal) des Rekorders aus Offscribe schalten (Nutzer, 2026-12-10, E-029): Befehl 8,
+  Einstellung 0x31 aus dem Mitschnitt; iOS schreibt sie mit „Auch bei geschlossener App“. Prüfung am Gerät offen
 - [ ] **[wartet: Nutzer am Gerät]** Beacon-Wecken prüfen: Offscribe weggewischt, Aufnahme starten und stoppen, kommt
   die App von selbst? Auch nach einem Neustart. Sendet der Rekorder den Beacon weiter, wenn die Plaud-App kein Bluetooth
   mehr darf? Kommt er auch ohne laufende Aufnahme?
