@@ -376,13 +376,13 @@ final class PlaudModel {
             do {
                 let listing = try await downloader.refresh()
                 let rows = try await makeRows(downloader, listing, serial: recorder.serial)
-                // The battery with each refresh (read-only, E-030); no answer keeps the last value.
-                _ = try? await downloader.battery()
                 guard !Task.isCancelled else { return }
                 self.rows = rows
                 selected.formIntersection(rows.map(\.sessionId))
                 refreshing = false
                 loadNewAutomatically(rows)
+                // The battery with each refresh (read-only, E-030), after the list: it must not hold anything up.
+                Task { _ = try? await downloader.battery() }
             } catch {
                 guard !Task.isCancelled, !(error is CancellationError) else { return }
                 let kotlin = (error as NSError).userInfo["KotlinException"]

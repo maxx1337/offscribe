@@ -359,14 +359,25 @@ class PlaudController private constructor(private val app: Application) {
 
     /** Battery and recording mode after connecting; a recorder that does not answer keeps them unknown. */
     private suspend fun readRecorderState(client: PlaudClient) {
+        readBattery(client)
         try {
-            client.battery()
             val mode = client.recordingMode()
             if (session?.second === client) _state.update { it.copy(recordingMode = mode) }
         } catch (e: kotlinx.coroutines.CancellationException) {
             if (e !is kotlinx.coroutines.TimeoutCancellationException) throw e
         } catch (e: Exception) {
             // Connection gone or no answer: unknown stays unknown, the refresh loop notices a lost connection.
+        }
+    }
+
+    /** The answer reaches onReport, which shows it; no answer keeps the last value. */
+    private suspend fun readBattery(client: PlaudClient) {
+        try {
+            client.battery()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            if (e !is kotlinx.coroutines.TimeoutCancellationException) throw e
+        } catch (e: Exception) {
+            // As above.
         }
     }
 
@@ -388,7 +399,7 @@ class PlaudController private constructor(private val app: Application) {
 
     fun setRecordingMode(mode: RecordingMode) = control("Aufnahmemodus") { client ->
         client.setRecordingMode(mode)
-        _state.update { it.copy(recordingMode = mode) }
+        if (session?.second === client) _state.update { it.copy(recordingMode = mode) }
     }
 
     /** One control command at a time, only while connected and nothing else runs. */
@@ -401,11 +412,12 @@ class PlaudController private constructor(private val app: Application) {
             try {
                 block(client)
             } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
-                _state.update { it.copy(error = "$what: Der Rekorder hat nicht geantwortet.") }
+                if (session?.second === client) _state.update { it.copy(error = "$what: Der Rekorder hat nicht geantwortet.") }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(error = "$what fehlgeschlagen: ${UserErrors.describe(e)}") }
+                // An old connection's failure does not belong to a new one.
+                if (session?.second === client) _state.update { it.copy(error = "$what fehlgeschlagen: ${UserErrors.describe(e)}") }
             } finally {
                 _state.update { it.copy(controlling = false) }
             }
@@ -472,11 +484,11 @@ class PlaudController private constructor(private val app: Application) {
             try {
                 val listing = client.listRecordings()
                 val newRows = rows(recorder, listing)
-                // The battery with each refresh (read-only, E-030); a missing answer does not end the connection.
-                try { client.battery() } catch (e: kotlinx.coroutines.TimeoutCancellationException) { }
                 val ids = newRows.map { it.recording.sessionId }.toSet()
                 _state.update { it.copy(refreshing = false, rows = newRows, selected = it.selected intersect ids) }
                 loadNewAutomatically(newRows)
+                // The battery with each refresh (read-only, E-030), after the list: it must not hold anything up.
+                viewModelScope.launch { readBattery(client) }
             } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
                 // The connection stays (a late answer is skipped); only a manual refresh says so.
                 _state.update {

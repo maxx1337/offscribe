@@ -18,7 +18,8 @@ fun interface RecordingSink {
 /**
  * Talks to one recorder over an established [PlaudLink] (protocol version 20).
  *
- * Read-only by construction: it can unlock, list and download, never delete or reset.
+ * It unlocks, lists and downloads. The only changes it can make are the ones the user approved: recording control
+ * (E-024), the recording mode (E-030) and "Autom. App-Übertragung" (E-029). It never deletes, resets, binds or updates.
  */
 class PlaudClient(
     private val link: PlaudLink,
@@ -122,14 +123,21 @@ class PlaudClient(
 
     suspend fun listRecordings(): List<DeviceRecording> = exchange.withLock { listLocked() }
 
-    /** Asks for the battery (command 9, read-only). The answer also reaches [onReport]. */
-    suspend fun battery(): RecorderBattery = request(PlaudPackets.batteryQuery()) { packet ->
+    /** Asks for the battery (command 9, read-only). The answer also reaches [onReport]. Short timeout: it is extra. */
+    suspend fun battery(): RecorderBattery = request(PlaudPackets.batteryQuery(), timeout = 3.seconds) { packet ->
         DeviceReport.from(packet)?.battery?.also { report(packet) }
     }
 
-    /** Starts a recording on the recorder (E-024). Returns its `session_id`; the answer also reaches [onReport]. */
-    suspend fun startRecording(): Long = request(PlaudPackets.startRecording()) { packet ->
-        DeviceReport.from(packet)?.takeIf { it.recordingStarted }?.also { report(packet) }?.recordingSessionId
+    /**
+     * Starts a recording on the recorder (E-024). Returns its `session_id`; the answers also reach [onReport]. Like the
+     * Plaud app (capture 2026-12-11), "resume" (22) follows the start; whether the recorder needs it is unconfirmed.
+     */
+    suspend fun startRecording(): Long {
+        val id = request(PlaudPackets.startRecording()) { packet ->
+            DeviceReport.from(packet)?.takeIf { it.recordingStarted }?.also { report(packet) }?.recordingSessionId
+        }
+        resumeRecording(id)
+        return id
     }
 
     /** Pauses the recording [sessionId] (E-024). */
@@ -156,20 +164,19 @@ class PlaudClient(
         settingValue(packet, PlaudSetting.RECORDING_MODE)?.let { Result.success(RecordingMode.fromValue(it)) }
     }.getOrNull()
 
-    /** Sets the recording mode (setting 0x20, E-030); returns once the recorder confirms it. */
+    /** Sets the recording mode (setting 0x20, E-030). Throws if the recorder answers with another mode. */
     suspend fun setRecordingMode(mode: RecordingMode) {
-        request(PlaudPackets.writeRecordingMode(mode)) { packet ->
-            settingValue(packet, PlaudSetting.RECORDING_MODE)?.takeIf { it == mode.value.toLong() }
-        }
+        val confirmed = request(PlaudPackets.writeRecordingMode(mode)) { packet -> settingValue(packet, PlaudSetting.RECORDING_MODE) }
+        if (confirmed != mode.value.toLong()) throw PlaudProtocolException("Der Rekorder hat den Aufnahmemodus nicht übernommen.")
     }
 
     private fun settingValue(packet: ByteArray, id: Int): Long? =
         if (packet.isResponse(PlaudCommand.SETTING) && packet.size >= 9 && packet.u16le(3) == id) packet.u32le(5) else null
 
     /** Sends [packet] and waits for the answer [accept] returns non-null for; everything else is a report. */
-    private suspend fun <T : Any> request(packet: ByteArray, accept: (ByteArray) -> T?): T = exchange.withLock {
+    private suspend fun <T : Any> request(packet: ByteArray, timeout: Duration = timeouts.listing, accept: (ByteArray) -> T?): T = exchange.withLock {
         send(packet)
-        withTimeout(timeouts.listing) {
+        withTimeout(timeout) {
             var result: T? = null
             while (result == null) {
                 val reply = receive()

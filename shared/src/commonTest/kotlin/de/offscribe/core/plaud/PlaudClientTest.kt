@@ -71,7 +71,8 @@ class PlaudClientTest {
         val flags = reports.filter { it.command != DeviceReport.BATTERY }.map {
             listOf(it.recordingStarted, it.recordingPaused, it.recordingResumed, it.recordingStopped).indexOf(true)
         }
-        assertEquals(listOf(0, 1, 2, 3), flags)
+        // Start is followed by "resume" (22), as the Plaud app does it.
+        assertEquals(listOf(0, 2, 1, 2, 3), flags)
         assertEquals(309_760L, reports.last().recordingSizeBytes)
     }
 
