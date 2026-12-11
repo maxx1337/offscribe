@@ -87,9 +87,10 @@ Ablauf vor jeder Code-Arbeit:
 - [x] iOS fragte Standort nur „Beim Verwenden“ ab, nicht „Immer“ (Nutzer, 2026-12-11): jetzt zweistufig (erst Beim
   Verwenden, dann sofort Immer), sonst Knopf zu den Einstellungen
 - [ ] **[wartet: Nutzer am Gerät]** Standort-Abfrage prüfen: kommt nach „Beim Verwenden“ gleich die Frage nach „Immer“?
-- [ ] **[in Arbeit: Claude, 2026-12-11, claude/project-thread-8eugy1]** iOS verbindet nach längerer Zeit oder nach dem
-  Schließen nicht von selbst, obwohl der Rekorder erkannt wird (Nutzer, 2026-12-11). Vermutung: der Rekorder wechselt seine
-  Bluetooth-Adresse, die wartende Verbindung zielt auf die alte. Lösung: nach Dienst 0x504C suchen, Seriennummer vergleichen
+- [x] iOS verband nach längerer Zeit oder nach dem Schließen nicht von selbst (Nutzer, 2026-12-11): sucht jetzt beim Warten
+  nach Dienst 0x504C, vergleicht die Seriennummer und verbindet mit der neuen Kennung (E-025, Nachtrag)
+- [ ] **[wartet: Nutzer am Gerät]** Automatisch verbinden nach längerer Pause und nach dem Wegwischen der App prüfen
+- [ ] **[frei]** Android: gleiches Problem mit wechselnder Adresse beim Begleitgerät prüfen (E-025, Nachtrag)
 - [ ] **[wartet: Nutzer am Gerät]** Beacon-Wecken prüfen: Offscribe weggewischt, Aufnahme starten und stoppen, kommt
   die App von selbst? Auch nach einem Neustart. Sendet der Rekorder den Beacon weiter, wenn die Plaud-App kein Bluetooth
   mehr darf? Kommt er auch ohne laufende Aufnahme?
