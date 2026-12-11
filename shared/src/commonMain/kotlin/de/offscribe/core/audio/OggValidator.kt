@@ -12,15 +12,14 @@ class InvalidAudioException(message: String) : Exception(message)
  *
  * Plaud's file encryption is plain ChaCha20 without an authentication tag, so a wrong key or a
  * corrupted transfer is only detectable here: every Ogg page must carry a valid CRC, sequence
- * numbers must be continuous per stream, the (last) Opus stream must end, and the Opus streams must
- * have the channel count the file header announced.
+ * numbers must be continuous per stream, every stream must end, and the Opus streams must have the
+ * channel count the file header announced.
  *
- * Chained streams (RFC 3533/RFC 7845 "chaining") are accepted: a new first page, with a new serial or
- * restarting a known one at sequence 0, starts a new link. A recording paused and resumed from the app
- * could not be read before (user report, 2026-12-11); that the recorder writes such a link on resume is
- * unbestätigt, but it is the only way a valid file breaks the old single-stream rules without a CRC error.
- * Only the Opus stream must end: the extra Plaud stream carries marks, and a cut-off download already
- * shows as a missing end of the Opus stream.
+ * Chained streams (RFC 3533/RFC 7845 "chaining") are accepted: after the Opus stream has ended, a new
+ * first page (new serial, or a known serial that has ended, at sequence 0) starts a new link. A recording
+ * paused and resumed from the app could not be read before (user report, 2026-12-11); that the recorder
+ * writes such a link on resume is unbestätigt. A second Opus stream while the first is still open, or a
+ * stream restarting before its end, stays an error: that is what a broken resume of a download looks like.
  *
  * Error messages name the page (counted from 1), so a report from the device says where the file breaks.
  */
@@ -31,13 +30,16 @@ class OggValidator(private val expectedChannels: Int) {
         /** Serial of the first Opus stream. */
         val opusStreamSerial: Long,
         val opusChannels: Int,
-        /** Playable duration: per Opus link the last granule position (48 kHz clock) minus pre-skip, summed. */
+        /**
+         * Playable duration: per Opus link the last granule position (48 kHz clock), summed, minus the first link's
+         * pre-skip (later links keep theirs, like [OggOpusDemuxer]/[OpusTrimmer]).
+         */
         val durationSeconds: Double,
         /** Opus links in the file: 1 normally, more for chained streams. */
         val opusLinks: Int = 1,
     )
 
-    private class Stream(var sequence: Long, var ended: Boolean, val opus: Boolean)
+    private class Stream(var sequence: Long, var ended: Boolean)
 
     private var pending = ByteArray(0)
     private val streams = HashMap<Long, Stream>()
@@ -66,12 +68,13 @@ class OggValidator(private val expectedChannels: Int) {
     fun finish(): Summary {
         if (pending.isNotEmpty()) throw InvalidAudioException("Truncated Ogg page at end of file (after page $pages)")
         val first = firstOpusSerial ?: throw InvalidAudioException("No Opus stream found ($pages pages)")
-        if (streams[opusSerial]?.ended != true) throw InvalidAudioException("Incomplete Ogg stream (missing end-of-stream, $pages pages)")
+        if (streams.values.any { !it.ended }) throw InvalidAudioException("Incomplete Ogg stream (missing end-of-stream, $pages pages)")
         val samples = finishedSamples + currentLinkSamples()
         return Summary(pages, serials.toSet(), first, opusChannels, samples / 48_000.0, opusLinks)
     }
 
-    private fun currentLinkSamples() = (opusLastGranule - opusPreSkip).coerceAtLeast(0)
+    /** Samples of the current link; only the first link's pre-skip is taken off. */
+    private fun currentLinkSamples() = (opusLastGranule - if (opusLinks == 1) opusPreSkip else 0).coerceAtLeast(0)
 
     /** Length of the page starting at [offset] if it is completely buffered, else null. */
     private fun completePageLength(buffer: ByteArray, offset: Int): Int? {
@@ -104,12 +107,13 @@ class OggValidator(private val expectedChannels: Int) {
         val endOfStream = flags and 0x04 != 0
         val stream = streams[serial]
         if (beginOfStream) {
-            // A first page: a new stream, or a new link restarting a known serial (chaining).
+            // A first page: a new stream, or a new link restarting a known serial that has ended (chaining).
             if (sequence != 0L) throw InvalidAudioException("First page of Ogg stream has sequence $sequence (page $number)")
+            if (stream != null && !stream.ended) throw InvalidAudioException("Ogg stream restarts before its end (page $number)")
             val payloadStart = 27 + page.u8(26)
             val opus = length - payloadStart >= 19 && page.decodeToString(payloadStart, payloadStart + 8) == "OpusHead"
             if (opus) startOpusLink(page, payloadStart, serial, number)
-            streams[serial] = Stream(sequence, endOfStream, opus)
+            streams[serial] = Stream(sequence, endOfStream)
             serials += serial
         } else {
             if (stream == null) throw InvalidAudioException("Ogg stream does not start with a first page (page $number)")
@@ -127,7 +131,11 @@ class OggValidator(private val expectedChannels: Int) {
     private fun startOpusLink(page: ByteArray, payloadStart: Int, serial: Long, number: Int) {
         val channels = page.u8(payloadStart + 9)
         if (channels != expectedChannels) throw InvalidAudioException("Opus has $channels channels, header announced $expectedChannels (page $number)")
-        if (opusSerial != null) finishedSamples += currentLinkSamples()
+        val previous = opusSerial
+        if (previous != null) {
+            if (streams[previous]?.ended != true) throw InvalidAudioException("More than one Opus stream (page $number)")
+            finishedSamples += currentLinkSamples()
+        }
         if (firstOpusSerial == null) firstOpusSerial = serial
         opusSerial = serial
         opusChannels = channels

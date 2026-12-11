@@ -49,21 +49,29 @@ class OggValidatorTest {
         val summary = OggValidator(1).apply { feed(link(0x10, 50) + link(0x11, 25)) }.finish()
         assertEquals(2, summary.opusLinks)
         assertEquals(0x10L, summary.opusStreamSerial)
-        assertEquals(1.5, summary.durationSeconds, 0.001)
+        // Only the first link's pre-skip comes off (the second link's 312 samples stay, as in the decoder).
+        assertEquals((48_000 + 312 + 24_000) / 48_000.0, summary.durationSeconds, 0.0001)
     }
 
     @Test
-    fun acceptsARestartedSerialAndAnUnendedEarlierLink() {
-        // Same serial restarting at sequence 0, the first link without end-of-stream.
-        val summary = OggValidator(1).apply { feed(link(0x10, 50, end = false) + link(0x10, 50)) }.finish()
+    fun acceptsARestartedSerialAfterItsEnd() {
+        val summary = OggValidator(1).apply { feed(link(0x10, 50) + link(0x10, 50)) }.finish()
         assertEquals(2, summary.opusLinks)
-        assertEquals(2.0, summary.durationSeconds, 0.001)
     }
 
     @Test
-    fun extraStreamNeedsNoEnd() {
+    fun rejectsLinksStartingBeforeTheEnd() {
+        // A restart or second Opus stream while the first is open looks like a broken download resume.
+        val restarted = assertFailsWith<InvalidAudioException> { OggValidator(1).feed(link(0x10, 50, end = false) + link(0x10, 50)) }
+        assertEquals("Ogg stream restarts before its end (page 4)", restarted.message)
+        val second = assertFailsWith<InvalidAudioException> { OggValidator(1).feed(link(0x10, 50, end = false) + link(0x11, 50)) }
+        assertEquals("More than one Opus stream (page 4)", second.message)
+    }
+
+    @Test
+    fun extraStreamMustEndToo() {
         val extra = OggTestData.page(0x9999L, 0, 0, 0x02, "PLAUDMETA".encodeToByteArray())
-        assertEquals(1.0, OggValidator(1).apply { feed(extra + link(0x10, 50)) }.finish().durationSeconds, 0.001)
+        assertFailsWith<InvalidAudioException> { OggValidator(1).apply { feed(extra + link(0x10, 50)) }.finish() }
     }
 
     @Test

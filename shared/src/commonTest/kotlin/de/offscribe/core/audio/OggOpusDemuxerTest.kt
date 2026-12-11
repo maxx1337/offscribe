@@ -261,18 +261,28 @@ class OggOpusDemuxerTest {
             assertEquals((0 until 7).map { packet(it).toList() }, packets.map { it.data.toList() })
             assertEquals(2, demuxer.links)
             val trimmer = OpusTrimmer(demuxer)
-            // Pre-skip of the first link and the end of the last are cut; the padding inside the chain stays.
-            val kept = packets.sumOf { trimmer.keep(it.samples).count }
-            assertEquals(7 * 960 - 312 - 200, kept, "piece size $size")
+            // Pre-skip of the first link and the end padding of both links are cut, whenever link 2 was read.
+            val ranges = packets.map { trimmer.keep(it.samples) }
+            assertEquals(OpusTrimmer.Kept(0, 860), ranges[3])
+            assertEquals(7 * 960 - 312 - 100 - 200, ranges.sumOf { it.count }, "piece size $size")
         }
     }
 
     @Test
-    fun linkWithoutEndIsFollowedByTheNext() {
-        val (demuxer, packets) = demuxAll(link(0x51, 2, 0, end = false) + link(0x51, 2, 2))
-        assertEquals(4, packets.size)
-        assertEquals(2, demuxer.links)
-        assertEquals(4 * 960L, demuxer.endGranule)
+    fun paddingIsCutAlsoWhenTheNextLinkIsReadEarly() {
+        // Link 2 is read completely before any block is decoded: the trimmer still knows link 1's end.
+        val (demuxer, packets) = demuxAll(link(0x51, 2, 0, endTrim = 500) + link(0x52, 2, 2))
+        val trimmer = OpusTrimmer(demuxer)
+        assertEquals(listOf(648, 460, 960, 960), packets.map { trimmer.keep(it.samples).count })
+    }
+
+    @Test
+    fun secondOpusStreamWhileTheFirstIsOpenIsIgnored() {
+        val first = page(0, 0, 0x02, listOf(OggTestData.opusHead(1)), 0x51) + page(1, 0, 0, listOf(tags()), 0x51) +
+            page(2, 960, 0, listOf(packet(0)), 0x51)
+        val (demuxer, packets) = demuxAll(first + link(0x52, 2, 5) + page(3, 1920, 0x04, listOf(packet(1)), 0x51))
+        assertEquals(listOf(packet(0).toList(), packet(1).toList()), packets.map { it.data.toList() })
+        assertEquals(1, demuxer.links)
     }
 
     @Test
