@@ -36,6 +36,15 @@ struct PlaudAutoSyncSection: View {
                 if model.beaconWake, let status = model.beaconStatus {
                     Text(status).font(.callout)
                 }
+                if model.beaconNeedsAlways {
+                    // iOS shows its "Immer" prompt only once; after that only Settings can change it.
+                    Button("Standort auf „Immer“ stellen") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                    }
+                    Text("Öffnet die Einstellungen von Offscribe: dort Standort > „Immer“ wählen.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Dein Rekorder sendet ein kurzes Funksignal, zum Beispiel wenn du eine Aufnahme startest. Daran erkennt "
                          + "das iPhone, dass er in der Nähe ist, und startet Offscribe, auch wenn du die App weggewischt hast "

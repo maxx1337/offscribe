@@ -25,8 +25,25 @@ final class PlaudBeaconWatch: NSObject {
     var available: Bool { CLLocationManager.isMonitoringAvailable(for: CLBeaconRegion.self) }
     var authorization: CLAuthorizationStatus { manager.authorizationStatus }
 
-    /// First call shows the system prompt; when "Beim Verwenden" was chosen, iOS may offer "Immer" once more.
-    func requestAlways() { manager.requestAlwaysAuthorization() }
+    /// Set while the first prompt ("Beim Verwenden") is open, so that the upgrade to "Immer" follows right after it.
+    private var upgradeAfterWhenInUse = false
+
+    /// Asks for "Immer" in the two steps iOS expects (since iOS 13.4): first "Beim Verwenden", and as soon as that is
+    /// granted the request for "Immer", which iOS then shows right away, once. Asking for "Immer" first only gives a
+    /// provisional permission that Settings shows as "Beim Verwenden" (user report, 2026-12-11), with the "Immer"
+    /// prompt left to some later moment in the background. If iOS has shown its "Immer" prompt already, nothing
+    /// appears: the app then points to Settings.
+    func requestAlways() {
+        switch manager.authorizationStatus {
+        case .notDetermined:
+            upgradeAfterWhenInUse = true
+            manager.requestWhenInUseAuthorization()
+        case .authorizedWhenInUse:
+            manager.requestAlwaysAuthorization()
+        default:
+            break
+        }
+    }
 
     /// Watches the beacons of `serial`; keeps already running regions of the same serial (iOS restored them).
     /// False if the serial gives no beacon UUIDs (shorter than 15 characters or not ASCII).
@@ -70,6 +87,11 @@ extension PlaudBeaconWatch: @preconcurrency CLLocationManagerDelegate {
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        let status = manager.authorizationStatus
+        if upgradeAfterWhenInUse, status != .notDetermined {
+            upgradeAfterWhenInUse = false
+            if status == .authorizedWhenInUse { manager.requestAlwaysAuthorization() }
+        }
         onChange?(nil)
     }
 
