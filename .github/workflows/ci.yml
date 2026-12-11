@@ -87,11 +87,6 @@ jobs:
         run: ./gradlew :androidApp:assembleDebug --console=plain
       - name: Screenshot tests (Robolectric, compared with androidApp/screenshots/)
         run: ./gradlew :androidApp:verifyRoborazziDebug --console=plain
-      - name: TEMP record changed screenshots into the log (remove before merge)
-        if: failure()
-        run: |
-          ./gradlew :androidApp:recordRoborazziDebug --console=plain || true
-          for f in $(git status --porcelain androidApp/screenshots | awk '{print $2}'); do echo "BEGIN64 $f"; base64 -w0 "$f"; echo; echo "END64"; done
       - name: Print changed screenshots
         if: failure()
         run: |
@@ -197,9 +192,6 @@ jobs:
           mkdir -p build/ios-screenshots
           xcrun xcresulttool export attachments --path build/ios-test.xcresult --output-path build/ios-screenshots || true
           ls -la build/ios-screenshots | head -n 40
-          # TEMP (remove before merge): pictures into the log, artifacts cannot be fetched from every environment.
-          cat build/ios-screenshots/manifest.json || true
-          for f in build/ios-screenshots/*.png; do echo "BEGIN64 $f"; base64 -i "$f" | tr -d '\n'; echo; echo "END64"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
