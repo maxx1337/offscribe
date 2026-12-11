@@ -60,15 +60,17 @@ Ablauf vor jeder Code-Arbeit:
   nur während einer Aufnahme, am Rekorder oder mit dem iPhone (Nutzer, 2026-12-11, E-032)
 - [x] Live-Aktivität und Aufnahmezeit am iPhone geprüft (Nutzer, 2026-12-11): AltStore installiert die Erweiterung mit,
   die Live-Aktivität funktioniert, die Zeit stimmt mit dem Rekorder überein
-- [ ] **[in Arbeit: Claude Live-Aktivität, 2026-12-11, claude/project-thread-rfxuzu]** Live-Aktivität (iOS) mit Knöpfen
-  Pause/Fortsetzen und Stopp und mitlaufendem Pegel wie in Sprachmemos (Nutzer, 2026-12-11)
+- [x] Live-Aktivität (iOS) mit Knöpfen Pause/Fortsetzen und Stopp und mitlaufendem Pegel wie in Sprachmemos
+  (Nutzer, 2026-12-11, E-032); iPhone-Aufnahmen lassen sich pausieren
+- [ ] **[wartet: Nutzer am Gerät]** Live-Aktivität: Knöpfe bei gesperrtem iPhone (iPhone-Aufnahme und Rekorder),
+  Wellenform bei langer Aufnahme (drosselt iOS?), Pause in der App
 - [x] Aufnahme mit Pause (aus der App) war nach dem Laden „nicht lesbar“ (Nutzer, 2026-12-11): Meldung nennt jetzt den
   technischen Grund, verkettete Ogg-Streams werden gelesen. Ursache am Gerät unbestätigt
 - [x] Aufnahme mit Pause: am Gerät fehlt nach der Pause eine Ogg-Seite („sequence 14 after 12“, Nutzer 2026-12-11).
   Lücke (bis 2 Seiten) wird toleriert und mit verlorenen Frames gefüllt
-- [ ] **[in Arbeit: Claude, 2026-12-11, claude/project-thread-8eugy1]** Aufnahme mit Pause weiter nicht lesbar: „Ogg page
-  after end of stream (page 30)“ (Nutzer, 2026-12-11). Stream-Ende mitten in der Datei und späte Seiten tolerieren,
-  Fehlermeldung mit den letzten Seitenköpfen
+- [x] Aufnahme mit Pause weiter nicht lesbar: „Ogg page after end of stream (page 30)“ (Nutzer, 2026-12-11). Stream-Ende
+  mitten in der Datei und späte Seiten werden toleriert, Fehlermeldung zeigt die letzten Seitenköpfe
+- [ ] **[wartet: Nutzer am Gerät]** Aufnahme mit Pause erneut laden (Rekorder neu verbinden): lesbar? Sonst Meldung mit Seitenköpfen schicken
 - [ ] **[wartet: Nutzer am Gerät]** Rekorder-Karte prüfen: Start aus der App (nimmt der Rekorder wirklich auf? Offscribe
   schickt wie die Plaud-App nach dem Start 22), Pause/Fortsetzen/Beenden, Moduswechsel, Akku-Anzeige und Laden
 - [ ] **[wartet: Nutzer am Gerät]** Firmware-Update V1.1.6 erst nach Test mit der jetzigen Firmware (ändert laut Hinweis die
@@ -257,6 +259,10 @@ Vom Nutzer am 2026-12-08 angestoßen. Mit dem UI/UX-Skill (`ui-ux-pro-max`):
   (iOS `UI/Theme.swift`, Android `StatusColors`). Rekorder-Karte neu: runde Bedienknöpfe, Status als Kapsel, Modus als
   Segmente (Leistung/Adaptiv/Sparmodus), Gerätedetails eingeklappt. iOS-Dunkelmodus nur am Gerät prüfbar (der
   CI-Simulator schaltet nicht um)
+- [x] Plaud-Bildschirm eigenständig
+  (Nutzer, 2026-12-11): Zurück aus dem Plaud-Bildschirm landete in den Einstellungen (iOS öffnet ihn im Reiter
+  Einstellungen). Plaud ist jetzt ein eigener Reiter „Rekorder“ in beiden Apps (E-019, Nachtrag); Android bietet nach
+  dem Verlassen des Reiters „Erneut verbinden“ an. Am Gerät ungeprüft
 - [ ] **[wartet: Nutzer am Gerät]** Neue Oberfläche am Gerät prüfen (Reiter, Aufnahme-Ansicht, Dunkelmodus, App-Icon, TalkBack/VoiceOver, große Schrift)
 - [x] iOS-Screenshots zeigen überall die App-Sperre (Gerätecode-Abfrage im Simulator, Hinweis des Nutzers
   2026-12-08): im UI-Test die Sperre über das Argument-Domain von `UserDefaults` abschalten (Launch-Argument mit dem

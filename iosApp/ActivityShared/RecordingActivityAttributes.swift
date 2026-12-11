@@ -29,6 +29,12 @@ struct RecordingActivityAttributes: ActivityAttributes {
         var pausedAt: Date?
         /// Battery of the recorder in percent, if known.
         var batteryPercent: Int?
+        /// Recent input levels, oldest first, 0 (silence) to `RecordingLevels.maxValue` (full scale). Only for
+        /// recordings with the iPhone microphone: the recorder sends no level. Optional fields decode from the state
+        /// of an older app version too.
+        var levels: [UInt8]?
+        /// The buttons can pause and resume (the recorder needs its session id for that). Stop is always offered.
+        var canPause: Bool?
 
         /// Short German status for the lock screen and VoiceOver.
         var title: String {
@@ -43,6 +49,22 @@ struct RecordingActivityAttributes: ActivityAttributes {
             guard let timerStart else { return nil }
             return timerStart...Date.distantFuture
         }
+    }
+}
+
+/// The level history of the Live Activity's waveform (like Voice Memos): one bar per `barSeconds`, the newest
+/// `visibleBars` are shown. Kept small: the whole state must stay under 4 KB.
+enum RecordingLevels {
+    static let maxValue: UInt8 = 20
+    static let visibleBars = 16
+    static let barSeconds = 0.25
+    /// Bars to the right of the newest one, drawn as dots (the part still to come).
+    static let futureDots = 6
+
+    /// dBFS (−60…0) to 0…`maxValue`.
+    static func value(dbfs: Double) -> UInt8 {
+        let fraction = min(1, max(0, (dbfs + 60) / 60))
+        return UInt8((fraction * Double(maxValue)).rounded())
     }
 }
 

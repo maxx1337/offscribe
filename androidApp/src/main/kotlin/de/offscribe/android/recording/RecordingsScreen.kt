@@ -196,11 +196,8 @@ fun RecordingsScreen(
         onBack = if (selecting) endSelection else null,
         snackbar = snackbar,
         actions = {
-            if (!selecting) {
-                if (state.recordings.size >= RecordingMerge.MIN_PARTS && !searching) {
-                    TextButton(onClick = { selecting = true }) { Text("Auswählen") }
-                }
-                TextButton(onClick = onOpenPlaud) { Text("Plaud") }
+            if (!selecting && state.recordings.size >= RecordingMerge.MIN_PARTS && !searching) {
+                TextButton(onClick = { selecting = true }) { Text("Auswählen") }
             }
         },
         floatingActionButton = {

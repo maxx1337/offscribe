@@ -501,6 +501,11 @@ fünf Knöpfen auf. Der Nutzer hat am 2026-12-08 die UI/UX-Überarbeitung angest
 
 **Unbestätigt:** Bedienung am echten Gerät (Android und iPhone).
 
+**Nachtrag 2026-12-11 (Nutzer):** Der Plaud-Rekorder ist ein eigener, vierter Reiter **Rekorder** (zwischen Aufnahmen
+und Sprecher), nicht mehr unter Einstellungen. Grund: iOS öffnete ihn im Reiter Einstellungen, Zurück landete deshalb
+dort, auch wenn man aus der Aufnahmeliste kam. Der Knopf „Plaud“ oben in der Aufnahmeliste entfällt; „Plaud verbinden“
+im leeren Zustand und die Plaud-Mitteilung wechseln zum Reiter Rekorder.
+
 ## E-020: LiteRT-LM als Runtime für Zusammenfassungen mit lokalem LLM (2026-12-08)
 
 **Kontext:** Transkripte sollen später auf dem Handy aufbereitet und zusammengefasst werden. Angesehen wurden
@@ -885,3 +890,47 @@ Verbindet Offscribe mitten in einer Aufnahme, ist die Zeit erst nach Pause oder 
 Pausen). Mit kostenloser Apple-ID braucht die Erweiterung eine zweite App-ID (`docs/ios-altstore.md`). Am Gerät
 ungeprüft.
 
+**Ergänzung (Nutzer, 2026-12-11): Knöpfe und Pegel.** Die Live-Aktivität hat Knöpfe Pausieren/Fortsetzen und
+„Aufnahme beenden“ (Sperrbildschirm und aufgeklappte Dynamic Island), wie in Sprachmemos. `RecordingControlIntent`
+(`LiveActivityIntent`, `iosApp/ActivityShared`) läuft im Prozess der App, im Hintergrund, ohne sie zu öffnen; die App
+verbindet ihn beim Start über `RecordingControlBridge` mit dem iPhone-Mikrofon oder dem Rekorder (Befehle 21–23 über
+die vorhandenen Bausteine, Regel 2). Die Knöpfe gehen ohne Entsperren und ohne App-Sperre (E-017), weil sie nichts von
+der Aufnahme zeigen. Pausieren/Fortsetzen am Rekorder nur mit bekannter `session_id`; während einer Liste oder eines
+Downloads wartet der Knopf bis zu 10 s. Aufnahmen mit dem iPhone lassen sich jetzt auch in der App pausieren: das
+Mikrofon bleibt offen (iOS ließe es im Hintergrund nicht wieder starten), es wird nur nichts geschrieben.
+Pegel: bei iPhone-Aufnahmen eine rote Wellenform (lautester Wert je ¼ s, die letzten 4 s, Punkte für das Kommende),
+einmal pro Sekunde an die Live-Aktivität geschickt; Apple drosselt häufigere Aktualisierungen (Entwicklerforum, keine
+feste Grenze veröffentlicht). Der Rekorder schickt keinen Pegel, dort zeigt die Aktivität keine Wellenform. Am Gerät
+ungeprüft: ob iOS die sekündlichen Aktualisierungen bei langen Aufnahmen drosselt.
+
+
+## E-033: Mehrere Aufnahmen verbinden und wieder trennen (2026-12-11)
+
+**Anlass:** Der Nutzer möchte mehrere Aufnahmen zu einer verbinden, mit Transkript und Sprechern, und die einzelnen
+Originale behalten, um sie später wieder trennen zu können (Nutzer, 2026-12-11).
+
+**Entscheidung:**
+- Die verbundene Aufnahme ist ein **neuer Ordner** mit Quelle `verbunden` (`RecordingSource.JOINED`). Die Teile bleiben
+  unverändert liegen; `teile.txt` (`RecordingPartsCodec`) nennt sie in Abspielreihenfolge mit Versatz und Länge.
+  Solange die verbundene Aufnahme existiert, blendet die Liste die Teile aus (abgeleitet aus allen `teile.txt`, kein
+  zweiter Zustand). Plaud-Synchronisation findet die Teile weiter über Seriennummer und Sitzung, lädt also nichts doppelt.
+- **Audio:** `audio.wav` (16 kHz mono) mit allen Teilen hintereinander, ohne Pause. Jeder Teil wird mit dem Leser der
+  Transkription dekodiert (Plaud-Ogg ebenso), damit die Zeiten des Transkripts passen; die Versätze kommen aus den
+  geschriebenen Samples. Kostet ~1,9 MB pro Minute zusätzlich (Prüfung `StorageCheck.beforeJoin`). Eine Komposition
+  ohne eigene Audiodatei hätte Player, Wellenform, Export und Transkription auf beiden Plattformen umbauen müssen.
+- **Transkript:** Haben alle Teile eines, wird es mit Versatz übernommen (mit Korrekturen; `transkript-original.tsv`
+  aus den Originalfassungen). Sonst wird die verbundene Aufnahme danach als Ganzes transkribiert.
+- **Sprecher** (`JoinedSpeakers.join`): dieselbe bestätigte Person in mehreren Teilen wird ein Sprecher; unentschiedene
+  Sprecher verschiedener Teile werden zusammengelegt, wenn ihre Embeddings die Schwelle aus `RecognitionPolicy`
+  erreichen (dieselbe Regel wie über die 10-min-Stücke einer Aufnahme, E-013). Sprecher eines Teils bleiben getrennt.
+  **Unbestätigt** mit echten Aufnahmen.
+- **Trennen** löscht nur die verbundene Aufnahme. Vorher gehen Änderungen zurück in die Teile (`RecordingMerge.split`):
+  korrigierte Texte (nur wenn die Zeiten noch passen, also nicht neu transkribiert), Sprecher-Namen und von Hand
+  zusammengelegte Sprecher. Ein in der verbundenen Aufnahme gelernter oder verworfener Stimmabdruck wird im Teil
+  verworfen, damit keine Stimme doppelt gelernt wird (E-015). Teile ohne eigenes Transkript bekommen ihren Ausschnitt;
+  ein Embedding dann nur in dem Teil, in dem der Sprecher am meisten spricht.
+- **Löschen** einer verbundenen Aufnahme fragt: alle löschen (mit Teilen) oder nur trennen. Verbundene Aufnahmen lassen
+  sich nicht noch einmal verbinden (erst trennen); höchstens 20 Teile.
+- **Oberfläche (beide Apps):** „Auswählen“ in der Liste oder langes Drücken (iOS: Kontextmenü), Aufnahmen antippen,
+  „Verbinden“; im Blatt Titel und Reihenfolge (nach Aufnahmezeit vorgeschlagen; Pfeile bzw. Ziehen, mit
+  TalkBack/VoiceOver-Aktionen). In der Aufnahme „Teile (n)“ springt zu einem Teil, „In Teile trennen“ im Menü.

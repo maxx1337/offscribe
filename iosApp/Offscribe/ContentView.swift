@@ -1,9 +1,10 @@
 import Shared
 import SwiftUI
 
-/// Three tabs: recordings, speakers, settings. Plaud, speech model and diagnosis open from the settings.
+/// Four tabs: recordings, the Plaud recorder, speakers, settings. The recorder has its own tab, so back from it never
+/// lands in the settings (user, 2026-12-11). Speech model and diagnosis open from the settings.
 struct ContentView: View {
-    enum MainTab: Hashable { case recordings, speakers, settings }
+    enum MainTab: Hashable { case recordings, recorder, speakers, settings }
 
     @State private var tab: MainTab = .recordings
     @State private var settingsPath: [SettingsPage] = []
@@ -28,7 +29,14 @@ struct ContentView: View {
                 NavigationStack {
                     RecordingsView(model: recordings,
                                    onOpenModelSetup: { openSettings(.speechModel) },
-                                   onOpenPlaud: { openSettings(.plaud) })
+                                   onOpenPlaud: { tab = .recorder })
+                }
+            }
+            Tab("Rekorder", systemImage: "recordingtape", value: MainTab.recorder) {
+                NavigationStack {
+                    PlaudView(model: plaud,
+                              onOpenRecordings: { tab = .recordings },
+                              onOpenModelSetup: { openSettings(.speechModel) })
                 }
             }
             Tab("Sprecher", systemImage: "person.2", value: MainTab.speakers) {
@@ -44,11 +52,6 @@ struct ContentView: View {
                     SettingsView(appLock: appLock)
                         .navigationDestination(for: SettingsPage.self) { page in
                             switch page {
-                            case .plaud:
-                                PlaudView(model: plaud, onOpenRecordings: {
-                                    settingsPath = []
-                                    tab = .recordings
-                                }, onOpenModelSetup: { settingsPath = [.speechModel] })
                             case .speechModel:
                                 TranscriptionTestView(model: transcription, modelImportRequested: $modelImportRequested)
                             case .ownVoice:

@@ -111,7 +111,8 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
 - Rekorder-Karte (E-030): Akku als Symbol, Aufnahme starten/pausieren/fortsetzen/beenden und Aufnahmemodus in beiden Apps
   (`PlaudRecorderCard.kt`, `PlaudRecorderSection.swift`).
   Laufende Aufnahmezeit (`core/plaud/RecordingClock`) auf der Karte; iOS zeigt laufende Aufnahmen als Live-Aktivität
-  (E-032, Widget-Erweiterung `iosApp/LiveActivity`, Zustand in `iosApp/ActivityShared`, nur während einer Aufnahme).
+  (E-032, Widget-Erweiterung `iosApp/LiveActivity`, Zustand in `iosApp/ActivityShared`, nur während einer Aufnahme),
+  mit Knöpfen Pausieren/Fortsetzen/Beenden (`RecordingControlIntent`) und Pegel-Wellenform bei iPhone-Aufnahmen.
 - Plaud-Testgerät ist seit 2026-12-09 da, die Prüfungen am Gerät stehen noch aus; Protokollversion der Flow Edition (20 oder 30)
   ist offen. WLAN und Protokoll 30 warten aufs Gerät (Nutzer, 2026-12-08).
 - iOS: sherpa-onnx, Testbildschirm, Modell-Import mit Deeplink (E-008), Gerätediagnose (wie Android). Der Nutzer hat ein iPhone und keinen
@@ -134,7 +135,7 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
 - Import (E-021): Audiodateien über „Importieren“ (Dateiauswahl) oder Teilen/„Öffnen mit“ in beiden Apps,
   umgewandelt in `audio.wav` (16 kHz mono), Quelle `import`, danach Transkription (Warteschlange, wenn eine läuft).
   Android `AudioImporter`, iOS `AudioImporter.swift`, Kern `core/recording/AudioImport`.
-- UI/UX (E-019): drei Reiter (Aufnahmen, Sprecher, Einstellungen), eigene Ansicht pro Aufnahme, leere Zustände,
+- UI/UX (E-019): vier Reiter (Aufnahmen, Rekorder, Sprecher, Einstellungen), eigene Ansicht pro Aufnahme, leere Zustände,
   Türkis mit Dunkelmodus, App-Icon, Banner/Snackbar, Barrierefreiheit; Screenshot-Tests (`androidApp/screenshots/`,
   iOS-UI-Test). Prüfung am Gerät offen.
 - Zu viele Sprecher (E-023): ähnliche Stimmen werden nach `RecognitionPolicy` zusammengelegt; von Hand „Zu viele?“
