@@ -23,6 +23,8 @@ import de.offscribe.core.plaud.DeviceReport
 import de.offscribe.core.plaud.DeviceReportLog
 import de.offscribe.core.plaud.PlaudLinkClosedException
 import de.offscribe.core.plaud.PlaudStatus
+import de.offscribe.core.plaud.RecorderBattery
+import de.offscribe.core.plaud.RecordingMode
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
 import de.offscribe.core.recording.RecordingFiles
@@ -77,6 +79,16 @@ data class PlaudState(
     val refreshing: Boolean = false,
     /** The recorder reported a started recording (message 20) and no end yet (message 23). */
     val recorderRecording: Boolean = false,
+    /** The running recording is paused (21, until 22 or 23). */
+    val recorderPaused: Boolean = false,
+    /** `session_id` of the running recording, for pause and resume. */
+    val recordingSessionId: Long? = null,
+    /** Battery of the connected recorder (command 9), null until known. */
+    val battery: RecorderBattery? = null,
+    /** Recording mode of the connected recorder (setting 0x20), null until known. */
+    val recordingMode: RecordingMode? = null,
+    /** A control command (start, pause, stop, mode) is on its way. */
+    val controlling: Boolean = false,
     /** "Automatisch übertragen" is on for this recorder (E-025); null when off. */
     val autoSync: AutoSyncRecorder? = null,
     /** What automatic transfer does right now, for the Plaud screen and the notification. */
@@ -121,6 +133,11 @@ class PlaudViewModel(application: Application) : AndroidViewModel(application) {
     fun disableAutoSync() = controller.disableAutoSync()
     fun undecryptedOriginals() = controller.undecryptedOriginals()
     fun dismiss() = controller.dismiss()
+    fun startRecording() = controller.startRecording()
+    fun pauseRecording() = controller.pauseRecording()
+    fun resumeRecording() = controller.resumeRecording()
+    fun stopRecording() = controller.stopRecording()
+    fun setRecordingMode(mode: RecordingMode) = controller.setRecordingMode(mode)
 }
 
 /**
@@ -258,10 +275,17 @@ class PlaudController private constructor(private val app: Application) {
                 session = link to client
                 _state.update { it.copy(busy = "Entsperre …") }
                 val info = client.unlock()
-                _state.update { it.copy(status = PlaudStatus.lines(info), recorderRecording = false) }
+                _state.update {
+                    it.copy(
+                        status = PlaudStatus.lines(info), recorderRecording = false, recorderPaused = false,
+                        recordingSessionId = null, battery = null, recordingMode = null,
+                    )
+                }
                 val listing = client.listRecordings()
                 val rows = rows(recorder, listing)
                 _state.update { it.copy(connected = recorder, rows = rows, busy = null) }
+                // Not awaited: an automatic download comes first; the core runs one exchange at a time.
+                viewModelScope.launch { readRecorderState(client) }
                 startRefreshLoop()
                 if (_state.value.autoConnected) {
                     autoPolicy.succeeded()
@@ -315,6 +339,16 @@ class PlaudController private constructor(private val app: Application) {
                     report.recordingStopped -> false
                     else -> it.recorderRecording
                 },
+                recorderPaused = when {
+                    report.recordingPaused -> true
+                    report.recordingResumed || report.recordingStarted || report.recordingStopped -> false
+                    else -> it.recorderPaused
+                },
+                recordingSessionId = when {
+                    report.recordingStopped -> null
+                    else -> report.recordingSessionId ?: it.recordingSessionId
+                },
+                battery = report.battery ?: it.battery,
             )
         }
         // A recording just ended on the recorder: show it in the list right away (refreshList skips while busy).
@@ -322,6 +356,61 @@ class PlaudController private constructor(private val app: Application) {
     }
 
     fun reportsText(): String = synchronized(reportLog) { reportLog.text() }
+
+    /** Battery and recording mode after connecting; a recorder that does not answer keeps them unknown. */
+    private suspend fun readRecorderState(client: PlaudClient) {
+        try {
+            client.battery()
+            val mode = client.recordingMode()
+            if (session?.second === client) _state.update { it.copy(recordingMode = mode) }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            if (e !is kotlinx.coroutines.TimeoutCancellationException) throw e
+        } catch (e: Exception) {
+            // Connection gone or no answer: unknown stays unknown, the refresh loop notices a lost connection.
+        }
+    }
+
+    // Recording control and mode (E-024, E-030). The recorder's answer reaches onReport, which updates the state.
+
+    fun startRecording() = control("Aufnahme starten") { it.startRecording() }
+
+    fun pauseRecording() {
+        val id = _state.value.recordingSessionId ?: return
+        control("Pausieren") { it.pauseRecording(id) }
+    }
+
+    fun resumeRecording() {
+        val id = _state.value.recordingSessionId ?: return
+        control("Fortsetzen") { it.resumeRecording(id) }
+    }
+
+    fun stopRecording() = control("Aufnahme beenden") { it.stopRecording() }
+
+    fun setRecordingMode(mode: RecordingMode) = control("Aufnahmemodus") { client ->
+        client.setRecordingMode(mode)
+        _state.update { it.copy(recordingMode = mode) }
+    }
+
+    /** One control command at a time, only while connected and nothing else runs. */
+    private fun control(what: String, block: suspend (PlaudClient) -> Unit) {
+        val client = session?.second ?: return
+        val s = _state.value
+        if (s.controlling || s.busy != null || s.connected == null) return
+        _state.update { it.copy(controlling = true, error = null) }
+        viewModelScope.launch {
+            try {
+                block(client)
+            } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+                _state.update { it.copy(error = "$what: Der Rekorder hat nicht geantwortet.") }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(error = "$what fehlgeschlagen: ${UserErrors.describe(e)}") }
+            } finally {
+                _state.update { it.copy(controlling = false) }
+            }
+        }
+    }
 
     /**
      * While connected: listen for what the recorder sends on its own (so the log shows when it arrives), and while
@@ -383,6 +472,8 @@ class PlaudController private constructor(private val app: Application) {
             try {
                 val listing = client.listRecordings()
                 val newRows = rows(recorder, listing)
+                // The battery with each refresh (read-only, E-030); a missing answer does not end the connection.
+                try { client.battery() } catch (e: kotlinx.coroutines.TimeoutCancellationException) { }
                 val ids = newRows.map { it.recording.sessionId }.toSet()
                 _state.update { it.copy(refreshing = false, rows = newRows, selected = it.selected intersect ids) }
                 loadNewAutomatically(newRows)

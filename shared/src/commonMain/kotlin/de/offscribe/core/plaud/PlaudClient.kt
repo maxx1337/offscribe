@@ -122,6 +122,64 @@ class PlaudClient(
 
     suspend fun listRecordings(): List<DeviceRecording> = exchange.withLock { listLocked() }
 
+    /** Asks for the battery (command 9, read-only). The answer also reaches [onReport]. */
+    suspend fun battery(): RecorderBattery = request(PlaudPackets.batteryQuery()) { packet ->
+        DeviceReport.from(packet)?.battery?.also { report(packet) }
+    }
+
+    /** Starts a recording on the recorder (E-024). Returns its `session_id`; the answer also reaches [onReport]. */
+    suspend fun startRecording(): Long = request(PlaudPackets.startRecording()) { packet ->
+        DeviceReport.from(packet)?.takeIf { it.recordingStarted }?.also { report(packet) }?.recordingSessionId
+    }
+
+    /** Pauses the recording [sessionId] (E-024). */
+    suspend fun pauseRecording(sessionId: Long) {
+        request(PlaudPackets.pauseRecording(sessionId)) { packet ->
+            DeviceReport.from(packet)?.takeIf { it.recordingPaused && it.recordingSessionId == sessionId }?.also { report(packet) }
+        }
+    }
+
+    /** Continues the paused recording [sessionId] (E-024). */
+    suspend fun resumeRecording(sessionId: Long) {
+        request(PlaudPackets.resumeRecording(sessionId)) { packet ->
+            DeviceReport.from(packet)?.takeIf { it.recordingResumed && it.recordingSessionId == sessionId }?.also { report(packet) }
+        }
+    }
+
+    /** Stops the running recording (E-024). Returns its `session_id`; the answer also reaches [onReport]. */
+    suspend fun stopRecording(): Long = request(PlaudPackets.stopRecording()) { packet ->
+        DeviceReport.from(packet)?.takeIf { it.recordingStopped }?.also { report(packet) }?.recordingSessionId
+    }
+
+    /** The recorder's recording mode (setting 0x20); null for a value Offscribe does not know. */
+    suspend fun recordingMode(): RecordingMode? = request(PlaudPackets.readRecordingMode()) { packet ->
+        settingValue(packet, PlaudSetting.RECORDING_MODE)?.let { Result.success(RecordingMode.fromValue(it)) }
+    }.getOrNull()
+
+    /** Sets the recording mode (setting 0x20, E-030); returns once the recorder confirms it. */
+    suspend fun setRecordingMode(mode: RecordingMode) {
+        request(PlaudPackets.writeRecordingMode(mode)) { packet ->
+            settingValue(packet, PlaudSetting.RECORDING_MODE)?.takeIf { it == mode.value.toLong() }
+        }
+    }
+
+    private fun settingValue(packet: ByteArray, id: Int): Long? =
+        if (packet.isResponse(PlaudCommand.SETTING) && packet.size >= 9 && packet.u16le(3) == id) packet.u32le(5) else null
+
+    /** Sends [packet] and waits for the answer [accept] returns non-null for; everything else is a report. */
+    private suspend fun <T : Any> request(packet: ByteArray, accept: (ByteArray) -> T?): T = exchange.withLock {
+        send(packet)
+        withTimeout(timeouts.listing) {
+            var result: T? = null
+            while (result == null) {
+                val reply = receive()
+                result = accept(reply)
+                if (result == null) report(reply)
+            }
+            result
+        }
+    }
+
     /**
      * Switches the recorder's "Autom. App-Übertragung" (its iBeacon) on or off, the one setting Offscribe may write
      * (E-029). Returns true once the recorder confirms the value. The answer carries no request ID: a late answer to

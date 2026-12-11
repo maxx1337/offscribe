@@ -56,6 +56,16 @@ final class PlaudModel {
     private(set) var refreshing = false
     /// The recorder reported a started recording (message 20) and no end yet (message 23).
     private(set) var recorderRecording = false
+    /// The running recording is paused (21, until 22 or 23).
+    private(set) var recorderPaused = false
+    /// `session_id` of the running recording, for pause and resume.
+    private(set) var recordingSessionId: Int64?
+    /// Battery of the connected recorder (command 9), nil until known.
+    private(set) var battery: RecorderBatteryState?
+    /// Recording mode of the connected recorder (setting 0x20), nil until known.
+    private(set) var recordingMode: RecordingMode?
+    /// A control command (start, pause, stop, mode) is on its way.
+    private(set) var controlling = false
     private let reportLog = DeviceReportLog(limit: 50)
     private var refreshLoop: Task<Void, Never>?
     /// "Automatisch übertragen" is on for this recorder (E-025); nil when off.
@@ -254,13 +264,17 @@ final class PlaudModel {
         let downloader = PlaudDownloader(link: link, identity: identity, rsa: rsa, protocolVersion: Int32(recorder.protocolVersion),
                                          serial: recorder.serial, store: files)
         self.downloader = downloader
-        downloader.setReportListener(listener: ReportRelay { [weak self] report, started, stopped in
-            self?.addReport(report, started: started, stopped: stopped)
+        downloader.setReportListener(listener: ReportRelay { [weak self] event in
+            self?.addReport(event)
         })
         busy = "Entsperre …"
         _ = try await downloader.unlock()
         status = downloader.statusLines()
         recorderRecording = false
+        recorderPaused = false
+        recordingSessionId = nil
+        battery = nil
+        recordingMode = nil
         let listing = try await downloader.list()
         let rows = try await makeRows(downloader, listing, serial: recorder.serial)
         try Task.checkCancellation()
@@ -268,6 +282,7 @@ final class PlaudModel {
         connected = recorder
         // Not awaited: a background wake has only seconds, the automatic download comes first.
         applyRecorderSignalNow()
+        Task { await readRecorderState(downloader) }
         startRefreshLoop()
         return rows
     }
@@ -278,11 +293,16 @@ final class PlaudModel {
         return f
     }()
 
-    private func addReport(_ description: String, started: Bool, stopped: Bool) {
-        reportLog.addDescribed(description: description, timeLabel: Self.reportTime.string(from: Date()))
+    private func addReport(_ event: RecorderEvent) {
+        reportLog.addDescribed(description: event.description, timeLabel: Self.reportTime.string(from: Date()))
         reports = reportLog.entries
-        if started { recorderRecording = true }
-        if stopped {
+        if let battery = event.battery { self.battery = battery }
+        if event.paused { recorderPaused = true }
+        if event.resumed || event.started || event.stopped { recorderPaused = false }
+        if let id = event.sessionId { recordingSessionId = id }
+        if event.started { recorderRecording = true }
+        if event.stopped {
+            recordingSessionId = nil
             recorderRecording = false
             // A recording just ended on the recorder: show it in the list right away (refresh skips while busy).
             Task { self.refresh(manual: false) }
@@ -356,6 +376,8 @@ final class PlaudModel {
             do {
                 let listing = try await downloader.refresh()
                 let rows = try await makeRows(downloader, listing, serial: recorder.serial)
+                // The battery with each refresh (read-only, E-030); no answer keeps the last value.
+                _ = try? await downloader.battery()
                 guard !Task.isCancelled else { return }
                 self.rows = rows
                 selected.formIntersection(rows.map(\.sessionId))
@@ -382,6 +404,61 @@ final class PlaudModel {
                     ? UserMessages.shared.RECORDER_DISCONNECTED
                     : "Liste nicht aktualisiert: \(UserErrors.describe(error))"
                 armAutoSync()
+            }
+        }
+    }
+
+    /// Battery and recording mode after connecting. Short on purpose: a recorder that does not answer keeps them unknown.
+    private func readRecorderState(_ downloader: PlaudDownloader) async {
+        _ = try? await downloader.battery()
+        let mode = try? await downloader.recordingMode()
+        guard self.downloader === downloader else { return }
+        recordingMode = mode
+    }
+
+    // MARK: - Recording control and mode (E-024, E-030). Answers reach addReport, which updates the state.
+
+    func startRecording() {
+        control("Aufnahme starten") { _ = try await $0.startRecording() }
+    }
+
+    func pauseRecording() {
+        guard let id = recordingSessionId else { return }
+        control("Pausieren") { try await $0.pauseRecording(sessionId: id) }
+    }
+
+    func resumeRecording() {
+        guard let id = recordingSessionId else { return }
+        control("Fortsetzen") { try await $0.resumeRecording(sessionId: id) }
+    }
+
+    func stopRecording() {
+        control("Aufnahme beenden") { _ = try await $0.stopRecording() }
+    }
+
+    func setRecordingMode(_ mode: RecordingMode) {
+        control("Aufnahmemodus") { [weak self] downloader in
+            try await downloader.setRecordingMode(mode: mode)
+            self?.recordingMode = mode
+        }
+    }
+
+    /// One control command at a time, only while connected and nothing else runs.
+    private func control(_ what: String, _ action: @escaping @MainActor (PlaudDownloader) async throws -> Void) {
+        guard let downloader, connected != nil, busy == nil, !controlling else { return }
+        controlling = true
+        error = nil
+        Task {
+            defer { controlling = false }
+            do {
+                try await action(downloader)
+            } catch {
+                guard !(error is CancellationError), self.downloader === downloader else { return }
+                if (error as NSError).userInfo["KotlinException"] is PlaudTimeoutException {
+                    self.error = "\(what): Der Rekorder hat nicht geantwortet."
+                } else {
+                    self.error = "\(what) fehlgeschlagen: \(UserErrors.describe(error))"
+                }
             }
         }
     }
@@ -967,19 +1044,45 @@ private final class BackgroundTime {
 /// Kotlin report callback → main-actor closure (the downloader calls it on the main thread). Only the text crosses
 /// over: `DeviceReport` is not `Sendable`.
 private final class ReportRelay: NSObject, PlaudDownloaderReportListener {
-    private let action: @MainActor (String, Bool, Bool) -> Void
+    private let action: @MainActor (RecorderEvent) -> Void
 
-    init(_ action: @escaping @MainActor (String, Bool, Bool) -> Void) {
+    init(_ action: @escaping @MainActor (RecorderEvent) -> Void) {
         self.action = action
     }
 
     func report(report: DeviceReport) {
         let action = action
-        let description = report.describe()
-        let started = report.recordingStarted
-        let stopped = report.recordingStopped
-        MainActor.assumeIsolated { action(description, started, stopped) }
+        let event = RecorderEvent(
+            description: report.describe(),
+            started: report.recordingStarted,
+            stopped: report.recordingStopped,
+            paused: report.recordingPaused,
+            resumed: report.recordingResumed,
+            sessionId: report.recordingSessionId?.int64Value,
+            battery: report.battery.map { RecorderBatteryState(percent: Int($0.percent), charging: $0.charging) }
+        )
+        MainActor.assumeIsolated { action(event) }
     }
+}
+
+/// What a recorder report says, as plain Swift values (`DeviceReport` is not `Sendable`).
+struct RecorderEvent: Sendable {
+    let description: String
+    let started: Bool
+    let stopped: Bool
+    let paused: Bool
+    let resumed: Bool
+    let sessionId: Int64?
+    let battery: RecorderBatteryState?
+}
+
+/// The recorder's battery (command 9) for the screen.
+struct RecorderBatteryState: Sendable, Equatable {
+    let percent: Int
+    let charging: Bool
+    /// Below 20 % and not charging: shown in red.
+    var low: Bool { percent < 20 && !charging }
+    var text: String { "Akku \(percent) %" + (charging ? ", lädt" : "") }
 }
 
 /// Kotlin progress callback → main-actor closure.

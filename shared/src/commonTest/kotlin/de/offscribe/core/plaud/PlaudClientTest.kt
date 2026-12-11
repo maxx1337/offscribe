@@ -55,6 +55,44 @@ class PlaudClientTest {
     }
 
     @Test
+    fun recordingIsStartedPausedResumedAndStopped() = runTest {
+        val (client, device, _) = connect()
+        val reports = mutableListOf<DeviceReport>()
+        client.onReport = { reports += it }
+        client.unlock()
+        val id = client.startRecording()
+        assertEquals(device.recordingSessionId, id)
+        client.pauseRecording(id)
+        assertTrue(device.recordingPaused)
+        client.resumeRecording(id)
+        assertEquals(false, device.recordingPaused)
+        assertEquals(id, client.stopRecording())
+        assertEquals(null, device.recordingSessionId)
+        val flags = reports.filter { it.command != DeviceReport.BATTERY }.map {
+            listOf(it.recordingStarted, it.recordingPaused, it.recordingResumed, it.recordingStopped).indexOf(true)
+        }
+        assertEquals(listOf(0, 1, 2, 3), flags)
+        assertEquals(309_760L, reports.last().recordingSizeBytes)
+    }
+
+    @Test
+    fun recordingModeIsReadAndWritten() = runTest {
+        val (client, device, _) = connect()
+        client.unlock()
+        assertEquals(RecordingMode.PERFORMANCE, client.recordingMode())
+        client.setRecordingMode(RecordingMode.ADAPTIVE)
+        assertEquals(2L, device.settings[PlaudSetting.RECORDING_MODE])
+        assertEquals(RecordingMode.ADAPTIVE, client.recordingMode())
+    }
+
+    @Test
+    fun batteryIsAskedFor() = runTest {
+        val (client, _, _) = connect()
+        client.unlock()
+        assertEquals(RecorderBattery(98, charging = true), client.battery())
+    }
+
+    @Test
     fun unsolicitedPacketsAreReported() = runTest {
         val (client, _, _) = connect()
         val reports = mutableListOf<DeviceReport>()

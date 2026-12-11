@@ -96,7 +96,38 @@ class FakePlaudDevice(
             PlaudCommand.SESSION_LIST -> onList(packet)
             PlaudCommand.DOWNLOAD -> onDownload(packet)
             PlaudCommand.SETTING -> onSetting(packet)
+            PlaudCommand.BATTERY -> send(byteArrayOf(1, 9, 0, 1, 0x62)) // charging, 98 %
+            PlaudCommand.RECORD_START -> onRecordStart()
+            PlaudCommand.RECORD_PAUSE, PlaudCommand.RECORD_RESUME -> onPauseOrResume(command, packet.u32le(3))
+            PlaudCommand.RECORD_STOP -> onRecordStop()
         }
+    }
+
+    /** Recording control as captured from the Plaud app (docs/plaud-protokoll.md, 2026-12-11). */
+    var recordingSessionId: Long? = null
+        private set
+    var recordingPaused = false
+        private set
+
+    private suspend fun onRecordStart() {
+        val id = 1_765_400_000L
+        recordingSessionId = id
+        recordingPaused = false
+        send(byteArrayOf(1, PlaudCommand.RECORD_START.toByte(), 0) + u32le(id) + byteArrayOf(0, 4, 0, 0, 0, 1))
+    }
+
+    private suspend fun onPauseOrResume(command: Int, id: Long) {
+        if (id != recordingSessionId) return
+        recordingPaused = command == PlaudCommand.RECORD_PAUSE
+        // A report in between: the client must not take it for the answer.
+        if (options.sendsUnsolicitedReports) send(byteArrayOf(1, 9, 0, 0, 0x5d))
+        send(byteArrayOf(1, command.toByte(), 0) + u32le(id) + byteArrayOf(0, 0x60, 1, 0, 0, 1))
+    }
+
+    private suspend fun onRecordStop() {
+        val id = recordingSessionId ?: return
+        recordingSessionId = null
+        send(byteArrayOf(1, PlaudCommand.RECORD_STOP.toByte(), 0) + u32le(id) + byteArrayOf(2, 1) + u32le(0x4ba00))
     }
 
     /** As captured from the Plaud app (docs/plaud-protokoll.md): op 1 read, op 2 write; answer `id u16 | value u32`. */

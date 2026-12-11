@@ -41,6 +41,20 @@ class PlaudPacketsTest {
     }
 
     @Test
+    fun recordingControlAndModeMatchTheCapturedPlaudApp() {
+        // docs/plaud-protokoll.md, second capture 2026-12-11.
+        assertEquals("01140001" + "00", PlaudPackets.startRecording().toHex())
+        assertEquals("011500" + "59421b6b", PlaudPackets.pauseRecording(0x6b1b4259).toHex())
+        assertEquals("011600" + "59421b6b", PlaudPackets.resumeRecording(0x6b1b4259).toHex())
+        assertEquals("01170001", PlaudPackets.stopRecording().toHex())
+        assertEquals("01080002200002000000", PlaudPackets.writeRecordingMode(RecordingMode.ADAPTIVE).toHex())
+        assertEquals("01080002200001000000", PlaudPackets.writeRecordingMode(RecordingMode.ENERGY_SAVING).toHex())
+        assertEquals("01080002200000000000", PlaudPackets.writeRecordingMode(RecordingMode.PERFORMANCE).toHex())
+        assertEquals("010800012000", PlaudPackets.readRecordingMode().toHex())
+        assertEquals("010900", PlaudPackets.batteryQuery().toHex())
+    }
+
+    @Test
     fun autoTransferPacketsMatchTheCapturedPlaudApp() {
         // docs/plaud-protokoll.md, capture 2026-12-11: "an" and "aus" of the Plaud app.
         assertEquals("01080002310001000000", PlaudPackets.writeAutoTransfer(on = true).toHex())

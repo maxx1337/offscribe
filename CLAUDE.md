@@ -23,7 +23,9 @@ Lies vor größeren Änderungen: `docs/architektur.md`, `docs/plaud-protokoll.md
    des Nutzers bei einer Aufnahme (E-018). Nie automatisch, nie im Hintergrund, nie Stimmabdrücke.
 2. **Nur lesende Gerätebefehle.** Offscribe löscht, resettet, bindet und aktualisiert den Rekorder nie.
    `PlaudPackets.command` lässt nur Handshake (1), Liste (26) und Download (28) zu. Einzige freigegebene Ausnahme:
-   die Einstellung „Autom. App-Übertragung“ (Befehl 8, Einstellung 0x31, nur `PlaudPackets.writeAutoTransfer`, E-029).
+   die Einstellung „Autom. App-Übertragung“ (Befehl 8, Einstellung 0x31, nur `PlaudPackets.writeAutoTransfer`, E-029),
+   Aufnahme starten/pausieren/fortsetzen/beenden (20–23), Aufnahmemodus (Einstellung 0x20) und Akkuabfrage (9),
+   jeweils nur über die eigenen Bausteine in `PlaudPackets` (E-024, E-030).
    Erweitere das nicht ohne ausdrückliche Freigabe des Nutzers.
 3. **Keine Geheimnisse ins Repo.** Keine echten Seriennummern, Signaturen, Schlüssel, Tokens oder
    Aufnahmen committen, auch nicht in Tests. Testdaten werden synthetisch erzeugt (`shared/src/commonTest/.../testing/`).
@@ -106,6 +108,8 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
   (`PlaudPresenceService`), iOS über eine wartende Verbindung mit State Restoration (`AppModels` beim Start). iOS-Grenzen in E-025.
   iOS kann sich zusätzlich über den iBeacon des Rekorders wecken lassen (E-027, `PlaudBeaconWatch`, Standort „Immer“);
   Offscribe schaltet das Funksignal am Rekorder dafür selbst ein und aus (E-029, Befehl 8, Einstellung 0x31).
+- Rekorder-Karte (E-030): Akku als Symbol, Aufnahme starten/pausieren/fortsetzen/beenden und Aufnahmemodus in beiden Apps
+  (`PlaudRecorderCard.kt`, `PlaudRecorderSection.swift`).
 - Plaud-Testgerät ist seit 2026-12-09 da, die Prüfungen am Gerät stehen noch aus; Protokollversion der Flow Edition (20 oder 30)
   ist offen. WLAN und Protokoll 30 warten aufs Gerät (Nutzer, 2026-12-08).
 - iOS: sherpa-onnx, Testbildschirm, Modell-Import mit Deeplink (E-008), Gerätediagnose (wie Android). Der Nutzer hat ein iPhone und keinen
