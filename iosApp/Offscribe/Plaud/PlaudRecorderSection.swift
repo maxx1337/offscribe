@@ -96,7 +96,7 @@ struct PlaudRecorderSection: View {
         case RecordingMode.performance: return "Beste Tonqualität."
         case RecordingMode.energySaving: return "Längere Laufzeit des Rekorders."
         case RecordingMode.adaptive: return "Der Rekorder wählt selbst."
-        default: return "Leistung: beste Tonqualität. Energiesparen: längere Laufzeit. Adaptiv: wählt selbst."
+        default: return "Leistung: beste Tonqualität. Sparmodus: längere Laufzeit. Adaptiv: wählt selbst."
         }
     }
 
@@ -104,7 +104,7 @@ struct PlaudRecorderSection: View {
     private static func shortLabel(_ mode: RecordingMode) -> String {
         switch mode {
         case RecordingMode.performance: "Leistung"
-        case RecordingMode.energySaving: "Energiesparen"
+        case RecordingMode.energySaving: "Sparmodus"
         default: "Adaptiv"
         }
     }

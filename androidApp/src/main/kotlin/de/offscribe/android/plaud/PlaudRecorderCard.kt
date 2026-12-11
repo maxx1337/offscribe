@@ -91,7 +91,7 @@ private val Modes = listOf(RecordingMode.PERFORMANCE, RecordingMode.ADAPTIVE, Re
 private val RecordingMode.shortLabel: String
     get() = when (this) {
         RecordingMode.PERFORMANCE -> "Leistung"
-        RecordingMode.ENERGY_SAVING -> "Energiesparen"
+        RecordingMode.ENERGY_SAVING -> "Sparmodus"
         RecordingMode.ADAPTIVE -> "Adaptiv"
     }
 
@@ -162,7 +162,7 @@ internal fun RecorderCardContent(name: String, state: PlaudState, actions: Recor
                         state.recordingMode == RecordingMode.PERFORMANCE -> "Beste Tonqualität."
                         state.recordingMode == RecordingMode.ENERGY_SAVING -> "Längere Laufzeit des Rekorders."
                         state.recordingMode == RecordingMode.ADAPTIVE -> "Der Rekorder wählt selbst."
-                        else -> "Leistung: beste Tonqualität. Energiesparen: längere Laufzeit. Adaptiv: wählt selbst."
+                        else -> "Leistung: beste Tonqualität. Sparmodus: längere Laufzeit. Adaptiv: wählt selbst."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
