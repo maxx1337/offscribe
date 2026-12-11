@@ -167,16 +167,10 @@ struct RecordingsView: View {
                     .accessibilityHidden(true)
             } else {
                 // Recording is the main action; importing sits next to it, in the secondary style.
-                HStack(spacing: 12) {
-                    Button { model.startRecording() } label: {
-                        Label("Aufnehmen", systemImage: "mic.fill").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.filled)
-                    Button { showsFilePicker = true } label: {
-                        Label("Importieren", systemImage: "square.and.arrow.down")
-                    }
-                    .buttonStyle(.tonal)
-                    .accessibilityHint("Audiodatei aus „Dateien“ übernehmen und transkribieren")
+                // With very large text the two don't fit side by side without breaking words: then stacked.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) { recordButtons }
+                    VStack(spacing: 8) { recordButtons }
                 }
                 .controlSize(.large)
             }
@@ -184,6 +178,18 @@ struct RecordingsView: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 10)
         .background(.bar)
+    }
+
+    @ViewBuilder private var recordButtons: some View {
+        Button { model.startRecording() } label: {
+            Label("Aufnehmen", systemImage: "mic.fill").lineLimit(1).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.filled)
+        Button { showsFilePicker = true } label: {
+            Label("Importieren", systemImage: "square.and.arrow.down").lineLimit(1)
+        }
+        .buttonStyle(.tonal)
+        .accessibilityHint("Audiodatei aus „Dateien“ übernehmen und transkribieren")
     }
 
     /// The running import: which file, how far, and a way to stop it.

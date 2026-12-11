@@ -56,12 +56,26 @@ final class ScreenshotTests: XCTestCase {
         snap(app, "geraetediagnose-nach-suche")
     }
 
+    /// Dark mode at the normal text size: the main button must stay readable (dark text on the light accent).
+    @MainActor
+    func testDark() {
+        // The launch argument `-UIUserInterfaceStyle` is ignored by the simulator; the device appearance works.
+        XCUIDevice.shared.appearance = .dark
+        defer { XCUIDevice.shared.appearance = .light }
+        let app = Self.unlockedApp()
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Aufnahmen"].waitForExistence(timeout: 30))
+        assertNotLocked(app)
+        snap(app, "aufnahmen-leer-dunkel")
+    }
+
     @MainActor
     func testDarkAndLargeText() {
+        XCUIDevice.shared.appearance = .dark
+        defer { XCUIDevice.shared.appearance = .light }
         let app = Self.unlockedApp()
         // Dark appearance and the largest accessibility text size, for checking contrast and layout.
-        app.launchArguments += ["-UIUserInterfaceStyle", "Dark",
-                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Aufnahmen"].waitForExistence(timeout: 30))
         assertNotLocked(app)
