@@ -813,3 +813,20 @@ Befehl 8 weiterhin nicht zu, andere Einstellungen kann Offscribe also nicht schr
 - **Folge:** Der Rekorder sendet den iBeacon dann auch ohne Plaud-App. Ist die Plaud-App installiert und darf Bluetooth,
   kann sie den Rekorder ebenfalls finden und Aufnahmen holen (je nach ihren Einstellungen in Plauds Cloud). Ob ihr
   eigener Schalter dann den Wert beim nächsten Verbinden wieder überschreibt, ist unbestätigt.
+
+## E-030: Aufnahmemodus umstellen, Aufnahmesteuerung und Akkuabfrage einbauen (2026-12-11)
+
+**Kontext:** E-024 erlaubte Start, Pause und Stopp, sobald das Format belegt ist, und verbot den Aufnahmemodus. Der zweite
+Mitschnitt der Plaud-App (2026-12-11, `plaud-protokoll.md`) belegt beides. Der Nutzer hat danach den Aufnahmemodus
+freigegeben („Den Modus kannst du auch umstellen“, 2026-12-11) und eine bessere Akku-Anzeige gewünscht.
+
+**Entscheidung:** Eigene, kleine Bausteine in `PlaudPackets` (nicht über `command`):
+
+- **Start** `01 14 00 | 01 00`, **Pause** 21 `<sid>`, **Weiter** 22 `<sid>`, **Stopp** 23 `01`, genau wie die Plaud-App.
+  Das Live-Mitladen der Plaud-App (38, Download bis 0) baut Offscribe nicht nach.
+- **Aufnahmemodus:** Befehl 8, Einstellung 0x20, Wert 0 Leistungsmodus, 1 Energiesparmodus, 2 adaptiv. Andere
+  Einstellungen (Rauschunterdrückung usw.) bleiben verboten, ebenso Löschen (30), Reset, Binden und Firmware.
+- **Akku:** Abfrage mit Befehl 9 ohne Nutzdaten (nur lesend, wie die Plaud-App), Antwort `[lädt u8][Prozent u8]`;
+  dazu die Meldungen, die der Rekorder von sich aus schickt. Anzeige als Symbol mit Füllstand und Ladezustand.
+
+**Folgen:** Regel 2 in `CLAUDE.md` nennt diese Ausnahmen.
