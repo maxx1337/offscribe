@@ -247,6 +247,50 @@ class OggOpusDemuxerTest {
         assertFailsWith<InvalidAudioException> { OpusHead.parse(OggTestData.opusHead(0)) }
     }
 
+    /** One link of [count] packets on [serial], pre-skip 312, ending with end-of-stream unless [end] is false. */
+    private fun link(serial: Long, count: Int, first: Int, end: Boolean = true, endTrim: Int = 0): ByteArray =
+        page(0, 0, 0x02, listOf(OggTestData.opusHead(1)), serial) + page(1, 0, 0, listOf(tags()), serial) +
+            page(2, count * 960L - endTrim, if (end) 0x04 else 0, (first until first + count).map { packet(it) }, serial)
+
+    @Test
+    fun chainedLinksAreReadAsOneRecording() {
+        val bytes = link(0x51, 4, 0, endTrim = 100) + OggTestData.page(0x9999L, 0, 0, 0x02, "PLAUDMETA".encodeToByteArray()) +
+            link(0x52, 3, 4, endTrim = 200)
+        for (size in listOf(bytes.size, 17)) {
+            val (demuxer, packets) = demuxAll(bytes, size)
+            assertEquals((0 until 7).map { packet(it).toList() }, packets.map { it.data.toList() })
+            assertEquals(2, demuxer.links)
+            val trimmer = OpusTrimmer(demuxer)
+            // Pre-skip of the first link and the end padding of both links are cut, whenever link 2 was read.
+            val ranges = packets.map { trimmer.keep(it.samples) }
+            assertEquals(OpusTrimmer.Kept(0, 860), ranges[3])
+            assertEquals(7 * 960 - 312 - 100 - 200, ranges.sumOf { it.count }, "piece size $size")
+        }
+    }
+
+    @Test
+    fun paddingIsCutAlsoWhenTheNextLinkIsReadEarly() {
+        // Link 2 is read completely before any block is decoded: the trimmer still knows link 1's end.
+        val (demuxer, packets) = demuxAll(link(0x51, 2, 0, endTrim = 500) + link(0x52, 2, 2))
+        val trimmer = OpusTrimmer(demuxer)
+        assertEquals(listOf(648, 460, 960, 960), packets.map { trimmer.keep(it.samples).count })
+    }
+
+    @Test
+    fun secondOpusStreamWhileTheFirstIsOpenIsIgnored() {
+        val first = page(0, 0, 0x02, listOf(OggTestData.opusHead(1)), 0x51) + page(1, 0, 0, listOf(tags()), 0x51) +
+            page(2, 960, 0, listOf(packet(0)), 0x51)
+        val (demuxer, packets) = demuxAll(first + link(0x52, 2, 5) + page(3, 1920, 0x04, listOf(packet(1)), 0x51))
+        assertEquals(listOf(packet(0).toList(), packet(1).toList()), packets.map { it.data.toList() })
+        assertEquals(1, demuxer.links)
+    }
+
+    @Test
+    fun chainedLinkMustKeepTheChannelCount() {
+        val stereo = page(0, 0, 0x02, listOf(OggTestData.opusHead(2)), 0x52)
+        assertFailsWith<InvalidAudioException> { demuxAll(link(0x51, 2, 0) + stereo) }
+    }
+
     @Test
     fun headIsKnownAfterTheFirstPage() {
         val demuxer = OggOpusDemuxer()
