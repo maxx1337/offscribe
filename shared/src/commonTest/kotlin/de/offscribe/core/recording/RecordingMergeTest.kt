@@ -192,8 +192,8 @@ class RecordingMergeTest {
         val files = RecordingMerge.split(
             parts, TranscriptCodec.encode(corrected), RecordingSpeakersCodec.encode(named),
             listOf(
-                RecordingMerge.SplitSource(ownA, null, RecordingSpeakersCodec.encode(spA)),
-                RecordingMerge.SplitSource(ownB, null, RecordingSpeakersCodec.encode(spB)),
+                SplitSource(ownA, null, RecordingSpeakersCodec.encode(spA)),
+                SplitSource(ownB, null, RecordingSpeakersCodec.encode(spB)),
             ),
         )
         // Part A: text unchanged, speaker named, embedding gone (learned in the joined recording).
@@ -216,7 +216,7 @@ class RecordingMergeTest {
         val merged = RecordingMerge.merge(joinedId, "x", 0, listOf(source(idA, 10, ownA, spA), source(idB, 5, ownB)))
         val files = RecordingMerge.split(
             merged.parts, file(merged, RecordingFiles.TRANSCRIPT), file(merged, RecordingFiles.SPEAKERS),
-            listOf(RecordingMerge.SplitSource(ownA, null, RecordingSpeakersCodec.encode(spA)), RecordingMerge.SplitSource(ownB, null, null)),
+            listOf(SplitSource(ownA, null, RecordingSpeakersCodec.encode(spA)), SplitSource(ownB, null, null)),
         )
         assertEquals(listOf(emptyList(), emptyList()), files.map { f -> f.map { it.name } })
     }
@@ -230,7 +230,7 @@ class RecordingMergeTest {
             listOf(SpeakerTurn(1.0, 3.0, 0), SpeakerTurn(10.0, 20.0, 0)))
         val files = RecordingMerge.split(
             parts, joinedText, RecordingSpeakersCodec.encode(joinedSpeakers),
-            listOf(RecordingMerge.SplitSource(null, null, null), RecordingMerge.SplitSource(null, null, null)),
+            listOf(SplitSource(null, null, null), SplitSource(null, null, null)),
         )
         assertEquals(transcript(Triple(1.0, 2.0, "eins")), files[0].first { it.name == RecordingFiles.TRANSCRIPT }.content)
         assertEquals(transcript(Triple(2.0, 3.0, "zwei")), files[1].first { it.name == RecordingFiles.TRANSCRIPT }.content)
@@ -253,7 +253,7 @@ class RecordingMergeTest {
         val joinedSpeakers = RecordingSpeakerData(model, listOf(StoredSpeaker("S1", 8.0, 3, null)), listOf(SpeakerTurn(0.0, 8.0, 0)))
         val files = RecordingMerge.split(
             parts, ownA, RecordingSpeakersCodec.encode(joinedSpeakers),
-            listOf(RecordingMerge.SplitSource(ownA, null, RecordingSpeakersCodec.encode(spA)), RecordingMerge.SplitSource(transcript(), null, null)),
+            listOf(SplitSource(ownA, null, RecordingSpeakersCodec.encode(spA)), SplitSource(transcript(), null, null)),
         )
         val a = RecordingSpeakersCodec.decode(files[0].first { it.name == RecordingFiles.SPEAKERS }.content)
         assertEquals(1, a.speakers.size)

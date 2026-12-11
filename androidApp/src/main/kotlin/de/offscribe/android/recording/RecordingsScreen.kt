@@ -6,7 +6,19 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.semantics.selected
+import de.offscribe.core.recording.RecordingMerge
+import de.offscribe.core.recording.TranscriptEdits
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -95,6 +107,7 @@ fun RecordingsScreen(
     val recorder by viewModel.recorder.collectAsStateWithLifecycle()
     val job by viewModel.job.collectAsStateWithLifecycle()
     val importing by viewModel.importer.collectAsStateWithLifecycle()
+    val joining by viewModel.joiner.collectAsStateWithLifecycle()
     val recording = recorder?.running == true
     val openRequest by viewModel.openRequest.collectAsStateWithLifecycle()
 
@@ -158,6 +171,18 @@ fun RecordingsScreen(
         searchResult = withContext(Dispatchers.Default) { TranscriptSearch.search(documents, query, filter) }
     }
     val searching = query.isNotBlank()
+    // Choosing recordings to join (E-033): long press on a row or "Auswählen"; the order is the tap order.
+    var selecting by rememberSaveable { mutableStateOf(false) }
+    var selected by rememberSaveable { mutableStateOf(listOf<String>()) }
+    var joinSheet by rememberSaveable { mutableStateOf(false) }
+    val endSelection = { selecting = false; selected = emptyList(); joinSheet = false }
+    // Recordings that are gone (deleted, joined) drop out of the selection.
+    LaunchedEffect(state.recordings) {
+        val ids = state.recordings.map { it.info.id }.toSet()
+        if (selected.any { it !in ids }) selected = selected.filter { it in ids }
+    }
+    BackHandler(enabled = selecting, onBack = endSelection)
+    val toggle = { id: String -> selected = if (id in selected) selected - id else selected + id }
     // Short notes after an action (e.g. "Stimmabdruck ergänzt") as a snackbar; errors stay as a banner.
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(state.info) {
@@ -167,11 +192,19 @@ fun RecordingsScreen(
     }
 
     ScreenScaffold(
-        title = "Aufnahmen",
+        title = if (selecting) "${selected.size} ausgewählt" else "Aufnahmen",
+        onBack = if (selecting) endSelection else null,
         snackbar = snackbar,
-        actions = { TextButton(onClick = onOpenPlaud) { Text("Plaud") } },
+        actions = {
+            if (!selecting) {
+                if (state.recordings.size >= RecordingMerge.MIN_PARTS && !searching) {
+                    TextButton(onClick = { selecting = true }) { Text("Auswählen") }
+                }
+                TextButton(onClick = onOpenPlaud) { Text("Plaud") }
+            }
+        },
         floatingActionButton = {
-            if (!recording) {
+            if (!recording && !selecting) {
                 // Recording is the main action; importing sits above it, smaller and in the secondary colour.
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     ExtendedFloatingActionButton(
@@ -190,7 +223,13 @@ fun RecordingsScreen(
             }
         },
         // A running recording stays in view with its stop button, also while searching.
-        bottomBar = { if (recording) RecorderPanel(recorder!!, onStop = viewModel::stopRecording) },
+        bottomBar = {
+            if (recording) {
+                RecorderPanel(recorder!!, onStop = viewModel::stopRecording)
+            } else if (selecting) {
+                SelectionBar(count = selected.size, onJoin = { joinSheet = true }, onCancel = endSelection)
+            }
+        },
     ) {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
@@ -206,13 +245,21 @@ fun RecordingsScreen(
             }
 
             importing?.takeIf { it.running }?.let { RunningImport(it, viewModel::cancelImport) }
+            joining?.let { RunningJoin(it, viewModel::cancelJoin) }
+            if (selecting) {
+                Text(
+                    "Tippe die Aufnahmen an, die du verbinden möchtest. Die Reihenfolge legst du im nächsten Schritt fest.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             state.error?.let { NoticeBanner(it, onDismiss = viewModel::dismissError) }
             state.speakerDbNote?.let { NoticeBanner("$it. Unter „Sprecher“ lässt sie sich löschen.") }
             recorder?.error?.takeIf { !recording }?.let { NoticeBanner("Aufnahme: $it") }
             recorder?.note?.let { NoticeBanner(it) }
 
-            if (documents.isNotEmpty() || searching) {
+            if ((documents.isNotEmpty() || searching) && !selecting) {
                 TranscriptSearchBar(
                     query = query, onQuery = { query = it },
                     period = period, onPeriod = { periodName = it.name },
@@ -237,15 +284,152 @@ fun RecordingsScreen(
                     )
                 }
                 for (r in state.recordings) {
+                    val id = r.info.id
                     RecordingRow(
                         recording = r,
-                        transcription = job?.takeIf { it.running && it.recordingId == r.info.id },
-                        onOpen = { onOpen(r.info.id, null) },
+                        transcription = job?.takeIf { it.running && it.recordingId == id },
+                        onOpen = { if (selecting) toggle(id) else onOpen(id, null) },
+                        selection = if (selecting) id in selected else null,
+                        onSelect = if (recording || joining != null) null else ({ selecting = true; if (id !in selected) selected = selected + id }),
                     )
                 }
             }
             // Room for the two floating buttons below the last entry.
             Spacer(Modifier.height(160.dp))
+        }
+    }
+
+    if (joinSheet && selecting) {
+        val chosen = RecordingMerge.defaultOrder(state.recordings.filter { it.info.id in selected }.map { it.info })
+            .mapNotNull { info -> state.recordings.firstOrNull { it.info.id == info.id } }
+        JoinSheet(
+            recordings = chosen,
+            problem = { ids -> viewModel.joinProblem(ids) },
+            onJoin = { ids, title -> viewModel.join(ids, title).also { if (it) endSelection() } },
+            onDismiss = { joinSheet = false },
+        )
+    }
+}
+
+/** Fixed at the bottom while choosing recordings to join. */
+@Composable
+private fun SelectionBar(count: Int, onJoin: () -> Unit, onCancel: () -> Unit) {
+    Surface(tonalElevation = 3.dp, shadowElevation = 3.dp) {
+        Row(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                if (count < RecordingMerge.MIN_PARTS) "Mindestens zwei Aufnahmen wählen" else "$count Aufnahmen",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onCancel) { Text("Abbrechen") }
+            Button(onClick = onJoin, enabled = count >= RecordingMerge.MIN_PARTS) {
+                Icon(AppIcons.Join, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Verbinden")
+            }
+        }
+    }
+}
+
+/**
+ * Order and title before joining (E-033). The order starts by recording time; arrows move a recording up or down
+ * (also with TalkBack, unlike dragging). Says plainly that the single recordings stay and can be split off again.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun JoinSheet(
+    recordings: List<StoredRecording>,
+    problem: (List<String>) -> String?,
+    onJoin: (ids: List<String>, title: String) -> Boolean,
+    onDismiss: () -> Unit,
+) {
+    var order by rememberSaveable { mutableStateOf(recordings.map { it.info.id }) }
+    val byId = recordings.associateBy { it.info.id }
+    val ordered = order.mapNotNull { byId[it] }
+    var title by rememberSaveable { mutableStateOf(RecordingMerge.defaultTitle(ordered.map { it.info.title })) }
+    var titleEdited by rememberSaveable { mutableStateOf(false) }
+    var titleError by remember { mutableStateOf(false) }
+    val blocked = problem(order)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text("Aufnahmen verbinden", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+            Text(
+                "Die Aufnahmen werden in dieser Reihenfolge zu einer verbunden, mit Transkript und Sprechern. " +
+                    "Die einzelnen Aufnahmen bleiben erhalten: Du kannst die verbundene jederzeit wieder trennen.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedTextField(
+                value = title,
+                onValueChange = { title = it; titleEdited = true; titleError = false },
+                label = { Text("Titel") },
+                singleLine = true,
+                isError = titleError,
+                supportingText = if (titleError) ({ Text("Bitte 1 bis ${TranscriptEdits.MAX_TITLE_LENGTH} Zeichen.") }) else null,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text("Reihenfolge", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+            ordered.forEachIndexed { index, r ->
+                val move = { to: Int ->
+                    order = order.toMutableList().apply { add(to, removeAt(index)) }
+                    // The proposed title follows the first recording until the user writes their own.
+                    if (!titleEdited) title = RecordingMerge.defaultTitle(order.mapNotNull { byId[it]?.info?.title })
+                }
+                Card(Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("${index + 1}.", style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(28.dp))
+                        Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
+                            Text(r.info.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                "${formatStart(r.info.startedAtMillis)} · ${TranscriptFormat.timestamp(r.durationSeconds)}" +
+                                    if (r.transcript == null) " · nicht transkribiert" else "",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        IconButton(onClick = { move(index - 1) }, enabled = index > 0) {
+                            Icon(AppIcons.ArrowUp, contentDescription = "${r.info.title} nach oben")
+                        }
+                        IconButton(onClick = { move(index + 1) }, enabled = index < ordered.lastIndex) {
+                            Icon(AppIcons.ArrowDown, contentDescription = "${r.info.title} nach unten")
+                        }
+                    }
+                }
+            }
+            val total = ordered.sumOf { it.durationSeconds }
+            Text(
+                "Gesamtlänge ${TranscriptFormat.timestamp(total)}" +
+                    if (ordered.any { it.transcript == null }) ". Nicht alle sind transkribiert: die verbundene Aufnahme wird danach als Ganzes transkribiert." else "",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            blocked?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
+                TextButton(onClick = onDismiss) { Text("Abbrechen") }
+                Button(
+                    onClick = { if (!onJoin(order, title)) titleError = true },
+                    enabled = blocked == null,
+                ) { Text("Verbinden") }
+            }
+        }
+    }
+}
+
+/** The running join: its title, how far the audio got, and a way to stop it. */
+@Composable
+private fun RunningJoin(state: JoinState, onCancel: () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Verbinde „${state.title}“", style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            LinearProgressIndicator(progress = { state.fraction }, modifier = Modifier.fillMaxWidth())
+            OutlinedButton(onClick = onCancel) { Text("Abbrechen") }
         }
     }
 }
@@ -387,19 +571,45 @@ internal fun recordingSource(recording: StoredRecording): String = when (recordi
     RecordingSource.PHONE -> "Handy"
     RecordingSource.PLAUD -> "Plaud"
     RecordingSource.IMPORTED -> "Import"
+    RecordingSource.JOINED -> "Verbunden aus ${recording.parts.size}"
 }
 
 /**
  * One line in the list: title, date, length, source, status and the start of the transcript. While it is being
  * transcribed, only the stage and a progress bar; the text grows on the recording's own screen.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun RecordingRow(recording: StoredRecording, transcription: TranscriptionJobState?, onOpen: () -> Unit) {
+private fun RecordingRow(
+    recording: StoredRecording,
+    transcription: TranscriptionJobState?,
+    onOpen: () -> Unit,
+    /** null outside the selection, else whether this row is chosen for joining. */
+    selection: Boolean? = null,
+    /** Long press: start choosing recordings to join with this one; null when that is not possible now. */
+    onSelect: (() -> Unit)? = null,
+) {
     val transcribing = transcription != null
     val transcript = recording.transcript
-    Card(Modifier.fillMaxWidth().clickable(onClickLabel = "Aufnahme öffnen", onClick = onOpen)) {
+    val click = Modifier.combinedClickable(
+        onClickLabel = if (selection == null) "Aufnahme öffnen" else if (selection) "Abwählen" else "Auswählen",
+        onLongClickLabel = if (selection == null && onSelect != null) "Zum Verbinden auswählen" else null,
+        onLongClick = if (selection == null) onSelect else null,
+        onClick = onOpen,
+    )
+    Card(
+        Modifier.fillMaxWidth().then(click).semantics { if (selection != null) selected = selection },
+        colors = if (selection == true) androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+        else androidx.compose.material3.CardDefaults.cardColors(),
+    ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(recording.info.title, style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (selection != null) {
+                    // The whole card toggles; the box only shows the state (not a second TalkBack stop).
+                    Checkbox(checked = selection, onCheckedChange = null, modifier = Modifier.padding(end = 12.dp).clearAndSetSemantics {})
+                }
+                Text(recording.info.title, style = MaterialTheme.typography.titleMedium)
+            }
             val meta = recordingMeta(recording, transcribing)
             Text(
                 meta,

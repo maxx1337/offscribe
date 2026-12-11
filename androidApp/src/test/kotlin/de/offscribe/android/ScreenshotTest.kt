@@ -156,6 +156,18 @@ class ScreenshotTest {
     }
 
     @Test
+    fun joinRecordings() {
+        seed()
+        show()
+        waitForList()
+        compose.onNodeWithText("Auswählen").performClick()
+        compose.onNodeWithText("Interview Kundenservice", useUnmergedTree = true).performClick()
+        compose.onNodeWithText(TEAM_MEETING, useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Verbinden").performClick()
+        capture("aufnahmen-verbinden")
+    }
+
+    @Test
     fun recordingDetail() {
         seed()
         show()

@@ -66,6 +66,18 @@ object StorageCheck {
         }
     }
 
+    /** Joining recordings (E-033): the joined WAV of [durationSeconds] plus the reserve; the parts stay. */
+    fun beforeJoin(freeBytes: Long, durationSeconds: Double): StorageVerdict {
+        val needed = (maxOf(0.0, durationSeconds) * RECORDING_BYTES_PER_SECOND).toLong() + RESERVE_BYTES
+        return if (freeBytes < needed) {
+            StorageVerdict.Blocked(
+                "Zu wenig freier Speicher zum Verbinden: ${megabytes(needed)} nötig, ${megabytes(freeBytes)} frei. Bitte Platz schaffen.",
+            )
+        } else {
+            StorageVerdict.Ok(null)
+        }
+    }
+
     /** A running import stops (and leaves nothing behind) before the reserve is used up. */
     fun mustStopImport(freeBytes: Long): Boolean = mustStopRecording(freeBytes)
 

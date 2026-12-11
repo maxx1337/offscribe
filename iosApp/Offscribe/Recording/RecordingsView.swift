@@ -22,6 +22,10 @@ struct RecordingsView: View {
     @State private var searchResult: SearchResult?
     /// The system's file picker for audio files.
     @State private var showsFilePicker = false
+    /// Choosing recordings to join (E-033); the order is the tap order, the sheet sorts by time.
+    @State private var selecting = false
+    @State private var selected: [String] = []
+    @State private var showsJoinSheet = false
 
     var body: some View {
         ScrollView {
@@ -51,7 +55,33 @@ struct RecordingsView: View {
         // A running recording stays in view with its stop button, also while searching.
         .safeAreaInset(edge: .bottom) { recorderBar }
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { Button("Plaud", action: onOpenPlaud) }
+            if selecting {
+                ToolbarItem(placement: .topBarLeading) { Button("Abbrechen", action: endSelection) }
+            } else {
+                if model.recordings.count >= Int(RecordingMerge.shared.MIN_PARTS), !searching {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Auswählen") { selecting = true }
+                            .accessibilityHint("Mehrere Aufnahmen zum Verbinden auswählen")
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) { Button("Plaud", action: onOpenPlaud) }
+            }
+        }
+        .sheet(isPresented: $showsJoinSheet) {
+            JoinSheet(
+                recordings: orderedSelection,
+                problem: { model.joinProblem($0) },
+                onJoin: { ids, title in
+                    let ok = model.join(ids, title: title)
+                    if ok { endSelection() }
+                    return ok
+                }
+            )
+        }
+        .onChange(of: model.recordings) { _, list in
+            // Recordings that are gone (deleted, joined) drop out of the selection.
+            let ids = Set(list.map(\.id))
+            if selected.contains(where: { !ids.contains($0) }) { selected = selected.filter { ids.contains($0) } }
         }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "In Transkripten suchen")
         .task(id: SearchKey(query: query, period: period, personId: activePersonId, revision: model.searchRevision)) {
@@ -76,10 +106,12 @@ struct RecordingsView: View {
             case .failure(let error): model.error = UserErrors.describe(error)
             }
         }
-        .navigationTitle("Aufnahmen")
+        .navigationTitle(selecting ? "\(selected.count) ausgewählt" : "Aufnahmen")
         .navigationDestination(item: $openId) { id in
-            if let recording = model.recordings.first(where: { $0.id == id }) {
-                RecordingDetailView(recording: recording, audioURL: try? model.audioURL(id), model: model,
+            // A part of a joined recording shows inside the joined one (E-033).
+            if let recording = model.recordings.first(where: { $0.id == id })
+                ?? model.recordings.first(where: { $0.parts.contains { $0.id == id } }) {
+                RecordingDetailView(recording: recording, audioURL: try? model.audioURL(recording.id), model: model,
                                     onOpenModelSetup: onOpenModelSetup, startAtPiece: openPiece)
             }
         }
@@ -98,6 +130,21 @@ struct RecordingsView: View {
 
     private var searching: Bool { !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
+    private func endSelection() {
+        selecting = false
+        selected = []
+        showsJoinSheet = false
+    }
+
+    /// The chosen recordings by recording time, oldest first: the order the sheet proposes.
+    private var orderedSelection: [StoredRecording] {
+        model.recordings.filter { selected.contains($0.id) }.sorted { ($0.startedAt, $0.id) < ($1.startedAt, $1.id) }
+    }
+
+    private func toggle(_ id: String) {
+        if let index = selected.firstIndex(of: id) { selected.remove(at: index) } else { selected.append(id) }
+    }
+
     /// Named people for the speaker filter (none while the speaker database is unusable).
     private var searchPeople: [SpeakerProfile] {
         guard model.speakerDbNote == nil else { return [] }
@@ -113,6 +160,14 @@ struct RecordingsView: View {
     @ViewBuilder private var statusContent: some View {
         if let name = model.importer.fileName {
             importSection(name)
+        }
+        if let title = model.joiningTitle {
+            joinSection(title)
+        }
+        if selecting {
+            Text("Tippe die Aufnahmen an, die du verbinden möchtest. Die Reihenfolge legst du im nächsten Schritt fest.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
         }
         if let error = model.error {
             NoticeBanner(text: error, onDismiss: { model.error = nil })
@@ -143,7 +198,19 @@ struct RecordingsView: View {
     /// Bottom of the list: the button to record, or the running recording with time, level and stop.
     private var recorderBar: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if model.recorder.isRecording {
+            if selecting && !model.recorder.isRecording {
+                HStack(spacing: 12) {
+                    Text(selected.count < Int(RecordingMerge.shared.MIN_PARTS) ? "Mindestens zwei Aufnahmen wählen" : "\(selected.count) Aufnahmen")
+                        .font(.callout)
+                    Spacer()
+                    Button { showsJoinSheet = true } label: {
+                        Label("Verbinden", systemImage: "arrow.triangle.merge").lineLimit(1)
+                    }
+                    .buttonStyle(.filled)
+                    .disabled(selected.count < Int(RecordingMerge.shared.MIN_PARTS))
+                }
+                .controlSize(.large)
+            } else if model.recorder.isRecording {
                 HStack {
                     let time = TranscriptFormat.shared.timestamp(seconds: model.recorder.seconds)
                     VStack(alignment: .leading, spacing: 2) {
@@ -214,18 +281,47 @@ struct RecordingsView: View {
         }
     }
 
+    /// The running join: its title, how far the audio got, and a way to stop it.
+    private func joinSection(_ title: String) -> some View {
+        GroupBox {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Image(systemName: "arrow.triangle.merge").foregroundStyle(.tint).accessibilityHidden(true)
+                    Text("Verbinde „\(title)“").font(.footnote).lineLimit(2)
+                    Spacer()
+                    Button("Abbrechen", role: .cancel) { model.cancelJoin() }
+                }
+                ProgressView(value: model.joinFraction)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
     private func row(_ recording: StoredRecording) -> some View {
         let transcribing = model.transcribingId == recording.id
+        let isSelected = selected.contains(recording.id)
         return Button {
-            openPiece = nil
-            openId = recording.id
+            if selecting {
+                toggle(recording.id)
+            } else {
+                openPiece = nil
+                openId = recording.id
+            }
         } label: {
             GroupBox {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(alignment: .firstTextBaseline) {
+                        if selecting {
+                            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                                .font(.title3)
+                                .foregroundStyle(isSelected ? Color.accentColor : .secondary)
+                                .accessibilityHidden(true)
+                        }
                         Text(recording.title).font(.headline)
                         Spacer()
-                        Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.tertiary).accessibilityHidden(true)
+                        if !selecting {
+                            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.tertiary).accessibilityHidden(true)
+                        }
                     }
                     Text(RecordingText.meta(recording, transcribing: transcribing))
                         .font(.caption)
@@ -252,7 +348,18 @@ struct RecordingsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityHint("Öffnet die Aufnahme")
+        .accessibilityAddTraits(selecting && isSelected ? .isSelected : [])
+        .accessibilityHint(selecting ? (isSelected ? "Abwählen" : "Zum Verbinden auswählen") : "Öffnet die Aufnahme")
+        .contextMenu {
+            if !selecting && !model.recorder.isRecording && model.joiningTitle == nil {
+                Button {
+                    selecting = true
+                    if !selected.contains(recording.id) { selected.append(recording.id) }
+                } label: {
+                    Label("Zum Verbinden auswählen", systemImage: "arrow.triangle.merge")
+                }
+            }
+        }
     }
 }
 
@@ -349,10 +456,116 @@ enum RecordingText {
         case .phone: "iPhone"
         case .plaud: "Plaud"
         case .imported: "Import"
+        case .joined: "Verbunden aus \(recording.parts.count)"
         }
         return "\(recording.startedAt.formatted(date: .numeric, time: .shortened)) · " +
             "\(TranscriptFormat.shared.timestamp(seconds: recording.durationSeconds)) · \(source) · \(status(recording, transcribing: transcribing))" +
             (PlaudMarks.shared.countLabel(count: Int32(recording.marksMillis.count)).map { " · \($0)" } ?? "")
+    }
+}
+
+/// Order and title before joining (E-033). The order starts by recording time; drag the handles or use the
+/// VoiceOver actions to move a recording. Says plainly that the single recordings stay and can be split off again.
+private struct JoinSheet: View {
+    let recordings: [StoredRecording]
+    let problem: ([String]) -> String?
+    /// False for an unusable title (the sheet stays open).
+    let onJoin: ([String], String) -> Bool
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var order: [StoredRecording] = []
+    @State private var title = ""
+    /// The last proposed title; once the text differs, the user wrote their own.
+    @State private var proposed = ""
+    @State private var titleError = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Text("Die Aufnahmen werden in dieser Reihenfolge zu einer verbunden, mit Transkript und Sprechern. " +
+                         "Die einzelnen Aufnahmen bleiben erhalten: Du kannst die verbundene jederzeit wieder trennen.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+                Section {
+                    TextField("Titel", text: $title)
+                        .onChange(of: title) { _, _ in titleError = false }
+                    if titleError {
+                        Text("Bitte 1 bis \(TranscriptEdits.shared.MAX_TITLE_LENGTH) Zeichen.").font(.footnote).foregroundStyle(.errorText)
+                    }
+                } header: {
+                    Text("Titel")
+                }
+                Section {
+                    ForEach(Array(order.enumerated()), id: \.element.id) { index, recording in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("\(index + 1). \(recording.title)").lineLimit(2)
+                            Text(detail(recording)).font(.caption).foregroundStyle(.secondary)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAction(named: "Nach oben") { move(index, by: -1) }
+                        .accessibilityAction(named: "Nach unten") { move(index, by: 1) }
+                    }
+                    .onMove { from, to in
+                        order.move(fromOffsets: from, toOffset: to)
+                        proposeTitle()
+                    }
+                } header: {
+                    Text("Reihenfolge")
+                } footer: {
+                    Text(footer)
+                }
+                if let blocked = problem(order.map(\.id)) {
+                    Section { Text(blocked).foregroundStyle(.errorText) }
+                }
+            }
+            .environment(\.editMode, .constant(.active))
+            .navigationTitle("Aufnahmen verbinden")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Verbinden") {
+                        if !onJoin(order.map(\.id), title) { titleError = true }
+                    }
+                    .disabled(problem(order.map(\.id)) != nil)
+                }
+            }
+            .onAppear {
+                if order.isEmpty {
+                    order = recordings
+                    proposeTitle()
+                }
+            }
+        }
+    }
+
+    private func detail(_ recording: StoredRecording) -> String {
+        "\(recording.startedAt.formatted(date: .numeric, time: .shortened)) · " +
+            TranscriptFormat.shared.timestamp(seconds: recording.durationSeconds) +
+            (recording.transcript == nil ? " · nicht transkribiert" : "")
+    }
+
+    private var footer: String {
+        let total = TranscriptFormat.shared.timestamp(seconds: order.reduce(0) { $0 + $1.durationSeconds })
+        let untranscribed = order.contains { $0.transcript == nil }
+            ? ". Nicht alle sind transkribiert: die verbundene Aufnahme wird danach als Ganzes transkribiert." : ""
+        return "Gesamtlänge \(total)\(untranscribed)"
+    }
+
+    private func move(_ index: Int, by step: Int) {
+        let target = index + step
+        guard order.indices.contains(index), order.indices.contains(target) else { return }
+        order.swapAt(index, target)
+        proposeTitle()
+    }
+
+    /// The proposed title follows the first recording until the user writes their own.
+    private func proposeTitle() {
+        guard title == proposed else { return }
+        proposed = RecordingMerge.shared.defaultTitle(titles: order.map(\.title))
+        title = proposed
     }
 }
 

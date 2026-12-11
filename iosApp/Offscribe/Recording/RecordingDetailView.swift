@@ -224,6 +224,8 @@ struct RecordingDetailView: View {
     @State private var showSpeakers = false
     @State private var speakerEdit: SpeakerEdit?
     @State private var confirmDelete = false
+    @State private var confirmSplit = false
+    @State private var showParts = false
     @State private var confirmRetranscribe = false
 
     @State private var player = RecordingPlayer()
@@ -369,6 +371,65 @@ struct RecordingDetailView: View {
             Button("Sprecher (\(rows.count))" + (open > 0 ? " · \(open) offen" : "")) { showSpeakers = true }
                 .buttonStyle(.bordered)
         }
+        if !recording.parts.isEmpty {
+            Button("Teile (\(recording.parts.count))") { showParts = true }
+                .buttonStyle(.bordered)
+                .accessibilityHint("Zeigt die verbundenen Aufnahmen")
+                .sheet(isPresented: $showParts) { partsSheet }
+        }
+    }
+
+    /// The parts of a joined recording (E-033): tap to play from there, or split the recording again.
+    private var partsSheet: some View {
+        let parts = recording.parts
+        let current = player.ready && player.playing
+            ? RecordingMerge.shared.partAt(
+                parts: parts.map { RecordingPart(id: $0.id, offsetSeconds: $0.offsetSeconds, durationSeconds: $0.durationSeconds) },
+                seconds: player.position
+            )?.intValue
+            : nil
+        return NavigationStack {
+            List {
+                Section {
+                    ForEach(Array(parts.enumerated()), id: \.element.id) { index, part in
+                        Button {
+                            player.seek(to: part.offsetSeconds, play: true)
+                            showParts = false
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("\(index + 1). \(part.title ?? "Aufnahme fehlt")")
+                                    .foregroundStyle(.primary)
+                                let range = "\(TranscriptFormat.shared.timestamp(seconds: part.offsetSeconds)) – " +
+                                    TranscriptFormat.shared.timestamp(seconds: part.endSeconds)
+                                Text(range + (part.startedAt.map { " · aufgenommen \($0.formatted(date: .numeric, time: .shortened))" } ?? ""))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .disabled(!player.ready || recordingNow)
+                        .listRowBackground(index == current ? Color.accentColor.opacity(0.15) : nil)
+                        .accessibilityAddTraits(index == current ? .isSelected : [])
+                        .accessibilityHint("Ab hier abspielen")
+                    }
+                } footer: {
+                    Text("Diese Aufnahme ist aus \(parts.count) Aufnahmen verbunden. Die einzelnen bleiben erhalten.")
+                }
+                if !transcribing {
+                    Section {
+                        Button("In Teile trennen", systemImage: "arrow.triangle.branch") {
+                            showParts = false
+                            confirmSplit = true
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Teile")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Fertig") { showParts = false } }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 
     /// Notes above the player: edit hints, preparation, errors.
@@ -470,6 +531,9 @@ struct RecordingDetailView: View {
                     Button(recording.transcript == nil ? "Transkribieren" : "Neu transkribieren", systemImage: "waveform") { transcribe() }
                         .disabled(!canTranscribe)
                 }
+                if !transcribing && !recording.parts.isEmpty {
+                    Button("In Teile trennen", systemImage: "arrow.triangle.branch") { confirmSplit = true }
+                }
                 if !transcribing {
                     Button("Löschen", systemImage: "trash", role: .destructive) { confirmDelete = true }
                 }
@@ -482,13 +546,38 @@ struct RecordingDetailView: View {
             } message: {
                 Text("Du hast dieses Transkript korrigiert. Ein neues Transkript ersetzt deine Korrekturen und die Originalfassung.")
             }
-            .confirmationDialog("Aufnahme löschen?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Löschen", role: .destructive) {
-                    model.delete(recording.id)
+            .confirmationDialog(recording.parts.isEmpty ? "Aufnahme löschen?" : "Verbundene Aufnahme löschen?",
+                                isPresented: $confirmDelete, titleVisibility: .visible) {
+                if recording.parts.isEmpty {
+                    Button("Löschen", role: .destructive) {
+                        model.delete(recording.id)
+                        dismiss()
+                    }
+                } else {
+                    // A joined recording: delete it with its parts, or only split it, so nothing is lost by mistake.
+                    Button("Alle \(recording.parts.count) löschen", role: .destructive) {
+                        model.deleteWithParts(recording.id)
+                        dismiss()
+                    }
+                    Button("Nur trennen") {
+                        model.split(recording.id)
+                        dismiss()
+                    }
+                }
+            } message: {
+                if recording.parts.isEmpty {
+                    Text("Audio, Transkript und Sprecher der Aufnahme werden von diesem iPhone gelöscht. Das lässt sich nicht rückgängig machen.")
+                } else {
+                    Text("Damit werden auch die \(recording.parts.count) einzelnen Aufnahmen mit Audio, Transkript und Sprechern von diesem iPhone gelöscht. Das lässt sich nicht rückgängig machen. Möchtest du die einzelnen behalten, trenne die Aufnahme stattdessen.")
+                }
+            }
+            .confirmationDialog("In \(recording.parts.count) Aufnahmen trennen?", isPresented: $confirmSplit, titleVisibility: .visible) {
+                Button("Trennen") {
+                    model.split(recording.id)
                     dismiss()
                 }
             } message: {
-                Text("Audio, Transkript und Sprecher der Aufnahme werden von diesem iPhone gelöscht. Das lässt sich nicht rückgängig machen.")
+                Text("Die verbundene Aufnahme wird entfernt, die einzelnen Aufnahmen erscheinen wieder in der Liste. Deine Korrekturen und Sprecher-Namen werden in die Teile übernommen.")
             }
         }
     }

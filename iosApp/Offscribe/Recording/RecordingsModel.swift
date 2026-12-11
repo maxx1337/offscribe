@@ -43,6 +43,11 @@ final class RecordingsModel {
     private(set) var speakerErrors: [String: String] = [:]
     /// Transcribe each recording right after it ends, if the model is there.
     var transcribeAfterRecording = true
+    /// Title of the recordings being joined (E-033), nil when no join runs.
+    private(set) var joiningTitle: String?
+    /// Share of the joined audio written so far.
+    private(set) var joinFraction: Double = 0
+    private var joinTask: Task<Void, Never>?
 
     private let store: RecordingStore
     private let worker: AsrWorker
@@ -59,6 +64,8 @@ final class RecordingsModel {
         // Half-built imports left behind when the app ended while importing. Synchronous, before a file opened
         // with the app can start an import.
         AudioImporter.clearTemp()
+        // The same for joins (E-033).
+        RecordingJoiner.clearTemp()
         // Decoded copies for playback left behind when the app ended while playing.
         Task.detached(priority: .utility) { RecordingPlayer.clearCache() }
         // Files of earlier shares (E-018), once the receiving app has had a day to read them.
@@ -420,6 +427,97 @@ final class RecordingsModel {
         }
         do {
             try store.delete(id)
+        } catch {
+            self.error = "Löschen fehlgeschlagen: \(UserErrors.describe(error))"
+        }
+        reload()
+    }
+
+    /// Why [ids] cannot be joined right now (E-033), or nil.
+    func joinProblem(_ ids: [String]) -> String? {
+        let selected = recordings.filter { ids.contains($0.id) }
+        if let problem = RecordingMerge.shared.problem(
+            count: Int32(ids.count),
+            joined: selected.contains { $0.source == .joined },
+            notReady: selected.count != ids.count || selected.contains { !$0.audioReady },
+            busy: transcribingId.map { ids.contains($0) } ?? false
+        ) { return problem }
+        return joiningTitle != nil ? "Es werden schon Aufnahmen verbunden." : nil
+    }
+
+    /// Joins [ids] in this order into one recording titled [title] (E-033). The new recording opens when it is
+    /// there; without a transcript for every part it is transcribed as a whole. False for an unusable title.
+    func join(_ ids: [String], title: String) -> Bool {
+        guard let clean = TranscriptEdits.shared.normalizeTitle(input: title) else { return false }
+        if let problem = joinProblem(ids) {
+            error = problem
+            return true
+        }
+        let parts = ids.compactMap { id in recordings.first { $0.id == id } }
+            .map { RecordingJoiner.Part(id: $0.id, durationSeconds: $0.durationSeconds) }
+        let store = store
+        error = nil
+        joiningTitle = clean
+        joinFraction = 0
+        joinTask = Task {
+            let job = Task.detached(priority: .userInitiated) { [weak self] in
+                try RecordingJoiner.join(parts, title: clean, store: store) { value in
+                    Task { @MainActor in self?.joinFraction = value }
+                }
+            }
+            do {
+                let result = try await withTaskCancellationHandler {
+                    try await job.value
+                } onCancel: {
+                    job.cancel()
+                }
+                pendingOpen = (result.id, Date())
+                let transcribing = result.needsTranscription && transcribeAfterRecording && modelReady != false
+                info = transcribing
+                    ? "\(ids.count) Aufnahmen verbunden. Nicht alle hatten ein Transkript: die verbundene wird jetzt transkribiert."
+                    : "\(ids.count) Aufnahmen verbunden"
+                if result.needsTranscription { transcribeOrWait(result.id) }
+            } catch is CancellationError {
+                info = "Verbinden abgebrochen"
+            } catch {
+                self.error = "Verbinden fehlgeschlagen: \(UserErrors.describe(error))"
+            }
+            joiningTitle = nil
+            joinTask = nil
+            reload()
+        }
+        return true
+    }
+
+    func cancelJoin() {
+        joinTask?.cancel()
+    }
+
+    /// Splits joined recording [id] into its parts again; corrections and speaker names go back into them.
+    func split(_ id: String) {
+        guard transcribingId != id else {
+            error = "Die Aufnahme wird gerade transkribiert"
+            return
+        }
+        let count = recordings.first { $0.id == id }?.parts.count ?? 0
+        do {
+            try RecordingJoiner.split(id, store: store)
+            info = "In \(count) Aufnahmen getrennt"
+            error = nil
+        } catch {
+            self.error = "Trennen fehlgeschlagen: \(UserErrors.describe(error))"
+        }
+        reload()
+    }
+
+    /// Deletes joined recording [id] together with its parts.
+    func deleteWithParts(_ id: String) {
+        guard transcribingId != id else {
+            error = "Die Aufnahme wird gerade transkribiert"
+            return
+        }
+        do {
+            try RecordingJoiner.deleteWithParts(id, store: store)
         } catch {
             self.error = "Löschen fehlgeschlagen: \(UserErrors.describe(error))"
         }

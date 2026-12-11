@@ -72,6 +72,9 @@ class MergeSource(
     val marks: String?,
 )
 
+/** What the platform reads from one part before splitting a joined recording. */
+class SplitSource(val transcript: String?, val transcriptOriginal: String?, val speakers: String?)
+
 /** The joined recording's files except `audio.wav`, which the platform writes. */
 class MergeResult(
     val info: RecordingInfo,
@@ -182,9 +185,6 @@ object RecordingMerge {
     /** The part playing at [seconds] of the joined recording (index into [parts]), or null before the first. */
     fun partAt(parts: List<RecordingPart>, seconds: Double): Int? =
         parts.indices.lastOrNull { parts[it].offsetSeconds <= seconds }
-
-    /** What the platform reads from one part before splitting. */
-    class SplitSource(val transcript: String?, val transcriptOriginal: String?, val speakers: String?)
 
     /**
      * Files to write into each part (index as in [parts]) before the joined recording is deleted, so nothing the

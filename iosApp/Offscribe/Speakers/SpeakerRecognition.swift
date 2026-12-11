@@ -89,6 +89,13 @@ enum SpeakerStore {
         return try? String(contentsOf: recordingFile(recordingDir), encoding: .utf8)
     }
 
+    /// Runs [block] under the lock of all speaker files (splitting a joined recording writes several at once, E-033).
+    static func locked<T>(_ block: () throws -> T) rethrows -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        return try block()
+    }
+
     /// Saves (or with nil removes) the speakers of a recording.
     static func saveRecordingText(_ text: String?, in recordingDir: URL) throws {
         lock.lock()
