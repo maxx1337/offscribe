@@ -2,7 +2,7 @@ import Shared
 import SwiftUI
 
 /// Pages that open from the settings.
-enum SettingsPage: Hashable { case plaud, speechModel, ownVoice, diagnostics }
+enum SettingsPage: Hashable { case speechModel, ownVoice, diagnostics }
 
 /// Everything that is not used every day: app lock, recorder setup, speech model, diagnosis, privacy note.
 struct SettingsView: View {
@@ -51,9 +51,6 @@ struct SettingsView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
-                }
-                NavigationLink(value: SettingsPage.plaud) {
-                    entry("Plaud-Rekorder", "Rekorder verbinden und Aufnahmen aufs iPhone laden")
                 }
                 NavigationLink(value: SettingsPage.speechModel) {
                     entry("Sprachmodell", "Modell einrichten und eine Audiodatei testweise transkribieren")

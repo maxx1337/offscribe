@@ -25,6 +25,12 @@ final class ScreenshotTests: XCTestCase {
         // The row's label also contains its subtitle.
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Sprachmodell")).firstMatch.tap()
         snap(app, "sprachmodell")
+
+        // The recorder has its own tab (user, 2026-12-11), so back from it never leads into the settings. Last,
+        // because the simulator may ask for Bluetooth there.
+        app.tabBars.buttons["Rekorder"].tap()
+        XCTAssertTrue(app.navigationBars["Plaud-Rekorder"].waitForExistence(timeout: 10))
+        snap(app, "rekorder")
     }
 
     /// Opens the device diagnosis and starts a scan (user report 2026-12-09: the app closed there). The simulator has

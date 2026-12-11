@@ -134,7 +134,7 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
 - Import (E-021): Audiodateien über „Importieren“ (Dateiauswahl) oder Teilen/„Öffnen mit“ in beiden Apps,
   umgewandelt in `audio.wav` (16 kHz mono), Quelle `import`, danach Transkription (Warteschlange, wenn eine läuft).
   Android `AudioImporter`, iOS `AudioImporter.swift`, Kern `core/recording/AudioImport`.
-- UI/UX (E-019): drei Reiter (Aufnahmen, Sprecher, Einstellungen), eigene Ansicht pro Aufnahme, leere Zustände,
+- UI/UX (E-019): vier Reiter (Aufnahmen, Rekorder, Sprecher, Einstellungen), eigene Ansicht pro Aufnahme, leere Zustände,
   Türkis mit Dunkelmodus, App-Icon, Banner/Snackbar, Barrierefreiheit; Screenshot-Tests (`androidApp/screenshots/`,
   iOS-UI-Test). Prüfung am Gerät offen.
 - Zu viele Sprecher (E-023): ähnliche Stimmen werden nach `RecognitionPolicy` zusammengelegt; von Hand „Zu viele?“

@@ -501,6 +501,11 @@ fünf Knöpfen auf. Der Nutzer hat am 2026-12-08 die UI/UX-Überarbeitung angest
 
 **Unbestätigt:** Bedienung am echten Gerät (Android und iPhone).
 
+**Nachtrag 2026-12-11 (Nutzer):** Der Plaud-Rekorder ist ein eigener, vierter Reiter **Rekorder** (zwischen Aufnahmen
+und Sprecher), nicht mehr unter Einstellungen. Grund: iOS öffnete ihn im Reiter Einstellungen, Zurück landete deshalb
+dort, auch wenn man aus der Aufnahmeliste kam. Der Knopf „Plaud“ oben in der Aufnahmeliste entfällt; „Plaud verbinden“
+im leeren Zustand und die Plaud-Mitteilung wechseln zum Reiter Rekorder.
+
 ## E-020: LiteRT-LM als Runtime für Zusammenfassungen mit lokalem LLM (2026-12-08)
 
 **Kontext:** Transkripte sollen später auf dem Handy aufbereitet und zusammengefasst werden. Angesehen wurden

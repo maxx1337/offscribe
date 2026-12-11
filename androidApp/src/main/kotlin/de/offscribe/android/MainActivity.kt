@@ -161,20 +161,21 @@ class MainActivity : ComponentActivity() {
 
 private enum class Tab(val label: String, val icon: ImageVector) {
     RECORDINGS("Aufnahmen", AppIcons.List),
+    RECORDER("Rekorder", AppIcons.Recorder),
     SPEAKERS("Sprecher", AppIcons.People),
     SETTINGS("Einstellungen", AppIcons.Settings),
 }
 
 private fun SettingsTarget.title() = when (this) {
-    SettingsTarget.PLAUD -> "Plaud-Rekorder"
     SettingsTarget.SPEECH_MODEL -> "Sprachmodell"
     SettingsTarget.OWN_VOICE -> "Meine Stimme"
     SettingsTarget.DIAGNOSTICS -> "Gerätediagnose"
 }
 
 /**
- * Three tabs (recordings, speakers, settings) with a bottom bar. A recording or a settings page opens on top of
- * them, without the bar; back returns to the tab.
+ * Four tabs (recordings, Plaud recorder, speakers, settings) with a bottom bar. The recorder has its own tab, so back
+ * from it never lands in the settings (user, 2026-12-11). A recording or a settings page opens on top of the tabs,
+ * without the bar; back returns to the tab.
  */
 @Composable
 internal fun App(
@@ -199,7 +200,8 @@ internal fun App(
     LaunchedEffect(plaudRequested) {
         if (plaudRequested) {
             openId = null
-            page = SettingsTarget.PLAUD
+            page = null
+            tab = Tab.RECORDER
             onPlaudHandled()
         }
     }
@@ -244,11 +246,6 @@ internal fun App(
                     BackHandler { page = null }
                     ScreenScaffold(target.title(), onBack = { page = null }) {
                         when (target) {
-                            SettingsTarget.PLAUD -> PlaudScreen(
-                                onOpenRecordings = { page = null; tab = Tab.RECORDINGS },
-                                // Back from the recording returns to the Plaud screen (page stays).
-                                onOpenRecording = { recordingId -> openPiece = null; openId = recordingId },
-                            )
                             SettingsTarget.SPEECH_MODEL -> TranscriptionTestScreen(
                                 startImport = modelImportRequested,
                                 onImportStarted = onModelImportHandled,
@@ -265,8 +262,15 @@ internal fun App(
                         Tab.RECORDINGS -> RecordingsScreen(
                             onOpen = { recordingId, piece -> openPiece = piece; openId = recordingId },
                             onOpenModelSetup = { page = SettingsTarget.SPEECH_MODEL },
-                            onOpenPlaud = { page = SettingsTarget.PLAUD },
+                            onOpenPlaud = { tab = Tab.RECORDER },
                         )
+                        Tab.RECORDER -> ScreenScaffold("Plaud-Rekorder") {
+                            PlaudScreen(
+                                onOpenRecordings = { tab = Tab.RECORDINGS },
+                                // Back from the recording returns to the recorder tab (tab stays).
+                                onOpenRecording = { recordingId -> openPiece = null; openId = recordingId },
+                            )
+                        }
                         Tab.SPEAKERS -> ScreenScaffold("Sprecher") { SpeakersScreen(onOpenOwnVoice = { page = SettingsTarget.OWN_VOICE }) }
                         Tab.SETTINGS -> ScreenScaffold("Einstellungen") { SettingsScreen(appLock, onOpen = { page = it }) }
                     }

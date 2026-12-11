@@ -50,9 +50,6 @@ struct RecordingsView: View {
         }
         // A running recording stays in view with its stop button, also while searching.
         .safeAreaInset(edge: .bottom) { recorderBar }
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { Button("Plaud", action: onOpenPlaud) }
-        }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "In Transkripten suchen")
         .task(id: SearchKey(query: query, period: period, personId: activePersonId, revision: model.searchRevision)) {
             // The last hits stay until the new ones are there (no flashing while the list reloads).
