@@ -35,6 +35,12 @@ final class RecordingPlayer {
     }
 
     func open(_ url: URL) async {
+        // Without the audio file (Plaud original not decrypted yet) AVAudioPlayer only says "OSStatus 2003334207".
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            let original = url.deletingLastPathComponent().appendingPathComponent(RecordingFiles.shared.PLAUD_ORIGINAL)
+            error = FileManager.default.fileExists(atPath: original.path) ? UserMessages.shared.AUDIO_NOT_READY : UserMessages.shared.AUDIO_MISSING
+            return
+        }
         do {
             var playable = url
             if OggOpusFileReader.isOgg(url) {

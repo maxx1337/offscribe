@@ -11,15 +11,20 @@ class InvalidAudioException(message: String) : Exception(message)
  * Streaming integrity check for decrypted Plaud audio.
  *
  * Plaud's file encryption is plain ChaCha20 without an authentication tag, so a wrong key or a
- * corrupted transfer is only detectable here: every Ogg page must carry a valid CRC, sequence
- * numbers must rise per stream, every stream must end, and the Opus streams must have the
- * channel count the file header announced.
+ * corrupted transfer is only detectable here: every Ogg page must carry a valid CRC, each sequence
+ * number may appear only once per stream, every stream must end with its last page, and the Opus
+ * streams must have the channel count the file header announced.
  *
- * A sequence number may skip ahead: the recorder leaves out a page when a recording is paused from the app
- * (user report, 2026-12-11, Note Pro, protocol 20: "sequence 14 after 12" at page 29; which stream and why is
- * unbestätigt). The pages around it are intact, so the file is kept and [OggOpusDemuxer] fills the gap. Only small
- * gaps ([MAX_PAGES_PER_GAP]) pass, and none before the second page of an Opus stream (its header, which the demuxer
- * needs): a download losing a longer stretch must still fail. Going back or repeating a number stays an error.
+ * Recordings paused from the app break the usual order (user reports, 2026-12-11, Note Pro, protocol 20): first
+ * "sequence 14 after 12" at page 29, then "page after end of stream" at page 30. So the recorder seems to end the
+ * stream at the pause and write on after it (unbestätigt; which stream and in what order exactly is not known).
+ * Tolerated, because the pages themselves are intact:
+ * - small gaps ([MAX_PAGES_PER_GAP] pages in a row), never before the second page of an Opus stream (its header);
+ * - a page a little out of order ([MAX_LATE] numbers behind the highest so far), if its number was not seen yet;
+ * - an end-of-stream page followed by more pages of the same stream: only the last page has to carry the end.
+ * [OggOpusDemuxer] fills gaps and skips late pages (their audio is replaced by concealment, not put back in order). A download losing a longer stretch or repeating pages still fails.
+ * Errors name the page and end with the headers of the last pages (stream, sequence, flags, granule; no audio), so a
+ * report from the device shows the layout.
  *
  * Chained streams (RFC 3533/RFC 7845 "chaining") are accepted: after the Opus stream has ended, a new
  * first page (new serial, or a known serial that has ended, at sequence 0) starts a new link. A second Opus
@@ -46,7 +51,12 @@ class OggValidator(private val expectedChannels: Int) {
         val missingPages: Int = 0,
     )
 
-    private class Stream(var sequence: Long, var ended: Boolean, val opus: Boolean)
+    private class Stream(val index: Int, var sequence: Long, var ended: Boolean, val opus: Boolean) {
+        val seen = HashSet<Long>().also { it += sequence }
+    }
+
+    /** Headers of the last pages, for error messages. */
+    private val recent = ArrayDeque<String>()
 
     private var pending = ByteArray(0)
     private val streams = HashMap<Long, Stream>()
@@ -74,9 +84,10 @@ class OggValidator(private val expectedChannels: Int) {
     }
 
     fun finish(): Summary {
-        if (pending.isNotEmpty()) throw InvalidAudioException("Truncated Ogg page at end of file (after page $pages)")
-        val first = firstOpusSerial ?: throw InvalidAudioException("No Opus stream found ($pages pages)")
-        if (streams.values.any { !it.ended }) throw InvalidAudioException("Incomplete Ogg stream (missing end-of-stream, $pages pages)")
+        if (pending.isNotEmpty()) throw invalid("Truncated Ogg page at end of file (after page $pages)")
+        val first = firstOpusSerial ?: throw invalid("No Opus stream found ($pages pages)")
+        if (streams.values.any { !it.ended }) throw invalid("Incomplete Ogg stream (missing end-of-stream, $pages pages)")
+        missingPages = streams.values.sumOf { stream -> (0..stream.sequence).count { it !in stream.seen } }
         val samples = finishedSamples + currentLinkSamples()
         return Summary(pages, serials.toSet(), first, opusChannels, samples / 48_000.0, opusLinks, missingPages)
     }
@@ -90,7 +101,7 @@ class OggValidator(private val expectedChannels: Int) {
         if (buffer[offset] != 'O'.code.toByte() || buffer[offset + 1] != 'g'.code.toByte() ||
             buffer[offset + 2] != 'g'.code.toByte() || buffer[offset + 3] != 'S'.code.toByte() || buffer[offset + 4] != 0.toByte()
         ) {
-            throw InvalidAudioException("Invalid Ogg page header at page ${pages + 1} (wrong key or corrupt data)")
+            throw invalid("Invalid Ogg page header at page ${pages + 1} (wrong key or corrupt data)")
         }
         val segments = buffer.u8(offset + 26)
         if (buffer.size - offset < 27 + segments) return null
@@ -105,7 +116,7 @@ class OggValidator(private val expectedChannels: Int) {
         val page = buffer.copyOfRange(offset, offset + length)
         val expectedCrc = page.u32le(22)
         page.fill(0, 22, 26)
-        if ((OggCrc.compute(page).toLong() and 0xffffffffL) != expectedCrc) throw InvalidAudioException("Ogg page checksum mismatch at page $number")
+        if ((OggCrc.compute(page).toLong() and 0xffffffffL) != expectedCrc) throw invalid("Ogg page checksum mismatch at page $number")
 
         val flags = page.u8(5)
         val granule = page.u64le(6)
@@ -114,39 +125,41 @@ class OggValidator(private val expectedChannels: Int) {
         val beginOfStream = flags and 0x02 != 0
         val endOfStream = flags and 0x04 != 0
         val stream = streams[serial]
+        remember(number, stream?.index ?: (streams.size + 1), sequence, flags, granule)
         if (beginOfStream) {
             // A first page: a new stream, or a new link restarting a known serial that has ended (chaining).
-            if (sequence != 0L) throw InvalidAudioException("First page of Ogg stream has sequence $sequence (page $number)")
-            if (stream != null && !stream.ended) throw InvalidAudioException("Ogg stream restarts before its end (page $number)")
+            if (sequence != 0L) throw invalid("First page of Ogg stream has sequence $sequence (page $number)")
+            if (stream != null && !stream.ended) throw invalid("Ogg stream restarts before its end (page $number)")
             val payloadStart = 27 + page.u8(26)
             val opus = length - payloadStart >= 19 && page.decodeToString(payloadStart, payloadStart + 8) == "OpusHead"
             if (opus) startOpusLink(page, payloadStart, serial, number)
-            streams[serial] = Stream(sequence, endOfStream, opus)
+            streams[serial] = Stream(stream?.index ?: (streams.size + 1), sequence, endOfStream, opus)
             serials += serial
         } else {
-            if (stream == null) throw InvalidAudioException("Ogg stream does not start with a first page (page $number)")
-            if (stream.ended) throw InvalidAudioException("Ogg page after end of stream (page $number)")
-            if (sequence <= stream.sequence) {
-                throw InvalidAudioException("Discontinuous Ogg stream: sequence $sequence after ${stream.sequence} (page $number)")
-            }
+            if (stream == null) throw invalid("Ogg stream does not start with a first page (page $number)")
+            val broken = "Discontinuous Ogg stream: sequence $sequence after ${stream.sequence} (page $number)"
+            if (sequence in stream.seen || sequence < stream.sequence - MAX_LATE) throw invalid(broken)
             val skipped = sequence - stream.sequence - 1
-            if (skipped > MAX_PAGES_PER_GAP || (skipped > 0 && stream.opus && stream.sequence < 1)) {
-                throw InvalidAudioException("Discontinuous Ogg stream: sequence $sequence after ${stream.sequence} (page $number)")
+            if (skipped > MAX_PAGES_PER_GAP) throw invalid(broken)
+            // The Opus header (sequence 0 and 1) must be complete before audio pages.
+            if (stream.opus && sequence > 1 && 1L !in stream.seen) throw invalid(broken)
+            stream.seen += sequence
+            // The end flag counts on the highest page: a late page after the last one does not reopen the stream.
+            if (sequence > stream.sequence) {
+                stream.sequence = sequence
+                stream.ended = endOfStream
             }
-            missingPages += skipped.toInt()
-            stream.sequence = sequence
-            stream.ended = endOfStream
         }
-        if (serial == opusSerial && granule != -1L) opusLastGranule = granule
+        if (serial == opusSerial && granule != -1L) opusLastGranule = maxOf(opusLastGranule, granule)
         pages++
     }
 
     private fun startOpusLink(page: ByteArray, payloadStart: Int, serial: Long, number: Int) {
         val channels = page.u8(payloadStart + 9)
-        if (channels != expectedChannels) throw InvalidAudioException("Opus has $channels channels, header announced $expectedChannels (page $number)")
+        if (channels != expectedChannels) throw invalid("Opus has $channels channels, header announced $expectedChannels (page $number)")
         val previous = opusSerial
         if (previous != null) {
-            if (streams[previous]?.ended != true) throw InvalidAudioException("More than one Opus stream (page $number)")
+            if (streams[previous]?.ended != true) throw invalid("More than one Opus stream (page $number)")
             finishedSamples += currentLinkSamples()
         }
         if (firstOpusSerial == null) firstOpusSerial = serial
@@ -157,8 +170,21 @@ class OggValidator(private val expectedChannels: Int) {
         opusLastGranule = 0L
     }
 
+    private fun remember(number: Int, stream: Int, sequence: Long, flags: Int, granule: Long) {
+        val marks = listOfNotNull("BOS".takeIf { flags and 0x02 != 0 }, "EOS".takeIf { flags and 0x04 != 0 }, "cont".takeIf { flags and 0x01 != 0 })
+        recent.addLast("p$number s$stream #$sequence${marks.joinToString("") { " $it" }} g$granule")
+        if (recent.size > HISTORY) recent.removeFirst()
+    }
+
+    /** The error with the last page headers appended (no audio content). */
+    private fun invalid(message: String) =
+        InvalidAudioException(if (recent.isEmpty()) message else "$message. Last pages: ${recent.joinToString("; ")}")
+
     private companion object {
         /** Seen on the device: 1 (user report, 2026-12-11). One more as margin. */
         const val MAX_PAGES_PER_GAP = 2
+        /** How far behind the highest number a page not seen yet may come. */
+        const val MAX_LATE = 2
+        const val HISTORY = 6
     }
 }
