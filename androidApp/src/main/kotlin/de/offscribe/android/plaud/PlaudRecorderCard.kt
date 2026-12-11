@@ -1,6 +1,5 @@
 package de.offscribe.android.plaud
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -47,6 +46,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.offscribe.android.ui.AppIcons
 import de.offscribe.android.ui.StatusColors
@@ -213,11 +213,11 @@ private enum class ControlKind { RECORD, PAUSE, RESUME, STOP }
 @Composable
 private fun RecorderControl(title: String, kind: ControlKind, enabled: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val (container, content, border) = when (kind) {
-        ControlKind.RECORD -> Triple(Color.Transparent, RecordRed, BorderStroke(3.dp, scheme.outline))
-        ControlKind.STOP -> Triple(RecordRed, Color.White, null)
-        ControlKind.RESUME -> Triple(scheme.primary, scheme.onPrimary, null)
-        ControlKind.PAUSE -> Triple(scheme.secondaryContainer, scheme.onSecondaryContainer, BorderStroke(1.5.dp, scheme.outline))
+    val (container, content, ring) = when (kind) {
+        ControlKind.RECORD -> Triple<Color, Color, Dp?>(Color.Transparent, RecordRed, 3.dp)
+        ControlKind.STOP -> Triple<Color, Color, Dp?>(RecordRed, Color.White, null)
+        ControlKind.RESUME -> Triple<Color, Color, Dp?>(scheme.primary, scheme.onPrimary, null)
+        ControlKind.PAUSE -> Triple<Color, Color, Dp?>(scheme.secondaryContainer, scheme.onSecondaryContainer, 1.5.dp)
     }
     val icon: ImageVector? = when (kind) {
         ControlKind.RECORD -> null
@@ -241,7 +241,7 @@ private fun RecorderControl(title: String, kind: ControlKind, enabled: Boolean, 
             Box(
                 Modifier
                     .size(64.dp)
-                    .then(if (border != null) Modifier.border(border.width, border.brush, CircleShape) else Modifier)
+                    .then(if (ring != null) Modifier.border(ring, scheme.outline.copy(alpha = alpha), CircleShape) else Modifier)
                     .background(container.copy(alpha = container.alpha * alpha), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
