@@ -20,6 +20,8 @@ enum RecordingControlAction: String, AppEnum, CaseIterable {
 /// `LiveActivityIntent` iOS runs it in the app's process, in the background, without opening the app (Apple,
 /// "LiveActivityIntent"). The app sets `RecordingControlBridge.handler` at launch; in the extension it stays nil.
 /// Nothing leaves the iPhone: the app only talks to its own microphone capture or to the recorder over Bluetooth.
+/// Like the buttons of Voice Memos, they work without unlocking and without the app lock (E-017): they show nothing of
+/// the recording and only pause or end it (E-032).
 struct RecordingControlIntent: LiveActivityIntent {
     static var title: LocalizedStringResource { "Aufnahme steuern" }
     /// Only for the Live Activity's buttons, not offered in Shortcuts or Spotlight.
@@ -36,7 +38,7 @@ struct RecordingControlIntent: LiveActivityIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        RecordingControlBridge.handler?(action)
+        await RecordingControlBridge.handler?(action)
         return .result()
     }
 }
@@ -44,5 +46,5 @@ struct RecordingControlIntent: LiveActivityIntent {
 /// Connects the intent with the app's recording models (set by `RecordingActivityController`).
 @MainActor
 enum RecordingControlBridge {
-    static var handler: (@MainActor (RecordingControlAction) -> Void)?
+    static var handler: (@MainActor (RecordingControlAction) async -> Void)?
 }

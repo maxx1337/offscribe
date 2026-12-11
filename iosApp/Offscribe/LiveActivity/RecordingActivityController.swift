@@ -37,13 +37,14 @@ final class RecordingActivityController {
         if let first = existing.first { adopt(first) }
         for extra in existing.dropFirst() { enqueue { await extra.end(nil, dismissalPolicy: .immediate) } }
         // The buttons on the lock screen and in the Dynamic Island (RecordingControlIntent, run in this process).
-        RecordingControlBridge.handler = { [weak self] action in self?.perform(action) }
+        RecordingControlBridge.handler = { [weak self] action in await self?.perform(action) }
         observe()
     }
 
     /// A button of the Live Activity: acts on the iPhone recording if one runs, else on the recorder. The new state
-    /// reaches the activity through `observe` (the recorder's once it has answered).
-    private func perform(_ action: RecordingControlAction) {
+    /// reaches the activity through `observe` (the recorder's once it has answered). The recorder takes one command
+    /// at a time and none while a list or download runs: wait up to 10 s for that, else the tap is dropped.
+    private func perform(_ action: RecordingControlAction) async {
         if phone.isRecording {
             switch action {
             case .pause: phone.pause()
@@ -52,13 +53,22 @@ final class RecordingActivityController {
             }
             return
         }
+        for _ in 0..<40 {
+            guard plaud.recorderRecording, plaud.connected != nil else { return }
+            if plaud.busy == nil, !plaud.controlling { break }
+            try? await Task.sleep(for: .milliseconds(250))
+        }
         guard plaud.recorderRecording else { return }
+        let paused = recorderPaused
         switch action {
-        case .pause: if !plaud.recorderPaused { plaud.pauseRecording() }
-        case .resume: if plaud.recorderPaused { plaud.resumeRecording() }
+        case .pause: if !paused { plaud.pauseRecording() }
+        case .resume: if paused { plaud.resumeRecording() }
         case .stop: plaud.stopRecording()
         }
     }
+
+    /// Paused as the activity shows it: from the clock if there is one, else from the recorder's last message.
+    private var recorderPaused: Bool { plaud.recordingClock?.paused ?? plaud.recorderPaused }
 
     /// Re-evaluates whenever something the activity shows changes (Observation; the phone's level and seconds are
     /// not read, they change many times a second: the sampler sends the level once a second).
@@ -121,7 +131,7 @@ final class RecordingActivityController {
         let canPause = plaud.recordingSessionId != nil
         guard let clock = plaud.recordingClock else {
             return State(
-                phase: plaud.recorderPaused ? .paused : .recording, source: .recorder, deviceName: name,
+                phase: recorderPaused ? .paused : .recording, source: .recorder, deviceName: name,
                 batteryPercent: battery, canPause: canPause
             )
         }

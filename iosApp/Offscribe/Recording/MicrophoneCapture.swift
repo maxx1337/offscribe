@@ -99,9 +99,10 @@ final class MicrophoneCapture: @unchecked Sendable {
     }
 
     /// Pause: the microphone stays open (so resuming works with the app in the background, where iOS would not let
-    /// it start again), but nothing is written and the level shows silence.
+    /// it start again), but nothing is written and the level shows silence. Takes effect for every buffer that is
+    /// handed to the writer after this returns.
     func setPaused(_ paused: Bool) {
-        queue.async { self.paused = paused }
+        queue.sync { self.paused = paused }
     }
 
     /// Stops the microphone and completes the file. Returns the recorded seconds.

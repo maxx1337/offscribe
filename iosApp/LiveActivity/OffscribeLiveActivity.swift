@@ -78,6 +78,10 @@ private struct LockScreenView: View {
                 Text(state.title)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
+                Text("·")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
                 Text(subtitle)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -107,7 +111,7 @@ private struct LockScreenView: View {
     private var subtitle: String {
         var parts = [state.deviceName]
         if state.source == .recorder, let battery = state.batteryPercent { parts.append("Akku \(battery) %") }
-        return "· " + parts.joined(separator: " · ")
+        return parts.joined(separator: " · ")
     }
 }
 

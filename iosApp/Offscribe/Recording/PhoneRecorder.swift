@@ -91,7 +91,9 @@ final class PhoneRecorder {
         guard isRecording, !isPaused, let capture else { return }
         capture.setPaused(true)
         isPaused = true
-        pausedAt = Date()
+        let now = Date()
+        pausedAt = now
+        startedAt = now.addingTimeInterval(-seconds)
         levelDb = AudioLevel.shared.FLOOR_DB
     }
 
@@ -99,7 +101,8 @@ final class PhoneRecorder {
     func resume() {
         guard isRecording, isPaused, let capture else { return }
         capture.setPaused(false)
-        if let pausedAt, let startedAt { self.startedAt = startedAt.addingTimeInterval(Date().timeIntervalSince(pausedAt)) }
+        // The timer counts from the written seconds, like the time in the app, so pauses add no drift.
+        startedAt = Date().addingTimeInterval(-seconds)
         isPaused = false
         pausedAt = nil
     }
@@ -143,6 +146,8 @@ final class PhoneRecorder {
     private func apply(_ update: MicrophoneCapture.Update) {
         guard isRecording else { return }
         seconds = update.seconds
+        // Updates of buffers from before the pause may still arrive: the level stays at silence while paused.
+        guard !isPaused else { return }
         levelDb = update.levelDb
         peakDb = max(peakDb, update.levelDb)
         // Every ~5 s: end cleanly while the file can still be completed.
