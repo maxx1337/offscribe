@@ -60,7 +60,8 @@ Ablauf vor jeder Code-Arbeit:
   nur während einer Aufnahme, am Rekorder oder mit dem iPhone (Nutzer, 2026-12-11, E-032)
 - [ ] **[wartet: Nutzer am Gerät]** Live-Aktivität und Aufnahmezeit prüfen: Zeit stimmt mit dem Rekorder überein (Start aus
   der `session_id`), Pause hält sie an; Live-Aktivität erscheint bei Start aus der App, bei Start am Rekorder mit offener App
-  und spätestens beim Öffnen; Wegwischen hält sie für diese Aufnahme weg; AltStore installiert die Erweiterung
+  und spätestens beim Öffnen; Wegwischen hält sie für diese Aufnahme weg. AltStore installiert die Erweiterung mit, die
+  Live-Aktivität funktioniert am iPhone (Nutzer, 2026-12-11)
 - [x] Aufnahme mit Pause (aus der App) war nach dem Laden „nicht lesbar“ (Nutzer, 2026-12-11): Meldung nennt jetzt den
   technischen Grund, verkettete Ogg-Streams werden gelesen. Ursache am Gerät unbestätigt
 - [x] Aufnahme mit Pause: am Gerät fehlt nach der Pause eine Ogg-Seite („sequence 14 after 12“, Nutzer 2026-12-11).
