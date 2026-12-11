@@ -104,6 +104,10 @@ class OggValidatorTest {
         val summary = OggValidator(1).apply { feed(head + audio) }.finish()
         assertEquals(0, summary.missingPages)
         assertEquals(0.08, summary.durationSeconds, 0.0001)
+        // A late page after the last one does not undo the end.
+        val lateAtEnd = head + OggTestData.page(0x10, 2, 312L + 960, 0, ByteArray(80)) +
+            OggTestData.page(0x10, 4, 312L + 3 * 960, 0x04, ByteArray(80)) + OggTestData.page(0x10, 3, 312L + 2 * 960, 0, ByteArray(80))
+        assertEquals(0, OggValidator(1).apply { feed(lateAtEnd) }.finish().missingPages)
         // The same page twice, or a page far behind, stays an error.
         val twice = head + OggTestData.page(0x10, 2, 0, 0, ByteArray(8)) + OggTestData.page(0x10, 2, 0, 0x04, ByteArray(8))
         assertFailsWith<InvalidAudioException> { OggValidator(1).feed(twice) }

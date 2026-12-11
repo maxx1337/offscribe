@@ -88,12 +88,14 @@ class RecordingPlayer(context: Context) {
      */
     suspend fun open(audio: File, startSeconds: Double? = null) {
         if (opened || released) return
-        opened = true
         if (!audio.isFile) {
-            // Plaud original not decrypted yet: say so instead of MediaPlayer's error code.
-            _state.update { it.copy(preparing = null, error = UserMessages.AUDIO_NOT_READY) }
+            // Plaud original not decrypted yet (or the file is gone): say so instead of MediaPlayer's error code.
+            // Not marked as opened, so a later call can still open it once the file is there.
+            val plaud = File(audio.parentFile, RecordingFiles.PLAUD_ORIGINAL).isFile
+            _state.update { it.copy(preparing = null, error = if (plaud) UserMessages.AUDIO_NOT_READY else UserMessages.AUDIO_MISSING) }
             return
         }
+        opened = true
         try {
             // Not cancellable: what is created here must end up in a field, or [release] could not free it.
             val playable = if (isOgg(audio)) {

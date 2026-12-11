@@ -253,6 +253,24 @@ class OggOpusDemuxerTest {
     }
 
     @Test
+    fun repeatedPageIsAnError() {
+        val pages = page(0, 0, 0x02, listOf(OggTestData.opusHead(1))) + page(1, 0, 0, listOf(tags())) +
+            page(2, 960, 0, listOf(packet(0))) + page(3, 1920, 0, listOf(packet(1))) + page(2, 960, 0x04, listOf(packet(0)))
+        assertFailsWith<InvalidAudioException> { demuxAll(pages) }
+    }
+
+    @Test
+    fun endOnTheFirstAudioPageIsUndoneWhenTheStreamGoesOn() {
+        // Stream cut from a longer one (starts at granule 48 000), "ends" on its first audio page, then goes on.
+        val pages = page(0, 0, 0x02, listOf(OggTestData.opusHead(1))) + page(1, 0, 0, listOf(tags())) +
+            page(2, 48_000L + 960, 0x04, listOf(packet(0))) + page(3, 48_000L + 1920, 0, listOf(packet(1))) +
+            page(4, 48_000L + 2880, 0x04, listOf(packet(2)))
+        val (demuxer, packets) = demuxAll(pages)
+        assertEquals(3, packets.size) // no filler for a made-up gap
+        assertEquals(48_000L, demuxer.startGranule)
+    }
+
+    @Test
     fun gapEndingInAContinuedPacketDropsItsTail() {
         val big = packet(9, size = 300) // laced as 255, 45
         val pages = ArrayList<ByteArray>()

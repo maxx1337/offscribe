@@ -22,7 +22,7 @@ class InvalidAudioException(message: String) : Exception(message)
  * - small gaps ([MAX_PAGES_PER_GAP] pages in a row), never before the second page of an Opus stream (its header);
  * - a page a little out of order ([MAX_LATE] numbers behind the highest so far), if its number was not seen yet;
  * - an end-of-stream page followed by more pages of the same stream: only the last page has to carry the end.
- * [OggOpusDemuxer] fills gaps and skips late pages. A download losing a longer stretch or repeating pages still fails.
+ * [OggOpusDemuxer] fills gaps and skips late pages (their audio is replaced by concealment, not put back in order). A download losing a longer stretch or repeating pages still fails.
  * Errors name the page and end with the headers of the last pages (stream, sequence, flags, granule; no audio), so a
  * report from the device shows the layout.
  *
@@ -144,8 +144,11 @@ class OggValidator(private val expectedChannels: Int) {
             // The Opus header (sequence 0 and 1) must be complete before audio pages.
             if (stream.opus && sequence > 1 && 1L !in stream.seen) throw invalid(broken)
             stream.seen += sequence
-            if (sequence > stream.sequence) stream.sequence = sequence
-            stream.ended = endOfStream
+            // The end flag counts on the highest page: a late page after the last one does not reopen the stream.
+            if (sequence > stream.sequence) {
+                stream.sequence = sequence
+                stream.ended = endOfStream
+            }
         }
         if (serial == opusSerial && granule != -1L) opusLastGranule = maxOf(opusLastGranule, granule)
         pages++
