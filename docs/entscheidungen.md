@@ -703,7 +703,8 @@ zu prüfen; der Rekorder sendet verbunden etwa alle 10 s Meldung 138 (`plaud-pro
 (unbestätigt): der Rekorder wechselt seine Bluetooth-Adresse (docs/plaud-protokoll.md), iOS gibt ihm dann eine neue
 Kennung, und die wartende Verbindung zur alten kommt nie zustande. Offscribe sucht deshalb beim Warten zusätzlich nach
 dem Dienst 0x504C aus der Werbung des Rekorders (geht auch im Hintergrund), vergleicht die Seriennummer und verbindet
-mit der neuen Kennung, die es sich merkt. Android hat dieselbe Grenze (Begleitgerät über die Adresse), dort ungeprüft.
+mit der neuen Kennung. Gespeichert wird sie erst nach erfolgreichem Entsperren. Grenze: die Seriennummer steht offen in
+der Werbung; ein Gerät, das sie nachahmt, bekäme den Verbindungsversuch (wie beim Tippen auf „Verbinden“ nach einer Suche). Android hat dieselbe Grenze (Begleitgerät über die Adresse), dort ungeprüft.
 
 ## E-026: Sprechertrennung mit der Segmentierung von pyannote community-1, kleine Sprecher anschließen (2026-12-10)
 
