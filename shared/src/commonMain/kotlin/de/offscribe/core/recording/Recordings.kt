@@ -9,6 +9,8 @@ enum class RecordingSource(val code: String) {
     PLAUD("plaud"),
     /** An audio file the user picked or shared to the app, converted to `audio.wav` ([AudioImport], E-021). */
     IMPORTED("import"),
+    /** Several recordings joined into one (E-033): `audio.wav` of all parts, `teile.txt` lists them. */
+    JOINED("verbunden"),
     ;
 
     companion object {
@@ -53,7 +55,7 @@ class RecordingInfo(
  *
  * ```
  * recordings/<id>/info.txt        RecordingInfoCodec
- *                /audio.wav       PCM 16 bit mono 16 kHz (phone recordings, imported files)
+ *                /audio.wav       PCM 16 bit mono 16 kHz (phone recordings, imported files, joined recordings)
  *                /plaud.bin.part  Plaud: download in progress, resumed at its length (PlaudSync)
  *                /plaud.bin       Plaud: the original "PLAUD.AI" file, kept as downloaded
  *                /audio.ogg       Plaud: decrypted and checked Ogg Opus (PlaudAudioConverter)
@@ -61,7 +63,8 @@ class RecordingInfo(
  *                /transkript-original.tsv  the recognized version, kept at the first correction
  *                /sprecher.tsv    RecordingSpeakersCodec, when speakers were recognized (E-015)
  *                /transkription-status.txt  TranscriptionStatusCodec: running, failed or cancelled (gone on success)
- *                /markierungen.txt  RecordingMarksCodec, Plaud only: marks set with the recorder's button
+ *                /markierungen.txt  RecordingMarksCodec: marks set with the Plaud recorder's button (Plaud, joined)
+ *                /teile.txt       RecordingPartsCodec, joined recordings only: the parts in order (E-033)
  * ```
  *
  * Everything stays in the app container, excluded from backups (hard rule 1).
@@ -78,6 +81,7 @@ object RecordingFiles {
     const val PLAUD_AUDIO = "audio.ogg"
     const val TRANSCRIPTION_STATUS = "transkription-status.txt"
     const val MARKS = "markierungen.txt"
+    const val PARTS = "teile.txt"
 
     /** Recorder sample rate: the ASR input format, so no resampling is needed later. */
     const val PHONE_SAMPLE_RATE = 16_000
