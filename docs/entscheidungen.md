@@ -742,7 +742,7 @@ Automatisch übertragen an ist):
 - **Standort „Immer“** ist nötig, mit „Beim Verwenden“ weckt iOS nicht. Offscribe liest dabei **keinen Ort** und speichert
   nichts davon; nichts verlässt das iPhone (harte Regel 1 bleibt). Kein Hintergrundmodus `location`.
 - **Voraussetzung:** Der Rekorder sendet den Beacon nur mit eingeschalteter „Autom. App-Übertragung“ in der Plaud-App
-  (Nutzer). Offscribe schaltet das nicht selbst (nur lesende Befehle, harte Regel 2). Ist die Plaud-App dabei aktiv, kann
+  (Nutzer). Offscribe schaltet das nicht selbst (nur lesende Befehle, harte Regel 2; abgelöst durch E-028, seitdem schaltet Offscribe es). Ist die Plaud-App dabei aktiv, kann
   sie die Aufnahmen ebenfalls übertragen und je nach ihren Einstellungen in Plauds Cloud laden; wer das nicht will, nimmt
   der Plaud-App danach in den iOS-Einstellungen Bluetooth weg. Ob der Rekorder den Beacon dann weiter sendet, ist
   unbestätigt.
