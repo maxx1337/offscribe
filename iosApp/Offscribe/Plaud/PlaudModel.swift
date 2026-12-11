@@ -32,7 +32,13 @@ final class PlaudModel {
     private(set) var setUpSerials: Set<String> = []
     /// Showing Plaud's login page for this recorder.
     var loginFor: FoundRecorder?
-    private(set) var connected: FoundRecorder?
+    private(set) var connected: FoundRecorder? {
+        // Connected: the recorder does not advertise now, the quiet scan of automatic transfer can rest.
+        didSet { if connected != nil { bluetooth.autoScan = false } }
+    }
+    /// The saved recorder, seen by the quiet scan under a new identifier (its address changed). Tried next; saved only
+    /// after a successful unlock, so a copied advertisement cannot replace the real recorder for good.
+    private var autoCandidate: FoundRecorder?
     private(set) var rows: [DeviceRecordingRow]?
     private(set) var busy: String?
     private(set) var progress: Double?
@@ -169,6 +175,8 @@ final class PlaudModel {
                 bluetooth.startScan()
                 try? await Task.sleep(for: .seconds(20))
                 bluetooth.stopScan()
+                // The search may have seen the saved recorder under a new identifier: automatic transfer takes it now.
+                if autoCandidate != nil { retryWithCandidate() }
             case .unauthorized:
                 error = "Bluetooth ist für Offscribe nicht erlaubt (Einstellungen > Offscribe)."
             case .poweredOff:
@@ -606,6 +614,7 @@ final class PlaudModel {
             autoStatus = "Pausiert, bis du den Plaud-Bildschirm wieder öffnest."
         }
         work?.cancel()
+        bluetooth.autoScan = false
         // Also ends a connection attempt that has no downloader yet (resumes its continuation with an error).
         bluetooth.disconnect()
         Task {
@@ -747,6 +756,7 @@ final class PlaudModel {
         autoPausedByUser = false
         autoSync = nil
         autoStatus = nil
+        autoCandidate = nil
         bluetooth.autoScan = false
         // Switch the recorder's signal off again while still connected (stopAutoWaiting keeps an open connection).
         applyRecorderSignalNow()
@@ -896,15 +906,21 @@ final class PlaudModel {
     /// wakes the app when the recorder is in range), then connects, unlocks, lists and loads new recordings.
     /// `ignoreDelay`: in the background the waiting connection itself is the pause between attempts.
     private func armAutoSync(ignoreDelay: Bool = false) {
-        guard let auto = autoSync, connected == nil, busy == nil, loginFor == nil, autoTask == nil else { return }
-        guard let id = UUID(uuidString: auto.address) else { return }
+        guard let auto = autoSync else { return }
+        // Look out for the recorder (and a changed address) also while a retry waits; not after "Trennen".
+        if connected == nil, !autoPausedByUser { bluetooth.autoScan = true }
+        guard connected == nil, busy == nil, loginFor == nil, autoTask == nil else { return }
+        guard let saved = UUID(uuidString: auto.address) else { return }
+        let candidate = autoCandidate
+        let id = candidate?.id ?? saved
         let decision = autoPolicy.decide(nowMillis: Self.nowMillis())
         if decision is AutoSyncPolicyDecisionPaused { return }
         if let later = decision as? AutoSyncPolicyDecisionLater, !ignoreDelay {
             scheduleAutoRetry(at: later.atMillis)
             return
         }
-        let recorder = FoundRecorder(id: id, name: auto.name, serial: auto.serial, protocolVersion: Int(auto.protocolVersion), rssi: 0)
+        let recorder = FoundRecorder(id: id, name: candidate?.name ?? auto.name, serial: auto.serial,
+                                     protocolVersion: candidate?.protocolVersion ?? Int(auto.protocolVersion), rssi: 0)
         autoGeneration += 1
         let generation = autoGeneration
         autoTask = Task {
@@ -914,7 +930,6 @@ final class PlaudModel {
                 return
             }
             autoStatus = "Wartet auf den Rekorder …"
-            bluetooth.autoScan = true
             do {
                 let link = try await bluetooth.connect(recorder, waitForever: true)
                 guard generation == autoGeneration, !Task.isCancelled else { return }
@@ -930,7 +945,7 @@ final class PlaudModel {
                 guard generation == autoGeneration else { return }
                 busy = nil
                 autoTask = nil
-                bluetooth.autoScan = false
+                if let candidate, autoCandidate?.id == candidate.id { adoptCandidate(candidate) }
                 autoPolicy.succeeded()
                 autoStatus = Self.autoConnectedText
                 loadNewAutomatically(rows)
@@ -939,6 +954,11 @@ final class PlaudModel {
                 await closeDownloader()
                 busy = nil
                 autoTask = nil
+                if candidate != nil {
+                    // Back to the saved identifier; a fresh scan reports the recorder again if it is around.
+                    autoCandidate = nil
+                    bluetooth.restartAutoScan()
+                }
                 let rejected = (error as NSError).userInfo["KotlinException"] as? PlaudHandshakeRejected
                 autoFailed(Self.connectHint(error), recorderRecording: rejected?.status == 2)
             }
@@ -949,20 +969,32 @@ final class PlaudModel {
     /// (docs/plaud-protokoll.md), and iOS then gives it a new identifier: the waiting connection to the old one would
     /// never complete. So connect to the one just seen, and keep it for next time.
     private func autoRecorderSeen(_ recorder: FoundRecorder) {
-        guard let auto = autoSync, recorder.serial == auto.serial, connected == nil, busy == nil, loginFor == nil,
-              !autoPausedByUser
-        else { return }
-        if recorder.id.uuidString != auto.address {
-            let moved = AutoSyncRecorder(serial: auto.serial, address: recorder.id.uuidString, name: recorder.name ?? auto.name,
-                                         protocolVersion: auto.protocolVersion, newerThan: auto.newerThan)
-            UserDefaults.standard.set(moved.encode(), forKey: Self.autoSyncKey)
-            autoSync = moved
-            // Failures so far were tries at the old identifier: they no longer count ("Trennen" still does).
-            autoPolicy.recorderAppeared()
-            stopAutoWaiting()
-            armAutoSync(ignoreDelay: true)
-        }
-        // Same identifier: the waiting connection (or the scheduled retry after failures) covers it.
+        guard let auto = autoSync, recorder.serial == auto.serial, recorder.id.uuidString != auto.address,
+              recorder.id != autoCandidate?.id
+        else { return } // Same identifier: the waiting connection (or the scheduled retry) covers it.
+        autoCandidate = recorder
+        // Remembered even when busy now; tried when the search ends, or now if nothing else runs.
+        guard !scanning else { return }
+        retryWithCandidate()
+    }
+
+    /// Withdraws the waiting connection to the old identifier and tries the one just seen.
+    private func retryWithCandidate() {
+        guard autoCandidate != nil, connected == nil, busy == nil, loginFor == nil, !autoPausedByUser else { return }
+        // Failures so far were tries at the old identifier: they no longer count ("Trennen" still does).
+        autoPolicy.recorderAppeared()
+        stopAutoWaiting()
+        armAutoSync(ignoreDelay: true)
+    }
+
+    /// The recorder unlocked under the new identifier: keep it for the waiting connection from now on.
+    private func adoptCandidate(_ candidate: FoundRecorder) {
+        autoCandidate = nil
+        guard let auto = autoSync, candidate.serial == auto.serial else { return }
+        let moved = AutoSyncRecorder(serial: auto.serial, address: candidate.id.uuidString, name: candidate.name ?? auto.name,
+                                     protocolVersion: Int32(candidate.protocolVersion), newerThan: auto.newerThan)
+        UserDefaults.standard.set(moved.encode(), forKey: Self.autoSyncKey)
+        autoSync = moved
     }
 
     /// Withdraws the waiting connection, a scheduled retry or a connection still being unlocked. An established

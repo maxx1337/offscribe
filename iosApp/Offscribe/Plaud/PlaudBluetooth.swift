@@ -44,7 +44,11 @@ final class PlaudBluetooth: NSObject {
     /// (docs/plaud-protokoll.md): a waiting connection to the identifier iOS gave the old address may never complete
     /// (user report, 2026-12-11; the cause is unbestätigt).
     var autoScan = false {
-        didSet { if autoScan != oldValue { refreshScan() } }
+        didSet {
+            guard autoScan != oldValue else { return }
+            // The manager may not exist yet (launch with a retry still waiting): create it, it scans once powered on.
+            if autoScan, manager == nil { Task { _ = await self.waitUntilReady() } } else { refreshScan() }
+        }
     }
 
     private final class Connection {
@@ -80,6 +84,13 @@ final class PlaudBluetooth: NSObject {
 
     func stopScan() {
         uiScanning = false
+        refreshScan()
+    }
+
+    /// Starts the quiet scan anew, so that a recorder seen before is reported again (one report per scan without duplicates).
+    func restartAutoScan() {
+        guard autoScan, !uiScanning, let manager, manager.state == .poweredOn else { return }
+        manager.stopScan()
         refreshScan()
     }
 
