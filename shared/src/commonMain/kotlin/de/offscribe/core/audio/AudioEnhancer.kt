@@ -22,7 +22,8 @@ import kotlin.math.sqrt
  *    Down at once, up by at most 1 dB per second, so quiet or distant voices get louder without pumping.
  *
  * 512-point frames, 256 hop (32/16 ms), square-root Hann for analysis and synthesis. Output has the same length
- * as the input (after [flush]) and is aligned with it; up to 32 ms are held back while recording.
+ * as the input (after [flush]) and is aligned with it; up to 32 ms are held back while recording. Digital silence
+ * (below -90 dBFS, e.g. the first buffers of a microphone) does not count for the noise and level estimates.
  * Chunked and one-shot input give the same output. Checked against the numpy port in
  * `bench/tools/denoise_eval.py`, which measured the effect on the transcription (`docs/benchmark.md`).
  */
@@ -119,11 +120,19 @@ class AudioEnhancer(
     }
 
     private fun processFrame() {
+        var energy = 0.0
         for (i in 0 until FFT) {
             re[i] = frame[i] * window[i]
             im[i] = 0.0
+            energy += re[i] * re[i]
         }
         fft.forward(re, im)
+        if (energy / FFT < SILENCE_POWER) {
+            // Digital silence: keep the estimates, output (nearly) nothing.
+            gain.fill(gainFloor)
+            finishFrame()
+            return
+        }
         val s = smoothed ?: DoubleArray(BINS).also { smoothed = it }
         val first = prevGainSnr == null
         val current = subMin[subIndex]
@@ -149,6 +158,11 @@ class AudioEnhancer(
             gain[k] = g
             prev[k] = g * g * gamma
         }
+        finishFrame()
+    }
+
+    /** Applies [gain] to the spectrum in [re]/[im] and adds the frame to the output. */
+    private fun finishFrame() {
         // Apply the (real, symmetric) gain to both halves of the spectrum, then back.
         for (k in 0 until FFT) {
             val g = gain[if (k < BINS) k else FFT - k]
@@ -188,6 +202,7 @@ class AudioEnhancer(
         }
         val power = sum / n + 1e-12
         floorPower = when {
+            power < SILENCE_POWER -> floorPower
             floorPower < 0 -> power
             power > floorPower -> min(power, floorPower * FLOOR_RISE)
             else -> 0.9 * floorPower + 0.1 * power
@@ -219,6 +234,7 @@ class AudioEnhancer(
         private val FLOOR_RISE = 10.0.pow(3.0 / 10 / BLOCKS_PER_SECOND) // noise floor of the level: +3 dB/s
         private val GAIN_RISE = 10.0.pow(1.0 / 20 / BLOCKS_PER_SECOND) // +1 dB/s
         private const val SPEECH_SMOOTHING = 0.995 // ~3 s
+        private const val SILENCE_POWER = 1e-9 // -90 dBFS
     }
 }
 

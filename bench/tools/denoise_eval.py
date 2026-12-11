@@ -43,6 +43,7 @@ class Enhancer:
     MIN_BIAS = 1.5
     PRIOR_SMOOTHING = 0.98
     POWER_SMOOTHING = 0.8
+    SILENCE = 1e-9  # -90 dBFS
 
     def __init__(self, rate=16000, max_reduction_db=12.0, level=True):
         self.rate = rate
@@ -84,13 +85,12 @@ class Enhancer:
         frame_in_sub = 0
         sub_index = 0
         g_prev2_gamma = None
-        frames = 0
-        # level
-        speech_rms = None
-        gain_db = 0.0
         for start in range(0, len(pad) - self.FFT + 1, self.HOP):
             frame = pad[start:start + self.FFT] * self.window
             spec = np.fft.rfft(frame)
+            if np.sum(frame * frame) / self.FFT < self.SILENCE:  # digital silence: keep the estimates
+                out[start:start + self.FFT] += np.fft.irfft(spec * self.gmin) * self.window
+                continue
             p = spec.real ** 2 + spec.imag ** 2 + 1e-12
             smoothed = p if smoothed is None else self.POWER_SMOOTHING * smoothed + (1 - self.POWER_SMOOTHING) * p
             current = np.minimum(current, smoothed)
@@ -108,7 +108,6 @@ class Enhancer:
             xi = np.maximum(xi, 1e-3)
             g = np.maximum(xi / (1 + xi), self.gmin)
             g_prev2_gamma = g * g * gamma
-            frames += 1
             y = np.fft.irfft(spec * g) * self.window
             out[start:start + self.FFT] += y
         y = out[self.HOP:self.HOP + n]
@@ -132,7 +131,9 @@ class Enhancer:
         for s in range(0, len(y), block):
             b = y[s:s + block].astype(np.float32).astype(np.float64)
             power = float(np.sum(b * b)) / len(b) + 1e-12
-            if floor < 0:
+            if power < self.SILENCE:
+                pass
+            elif floor < 0:
                 floor = power
             elif power > floor:
                 floor = min(power, floor * floor_rise)

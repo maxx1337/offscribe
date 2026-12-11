@@ -30,9 +30,16 @@ final class EnhancingSink: SampleSink {
         try write(enhancer.process(input: input, count: input.size))
     }
 
+    /// Completes `inner` even if writing the held-back samples fails (e.g. the disk is full), then reports that error.
     func finish() throws {
-        try write(enhancer.flush())
+        var flushError: Error?
+        do {
+            try write(enhancer.flush())
+        } catch {
+            flushError = error
+        }
         try inner.finish()
+        if let flushError { throw flushError }
     }
 
     private func write(_ output: KotlinFloatArray) throws {

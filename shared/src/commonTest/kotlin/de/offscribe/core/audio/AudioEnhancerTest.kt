@@ -28,7 +28,7 @@ class AudioEnhancerTest {
 
     /**
      * Like speech for the noise estimate: 250 ms tone, 300 ms pause. A tone that never stops is steady noise to
-     * the minimum search and goes down like any hum.
+     * the minimum search and goes down like any hum. Add some room noise: digital silence does not count.
      */
     private fun speechLike(n: Int, hz: Double, amplitude: Double) =
         FloatArray(n) { if (it % 8800 < 4000) (amplitude * sin(2 * PI * hz * it / rate)).toFloat() else 0f }
@@ -69,7 +69,7 @@ class AudioEnhancerTest {
         val enhancer = AudioEnhancer()
         var out = 0
         repeat(50) { out += enhancer.process(FloatArray(1600)).size }
-        assertTrue(50 * 1600 - out <= 512, "held back ${50 * 1600 - out}")
+        assertTrue(50 * 1600 - out < 512, "held back ${50 * 1600 - out}")
     }
 
     @Test
@@ -105,11 +105,12 @@ class AudioEnhancerTest {
 
     @Test
     fun quietSpeechGetsLouderButNeverClips() {
-        // Bursts of a quiet tone (-45 dBFS) with pauses, like a distant speaker.
+        // Bursts of a quiet tone (-45 dBFS) with pauses, like a distant speaker; a quiet room (-75 dBFS) between.
         val n = rate * 30
+        val room = noise(n, 0.0003)
         val input = FloatArray(n) { i ->
             val inBurst = (i / (rate / 2)) % 3 != 2
-            (if (inBurst) 0.0079 * sin(2 * PI * 300 * i / rate) else 0.0).toFloat()
+            (if (inBurst) 0.0079 * sin(2 * PI * 300 * i / rate) else 0.0).toFloat() + room[i]
         }
         val out = AudioEnhancer().all(input)
         val gain = db(rms(out, n - rate * 5) / rms(input, n - rate * 5))
@@ -123,9 +124,22 @@ class AudioEnhancerTest {
 
     @Test
     fun levelNeverMakesSpeechQuieterThanTheInput() {
-        val input = speechLike(rate * 5, 300.0, 0.1) // a bit louder than -23 dBFS
+        val tone = speechLike(rate * 5, 300.0, 0.1) // a bit louder than -23 dBFS
+        val room = noise(rate * 5, 0.0003)
+        val input = FloatArray(tone.size) { tone[it] + room[it] }
         val out = AudioEnhancer().all(input)
         assertTrue(db(rms(out, rate * 2) / rms(input, rate * 2)) > -0.5)
+    }
+
+    @Test
+    fun digitalSilenceAtTheStartDoesNotSpoilTheEstimates() {
+        // Zeros first (a microphone starting up), then steady noise: reduced like without the zeros.
+        val noiseOnly = noise(rate * 4, 0.01)
+        val input = FloatArray(rate / 2) + noiseOnly
+        val out = AudioEnhancer().all(input)
+        val from = rate / 2 + rate * 2
+        val change = db(rms(out, from) / rms(input, from))
+        assertTrue(change < -8, "noise only changed by $change dB")
     }
 
     @Test
