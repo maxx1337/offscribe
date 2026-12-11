@@ -148,7 +148,7 @@ struct RecordingsView: View {
                     let time = TranscriptFormat.shared.timestamp(seconds: model.recorder.seconds)
                     VStack(alignment: .leading, spacing: 2) {
                         Label("Aufnahme läuft", systemImage: "record.circle")
-                            .foregroundStyle(.red)
+                            .foregroundStyle(.errorText)
                             .font(.headline)
                         Text(time)
                             .font(.system(.title, design: .monospaced))
@@ -159,8 +159,7 @@ struct RecordingsView: View {
                     Button(role: .destructive) { model.stopRecording() } label: {
                         Label("Stoppen", systemImage: "stop.fill")
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.red)
+                    .buttonStyle(.filledDestructive)
                 }
                 ProgressView(value: AudioLevel.shared.meterFraction(dbfs: model.recorder.levelDb))
                     .tint(.red)
@@ -172,11 +171,11 @@ struct RecordingsView: View {
                     Button { model.startRecording() } label: {
                         Label("Aufnehmen", systemImage: "mic.fill").frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.filled)
                     Button { showsFilePicker = true } label: {
                         Label("Importieren", systemImage: "square.and.arrow.down")
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.tonal)
                     .accessibilityHint("Audiodatei aus „Dateien“ übernehmen und transkribieren")
                 }
                 .controlSize(.large)
@@ -227,13 +226,13 @@ struct RecordingsView: View {
                         .foregroundStyle(.secondary)
                         .accessibilityLabel(RecordingText.spoken(RecordingText.meta(recording, transcribing: transcribing)))
                     if !transcribing, let note = recording.transcriptionNote {
-                        Text(note).font(.caption).foregroundStyle(.red)
+                        Text(note).font(.caption).foregroundStyle(.errorText)
                     }
                     if transcribing {
                         // Only the progress here; the text grows on the recording's own screen.
                         TranscriptionProgressView(stage: model.stage, progress: model.progress)
                         if let note = model.backgroundNote {
-                            Text(note).font(.caption).foregroundStyle(.orange)
+                            Text(note).font(.caption).foregroundStyle(.warningText)
                         }
                     } else if let transcript = recording.transcript {
                         let text = TranscriptPieces.plain(transcript)

@@ -11,7 +11,7 @@ struct NoticeBanner: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: isError ? "exclamationmark.triangle.fill" : "info.circle.fill")
-                .foregroundStyle(isError ? Color.red : Color.accentColor)
+                .foregroundStyle(isError ? Color.errorText : Color.accentColor)
                 .accessibilityHidden(true)
             Text(text).font(.callout).frame(maxWidth: .infinity, alignment: .leading)
             if let onDismiss {
@@ -19,7 +19,7 @@ struct NoticeBanner: View {
             }
         }
         .padding(12)
-        .background((isError ? Color.red : Color.accentColor).opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+        .background((isError ? Color.errorText : Color.accentColor).opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(isError ? "Fehler: \(text)" : text)
         .onAppear { UIAccessibility.post(notification: .announcement, argument: text) }

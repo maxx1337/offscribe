@@ -24,12 +24,12 @@ struct PlaudView: View {
                         Button("Abbrechen") { model.cancel() }
                     }
                 }
-                if let error = model.error { Text(error).foregroundStyle(.red) }
+                if let error = model.error { Text(error).foregroundStyle(.errorText) }
                 if let info = model.info { Text(info) }
                 if let lost = model.lost, model.busy == nil, model.connected == nil {
                     HStack {
                         Button("Erneut verbinden mit \(lost.name ?? "Plaud")") { model.reconnect() }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(.filled)
                         Button("OK") { model.dismissLost() }
                     }
                 }

@@ -61,12 +61,15 @@ struct WaveformPlayerView: View {
                 }
                 .accessibilityLabel("\(Int(skipSeconds)) Sekunden zurück")
                 Button { player.toggle() } label: {
+                    // Explicit label color: `.borderedProminent` draws white, unreadable on the light dark-mode accent.
                     Image(systemName: player.playing ? "pause.fill" : "play.fill")
                         .font(.title)
-                        .frame(width: 44, height: 44)
+                        .foregroundStyle(.labelOnAccent)
+                        .frame(width: 60, height: 60)
+                        .background(Color.accentColor, in: Circle())
+                        .contentShape(Circle())
                 }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.circle)
+                .buttonStyle(.plain)
                 .accessibilityLabel(player.playing ? "Pause" : "Abspielen")
                 Button { player.skip(by: skipSeconds) } label: {
                     Image(systemName: "goforward.10").font(.title2)
@@ -115,13 +118,13 @@ struct WaveformPlayerView: View {
                 // Marks: a thin line with a small flag at the top.
                 for mark in marks {
                     let x = CGFloat(min(max(mark / total, 0), 1)) * size.width
-                    context.fill(Path(CGRect(x: x - 0.75, y: 0, width: 1.5, height: size.height)), with: .color(.orange))
+                    context.fill(Path(CGRect(x: x - 0.75, y: 0, width: 1.5, height: size.height)), with: .color(.warningText))
                     var flag = Path()
                     flag.move(to: CGPoint(x: x, y: 0))
                     flag.addLine(to: CGPoint(x: x + 7, y: 2.5))
                     flag.addLine(to: CGPoint(x: x, y: 5))
                     flag.closeSubpath()
-                    context.fill(flag, with: .color(.orange))
+                    context.fill(flag, with: .color(.warningText))
                 }
                 let head: CGFloat = 2
                 let headRect = CGRect(x: min(max(progressX - head / 2, 0), size.width - head), y: 0, width: head, height: size.height)

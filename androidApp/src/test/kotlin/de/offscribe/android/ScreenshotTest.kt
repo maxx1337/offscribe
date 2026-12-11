@@ -12,6 +12,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.material3.SnackbarHostState
 import de.offscribe.android.asr.TranscriptionJobState
+import de.offscribe.android.plaud.PlaudState
+import de.offscribe.android.plaud.RecorderActions
+import de.offscribe.android.plaud.RecorderCardContent
+import de.offscribe.core.plaud.RecorderBattery
+import de.offscribe.core.plaud.RecordingMode
 import de.offscribe.android.recording.PlaybackState
 import de.offscribe.android.recording.RecordingDetail
 import de.offscribe.android.recording.RecordingManagement
@@ -169,6 +174,51 @@ class ScreenshotTest {
     fun waveformPlayerDark() {
         showPlayer()
         capture("player-wellenform-dunkel")
+    }
+
+    @Test
+    fun plaudRecorderCard() {
+        showRecorderCard(PlaudState(battery = RecorderBattery(76, charging = false), recordingMode = RecordingMode.PERFORMANCE))
+        capture("plaud-rekorder")
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun plaudRecorderCardRecordingDark() {
+        showRecorderCard(
+            PlaudState(
+                recorderRecording = true, recordingSessionId = 1L, battery = RecorderBattery(15, charging = false),
+                recordingMode = RecordingMode.ADAPTIVE,
+            ),
+        )
+        capture("plaud-rekorder-aufnahme-dunkel")
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun plaudRecorderCardPausedDark() {
+        showRecorderCard(
+            PlaudState(
+                recorderRecording = true, recorderPaused = true, recordingSessionId = 1L,
+                battery = RecorderBattery(54, charging = true), recordingMode = RecordingMode.ENERGY_SAVING,
+            ),
+        )
+        capture("plaud-rekorder-pausiert-dunkel")
+    }
+
+    /** The recorder card of the Plaud screen alone; Robolectric has no Bluetooth to connect a recorder. */
+    private fun showRecorderCard(state: PlaudState) {
+        val withStatus = state.copy(status = listOf("Rauschunterdrückung und Pegelregelung: an", "Protokoll 20, Mono"))
+        compose.setContent {
+            OffscribeTheme {
+                Surface {
+                    Box(Modifier.fillMaxSize().padding(16.dp)) {
+                        RecorderCardContent("PLAUD NOTE", withStatus, RecorderActions())
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
     }
 
     /**

@@ -163,10 +163,10 @@ struct LockCover: View {
                 Text("Mit \(model.biometryName) oder dem Gerätecode entsperren.")
                     .multilineTextAlignment(.center)
                 if let message = model.message {
-                    Text(message).foregroundStyle(.red).multilineTextAlignment(.center)
+                    Text(message).foregroundStyle(.errorText).multilineTextAlignment(.center)
                 }
                 Button("Entsperren") { Task { await model.prompt() } }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.filled)
             }
         }
         .padding(32)

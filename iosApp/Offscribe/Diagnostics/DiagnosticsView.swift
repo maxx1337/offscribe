@@ -21,7 +21,7 @@ struct DiagnosticsView: View {
                             .padding(.leading, 4)
                     } else {
                         Button("Suche starten") { model.startScan() }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(.filled)
                             .disabled(model.probing != nil)
                     }
                     Spacer()
@@ -33,7 +33,7 @@ struct DiagnosticsView: View {
                 }
                 Toggle("Alle Bluetooth-Geräte zeigen", isOn: $model.showAllDevices)
                 if let error = model.error {
-                    Text(error).foregroundStyle(.red)
+                    Text(error).foregroundStyle(.errorText)
                 }
                 if !model.scanning, model.visible.isEmpty, !model.devices.isEmpty {
                     Text("Kein Plaud-Gerät gefunden (\(model.otherDeviceCount) andere Geräte in der Nähe).")
@@ -69,8 +69,8 @@ private struct DeviceRow: View {
 
     private var verdictColor: Color {
         switch diagnosis.verdict {
-        case Verdict.supported: .green
-        case Verdict.unverifiedProtocol, Verdict.unknownFormat: .orange
+        case Verdict.supported: .successText
+        case Verdict.unverifiedProtocol, Verdict.unknownFormat: .warningText
         default: .secondary
         }
     }

@@ -343,11 +343,11 @@ struct RecordingDetailView: View {
                     .buttonStyle(.bordered)
             }
             if let note = model.backgroundNote {
-                Text(note).font(.caption).foregroundStyle(.orange)
+                Text(note).font(.caption).foregroundStyle(.warningText)
             }
         }
         if !transcribing, let note = recording.transcriptionNote {
-            Text(note).font(.caption).foregroundStyle(.red)
+            Text(note).font(.caption).foregroundStyle(.errorText)
         }
         if recording.transcript == nil && !transcribing {
             if model.modelReady == false {
@@ -423,7 +423,7 @@ struct RecordingDetailView: View {
                         let time = TranscriptFormat.shared.timestamp(seconds: Double(mark) / 1000)
                         Button("⚑ \(time)") { player.seek(to: Double(mark) / 1000, play: true) }
                             .font(.callout)
-                            .tint(.orange)
+                            .tint(.warningText)
                             .disabled(!player.ready || recordingNow)
                             .accessibilityLabel("Markierung bei \(time) abspielen")
                     }
@@ -542,7 +542,7 @@ struct RecordingDetailView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     if marked {
-                        Text("⚑ Markierung").font(.caption).foregroundStyle(.orange)
+                        Text("⚑ Markierung").font(.caption).foregroundStyle(.warningText)
                     }
                 }
                 Text(piece.text)
