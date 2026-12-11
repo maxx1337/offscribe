@@ -890,6 +890,19 @@ Verbindet Offscribe mitten in einer Aufnahme, ist die Zeit erst nach Pause oder 
 Pausen). Mit kostenloser Apple-ID braucht die Erweiterung eine zweite App-ID (`docs/ios-altstore.md`). Am Gerät
 ungeprüft.
 
+**Ergänzung (Nutzer, 2026-12-11): Knöpfe und Pegel.** Die Live-Aktivität hat Knöpfe Pausieren/Fortsetzen und
+„Aufnahme beenden“ (Sperrbildschirm und aufgeklappte Dynamic Island), wie in Sprachmemos. `RecordingControlIntent`
+(`LiveActivityIntent`, `iosApp/ActivityShared`) läuft im Prozess der App, im Hintergrund, ohne sie zu öffnen; die App
+verbindet ihn beim Start über `RecordingControlBridge` mit dem iPhone-Mikrofon oder dem Rekorder (Befehle 21–23 über
+die vorhandenen Bausteine, Regel 2). Die Knöpfe gehen ohne Entsperren und ohne App-Sperre (E-017), weil sie nichts von
+der Aufnahme zeigen. Pausieren/Fortsetzen am Rekorder nur mit bekannter `session_id`; während einer Liste oder eines
+Downloads wartet der Knopf bis zu 10 s. Aufnahmen mit dem iPhone lassen sich jetzt auch in der App pausieren: das
+Mikrofon bleibt offen (iOS ließe es im Hintergrund nicht wieder starten), es wird nur nichts geschrieben.
+Pegel: bei iPhone-Aufnahmen eine rote Wellenform (lautester Wert je ¼ s, die letzten 4 s, Punkte für das Kommende),
+einmal pro Sekunde an die Live-Aktivität geschickt; Apple drosselt häufigere Aktualisierungen (Entwicklerforum, keine
+feste Grenze veröffentlicht). Der Rekorder schickt keinen Pegel, dort zeigt die Aktivität keine Wellenform. Am Gerät
+ungeprüft: ob iOS die sekündlichen Aktualisierungen bei langen Aufnahmen drosselt.
+
 
 ## E-033: Mehrere Aufnahmen verbinden und wieder trennen (2026-12-11)
 

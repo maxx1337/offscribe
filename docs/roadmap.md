@@ -60,8 +60,10 @@ Ablauf vor jeder Code-Arbeit:
   nur während einer Aufnahme, am Rekorder oder mit dem iPhone (Nutzer, 2026-12-11, E-032)
 - [x] Live-Aktivität und Aufnahmezeit am iPhone geprüft (Nutzer, 2026-12-11): AltStore installiert die Erweiterung mit,
   die Live-Aktivität funktioniert, die Zeit stimmt mit dem Rekorder überein
-- [ ] **[in Arbeit: Claude Live-Aktivität, 2026-12-11, claude/project-thread-rfxuzu]** Live-Aktivität (iOS) mit Knöpfen
-  Pause/Fortsetzen und Stopp und mitlaufendem Pegel wie in Sprachmemos (Nutzer, 2026-12-11)
+- [x] Live-Aktivität (iOS) mit Knöpfen Pause/Fortsetzen und Stopp und mitlaufendem Pegel wie in Sprachmemos
+  (Nutzer, 2026-12-11, E-032); iPhone-Aufnahmen lassen sich pausieren
+- [ ] **[wartet: Nutzer am Gerät]** Live-Aktivität: Knöpfe bei gesperrtem iPhone (iPhone-Aufnahme und Rekorder),
+  Wellenform bei langer Aufnahme (drosselt iOS?), Pause in der App
 - [x] Aufnahme mit Pause (aus der App) war nach dem Laden „nicht lesbar“ (Nutzer, 2026-12-11): Meldung nennt jetzt den
   technischen Grund, verkettete Ogg-Streams werden gelesen. Ursache am Gerät unbestätigt
 - [x] Aufnahme mit Pause: am Gerät fehlt nach der Pause eine Ogg-Seite („sequence 14 after 12“, Nutzer 2026-12-11).
