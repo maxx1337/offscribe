@@ -741,6 +741,10 @@ Automatisch übertragen an ist):
   Beim Betreten verbindet Offscribe wie in E-025; Fehlschläge zählen höchstens alle 10 min neu, ein „Trennen“ bleibt.
 - **Standort „Immer“** ist nötig, mit „Beim Verwenden“ weckt iOS nicht. Offscribe liest dabei **keinen Ort** und speichert
   nichts davon; nichts verlässt das iPhone (harte Regel 1 bleibt). Kein Hintergrundmodus `location`.
+- **Abfrage in zwei Schritten** (Nutzer, 2026-12-11: nach der ersten Abfrage stand nur „Beim Verwenden“): direkt nach
+  „Immer“ zu fragen gibt seit iOS 13.4 nur eine vorläufige Erlaubnis. Offscribe fragt deshalb erst „Beim Verwenden“
+  und gleich danach „Immer“ (iOS zeigt diese Frage einmal). Steht es danach nicht auf „Immer“, führt ein Knopf in die
+  Einstellungen von Offscribe.
 - **Voraussetzung:** Der Rekorder sendet den Beacon nur mit eingeschalteter „Autom. App-Übertragung“ in der Plaud-App
   (Nutzer). Offscribe schaltet das nicht selbst (nur lesende Befehle, harte Regel 2; abgelöst durch E-029, seitdem schaltet Offscribe es). Ist die Plaud-App dabei aktiv, kann
   sie die Aufnahmen ebenfalls übertragen und je nach ihren Einstellungen in Plauds Cloud laden; wer das nicht will, nimmt
