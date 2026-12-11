@@ -16,6 +16,7 @@ import de.offscribe.android.plaud.PlaudState
 import de.offscribe.android.plaud.RecorderActions
 import de.offscribe.android.plaud.RecorderCardContent
 import de.offscribe.core.plaud.RecorderBattery
+import de.offscribe.core.plaud.RecordingClock
 import de.offscribe.core.plaud.RecordingMode
 import de.offscribe.android.recording.PlaybackState
 import de.offscribe.android.recording.RecordingDetail
@@ -188,6 +189,7 @@ class ScreenshotTest {
         showRecorderCard(
             PlaudState(
                 recorderRecording = true, recordingSessionId = 1L, battery = RecorderBattery(15, charging = false),
+                recordingClock = RecordingClock(1L, anchorMillis = CARD_NOW - 754_000),
                 recordingMode = RecordingMode.ADAPTIVE,
             ),
         )
@@ -200,6 +202,7 @@ class ScreenshotTest {
         showRecorderCard(
             PlaudState(
                 recorderRecording = true, recorderPaused = true, recordingSessionId = 1L,
+                recordingClock = RecordingClock(1L, anchorMillis = 0, pausedElapsedMillis = 3_723_000),
                 battery = RecorderBattery(54, charging = true), recordingMode = RecordingMode.ENERGY_SAVING,
             ),
         )
@@ -213,7 +216,7 @@ class ScreenshotTest {
             OffscribeTheme {
                 Surface {
                     Box(Modifier.fillMaxSize().padding(16.dp)) {
-                        RecorderCardContent("PLAUD NOTE", withStatus, RecorderActions())
+                        RecorderCardContent("PLAUD NOTE", withStatus, RecorderActions(), now = { CARD_NOW }, ticking = false)
                     }
                 }
             }
@@ -354,6 +357,9 @@ class ScreenshotTest {
 
     private companion object {
         const val TEAM_MEETING = "Teamrunde Auslieferung"
+
+        /** Fixed "now" for the recorder card, so the running time is the same in every run (12:34). */
+        const val CARD_NOW = 1_800_000_000_000L
 
         /** Small rendering differences between machines (anti-aliasing) are not a changed screen. */
         @OptIn(ExperimentalRoborazziApi::class)

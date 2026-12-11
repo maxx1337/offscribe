@@ -60,6 +60,13 @@ final class PlaudModel {
     private(set) var recorderPaused = false
     /// `session_id` of the running recording, for pause and resume.
     private(set) var recordingSessionId: Int64?
+    /// Live Activity also while connected or waiting for the recorder (not only during a recording), so that a
+    /// recording started at the recorder appears on the lock screen while Offscribe is in the background.
+    var connectionActivity: Bool = UserDefaults.standard.object(forKey: "liveActivity.showsConnection") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(connectionActivity, forKey: "liveActivity.showsConnection") }
+    }
+    /// Elapsed time of the running recording, from messages 20–23; nil when none runs or it is unknown.
+    private(set) var recordingClock: RecordingClock?
     /// Battery of the connected recorder (command 9), nil until known.
     private(set) var battery: RecorderBatteryState?
     /// Recording mode of the connected recorder (setting 0x20), nil until known.
@@ -273,6 +280,7 @@ final class PlaudModel {
         recorderRecording = false
         recorderPaused = false
         recordingSessionId = nil
+        recordingClock = nil
         battery = nil
         recordingMode = nil
         let listing = try await downloader.list()
@@ -300,6 +308,10 @@ final class PlaudModel {
         if event.paused { recorderPaused = true }
         if event.resumed || event.started || event.stopped { recorderPaused = false }
         if let id = event.sessionId { recordingSessionId = id }
+        recordingClock = RecordingClock.Companion.shared.next(
+            clock: recordingClock, started: event.started, paused: event.paused, resumed: event.resumed,
+            stopped: event.stopped, sessionId: event.sessionId.map { KotlinLong(value: $0) }, nowMillis: Self.nowMillis()
+        )
         if event.started { recorderRecording = true }
         if event.stopped {
             recordingSessionId = nil
@@ -751,6 +763,19 @@ final class PlaudModel {
         applyRecorderSignalNow()
     }
 
+    /// Location is not "Immer" (and "Auch bei geschlossener App" is on): the button below the status.
+    var needsAlwaysLocation: Bool {
+        beaconWake && autoSync != nil && beacons.available && beacons.authorization != .authorizedAlways
+            && beacons.authorization != .notDetermined
+    }
+
+    /// "Standort auf „Immer“ stellen": iOS's own prompt if it still offers one, otherwise Offscribe's page in Settings.
+    func requestAlwaysLocation() {
+        if !beacons.requestAlways(), let url = URL(string: UIApplication.openSettingsURLString) {
+            UIApplication.shared.open(url)
+        }
+    }
+
     /// The recorder's "Autom. App-Übertragung" (its signal) as last confirmed by it: "serial\t0|1".
     private var recorderSignal: (serial: String, on: Bool)? {
         get {
@@ -820,12 +845,12 @@ final class PlaudModel {
         case .authorizedWhenInUse:
             // Monitoring needs "Immer"; with "Beim Verwenden" iOS would not wake the app.
             beacons.stop()
-            beaconStatus = "Standortzugriff steht auf „Beim Verwenden“. Damit Offscribe auch geschlossen starten kann: Einstellungen > Offscribe > Standort > „Immer“."
+            beaconStatus = "Standortzugriff steht auf „Beim Verwenden“. Damit Offscribe auch geschlossen starten kann, braucht es „Immer“."
         case .notDetermined:
             beaconStatus = "Bitte beantworte die Frage zum Standortzugriff."
         default:
             beacons.stop()
-            beaconStatus = "Standortzugriff ist aus. Damit Offscribe auch geschlossen starten kann: Einstellungen > Offscribe > Standort > „Immer“."
+            beaconStatus = "Standortzugriff ist aus. Damit Offscribe auch geschlossen starten kann, braucht es „Immer“."
         }
     }
 
@@ -1001,7 +1026,7 @@ final class PlaudModel {
         armAutoSync()
     }
 
-    private var autoConnected: Bool { autoSync != nil && connected?.serial == autoSync?.serial }
+    var autoConnected: Bool { autoSync != nil && connected?.serial == autoSync?.serial }
 
     private static let autoSyncKey = "plaud.autoSync"
     private static let transcribeLaterKey = "plaud.transcribeWhenActive"

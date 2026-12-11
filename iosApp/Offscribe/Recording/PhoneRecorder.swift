@@ -13,6 +13,8 @@ final class PhoneRecorder {
     private(set) var levelDb: Double = AudioLevel.shared.FLOOR_DB
     /// Id of the running recording; the list leaves it out.
     private(set) var currentId: String?
+    /// When the running recording started (for the Live Activity's timer).
+    private(set) var startedAt: Date?
     var error: String?
     /// E.g. little space left, or why the recording ended by itself.
     private(set) var note: String?
@@ -69,6 +71,7 @@ final class PhoneRecorder {
         }
         self.capture = capture
         currentId = id
+        startedAt = now
         seconds = 0
         lastSpaceCheck = 0
         isRecording = true
@@ -92,6 +95,7 @@ final class PhoneRecorder {
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         isRecording = false
         currentId = nil
+        startedAt = nil
         levelDb = AudioLevel.shared.FLOOR_DB
         if recorded > 0 {
             onFinished?(id)

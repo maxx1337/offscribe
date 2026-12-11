@@ -29,12 +29,34 @@ struct PlaudAutoSyncSection: View {
                      + "Die Plaud-App kann sich währenddessen nicht verbinden.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                Toggle(isOn: $model.connectionActivity) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Auf dem Sperrbildschirm zeigen")
+                        Text("Zeigt die Verbindung zum Rekorder und eine laufende Aufnahme mit ihrer Zeit, auch in der Dynamic Island. "
+                             + "Ist das aus, erscheint eine Aufnahme, die du am Rekorder startest, erst nach dem Öffnen von Offscribe "
+                             + "(Grenze von iOS).")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
                 Toggle("Auch bei geschlossener App", isOn: Binding(
                     get: { model.beaconWake },
                     set: { model.setBeaconWake($0) }
                 ))
                 if model.beaconWake, let status = model.beaconStatus {
                     Text(status).font(.callout)
+                }
+                if model.needsAlwaysLocation {
+                    Button {
+                        model.requestAlwaysLocation()
+                    } label: {
+                        Label("Standort auf „Immer“ stellen", systemImage: "location.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.tonal)
+                    Text("Öffnet sonst die Einstellungen von Offscribe: dort „Standort“ und dann „Immer“ wählen.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Dein Rekorder sendet ein kurzes Funksignal, zum Beispiel wenn du eine Aufnahme startest. Daran erkennt "

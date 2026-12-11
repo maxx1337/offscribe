@@ -25,8 +25,34 @@ final class PlaudBeaconWatch: NSObject {
     var available: Bool { CLLocationManager.isMonitoringAvailable(for: CLBeaconRegion.self) }
     var authorization: CLAuthorizationStatus { manager.authorizationStatus }
 
-    /// First call shows the system prompt; when "Beim Verwenden" was chosen, iOS may offer "Immer" once more.
-    func requestAlways() { manager.requestAlwaysAuthorization() }
+    /// Asks for "Immer" where iOS still allows a prompt: the first prompt (iOS offers only "Beim Verwenden" and
+    /// "Einmal" there), then once the upgrade prompt "Immer erlauben". False if iOS shows no prompt any more: then only
+    /// the Settings app can change it (`UIApplication.openSettingsURLString`).
+    @discardableResult
+    func requestAlways() -> Bool {
+        switch manager.authorizationStatus {
+        case .notDetermined:
+            upgradeAfterFirstPrompt = true
+            manager.requestAlwaysAuthorization()
+            return true
+        case .authorizedWhenInUse where !Self.askedUpgrade:
+            Self.askedUpgrade = true
+            manager.requestAlwaysAuthorization()
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// The first prompt was ours: if it ends with "Beim Verwenden", ask for "Immer" right away (the one upgrade prompt
+    /// iOS allows), instead of waiting until iOS offers it by itself some day.
+    private var upgradeAfterFirstPrompt = false
+
+    /// iOS shows the upgrade prompt only once per installation.
+    private static var askedUpgrade: Bool {
+        get { UserDefaults.standard.bool(forKey: "plaud.beacon.askedAlwaysUpgrade") }
+        set { UserDefaults.standard.set(newValue, forKey: "plaud.beacon.askedAlwaysUpgrade") }
+    }
 
     /// Watches the beacons of `serial`; keeps already running regions of the same serial (iOS restored them).
     /// False if the serial gives no beacon UUIDs (shorter than 15 characters or not ASCII).
@@ -70,6 +96,10 @@ extension PlaudBeaconWatch: @preconcurrency CLLocationManagerDelegate {
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        if upgradeAfterFirstPrompt, manager.authorizationStatus != .notDetermined {
+            upgradeAfterFirstPrompt = false
+            if manager.authorizationStatus == .authorizedWhenInUse { requestAlways() }
+        }
         onChange?(nil)
     }
 

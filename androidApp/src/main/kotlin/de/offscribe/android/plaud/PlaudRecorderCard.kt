@@ -28,8 +28,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,7 +54,9 @@ import androidx.compose.ui.unit.dp
 import de.offscribe.android.ui.AppIcons
 import de.offscribe.android.ui.StatusColors
 import de.offscribe.core.plaud.RecorderBattery
+import de.offscribe.core.plaud.RecordingClock
 import de.offscribe.core.plaud.RecordingMode
+import kotlinx.coroutines.delay
 
 /**
  * The connected recorder at a glance: name, state, battery, round recording controls (E-024) and the recording
@@ -97,7 +102,13 @@ private val RecordingMode.shortLabel: String
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun RecorderCardContent(name: String, state: PlaudState, actions: RecorderActions) {
+internal fun RecorderCardContent(
+    name: String,
+    state: PlaudState,
+    actions: RecorderActions,
+    now: () -> Long = System::currentTimeMillis,
+    ticking: Boolean = true,
+) {
     val canControl = state.busy == null && !state.controlling
     var showDetails by rememberSaveable { mutableStateOf(false) }
     Card(
@@ -118,6 +129,9 @@ internal fun RecorderCardContent(name: String, state: PlaudState, actions: Recor
                 }
                 BatteryBadge(state.battery)
             }
+
+            val clock = state.recordingClock
+            if (state.recorderRecording && clock != null) ElapsedTime(clock, now, ticking)
 
             Box(Modifier.fillMaxWidth()) {
                 Row(
@@ -204,6 +218,41 @@ private fun StatePill(recording: Boolean, paused: Boolean) {
     ) {
         Box(Modifier.size(8.dp).background(color, CircleShape))
         Text(text, style = MaterialTheme.typography.labelLarge, color = color)
+    }
+}
+
+/**
+ * The running recording's time, large and centred like a stopwatch; ticks once a second while running, stands still
+ * (dimmed) while paused. Digits are tabular so the number does not jitter.
+ */
+@Composable
+private fun ElapsedTime(clock: RecordingClock, now: () -> Long, ticking: Boolean) {
+    var nowMillis by remember { mutableLongStateOf(now()) }
+    if (ticking && !clock.paused) {
+        LaunchedEffect(clock) {
+            while (true) {
+                nowMillis = now()
+                // Wake right after the next full second, so the display changes in step with the recorder.
+                delay(1000 - clock.elapsedMillis(nowMillis) % 1000 + 5)
+            }
+        }
+    }
+    val elapsed = clock.elapsedMillis(nowMillis)
+    val color = if (clock.paused) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics {
+                contentDescription = (if (clock.paused) "Pausiert bei " else "Aufnahmezeit ") + RecordingClock.spoken(elapsed)
+            },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            RecordingClock.format(elapsed),
+            style = MaterialTheme.typography.displayMedium.copy(fontFeatureSettings = "tnum"),
+            color = color,
+            maxLines = 1,
+        )
     }
 }
 
