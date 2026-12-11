@@ -54,6 +54,7 @@ final class MicrophoneCapture: @unchecked Sendable {
     // Only on [queue].
     private var writer: (any SampleSink)?
     private var failure: Error?
+    private var paused = false
 
     /// `enhance`: noise reduction and level with the shared `AudioEnhancer` before writing (E-031).
     func start(url: URL, enhance: Bool, onUpdate: @escaping @Sendable (Update) -> Void) throws {
@@ -79,6 +80,7 @@ final class MicrophoneCapture: @unchecked Sendable {
         queue.sync {
             self.writer = writer
             self.failure = nil
+            self.paused = false
         }
         input.installTap(onBus: 0, bufferSize: 4096, format: inputFormat) { [weak self] buffer, _ in
             self?.process(buffer)
@@ -94,6 +96,13 @@ final class MicrophoneCapture: @unchecked Sendable {
             }
             throw error
         }
+    }
+
+    /// Pause: the microphone stays open (so resuming works with the app in the background, where iOS would not let
+    /// it start again), but nothing is written and the level shows silence. Takes effect for every buffer that is
+    /// handed to the writer after this returns.
+    func setPaused(_ paused: Bool) {
+        queue.sync { self.paused = paused }
     }
 
     /// Stops the microphone and completes the file. Returns the recorded seconds.
@@ -135,6 +144,10 @@ final class MicrophoneCapture: @unchecked Sendable {
         let onUpdate = self.onUpdate
         queue.async { [self] in
             guard let writer, failure == nil else { return }
+            if paused {
+                onUpdate?(Update(seconds: writer.seconds, levelDb: AudioLevel.shared.FLOOR_DB))
+                return
+            }
             do {
                 try writer.append(samples)
             } catch {
