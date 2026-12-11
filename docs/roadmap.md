@@ -202,6 +202,9 @@ Sprecher-Umbenennen teilweise vorhanden. Punkte 3–5 erst nach dem Merge der Pl
   importieren (Nutzer, 2026-12-08): Dateiauswahl neben „Aufnehmen“ und „Öffnen mit“/Teilen an Offscribe, beide Apps;
   Kopie in die Ablage, danach transkribieren wie eine Aufnahme (E-021)
 - [ ] **[wartet: Nutzer am Gerät]** Import am Gerät prüfen (Teilen aus WhatsApp/Sprachmemos, „Öffnen mit“, Ogg/Opus im iOS-Picker, eine Stunde MP3)
+- [ ] **[in Arbeit: Claude Aufnahmen verbinden, 2026-12-11, claude/project-thread-fr09rz]** Mehrere Aufnahmen verbinden
+  (Nutzer, 2026-12-11): auswählen, Reihenfolge festlegen, zu einer Aufnahme verbinden, Transkript und Sprecher mitnehmen;
+  Originale bleiben erhalten, die verbundene Aufnahme lässt sich wieder trennen, beide Apps
 - [ ] **[wartet: Entscheidung des Nutzers]** Später: verschlüsseltes Backup und Wiederherstellung (heute absichtlich von allen Backups ausgeschlossen;
   braucht eine eigene Entscheidung, betrifft Krypto-Regel 5)
 
