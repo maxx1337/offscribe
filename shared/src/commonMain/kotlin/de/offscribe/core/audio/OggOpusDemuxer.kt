@@ -78,6 +78,13 @@ class OpusPacket(val data: ByteArray, val samples: Int)
  * decoding to noise. A file that is merely cut off (no end-of-stream page, half a page at the end) is accepted up to
  * its last complete packet; Plaud downloads are checked separately and strictly by [OggValidator].
  * Pre-skip and end trimming (RFC 7845, section 4) are left to [OpusTrimmer].
+ *
+ * Chained Opus streams (a new first page with an `OpusHead` after the Opus stream has ended, RFC 7845 section 3)
+ * are read as one continuous recording: their packets follow on, so the decoder gets one long stream. The end
+ * padding of every link is cut, but only the first link's pre-skip (a later link's few ms stay in). A link must
+ * match the first link's channel count and output gain, since the decoder stays set up for the first header.
+ * A second Opus stream starting while the first is still open (grouping) is ignored, as before.
+ * Recordings paused from the app need chaining (user report, 2026-12-11; that the recorder chains is unbestätigt).
  */
 class OggOpusDemuxer {
     private var pending = ByteArray(0)
@@ -86,7 +93,22 @@ class OggOpusDemuxer {
     private var nextSequence = 0L
     private var packetsSeen = 0
     private var partial: ByteArray? = null
+    /** Samples returned in the current link. */
     private var samplesEmitted = 0L
+    /** Samples returned in the links before the current one. */
+    private var earlierLinksSamples = 0L
+    /** Granule where the current link's audio starts (for the first link this is [startGranule]). */
+    private var linkStartGranule: Long? = null
+    private var linkEnded = false
+
+    /** Padding at the end of each ended link, in decoded frames counted over all links ([OpusTrimmer] cuts it). */
+    internal class Padding(val from: Long, var until: Long?)
+
+    internal val paddings = ArrayList<Padding>()
+
+    /** Opus links read so far: 1 for a normal file, more for chained streams. */
+    var links = 0
+        private set
 
     /** The identification header, once the first page of the Opus stream has been read. */
     var head: OpusHead? = null
@@ -96,7 +118,10 @@ class OggOpusDemuxer {
     var startGranule: Long? = null
         private set
 
-    /** Granule position at the end of the stream, known once its last page has been read. */
+    /**
+     * Granule position at the end of the stream, known once its last page has been read, on the first link's clock:
+     * decoded frame i (counted over all links) sits at granule [startGranule] + i. Cleared when a chained link begins.
+     */
     var endGranule: Long? = null
         private set
 
@@ -157,16 +182,18 @@ class OggOpusDemuxer {
         val segments = page.u8(26)
 
         pagesRead++
-        if (beginOfStream && opusSerial == null && segments > 0) {
-            // The first page of the Opus stream holds exactly the OpusHead packet (RFC 7845, section 3).
+        if (beginOfStream && segments > 0) {
+            // The first page of an Opus stream holds exactly the OpusHead packet (RFC 7845, section 3).
             val start = 27 + segments
-            if (page.u8(27) >= 8 && page.decodeToString(start, start + 8) == "OpusHead") opusSerial = serial
+            if (page.u8(27) >= 8 && page.decodeToString(start, start + 8) == "OpusHead" && (opusSerial == null || linkEnded)) {
+                startLink(serial)
+            }
         }
         // RFC 3533 puts all first pages up front. Plaud's extra stream may not keep to that (unconfirmed), so give
         // the Opus stream some pages before deciding the file holds none.
         if (opusSerial == null && pagesRead >= MAX_PAGES_BEFORE_OPUS) throw NotOpusException("No Opus stream in this Ogg file")
         if (serial != opusSerial) return
-        if (ended) throw InvalidAudioException("Ogg page after end of Opus stream")
+        if (linkEnded) throw InvalidAudioException("Ogg page after end of Opus stream")
         if (sequence != nextSequence) throw InvalidAudioException("Missing Ogg page in Opus stream")
         nextSequence++
 
@@ -191,7 +218,15 @@ class OggOpusDemuxer {
         var pageSamples = 0L
         for (packet in completed) {
             when (packetsSeen++) {
-                0 -> head = OpusHead.parse(packet)
+                0 -> {
+                    val parsed = OpusHead.parse(packet)
+                    val first = head
+                    if (first == null) {
+                        head = parsed
+                    } else if (parsed.channels != first.channels || parsed.outputGain != first.outputGain) {
+                        throw InvalidAudioException("Chained Opus stream does not match the first one (channels, gain)")
+                    }
+                }
                 1 -> if (packet.size < 8 || packet.decodeToString(0, 8) != "OpusTags") throw InvalidAudioException("Missing Opus comment header")
                 else -> {
                     val samples = OpusHead.packetSamples(packet)
@@ -201,18 +236,42 @@ class OggOpusDemuxer {
                 }
             }
         }
-        if (pageSamples > 0 && startGranule == null && granule != -1L) {
+        if (pageSamples > 0 && linkStartGranule == null && granule != -1L) {
             // RFC 7845, section 4.5: the first audio page's granule minus its samples is where the stream starts.
             // A stream ending on its first page may legitimately be shorter (end trimming), then it starts at 0.
-            startGranule = if (flags and 0x04 != 0) 0L else (granule - samplesEmitted - pageSamples).coerceAtLeast(0)
+            linkStartGranule = if (flags and 0x04 != 0) 0L else (granule - samplesEmitted - pageSamples).coerceAtLeast(0)
+            if (startGranule == null) startGranule = linkStartGranule
         }
         samplesEmitted += pageSamples
         if (flags and 0x04 != 0) {
             if (partial != null) throw InvalidAudioException("Opus stream ends inside a packet")
             if (packetsSeen < 2) throw InvalidAudioException("Opus stream ends before its headers")
-            endGranule = granule.takeIf { it != -1L } ?: ((startGranule ?: 0L) + samplesEmitted)
+            val linkStart = linkStartGranule ?: 0L
+            if (linkStartGranule == null) linkStartGranule = 0L
             if (startGranule == null) startGranule = 0L
+            val linkEnd = granule.takeIf { it != -1L } ?: (linkStart + samplesEmitted)
+            // On the first link's clock: where this link starts in the decoded output plus its own length.
+            endGranule = startGranule!! + earlierLinksSamples + (linkEnd - linkStart)
+            paddings += Padding(earlierLinksSamples + (linkEnd - linkStart), null)
+            linkEnded = true
         }
+    }
+
+    /** A first page with an OpusHead: the first Opus stream, or a chained link after it. */
+    private fun startLink(serial: Long) {
+        if (opusSerial != null) {
+            earlierLinksSamples += samplesEmitted
+            paddings.lastOrNull()?.until = earlierLinksSamples
+        }
+        opusSerial = serial
+        nextSequence = 0L
+        packetsSeen = 0
+        partial = null
+        samplesEmitted = 0L
+        linkStartGranule = null
+        linkEnded = false
+        endGranule = null
+        links++
     }
 
     private companion object {
@@ -240,11 +299,20 @@ class OpusTrimmer(private val demuxer: OggOpusDemuxer) {
         val head = demuxer.head ?: throw IllegalStateException("Opus header not read yet")
         val blockStart = position
         position += frames
-        val first = maxOf(blockStart, head.preSkip.toLong())
-        val end = demuxer.endGranule?.let { endGranule ->
-            // Decoded frame i sits at granule startGranule + i.
-            minOf(position, endGranule - (demuxer.startGranule ?: 0L))
-        } ?: position
+        var first = maxOf(blockStart, head.preSkip.toLong())
+        var end = position
+        // Cut the end padding of each link (decoded frame i of all links together; known before those frames decode).
+        // A block spanning padding with audio on both sides keeps only the part before it.
+        for (padding in demuxer.paddings) {
+            val until = padding.until ?: Long.MAX_VALUE
+            if (until <= first) continue
+            if (padding.from <= first) {
+                first = until
+            } else {
+                end = minOf(end, padding.from)
+                break
+            }
+        }
         if (end <= first) return Kept(0, 0)
         return Kept((first - blockStart).toInt(), (end - first).toInt())
     }

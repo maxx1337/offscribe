@@ -54,6 +54,7 @@ class ErrorsTest {
         assertEquals(UserMessages.RECORDER_DISCONNECTED, UserMessages.forCoreException(PlaudLinkClosedException("x")))
         assertTrue(UserMessages.forCoreException(PlaudTimeoutException("x"))!!.startsWith("Der Rekorder antwortet nicht"))
         assertTrue(UserMessages.forCoreException(InvalidAudioException("bad magic"))!!.contains("Original bleibt"))
+        assertTrue(UserMessages.forCoreException(InvalidAudioException("bad magic"))!!.endsWith("Technischer Grund: bad magic"))
         assertNull(UserMessages.forCoreException(IllegalStateException("x")))
         assertEquals("Der Rekorder hat die Verbindung abgelehnt (Status 9).", UserMessages.handshake(9))
         assertEquals("Unerwarteter Fehler.", UserMessages.unexpected(" "))

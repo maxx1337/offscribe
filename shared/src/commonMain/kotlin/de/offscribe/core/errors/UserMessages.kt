@@ -21,7 +21,10 @@ object UserMessages {
         is PlaudLinkClosedException -> RECORDER_DISCONNECTED
         is PlaudProtocolException -> "Der Rekorder hat unerwartet geantwortet. Bitte erneut verbinden; hilft das nicht, den Diagnosebericht schicken."
         is PlaudSetupException -> "Einrichtung bei Plaud fehlgeschlagen: ${e.message ?: "unbekannter Grund"}"
-        is InvalidAudioException -> "Die Aufnahme ist nicht lesbar (beschädigt oder falscher Schlüssel). Das Original bleibt erhalten."
+        // The technical reason stays in English (it names Ogg terms) but is shown: without it a report from the device
+        // cannot tell a wrong key from an unusual file layout (user report, 2026-12-11).
+        is InvalidAudioException -> "Die Aufnahme ist nicht lesbar (beschädigt oder falscher Schlüssel). Das Original bleibt erhalten." +
+            (e.message?.takeIf { it.isNotBlank() }?.let { " Technischer Grund: $it" } ?: "")
         is NotOpusException, is WavFormatException -> "Dieses Audioformat wird nicht unterstützt."
         else -> null
     }
