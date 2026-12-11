@@ -34,7 +34,7 @@ data class RecordingClock(
          * message 20 arrived, docs/plaud-protokoll.md). It is used when it is plausible, so that a clock started from a
          * late message (pause, resume) still counts from the real start. Otherwise the phone's time of the message.
          */
-        const val MAX_AGE_MILLIS: Long = 12 * 60 * 60 * 1000L
+        const val MAX_AGE_MILLIS: Long = 48 * 60 * 60 * 1000L
         const val MAX_AHEAD_MILLIS: Long = 5_000L
 
         fun start(sessionId: Long, nowMillis: Long): RecordingClock {

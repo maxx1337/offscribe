@@ -60,11 +60,6 @@ final class PlaudModel {
     private(set) var recorderPaused = false
     /// `session_id` of the running recording, for pause and resume.
     private(set) var recordingSessionId: Int64?
-    /// Live Activity also while connected or waiting for the recorder (not only during a recording), so that a
-    /// recording started at the recorder appears on the lock screen while Offscribe is in the background.
-    var connectionActivity: Bool = UserDefaults.standard.object(forKey: "liveActivity.showsConnection") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(connectionActivity, forKey: "liveActivity.showsConnection") }
-    }
     /// Elapsed time of the running recording, from messages 20–23; nil when none runs or it is unknown.
     private(set) var recordingClock: RecordingClock?
     /// Battery of the connected recorder (command 9), nil until known.
@@ -312,7 +307,8 @@ final class PlaudModel {
             clock: recordingClock, started: event.started, paused: event.paused, resumed: event.resumed,
             stopped: event.stopped, sessionId: event.sessionId.map { KotlinLong(value: $0) }, nowMillis: Self.nowMillis()
         )
-        if event.started { recorderRecording = true }
+        // Pause and resume also say that a recording runs (Offscribe may have connected during it).
+        if event.started || event.paused || event.resumed { recorderRecording = true }
         if event.stopped {
             recordingSessionId = nil
             recorderRecording = false
@@ -1026,7 +1022,7 @@ final class PlaudModel {
         armAutoSync()
     }
 
-    var autoConnected: Bool { autoSync != nil && connected?.serial == autoSync?.serial }
+    private var autoConnected: Bool { autoSync != nil && connected?.serial == autoSync?.serial }
 
     private static let autoSyncKey = "plaud.autoSync"
     private static let transcribeLaterKey = "plaud.transcribeWhenActive"

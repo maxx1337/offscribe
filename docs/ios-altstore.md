@@ -23,7 +23,10 @@ eigenen Rechner bzw. iPhone.
 
 Die kostenlose Signatur gilt 7 Tage. AltStore erneuert sie, wenn AltServer im selben WLAN läuft
 (oder per **Alle aktualisieren** in AltStore). Mit kostenloser Apple-ID sind höchstens 3 selbst signierte Apps
-gleichzeitig aktiv. Ob App-Daten (z. B. das importierte Modell) ein Update per AltStore überstehen, ist noch
+gleichzeitig aktiv. Offscribe bringt eine Widget-Erweiterung für die Live-Aktivität mit (laufende Aufnahme auf dem
+Sperrbildschirm); AltStore braucht dafür eine zweite App-ID (kostenlose Apple-ID: höchstens 10 neue App-IDs pro
+Woche). Fragt AltStore, ob es die Erweiterung entfernen soll, läuft Offscribe auch ohne, nur ohne Live-Aktivität.
+Ob App-Daten (z. B. das importierte Modell) ein Update per AltStore überstehen, ist noch
 nicht am Gerät geprüft.
 
 ## Modell laden

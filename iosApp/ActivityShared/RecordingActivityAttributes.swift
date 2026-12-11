@@ -1,5 +1,6 @@
 import ActivityKit
 import Foundation
+import SwiftUI
 
 /// The Live Activity of a running recording (lock screen, Dynamic Island), shared by the app and the widget extension.
 /// Plain Swift on purpose: the extension does not link the Kotlin framework. Everything stays on the iPhone: the
@@ -11,10 +12,6 @@ struct RecordingActivityAttributes: ActivityAttributes {
             case recording
             /// A recording is paused; the timer stands at `pausedAt - timerStart`.
             case paused
-            /// Connected to the recorder of automatic transfer, nothing recording.
-            case connected
-            /// Automatic transfer waits for the recorder (out of range or switched off).
-            case waiting
         }
 
         enum Source: String, Codable, Hashable {
@@ -33,22 +30,24 @@ struct RecordingActivityAttributes: ActivityAttributes {
         /// Battery of the recorder in percent, if known.
         var batteryPercent: Int?
 
-        var isRecording: Bool { phase == .recording || phase == .paused }
-
         /// Short German status for the lock screen and VoiceOver.
         var title: String {
             switch phase {
             case .recording: "Nimmt auf"
             case .paused: "Pausiert"
-            case .connected: "Verbunden"
-            case .waiting: "Wartet auf den Rekorder"
             }
         }
 
         /// The range for `Text(timerInterval:pauseTime:)`, which counts on its own without updates from the app.
         var timerRange: ClosedRange<Date>? {
-            guard isRecording, let timerStart else { return nil }
+            guard let timerStart else { return nil }
             return timerStart...Date.distantFuture
         }
     }
+}
+
+extension Color {
+    /// "Nimmt auf" on the Dynamic Island, which is always black: a light red with 6.9:1 there (WCAG AA). The app's
+    /// `.errorText` lives in the app's asset catalog, which the extension does not have.
+    static let islandRecording = Color(red: 1, green: 0x6B / 255, blue: 0x66 / 255)
 }

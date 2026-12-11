@@ -29,16 +29,6 @@ struct PlaudAutoSyncSection: View {
                      + "Die Plaud-App kann sich währenddessen nicht verbinden.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                Toggle(isOn: $model.connectionActivity) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Auf dem Sperrbildschirm zeigen")
-                        Text("Zeigt die Verbindung zum Rekorder und eine laufende Aufnahme mit ihrer Zeit, auch in der Dynamic Island. "
-                             + "Ist das aus, erscheint eine Aufnahme, die du am Rekorder startest, erst nach dem Öffnen von Offscribe "
-                             + "(Grenze von iOS).")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
                 Toggle("Auch bei geschlossener App", isOn: Binding(
                     get: { model.beaconWake },
                     set: { model.setBeaconWake($0) }

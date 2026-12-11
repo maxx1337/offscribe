@@ -338,7 +338,8 @@ class PlaudController private constructor(private val app: Application) {
             it.copy(
                 reports = entries,
                 recorderRecording = when {
-                    report.recordingStarted -> true
+                    // Pause and resume also say that a recording runs (Offscribe may have connected during it).
+                    report.recordingStarted || report.recordingPaused || report.recordingResumed -> true
                     report.recordingStopped -> false
                     else -> it.recorderRecording
                 },
