@@ -3,7 +3,7 @@ import Shared
 
 /// A recording in the folder, with what the list shows. Counterpart of `StoredRecording` on Android.
 struct StoredRecording: Identifiable, Equatable, Sendable {
-    enum Source: Sendable { case phone, plaud, imported }
+    enum Source: Sendable { case phone, plaud, imported, joined }
     /// Plaud recordings only: how far download and decryption got (E-016).
     enum PlaudState: Sendable { case incomplete, notConverted, ready }
 
@@ -22,11 +22,24 @@ struct StoredRecording: Identifiable, Equatable, Sendable {
     var transcriptionNote: String? = nil
     /// The user corrected the transcript; the recognized version is kept next to it.
     var edited: Bool = false
-    /// Plaud only: marks set with the recorder's button, ms from the start.
+    /// Plaud and joined recordings: marks set with the recorder's button, ms from the start.
     var marksMillis: [Int64] = []
+    /// Joined recordings (E-033): the parts in playing order.
+    var parts: [JoinedPart] = []
 
     /// Phone recordings and imports always; Plaud recordings once `audio.ogg` exists.
     var audioReady: Bool { plaud == nil || plaud == .ready }
+}
+
+/// A part of a joined recording (E-033), with its title while the part's folder is still there.
+struct JoinedPart: Equatable, Sendable, Identifiable {
+    let id: String
+    let offsetSeconds: Double
+    let durationSeconds: Double
+    var title: String?
+    var startedAt: Date?
+
+    var endSeconds: Double { offsetSeconds + durationSeconds }
 }
 
 /// The recording folder (layout and file formats from the shared `RecordingFiles`): phone recordings now,
@@ -93,19 +106,68 @@ struct RecordingStore: Sendable {
         }
     }
 
-    /// All readable recordings, newest first, without [skip] (the one being recorded).
+    /// All readable recordings, newest first, without [skip] (the one being recorded) and without the parts of
+    /// joined recordings (E-033): they show inside the joined recording until it is split.
     /// Repairs WAV headers left behind when the app ended while recording.
     func list(skip: String? = nil) -> [StoredRecording] {
         let dirs = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []
-        return dirs
+        let all = dirs
             .filter { RecordingFiles.shared.isValidId(id: $0.lastPathComponent) && $0.lastPathComponent != skip }
             .compactMap { load($0, scanMarks: true) }
+        let byId = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let hidden = Set(all.flatMap { $0.parts.map(\.id) })
+        return all
+            .filter { !hidden.contains($0.id) }
+            .map { recording in
+                var r = recording
+                r.parts = r.parts.map { part in
+                    var p = part
+                    p.title = byId[p.id]?.title
+                    p.startedAt = byId[p.id]?.startedAt
+                    return p
+                }
+                return r
+            }
             .sorted { $0.startedAt > $1.startedAt }
     }
 
     /// One recording; does not scan `audio.ogg` for missing marks (called on the main actor), `list` does.
     func get(_ id: String) -> StoredRecording? {
-        (try? dir(id)).flatMap { load($0, scanMarks: false) }
+        guard var recording = (try? dir(id)).flatMap({ load($0, scanMarks: false) }) else { return nil }
+        recording.parts = recording.parts.map { part in
+            var p = part
+            let info = self.info(p.id)
+            p.title = info?.title
+            p.startedAt = info.map { Date(timeIntervalSince1970: Double($0.startedAtMillis) / 1000) }
+            return p
+        }
+        return recording
+    }
+
+    /// The info of recording [id], or nil when it is gone or unreadable.
+    func info(_ id: String) -> RecordingInfo? {
+        guard let dir = try? dir(id),
+              let text = try? String(contentsOf: dir.appendingPathComponent(RecordingFiles.shared.INFO), encoding: .utf8),
+              let info = try? RecordingInfoCodec.shared.decode(text: text), info.id == id
+        else { return nil }
+        return info
+    }
+
+    /// The parts of joined recording [id] from `teile.txt`; empty for any other recording.
+    func parts(_ id: String) -> [RecordingPart] {
+        guard let dir = try? dir(id) else { return [] }
+        return Self.partsOf(dir)
+    }
+
+    private static func partsOf(_ dir: URL) -> [RecordingPart] {
+        guard let text = try? String(contentsOf: dir.appendingPathComponent(RecordingFiles.shared.PARTS), encoding: .utf8) else { return [] }
+        return RecordingPartsCodec.shared.decodeOrNull(text: text) ?? []
+    }
+
+    /// Ids of all recordings that are parts of a joined recording (hidden from the list).
+    func hiddenIds() -> Set<String> {
+        let texts = allDirs().compactMap { try? String(contentsOf: $0.appendingPathComponent(RecordingFiles.shared.PARTS), encoding: .utf8) }
+        return RecordingMerge.shared.hiddenIds(partsFiles: texts)
     }
 
     /// Folders of all recordings, readable or not (for deleting all voice data).
@@ -181,8 +243,19 @@ struct RecordingStore: Sendable {
             plaud: plaud,
             transcriptionNote: Self.transcriptionStatus(dir)?.describe(jobRunning: false),
             edited: transcript != nil && FileManager.default.fileExists(atPath: dir.appendingPathComponent(RecordingFiles.shared.TRANSCRIPT_ORIGINAL).path),
-            marksMillis: plaud == .ready ? Self.plaudMarks(dir, scan: scanMarks) : []
+            marksMillis: plaud == .ready ? Self.plaudMarks(dir, scan: scanMarks)
+                : info.source == .joined ? Self.storedMarks(dir) : [],
+            parts: info.source == .joined
+                ? Self.partsOf(dir).map { JoinedPart(id: $0.id, offsetSeconds: $0.offsetSeconds, durationSeconds: $0.durationSeconds) }
+                : []
         )
+    }
+
+    private static func storedMarks(_ dir: URL) -> [Int64] {
+        guard let text = try? String(contentsOf: dir.appendingPathComponent(RecordingFiles.shared.MARKS), encoding: .utf8),
+              let marks = RecordingMarksCodec.shared.decodeOrNull(text: text)
+        else { return [] }
+        return marks.map { $0.int64Value }
     }
 
     /// Marks of a converted Plaud recording. Recordings converted before marks were known have no file yet: scan
@@ -211,6 +284,7 @@ struct RecordingStore: Sendable {
         switch source {
         case .plaud: return .plaud
         case .imported: return .imported
+        case .joined: return .joined
         default: return .phone
         }
     }

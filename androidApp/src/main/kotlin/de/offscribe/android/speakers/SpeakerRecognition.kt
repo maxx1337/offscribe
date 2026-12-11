@@ -82,6 +82,14 @@ object SpeakerStore {
         runCatching { RecordingSpeakersCodec.decode(f.readText()) }.getOrNull()
     }
 
+    /** The raw `sprecher.tsv` of a recording, or null (for joining recordings, E-033). */
+    fun recordingText(recordingDir: File): String? = synchronized(this) {
+        recordingFile(recordingDir).takeIf { it.isFile }?.readText()
+    }
+
+    /** Runs [block] under the lock of all speaker files (splitting a joined recording writes several at once). */
+    fun <T> locked(block: () -> T): T = synchronized(this) { block() }
+
     /** Saves (or with null removes) the speakers of a recording. */
     fun saveRecording(recordingDir: File, data: RecordingSpeakerData?) = synchronized(this) {
         val f = recordingFile(recordingDir)

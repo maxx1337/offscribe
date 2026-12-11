@@ -113,8 +113,10 @@ struct PlaudView: View {
         .navigationTitle("Plaud-Rekorder")
         // "Laden und abspielen": the recording opens on top of this screen; back returns here.
         .navigationDestination(item: $model.openRecording) { id in
-            if let recording = model.recordings.recordings.first(where: { $0.id == id }) {
-                RecordingDetailView(recording: recording, audioURL: try? model.recordings.audioURL(id), model: model.recordings,
+            // A part of a joined recording shows inside the joined one (E-033).
+            if let recording = model.recordings.recordings.first(where: { $0.id == id })
+                ?? model.recordings.recordings.first(where: { $0.parts.contains { $0.id == id } }) {
+                RecordingDetailView(recording: recording, audioURL: try? model.recordings.audioURL(recording.id), model: model.recordings,
                                     onOpenModelSetup: onOpenModelSetup)
             } else {
                 OpeningRecordingPlaceholder(recordings: model.recordings)

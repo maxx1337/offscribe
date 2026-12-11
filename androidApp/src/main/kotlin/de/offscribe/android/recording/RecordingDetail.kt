@@ -67,6 +67,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import de.offscribe.core.asr.TranscriptFollower
 import de.offscribe.core.asr.TranscriptFormat
 import de.offscribe.core.recording.TranscriptEdits
+import de.offscribe.core.recording.RecordingMerge
+import androidx.compose.ui.semantics.heading
 import de.offscribe.core.audio.PlaudMarks
 import androidx.compose.foundation.horizontalScroll
 import de.offscribe.core.speakers.SpeakerReview
@@ -120,6 +122,7 @@ fun RecordingDetail(
     var exportError by remember { mutableStateOf<String?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
     var showSpeakers by rememberSaveable { mutableStateOf(false) }
+    var showParts by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     // During a new transcription the stored text is about to be replaced: no copying or sharing of it then.
@@ -226,6 +229,13 @@ fun RecordingDetail(
                             onClick = { menuOpen = false; manage.onTranscribe() },
                         )
                     }
+                    if (!transcribing && recording.parts.isNotEmpty()) {
+                        DropdownMenuItem(
+                            text = { Text("In Teile trennen") },
+                            leadingIcon = { Icon(AppIcons.Split, contentDescription = null) },
+                            onClick = { menuOpen = false; manage.onSplit() },
+                        )
+                    }
                     if (!transcribing) {
                         DropdownMenuItem(
                             text = { Text("Löschen", color = MaterialTheme.colorScheme.error) },
@@ -259,10 +269,18 @@ fun RecordingDetail(
             }
             manage.speakerError?.let { Text("Sprecher: $it", style = MaterialTheme.typography.bodySmall) }
             val speakerRows = remember(review) { review?.rows().orEmpty() }
-            if (speakerRows.isNotEmpty() && !transcribing) {
-                val open = speakerRows.count { it.confirmedName == null }
-                OutlinedButton(onClick = { showSpeakers = true }) {
-                    Text("Sprecher (${speakerRows.size})" + if (open > 0) " · $open offen" else "")
+            val hasSpeakers = speakerRows.isNotEmpty() && !transcribing
+            if (hasSpeakers || recording.parts.isNotEmpty()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (hasSpeakers) {
+                        val open = speakerRows.count { it.confirmedName == null }
+                        OutlinedButton(onClick = { showSpeakers = true }) {
+                            Text("Sprecher (${speakerRows.size})" + if (open > 0) " · $open offen" else "")
+                        }
+                    }
+                    if (recording.parts.isNotEmpty()) {
+                        OutlinedButton(onClick = { showParts = true }) { Text("Teile (${recording.parts.size})") }
+                    }
                 }
             }
             if (editMode) {
@@ -384,6 +402,53 @@ fun RecordingDetail(
         }
     }
 
+    if (showParts && recording.parts.isNotEmpty()) {
+        val currentPart = if (playback.ready) RecordingMerge.partAt(recording.parts.map { it.part }, playback.positionSeconds) else null
+        ModalBottomSheet(onDismissRequest = { showParts = false }) {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text("Teile", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+                Text(
+                    "Diese Aufnahme ist aus ${recording.parts.size} Aufnahmen verbunden. Die einzelnen bleiben erhalten; " +
+                        "tippe auf einen Teil, um ab dort abzuspielen.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                recording.parts.forEachIndexed { index, p ->
+                    val isCurrent = index == currentPart && playback.playing
+                    val range = "${TranscriptFormat.timestamp(p.part.offsetSeconds)} – ${TranscriptFormat.timestamp(p.part.endSeconds)}"
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .background(if (isCurrent) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
+                            .semantics(mergeDescendants = true) { selected = isCurrent }
+                            .clickable(enabled = playback.ready && !recordingNow, onClickLabel = "Ab hier abspielen") {
+                                player.seekTo(p.part.offsetSeconds, play = true)
+                                showParts = false
+                            }
+                            .padding(vertical = 10.dp, horizontal = 8.dp),
+                    ) {
+                        Text("${index + 1}. ${p.title ?: "Aufnahme fehlt"}", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            range + (p.startedAtMillis?.let { " · aufgenommen ${formatStart(it)}" } ?: ""),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                if (!transcribing) {
+                    OutlinedButton(onClick = { showParts = false; manage.onSplit() }) {
+                        Icon(AppIcons.Split, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("In Teile trennen")
+                    }
+                }
+            }
+        }
+    }
+
     if (choosingExport) {
         ExportDialog(hasTranscript = hasText, hasAudio = audio.isFile, onPick = export, onDismiss = { choosingExport = false })
     }
@@ -460,6 +525,8 @@ class RecordingManagement(
     val onCancelTranscription: () -> Unit,
     val onCopy: () -> Unit,
     val onDelete: () -> Unit,
+    /** Joined recordings (E-033): asks, then splits into the parts. */
+    val onSplit: () -> Unit = {},
     val onEditSpeaker: (SpeakerRow) -> Unit,
     val onConfirmSuggestion: (SpeakerRow) -> Unit,
     /** Opens "Wie viele Personen sprechen?" (too many speakers found). */
@@ -486,9 +553,17 @@ fun RecordingDetailRoute(
 ) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // A part of a joined recording (e.g. opened from the Plaud screen) shows inside the joined one (E-033).
+    val joinedId = if (state.recordings.any { it.info.id == id }) null else
+        state.recordings.firstOrNull { r -> r.parts.any { it.part.id == id } }?.info?.id
+    if (joinedId != null) {
+        RecordingDetailRoute(joinedId, null, onClose, onOpenModelSetup, viewModel)
+        return
+    }
     val recorder by viewModel.recorder.collectAsStateWithLifecycle()
     val job by viewModel.job.collectAsStateWithLifecycle()
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var confirmSplit by rememberSaveable { mutableStateOf(false) }
     var confirmRetranscribe by rememberSaveable { mutableStateOf(false) }
     var editSpeaker by remember { mutableStateOf<SpeakerRow?>(null) }
     var limitSpeakers by remember { mutableStateOf(false) }
@@ -545,6 +620,7 @@ fun RecordingDetailRoute(
                 Toast.makeText(context, "Text kopiert", Toast.LENGTH_SHORT).show()
             },
             onDelete = { confirmDelete = true },
+            onSplit = { confirmSplit = true },
             onEditSpeaker = { editSpeaker = it },
             onConfirmSuggestion = { row -> row.suggestedPersonId?.let { viewModel.assignSpeaker(id, row.index, it) } },
             onLimitSpeakers = { limitSpeakers = true },
@@ -585,7 +661,44 @@ fun RecordingDetailRoute(
             dismissButton = { TextButton(onClick = { confirmRetranscribe = false }) { Text("Abbrechen") } },
         )
     }
-    if (confirmDelete) {
+    if (confirmSplit) {
+        AlertDialog(
+            onDismissRequest = { confirmSplit = false },
+            title = { Text("In ${open.parts.size} Aufnahmen trennen?") },
+            text = {
+                Text(
+                    "Die verbundene Aufnahme wird entfernt, die einzelnen Aufnahmen erscheinen wieder in der Liste. " +
+                        "Deine Korrekturen und Sprecher-Namen werden in die Teile übernommen.",
+                )
+            },
+            confirmButton = { TextButton(onClick = { confirmSplit = false; viewModel.split(id) }) { Text("Trennen") } },
+            dismissButton = { TextButton(onClick = { confirmSplit = false }) { Text("Abbrechen") } },
+        )
+    }
+    if (confirmDelete && open.parts.isNotEmpty()) {
+        // A joined recording: deleting it with its parts, or only splitting it, so nothing is lost by mistake.
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Verbundene Aufnahme löschen?") },
+            text = {
+                Text(
+                    "Damit werden auch die ${open.parts.size} einzelnen Aufnahmen mit Audio, Transkript und Sprechern von diesem " +
+                        "Handy gelöscht. Das lässt sich nicht rückgängig machen. Möchtest du die einzelnen behalten, trenne die Aufnahme stattdessen.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { confirmDelete = false; viewModel.deleteWithParts(id) }) {
+                    Text("Alle löschen", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { confirmDelete = false; viewModel.split(id) }) { Text("Nur trennen") }
+                    TextButton(onClick = { confirmDelete = false }) { Text("Abbrechen") }
+                }
+            },
+        )
+    } else if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text("Aufnahme löschen?") },

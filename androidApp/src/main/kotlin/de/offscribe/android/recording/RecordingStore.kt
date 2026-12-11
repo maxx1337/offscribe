@@ -13,6 +13,9 @@ import de.offscribe.core.recording.RecordingMarksCodec
 import de.offscribe.core.audio.PlaudMarkScanner
 import de.offscribe.core.recording.RecordingInfo
 import de.offscribe.core.recording.RecordingInfoCodec
+import de.offscribe.core.recording.RecordingMerge
+import de.offscribe.core.recording.RecordingPart
+import de.offscribe.core.recording.RecordingPartsCodec
 import de.offscribe.core.recording.RecordingSource
 import de.offscribe.core.recording.TranscriptCodec
 import de.offscribe.core.speakers.RecordingSpeakerData
@@ -33,9 +36,14 @@ data class StoredRecording(
     val transcriptionStatus: TranscriptionStatus? = null,
     /** The user corrected the transcript; the recognized version is kept next to it. */
     val edited: Boolean = false,
-    /** Plaud only: marks set with the recorder's button, ms from the start. */
+    /** Plaud and joined recordings: marks set with the recorder's button, ms from the start. */
     val marksMillis: List<Long> = emptyList(),
+    /** Joined recordings (E-033): the parts in playing order. */
+    val parts: List<JoinedPart> = emptyList(),
 )
+
+/** A part of a joined recording, with its title when the part's folder is still there. */
+data class JoinedPart(val part: RecordingPart, val title: String?, val startedAtMillis: Long?)
 
 /** Where a Plaud recording stands on the phone (E-016). */
 enum class PlaudFileState {
@@ -89,7 +97,7 @@ class RecordingStore(context: Context) {
         writeReplacing(file, RecordingInfoCodec.encode(info.withTitle(title)))
     }
 
-    private fun writeReplacing(file: File, text: String) {
+    internal fun writeReplacing(file: File, text: String) {
         val tmp = File(file.parentFile, file.name + ".neu")
         tmp.writeText(text)
         if (!tmp.renameTo(file)) {
@@ -118,16 +126,41 @@ class RecordingStore(context: Context) {
     }
 
     /**
-     * All readable recordings, newest first. [skipId] (the one being recorded) is left out.
+     * All readable recordings, newest first. [skipId] (the one being recorded) is left out, and so are the parts of
+     * joined recordings (E-033): they show inside the joined recording until it is split.
      * Repairs WAV headers left behind when the app died while recording.
      */
     fun list(skipId: String? = null): List<StoredRecording> {
         val dirs = root.listFiles { f -> f.isDirectory && RecordingFiles.isValidId(f.name) && f.name != skipId } ?: return emptyList()
-        return dirs.mapNotNull { dir -> load(dir, scanMarks = true) }.sortedByDescending { it.info.startedAtMillis }
+        val all = dirs.mapNotNull { dir -> load(dir, scanMarks = true) }
+        val byId = all.associateBy { it.info.id }
+        val hidden = all.flatMap { r -> r.parts.map { it.part.id } }.toSet()
+        return all.filter { it.info.id !in hidden }
+            .map { r -> if (r.parts.isEmpty()) r else r.copy(parts = r.parts.map { p -> p.withInfo(byId[p.part.id]?.info) }) }
+            .sortedByDescending { it.info.startedAtMillis }
     }
 
     /** One recording; does not scan `audio.ogg` for missing marks (may run on the main thread), [list] does. */
-    fun get(id: String): StoredRecording? = load(dir(id), scanMarks = false)
+    fun get(id: String): StoredRecording? = load(dir(id), scanMarks = false)?.let { r ->
+        if (r.parts.isEmpty()) r else r.copy(parts = r.parts.map { p -> p.withInfo(info(p.part.id)) })
+    }
+
+    private fun JoinedPart.withInfo(info: RecordingInfo?) = copy(title = info?.title, startedAtMillis = info?.startedAtMillis)
+
+    /** The info of recording [id], or null when it is gone or unreadable. */
+    fun info(id: String): RecordingInfo? =
+        runCatching { RecordingInfoCodec.decode(File(dir(id), RecordingFiles.INFO).readText()) }.getOrNull()?.takeIf { it.id == id }
+
+    /** The parts of joined recording [id] from `teile.txt`; empty for any other recording. */
+    fun parts(id: String): List<RecordingPart> = partsOf(dir(id))
+
+    private fun partsOf(dir: File): List<RecordingPart> =
+        File(dir, RecordingFiles.PARTS).takeIf { it.isFile }?.let { RecordingPartsCodec.decodeOrNull(it.readText()) }.orEmpty()
+
+    /** Ids of all recordings that are parts of a joined recording (hidden from the list). */
+    fun hiddenIds(): Set<String> = RecordingMerge.hiddenIds(
+        allDirs().mapNotNull { File(it, RecordingFiles.PARTS).takeIf { f -> f.isFile }?.readText() },
+    )
 
     private fun load(dir: File, scanMarks: Boolean): StoredRecording? {
         val info = runCatching { RecordingInfoCodec.decode(File(dir, RecordingFiles.INFO).readText()) }.getOrNull() ?: return null
@@ -146,9 +179,17 @@ class RecordingStore(context: Context) {
         return StoredRecording(
             info, seconds, transcript, speakers, plaud, TranscriptionStatusFile.read(dir),
             edited = transcript != null && File(dir, RecordingFiles.TRANSCRIPT_ORIGINAL).isFile,
-            marksMillis = if (plaud == PlaudFileState.READY) plaudMarks(dir, scanMarks) else emptyList(),
+            marksMillis = when {
+                plaud == PlaudFileState.READY -> plaudMarks(dir, scanMarks)
+                info.source == RecordingSource.JOINED -> storedMarks(dir)
+                else -> emptyList()
+            },
+            parts = if (info.source == RecordingSource.JOINED) partsOf(dir).map { JoinedPart(it, null, null) } else emptyList(),
         )
     }
+
+    private fun storedMarks(dir: File): List<Long> =
+        File(dir, RecordingFiles.MARKS).takeIf { it.isFile }?.let { runCatching { RecordingMarksCodec.decodeOrNull(it.readText()) }.getOrNull() }.orEmpty()
 
     /**
      * Marks of a converted Plaud recording. Recordings converted before marks were known have no file yet: scan

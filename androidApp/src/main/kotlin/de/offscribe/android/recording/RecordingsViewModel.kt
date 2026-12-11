@@ -9,6 +9,8 @@ import de.offscribe.android.asr.TranscriptionJob
 import de.offscribe.android.asr.TranscriptionJobState
 import de.offscribe.android.speakers.SpeakerStore
 import de.offscribe.core.recording.AudioImport
+import de.offscribe.core.recording.RecordingMerge
+import de.offscribe.core.recording.RecordingSource
 import de.offscribe.core.recording.TranscriptEdits
 import de.offscribe.core.speakers.Consent
 import de.offscribe.core.speakers.RecordingSpeakerData
@@ -50,6 +52,7 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
     val recorder: StateFlow<RecorderState?> = PhoneRecorder.state
     val job: StateFlow<TranscriptionJobState?> = TranscriptionJob.state
     val importer: StateFlow<ImportState?> = AudioImporter.state
+    val joiner: StateFlow<JoinState?> = RecordingJoiner.state
 
     /**
      * A recording to open now: the one the user just stopped or imported (a single file), so its transcript
@@ -77,6 +80,8 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
         Recordings.install(application)
         // Half-built imports left behind when the app ended while importing.
         viewModelScope.launch(Dispatchers.IO) { AudioImporter.clearTemp(application) }
+        // The same for joins (E-033); never while one runs.
+        viewModelScope.launch(Dispatchers.IO) { if (RecordingJoiner.state.value == null) RecordingJoiner.clearTemp(application) }
         // Decoded copies for playback left behind when the app ended while playing.
         viewModelScope.launch(Dispatchers.IO) { RecordingPlayer.clearCache(application) }
         // Files of earlier shares (E-018), once the receiving app has had a day to read them.
@@ -256,6 +261,86 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             withContext(Dispatchers.IO) { store.delete(id) }
             refresh()
+        }
+    }
+
+    /** Why [ids] cannot be joined right now (E-033), or null. */
+    fun joinProblem(ids: List<String>): String? {
+        val selected = _state.value.recordings.filter { it.info.id in ids }
+        val job = TranscriptionJob.state.value?.takeIf { it.running }
+        return RecordingMerge.problem(
+            count = ids.size,
+            joined = selected.any { it.info.source == RecordingSource.JOINED },
+            notReady = selected.size != ids.size || selected.any { it.plaud != null && it.plaud != PlaudFileState.READY },
+            busy = job != null && job.recordingId in ids,
+        ) ?: if (RecordingJoiner.state.value != null) "Es werden schon Aufnahmen verbunden." else null
+    }
+
+    /**
+     * Joins [ids] in this order into one recording titled [title] (E-033). The new recording opens when it is
+     * there; without a transcript for every part it is transcribed as a whole.
+     */
+    fun join(ids: List<String>, title: String): Boolean {
+        val clean = TranscriptEdits.normalizeTitle(title) ?: return false
+        joinProblem(ids)?.let { problem ->
+            _state.update { it.copy(error = problem) }
+            return true
+        }
+        val app = getApplication<Application>()
+        _state.update { it.copy(error = null) }
+        viewModelScope.launch {
+            val outcome = withContext(Dispatchers.IO) { runCatching { RecordingJoiner.join(app, ids, clean) } }
+            outcome.onSuccess { (id, needsTranscription) ->
+                Recordings.dropWaiting(ids)
+                pendingOpen = id to System.currentTimeMillis()
+                val note = if (needsTranscription && Recordings.transcribeAfterRecording && _state.value.modelReady != false) {
+                    "${ids.size} Aufnahmen verbunden. Nicht alle hatten ein Transkript: die verbundene wird jetzt transkribiert."
+                } else {
+                    "${ids.size} Aufnahmen verbunden"
+                }
+                _state.update { it.copy(info = note) }
+                if (needsTranscription) withContext(Dispatchers.IO) { Recordings.transcribeOrWait(app, id) }
+            }.onFailure { e ->
+                if (e is JoinCancelledException) {
+                    _state.update { it.copy(info = "Verbinden abgebrochen") }
+                } else {
+                    _state.update { it.copy(error = "Verbinden fehlgeschlagen: " + UserErrors.describe(e)) }
+                }
+            }
+            reload()
+        }
+        return true
+    }
+
+    fun cancelJoin() = RecordingJoiner.cancel()
+
+    /** Splits joined recording [id] into its parts again; corrections and speaker names go back into them. */
+    fun split(id: String) {
+        if (TranscriptionJob.state.value?.let { it.running && it.recordingId == id } == true) {
+            _state.update { it.copy(error = "Die Aufnahme wird gerade transkribiert") }
+            return
+        }
+        val count = _state.value.recordings.firstOrNull { it.info.id == id }?.parts?.size ?: 0
+        val app = getApplication<Application>()
+        viewModelScope.launch {
+            val outcome = fileChanges.withLock { withContext(Dispatchers.IO) { runCatching { RecordingJoiner.split(app, id) } } }
+            outcome.onSuccess { _state.update { it.copy(info = "In $count Aufnahmen getrennt", error = null) } }
+                .onFailure { e -> _state.update { it.copy(error = "Trennen fehlgeschlagen: " + UserErrors.describe(e)) } }
+            reload()
+        }
+    }
+
+    /** Deletes joined recording [id] together with its parts. */
+    fun deleteWithParts(id: String) {
+        if (TranscriptionJob.state.value?.let { it.running && it.recordingId == id } == true) {
+            _state.update { it.copy(error = "Die Aufnahme wird gerade transkribiert") }
+            return
+        }
+        val app = getApplication<Application>()
+        viewModelScope.launch {
+            val outcome = withContext(Dispatchers.IO) { runCatching { RecordingJoiner.deleteWithParts(app, id) } }
+            outcome.onFailure { e -> _state.update { it.copy(error = UserErrors.describe(e)) } }
+            reload()
         }
     }
 

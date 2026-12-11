@@ -63,6 +63,9 @@ object Recordings {
     /** Waiting transcriptions are dropped (the user cancelled); the recordings stay "nicht transkribiert". */
     fun clearWaiting() = synchronized(waiting) { waiting.clear() }
 
+    /** Joined recordings' parts (E-033) need no transcription of their own any more. */
+    fun dropWaiting(ids: Collection<String>) = synchronized(waiting) { waiting.removeAll { it in ids } }
+
     /** Number of imports waiting to be transcribed. */
     val waitingCount: Int get() = synchronized(waiting) { waiting.size }
 
