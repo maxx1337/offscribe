@@ -215,6 +215,72 @@ betreibt einen WebSocket-Server auf Port 8081, das Gerät verbindet sich als Cli
 + JSON, je Frame ChaCha20 oder AES-GCM mit Schlüssel aus der Bluetooth-Sitzung. [PD], [SDK]
 Laut [SDK] etwa 10-mal schneller als Bluetooth. Keine offene Implementierung bekannt.
 
+## Firmware mitschneiden und Geräte-Zugriff (Machbarkeit, 2026-12-11)
+
+Frage des Nutzers: Lässt sich mit demselben Weg wie beim Start/Stopp-Mitschnitt (iPhone-Sysdiagnose →
+`bluetoothd-hci-latest.pklg`, dann über den festen Schlüsselstrom entschlüsseln) auch ein **Firmware-Update
+mitschneiden und die Firmware abspeichern**, und gibt es Befehle für **vollen Zugriff („Root“)** auf das eigene Gerät?
+Bewertung nur aus den vorhandenen Quellen und dem bisher am eigenen Gerät Beobachteten; am Gerät noch nicht geprüft.
+
+### Warum der Mitschnitt bei Befehlen funktioniert — und wo die Grenze liegt
+
+Der Trick beruht allein darauf, dass die **Nonce fest ist** (Ablauf, Schritt 4): jedes Paket wird mit demselben
+ChaCha20-Schlüsselstrom ab Offset 0 verschlüsselt. Entschlüsseln heißt also: aus Paketen mit **bekanntem Klartext**
+(Zählerstand, `01 <Befehl u16>`, Status-0-Antwort, Akku) den Schlüsselstrom byteweise zurückrechnen und auf andere
+Pakete anwenden. Entscheidend: Man gewinnt **nur so viele Schlüsselstrom-Bytes, wie das längste bekannte Klartextpaket
+lang ist.** Für ein Byte an Position *n* im Strom braucht man irgendein bekanntes Paket, das bis *n* reicht.
+
+**Firmware-Nutzdaten sind unbekannter Klartext** — genau das, was man will. Sie lassen sich daher nur dort lesen, wo
+der Schlüsselstrom schon aus anderen (bekannten) Paketen rekonstruiert ist. Reicht ein Firmware-Chunk über diese Länge
+hinaus (bei MTU 247 bis ~240 Byte je Paket), bleibt der Rest des Chunks **unlesbar**. Das ist die harte Grenze gegenüber
+dem Start/Stopp-Fall, wo der Klartext kurz und ratbar ist.
+
+### Firmware mitschneiden — Bewertung
+
+- **Übertragungsweg unbekannt (unbestätigt).** Zwei plausible Wege:
+  1. **Über BLE** (DFU/OTA in Chunks, Befehle 50/51 „Firmware-Update“ laut [PD], Nutzdaten dort unbekannt). Dann stünden
+     die Chunks im `.pklg`, aber nur bis zur rekonstruierten Schlüsselstrom-Länge lesbar (siehe oben). Außerdem wäre BLE
+     für mehrere MB quälend langsam (am eigenen Gerät ~4,4 kB/s beobachtet → Minuten bis Stunden), was gegen BLE spricht.
+  2. **Über WLAN-Schnelltransfer** (Hotspot + WebSocket, ~10× schneller, [PD]/[SDK]). Dann enthält der BLE-Mitschnitt nur
+     den **Auslöser/Handshake** (Version, SSID/Passwort, Framing), **nicht die Firmware-Nutzdaten** — die laufen über den
+     WebSocket, verschlüsselt mit einem aus der BLE-Sitzung abgeleiteten Schlüssel. Diesen Schlüssel liefert der
+     Nonce-Trick **nicht** (er gibt den Schlüssel*strom*, nicht den Schlüssel), also bleibt die WLAN-Nutzlast zu.
+- **Praktisch nutzbar ist der Mitschnitt trotzdem**, aber begrenzt: Er zeigt, **wie** ein Update anläuft — welche Befehle
+  (vermutlich 50/51), welche Versions-/Längenangaben, welcher Weg (BLE vs. WLAN). Das Protokoll des Updates lässt sich so
+  **teilweise rekonstruieren**; die vollständige Firmware-Binärdatei zuverlässig daraus zu gewinnen ist **unwahrscheinlich**.
+- **Einfacherer Weg zur Firmware-Datei:** Beim Update lädt die Plaud-App die Firmware zuerst **aus Plauds Cloud** (HTTPS)
+  aufs Handy und schiebt sie dann aufs Gerät. Der natürliche Abgriff ist daher der **HTTPS-Download** (TLS-MITM am Handy,
+  eigenes Zertifikat), nicht der BLE-Mitschnitt — anderer Aufwand, andere Methode. Zudem haben Dritte Plaud-Firmware schon
+  extrahiert und analysiert ([PD] `firmware-research/`); für reine Analyse lohnt ein Blick dorthin vor eigenem Abgriff.
+- **Regeln:** Die Firmware-Binärdatei gehört **nicht ins öffentliche Repo** (Urheberrecht, Signaturen). Befunde hier nur
+  ohne Seriennummern/Token/Signaturen festhalten.
+
+### „Root“ / voller Gerätezugriff — Bewertung
+
+- **Keine Quelle nennt einen Debug-, Service-, Shell- oder „Root“-Befehl.** Die bekannte Befehlstabelle ([PD], NotePin-S
+  1.2.7) ist abgeschlossen: Status (3), Speicher (6), WLAN (10/14/15/18/21), Aufnahmesteuerung (20–23), 24/25,
+  Löschen (30), Markierung (38), Firmware-Update (50/51), Einstellungen (101–104/107–109), „Wo ist?“ (128), Einstellung
+  lesen/schreiben (8). Ein frei lesender/schreibender Speicherzugriff oder eine Kommandozeile ist **nicht dabei**.
+- **„Root“ passt konzeptionell nicht.** Der Rekorder ist ein eingebettetes Gerät (BT-SoC, RTOS/kleines Linux), kein
+  Android. Es gibt kein Konto und keine Shell, auf die man „Root“ bekäme. Voller Zugriff hieße: eigene Firmware aufspielen
+  oder einen Hardware-Debug-Weg nutzen.
+- **Eigene Firmware ist durch Signatur gesperrt (sehr wahrscheinlich).** Das Gerät kennt Plauds RSA-Schlüssel (Unlock über
+  Plaud-Signatur, Ablauf Schritt 1). Befehle 50/51 prüfen mit hoher Wahrscheinlichkeit eine Signatur; ohne Plauds
+  Signierschlüssel lässt sich **kein eigenes Image aufspielen** → kein Root über ein manipuliertes Update.
+- **Realistische, aber aufwendige Wege (außerhalb von BLE):** Firmware extrahieren und offline analysieren, dann nach einer
+  Schwachstelle suchen; oder ein **Hardware-Debug-Interface** (UART/JTAG/SWD auf der Platine) bzw. die **USB-Service-Schnittstelle**
+  ([PD] `USB-WIFI-RE-…`) nutzen. Das ist physischer Zugriff und Reverse Engineering, kein fertiger Befehl, und von keiner
+  Quelle als offener Zugang belegt.
+- **Fazit:** Für **Interoperabilität** (Aufnahmen lesen, Aufnahme steuern, Auto-Übertragung schalten) reicht BLE und ist
+  umgesetzt. Einen **„Root“-Zugang per BLE-Befehl gibt es nach heutigem Stand nicht**; der Weg dahin führte über
+  Firmware-Extraktion und Hardware/USB, mit offenem Ausgang.
+
+### Offen / als Nächstes (falls gewünscht)
+
+- [ ] Ein Firmware-Update in der Plaud-App anstoßen, Zeiten notieren, Sysdiagnose ziehen, `.pklg` sichten: Kommen 50/51
+      und läuft die Nutzlast über BLE oder WLAN? (Nur Erkenntnis, kein Nachbau — Firmware bleibt lokal.)
+- [ ] Prüfen, ob Befehl 50/51 eine Version/Signatur voranstellt (Signaturpflicht bestätigen).
+
 ## Am eigenen Gerät zu prüfen
 
 - [ ] Advertisement: Projekt, Seriennummer-Präfix, Protokollversion der Flow Edition
