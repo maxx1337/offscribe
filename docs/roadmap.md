@@ -257,9 +257,10 @@ Vom Nutzer am 2026-12-08 angestoßen. Mit dem UI/UX-Skill (`ui-ux-pro-max`):
   (iOS `UI/Theme.swift`, Android `StatusColors`). Rekorder-Karte neu: runde Bedienknöpfe, Status als Kapsel, Modus als
   Segmente (Leistung/Adaptiv/Sparmodus), Gerätedetails eingeklappt. iOS-Dunkelmodus nur am Gerät prüfbar (der
   CI-Simulator schaltet nicht um)
-- [ ] **[in Arbeit: Plaud-View eigenständig, 2026-12-11, claude/project-thread-g2nabs]** Plaud-Bildschirm eigenständig
+- [x] Plaud-Bildschirm eigenständig
   (Nutzer, 2026-12-11): Zurück aus dem Plaud-Bildschirm landete in den Einstellungen (iOS öffnet ihn im Reiter
-  Einstellungen). Plaud wird ein eigener Reiter „Rekorder“ in beiden Apps
+  Einstellungen). Plaud ist jetzt ein eigener Reiter „Rekorder“ in beiden Apps (E-019, Nachtrag); Android bietet nach
+  dem Verlassen des Reiters „Erneut verbinden“ an. Am Gerät ungeprüft
 - [ ] **[wartet: Nutzer am Gerät]** Neue Oberfläche am Gerät prüfen (Reiter, Aufnahme-Ansicht, Dunkelmodus, App-Icon, TalkBack/VoiceOver, große Schrift)
 - [x] iOS-Screenshots zeigen überall die App-Sperre (Gerätecode-Abfrage im Simulator, Hinweis des Nutzers
   2026-12-08): im UI-Test die Sperre über das Argument-Domain von `UserDefaults` abschalten (Launch-Argument mit dem
