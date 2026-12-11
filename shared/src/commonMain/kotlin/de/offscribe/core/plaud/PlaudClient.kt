@@ -18,7 +18,8 @@ fun interface RecordingSink {
 /**
  * Talks to one recorder over an established [PlaudLink] (protocol version 20).
  *
- * Read-only by construction: it can unlock, list and download, never delete or reset.
+ * It unlocks, lists and downloads. The only changes it can make are the ones the user approved: recording control
+ * (E-024), the recording mode (E-030) and "Autom. App-Übertragung" (E-029). It never deletes, resets, binds or updates.
  */
 class PlaudClient(
     private val link: PlaudLink,
@@ -121,6 +122,70 @@ class PlaudClient(
     }
 
     suspend fun listRecordings(): List<DeviceRecording> = exchange.withLock { listLocked() }
+
+    /** Asks for the battery (command 9, read-only). The answer also reaches [onReport]. Short timeout: it is extra. */
+    suspend fun battery(): RecorderBattery = request(PlaudPackets.batteryQuery(), timeout = 3.seconds) { packet ->
+        DeviceReport.from(packet)?.battery?.also { report(packet) }
+    }
+
+    /**
+     * Starts a recording on the recorder (E-024). Returns its `session_id`; the answers also reach [onReport]. Like the
+     * Plaud app (capture 2026-12-11), "resume" (22) follows the start; whether the recorder needs it is unconfirmed.
+     */
+    suspend fun startRecording(): Long {
+        val id = request(PlaudPackets.startRecording()) { packet ->
+            DeviceReport.from(packet)?.takeIf { it.recordingStarted }?.also { report(packet) }?.recordingSessionId
+        }
+        resumeRecording(id)
+        return id
+    }
+
+    /** Pauses the recording [sessionId] (E-024). */
+    suspend fun pauseRecording(sessionId: Long) {
+        request(PlaudPackets.pauseRecording(sessionId)) { packet ->
+            DeviceReport.from(packet)?.takeIf { it.recordingPaused && it.recordingSessionId == sessionId }?.also { report(packet) }
+        }
+    }
+
+    /** Continues the paused recording [sessionId] (E-024). */
+    suspend fun resumeRecording(sessionId: Long) {
+        request(PlaudPackets.resumeRecording(sessionId)) { packet ->
+            DeviceReport.from(packet)?.takeIf { it.recordingResumed && it.recordingSessionId == sessionId }?.also { report(packet) }
+        }
+    }
+
+    /** Stops the running recording (E-024). Returns its `session_id`; the answer also reaches [onReport]. */
+    suspend fun stopRecording(): Long = request(PlaudPackets.stopRecording()) { packet ->
+        DeviceReport.from(packet)?.takeIf { it.recordingStopped }?.also { report(packet) }?.recordingSessionId
+    }
+
+    /** The recorder's recording mode (setting 0x20); null for a value Offscribe does not know. */
+    suspend fun recordingMode(): RecordingMode? = request(PlaudPackets.readRecordingMode()) { packet ->
+        settingValue(packet, PlaudSetting.RECORDING_MODE)?.let { Result.success(RecordingMode.fromValue(it)) }
+    }.getOrNull()
+
+    /** Sets the recording mode (setting 0x20, E-030). Throws if the recorder answers with another mode. */
+    suspend fun setRecordingMode(mode: RecordingMode) {
+        val confirmed = request(PlaudPackets.writeRecordingMode(mode)) { packet -> settingValue(packet, PlaudSetting.RECORDING_MODE) }
+        if (confirmed != mode.value.toLong()) throw PlaudProtocolException("Der Rekorder hat den Aufnahmemodus nicht übernommen.")
+    }
+
+    private fun settingValue(packet: ByteArray, id: Int): Long? =
+        if (packet.isResponse(PlaudCommand.SETTING) && packet.size >= 9 && packet.u16le(3) == id) packet.u32le(5) else null
+
+    /** Sends [packet] and waits for the answer [accept] returns non-null for; everything else is a report. */
+    private suspend fun <T : Any> request(packet: ByteArray, timeout: Duration = timeouts.listing, accept: (ByteArray) -> T?): T = exchange.withLock {
+        send(packet)
+        withTimeout(timeout) {
+            var result: T? = null
+            while (result == null) {
+                val reply = receive()
+                result = accept(reply)
+                if (result == null) report(reply)
+            }
+            result
+        }
+    }
 
     /**
      * Switches the recorder's "Autom. App-Übertragung" (its iBeacon) on or off, the one setting Offscribe may write

@@ -38,13 +38,8 @@ struct PlaudView: View {
                 PlaudAutoSyncSection(model: model)
             }
             if let connected = model.connected {
-                Section("Verbunden: \(connected.name ?? "Plaud-Rekorder")") {
-                    ForEach(model.status, id: \.self) { line in
-                        Text(line).font(.caption).foregroundStyle(.secondary)
-                    }
-                    if model.recorderRecording {
-                        Label("Rekorder nimmt gerade auf", systemImage: "record.circle").foregroundStyle(.red)
-                    }
+                PlaudRecorderSection(model: model, name: connected.name ?? "Plaud-Rekorder")
+                Section {
                     Button("Neue Aufnahmen laden") { model.downloadAll() }
                         .disabled(!idle)
                     if !model.selected.isEmpty {

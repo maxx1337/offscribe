@@ -157,6 +157,37 @@ class PlaudDownloader(
     @Throws(Exception::class)
     suspend fun list(): List<DeviceRecording> = client.listRecordings()
 
+    /** Battery of the recorder (command 9); also reported to the listener. */
+    @Throws(Exception::class)
+    suspend fun battery(): RecorderBattery = timeoutAsPlaud { client.battery() }
+
+    /** Starts a recording on the recorder (E-024); returns its `session_id`. */
+    @Throws(Exception::class)
+    suspend fun startRecording(): Long = timeoutAsPlaud { client.startRecording() }
+
+    @Throws(Exception::class)
+    suspend fun pauseRecording(sessionId: Long) = timeoutAsPlaud { client.pauseRecording(sessionId) }
+
+    @Throws(Exception::class)
+    suspend fun resumeRecording(sessionId: Long) = timeoutAsPlaud { client.resumeRecording(sessionId) }
+
+    @Throws(Exception::class)
+    suspend fun stopRecording(): Long = timeoutAsPlaud { client.stopRecording() }
+
+    /** The recording mode (setting 0x20); null if unknown. */
+    @Throws(Exception::class)
+    suspend fun recordingMode(): RecordingMode? = timeoutAsPlaud { client.recordingMode() }
+
+    @Throws(Exception::class)
+    suspend fun setRecordingMode(mode: RecordingMode) = timeoutAsPlaud { client.setRecordingMode(mode) }
+
+    /** A timeout becomes [PlaudTimeoutException], so Swift can tell it from a cancellation. */
+    private suspend fun <T> timeoutAsPlaud(block: suspend () -> T): T = try {
+        block()
+    } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+        throw PlaudTimeoutException("No answer: ${e.message}")
+    }
+
     /** The recorder's "Autom. App-Übertragung" (iBeacon) on or off (E-029); returns the confirmed value. */
     @Throws(Exception::class)
     suspend fun setAutoTransfer(on: Boolean): Boolean = try {
