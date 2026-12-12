@@ -3,6 +3,7 @@ import Foundation
 import Observation
 import Shared
 import UIKit
+import UserNotifications
 
 /// Shows the running recording as a Live Activity (lock screen, Dynamic Island): a recording on the Plaud recorder or
 /// with the iPhone microphone, with its running time. Only while a recording runs (user, 2026-12-11). Local only, no
@@ -10,7 +11,9 @@ import UIKit
 ///
 /// iOS starts a Live Activity only while the app is in the foreground (`ActivityAuthorizationError.visibility`);
 /// updating and ending also work in the background. A recording the recorder starts while Offscribe is in the
-/// background therefore appears when the app is opened next.
+/// background therefore appears when the app is opened next; a local notification says so, and tapping it opens the
+/// app (E-032, user 2026-12-12). After a recording on the recorder the activity follows its transfer to the iPhone with
+/// progress (`TransferFollower`), then shows the result for a few minutes.
 @MainActor
 final class RecordingActivityController {
     typealias State = RecordingActivityAttributes.ContentState
@@ -27,6 +30,19 @@ final class RecordingActivityController {
     private var levels: [UInt8] = []
     /// Collects a level every `RecordingLevels.barSeconds` while the iPhone records.
     private var sampler: Task<Void, Never>?
+    /// Follows the transfer after a recording on the recorder that the activity showed.
+    private let follower = TransferFollower(graceMillis: TransferFollower.Companion.shared.GRACE_MILLIS)
+    /// The recorder whose recording the activity showed, for the transfer states (the connection may end before).
+    private var followedName: String?
+    /// Evaluates again when the follower's wait for the download ends.
+    private var followCheck: Task<Void, Never>?
+    /// Progress updates go out at most every `transferUpdateSeconds`; this sends the latest one after the pause.
+    private var transferThrottle: Task<Void, Never>?
+    private var lastTransferUpdate = Date.distantPast
+    private static let transferUpdateSeconds: TimeInterval = 2
+    /// The notification "Rekorder nimmt auf" is shown for this recording (`recordingKey`).
+    private var noticeFor: String?
+    private var askedForNotifications = false
 
     init(plaud: PlaudModel, phone: PhoneRecorder) {
         self.plaud = plaud
@@ -80,6 +96,31 @@ final class RecordingActivityController {
         }
         updateSampler()
         apply(state)
+        scheduleFollowCheck()
+        askForNotificationsIfNeeded()
+    }
+
+    /// The follower waits a while for the download after a stop: evaluate again when that wait ends.
+    private func scheduleFollowCheck() {
+        followCheck?.cancel()
+        followCheck = nil
+        guard let at = follower.nextCheckMillis()?.int64Value else { return }
+        let delay = max(0, Double(at - Self.nowMillis()) / 1000) + 0.1
+        followCheck = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled, let self else { return }
+            self.apply(self.desiredState())
+            self.scheduleFollowCheck()
+        }
+    }
+
+    /// The notification for a recording started in the background needs permission. Asked once, in the foreground,
+    /// when automatic transfer is on (only then can the recorder start one while Offscribe is in the background).
+    private func askForNotificationsIfNeeded() {
+        guard !askedForNotifications, plaud.autoSync != nil,
+              UIApplication.shared.applicationState == .active else { return }
+        askedForNotifications = true
+        Task { await RecordingNotice.askIfUndecided() }
     }
 
     /// Runs the level sampler while the iPhone records. Each bar is the loudest level of its quarter second; the
@@ -114,7 +155,10 @@ final class RecordingActivityController {
     }
 
     /// The app came to the foreground: a start that iOS refused in the background can happen now.
-    func appBecameActive() { apply(desiredState(), force: true) }
+    func appBecameActive() {
+        apply(desiredState(), force: true)
+        askForNotificationsIfNeeded()
+    }
 
     /// What the activity should show now; nil ends it.
     private func desiredState() -> State? {
@@ -124,7 +168,14 @@ final class RecordingActivityController {
                 timerStart: start, pausedAt: phone.pausedAt, levels: levels, canPause: true
             )
         }
-        guard let connected = plaud.connected, plaud.recorderRecording else { return nil }
+        let recording = plaud.connected != nil && plaud.recorderRecording
+        let transfer = follower.update(
+            recording: recording, connected: plaud.connected != nil,
+            autoTransfer: plaud.autoSync != nil && plaud.autoSync?.serial == plaud.connected?.serial,
+            downloading: plaud.downloading, finishedDownloads: Int32(plaud.downloadsEnded),
+            lastFailed: plaud.lastDownloadFailed, nowMillis: Self.nowMillis()
+        )
+        guard let connected = plaud.connected, plaud.recorderRecording else { return transferState(transfer) }
         let name = connected.name ?? "Plaud-Rekorder"
         let battery = plaud.battery.map { Int($0.percent) }
         // Pause and resume need the recorder's session id (from its start or pause message).
@@ -144,10 +195,48 @@ final class RecordingActivityController {
         )
     }
 
+    /// The activity's state for the transfer after the recorder's recording, nil when there is nothing to show.
+    private func transferState(_ phase: TransferPhase) -> State? {
+        if phase == .idle {
+            followedName = nil
+            return nil
+        }
+        let name = followedName ?? plaud.connected?.name ?? "Plaud-Rekorder"
+        let battery = plaud.battery.map { Int($0.percent) }
+        if phase == .waiting {
+            return State(
+                phase: .transferring, source: .recorder, deviceName: name, batteryPercent: battery,
+                transferDetail: "Wartet auf die Übertragung …"
+            )
+        }
+        if phase == .transferring {
+            // Decrypting has no progress of its own: the download before it is complete.
+            let percent = plaud.progress.map { Int(($0 * 100).rounded(.down)) } ?? 100
+            return State(
+                phase: .transferring, source: .recorder, deviceName: name, batteryPercent: battery,
+                transferPercent: min(100, max(0, percent)), transferDetail: plaud.busy ?? "Lade …"
+            )
+        }
+        followedName = nil
+        if phase == .failed {
+            return State(
+                phase: .transferFailed, source: .recorder, deviceName: name,
+                transferDetail: "Geht beim nächsten Verbinden weiter"
+            )
+        }
+        let active = UIApplication.shared.applicationState == .active
+        return State(
+            phase: .transferred, source: .recorder, deviceName: name,
+            transferDetail: active ? "Wird transkribiert" : "Transkription beim Öffnen der App"
+        )
+    }
+
     private func apply(_ state: State?, force: Bool = false) {
         guard let state else {
             lastState = nil
             dismissedRecording = nil
+            transferThrottle?.cancel()
+            RecordingNotice.remove(&noticeFor)
             guard let activity else { return }
             self.activity = nil
             enqueue { await activity.end(nil, dismissalPolicy: .immediate) }
@@ -156,21 +245,77 @@ final class RecordingActivityController {
         if let dismissed = dismissedRecording, dismissed == Self.recordingKey(state) { return }
         dismissedRecording = nil
         guard force || !Self.sameContent(state, lastState) else { return }
+        if state.phase == .transferred || state.phase == .transferFailed {
+            finish(state)
+            return
+        }
+        if state.phase == .transferring, lastState?.phase == .transferring, !force,
+           Date().timeIntervalSince(lastTransferUpdate) < Self.transferUpdateSeconds {
+            // Only the percentage moved, and the last update is recent: send the newest state a little later.
+            if transferThrottle == nil {
+                transferThrottle = Task { @MainActor [weak self] in
+                    try? await Task.sleep(for: .seconds(Self.transferUpdateSeconds))
+                    guard !Task.isCancelled, let self else { return }
+                    self.transferThrottle = nil
+                    self.apply(self.desiredState())
+                }
+            }
+            return
+        }
+        transferThrottle?.cancel()
+        transferThrottle = nil
+        if state.phase == .transferring { lastTransferUpdate = Date() }
         lastState = state
         let content = ActivityContent(state: state, staleDate: nil)
         if let activity, activity.activityState == .active || activity.activityState == .stale {
             enqueue { await activity.update(content) }
+            shown(state)
             return
         }
         activity = nil
+        if state.phase == .transferring {
+            // The activity ended in between: iOS would not start a new one in the background, and none is wanted.
+            follower.forget()
+            lastState = nil
+            return
+        }
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         do {
             adopt(try Activity.request(attributes: RecordingActivityAttributes(), content: content, pushType: nil))
+            shown(state)
         } catch {
-            // Mostly `visibility` (app in the background): `appBecameActive` tries again. Nothing to tell the user.
+            // Mostly `visibility` (app in the background): `appBecameActive` tries again; for the recorder a
+            // notification says that a recording runs. Tapping it opens the app, which then shows the activity.
             lastState = nil
+            if state.source == .recorder, UIApplication.shared.applicationState != .active {
+                RecordingNotice.post(for: Self.recordingKey(state), deviceName: state.deviceName, shown: &noticeFor)
+            }
         }
     }
+
+    /// The activity shows `state`: a recording of the recorder is followed to its transfer; the notification is moot.
+    private func shown(_ state: State) {
+        RecordingNotice.remove(&noticeFor)
+        guard state.source == .recorder, state.phase == .recording || state.phase == .paused else { return }
+        follower.recordingShown()
+        followedName = state.deviceName
+    }
+
+    /// The transfer ended: show the result for a while, then iOS removes the activity.
+    private func finish(_ state: State) {
+        transferThrottle?.cancel()
+        transferThrottle = nil
+        lastState = nil
+        guard let activity else { return }
+        self.activity = nil
+        let content = ActivityContent(state: state, staleDate: nil)
+        enqueue { await activity.end(content, dismissalPolicy: .after(Date().addingTimeInterval(Self.resultSeconds))) }
+    }
+
+    /// How long the result of a transfer stays on the lock screen.
+    private static let resultSeconds: TimeInterval = 10 * 60
+
+    private static func nowMillis() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 
     private func adopt(_ activity: Activity<RecordingActivityAttributes>) {
         self.activity = activity
@@ -179,6 +324,7 @@ final class RecordingActivityController {
                 guard let self, self.activity?.id == activity.id else { return }
                 // Swiped away by the user: keep it away for this recording, also when the app is opened again.
                 self.dismissedRecording = self.lastState.map(Self.recordingKey)
+                self.follower.forget()
                 self.activity = nil
                 self.lastState = nil
             }
@@ -201,6 +347,7 @@ final class RecordingActivityController {
     private static func sameContent(_ a: State, _ b: State?) -> Bool {
         guard let b, a.phase == b.phase, a.source == b.source, a.deviceName == b.deviceName,
               a.batteryPercent == b.batteryPercent, a.levels == b.levels, a.canPause == b.canPause,
+              a.transferPercent == b.transferPercent, a.transferDetail == b.transferDetail,
               (a.timerStart == nil) == (b.timerStart == nil) else { return false }
         return abs(shown(a) - shown(b)) < 0.5
     }
@@ -210,5 +357,37 @@ final class RecordingActivityController {
         guard let start = state.timerStart else { return 0 }
         if state.phase == .paused, let pausedAt = state.pausedAt { return pausedAt.timeIntervalSince(start) }
         return start.timeIntervalSince1970
+    }
+}
+
+/// "Rekorder nimmt auf" as a local notification, when the recorder starts a recording while Offscribe is in the
+/// background and iOS refuses the Live Activity there. Local only (rule 1); without sound; it names only the recorder.
+@MainActor
+private enum RecordingNotice {
+    static let identifier = "plaud.recorder-recording"
+
+    static func askIfUndecided() async {
+        let center = UNUserNotificationCenter.current()
+        guard await center.notificationSettings().authorizationStatus == .notDetermined else { return }
+        _ = try? await center.requestAuthorization(options: [.alert])
+    }
+
+    /// Once per recording (`key`); `shown` remembers it.
+    static func post(for key: String, deviceName: String, shown: inout String?) {
+        guard shown != key else { return }
+        shown = key
+        let content = UNMutableNotificationContent()
+        content.title = "Rekorder nimmt auf"
+        content.body = "\(deviceName): Tippe, um die Aufnahme als Live-Aktivität zu sehen."
+        content.interruptionLevel = .active
+        let request = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(request) { _ in }
+    }
+
+    /// The activity shows the recording now, or it ended: take the notification away.
+    static func remove(_ shown: inout String?) {
+        guard shown != nil else { return }
+        shown = nil
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [identifier])
     }
 }

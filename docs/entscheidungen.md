@@ -921,6 +921,20 @@ einmal pro Sekunde an die Live-Aktivität geschickt; Apple drosselt häufigere A
 feste Grenze veröffentlicht). Der Rekorder schickt keinen Pegel, dort zeigt die Aktivität keine Wellenform. Am Gerät
 ungeprüft: ob iOS die sekündlichen Aktualisierungen bei langen Aufnahmen drosselt.
 
+**Ergänzung (Nutzer, 2026-12-12): Aufnahme bei geschlossener App und Übertragung.** Startet der Rekorder eine Aufnahme,
+während Offscribe im Hintergrund ist, kann iOS die Live-Aktivität dort nicht starten (nur aus der sichtbaren App, per
+`LiveActivityIntent` nach einem Tipp des Nutzers oder per Push vom Server; Apple-Doku zu `Activity.request`,
+Entwicklerforum Thread 818467). Push scheidet aus (Regel 1, und mit kostenloser Apple-ID gibt es kein Push). Stattdessen
+zeigt Offscribe eine lokale Mitteilung „Rekorder nimmt auf“ (ohne Ton, nennt nur den Rekorder); Tippen öffnet die App,
+die dann die Live-Aktivität startet. Die Erlaubnis für Mitteilungen fragt die App einmal im Vordergrund, sobald
+„Automatisch übertragen“ an ist. Die Mitteilung verschwindet, sobald die Aktivität läuft oder die Aufnahme endet.
+Nach dem Stoppen endet eine laufende Live-Aktivität des Rekorders nicht mehr sofort, sondern zeigt die Übertragung:
+„Wartet auf die Übertragung …“ (bis 30 s, nur mit automatischer Übertragung), dann „Überträgt“ mit Prozent und Schritt,
+am Ende „Auf dem iPhone“ oder „Übertragung unterbrochen“ für 10 min. Die Logik steht im Kern
+(`core/plaud/TransferFollower`, getestet); Prozent nur in ganzen Schritten und höchstens alle 2 s. Eine Aktivität, die
+erst bei der Übertragung nötig wäre, kann iOS im Hintergrund nicht starten: ohne Aktivität während der Aufnahme gibt es
+keine Übertragungsanzeige. Die dauerhafte Aktivität „Verbunden“ bleibt abgelehnt. Am Gerät ungeprüft.
+
 
 ## E-033: Mehrere Aufnahmen verbinden und wieder trennen (2026-12-11)
 
