@@ -89,7 +89,7 @@ Ablauf vor jeder Code-Arbeit:
 - [ ] **[wartet: Nutzer am Gerät]** Standort-Abfrage prüfen: kommt nach „Beim Verwenden“ gleich die Frage nach „Immer“?
 - [x] iOS verband nach längerer Zeit oder nach dem Schließen nicht von selbst (Nutzer, 2026-12-11): sucht jetzt beim Warten
   nach Dienst 0x504C, vergleicht die Seriennummer und verbindet mit der neuen Kennung (E-025, Nachtrag)
-- [ ] **[wartet: Nutzer am Gerät]** Automatisch verbinden nach längerer Pause und nach dem Wegwischen der App prüfen
+- [x] Automatisch verbinden nach längerer Pause und nach dem Wegwischen der App (iOS) funktioniert (Nutzer, 2026-12-12)
 - [ ] **[frei]** Android: gleiches Problem mit wechselnder Adresse beim Begleitgerät prüfen (E-025, Nachtrag)
 - [ ] **[wartet: Nutzer am Gerät]** Beacon-Wecken prüfen: Offscribe weggewischt, Aufnahme starten und stoppen, kommt
   die App von selbst? Auch nach einem Neustart. Sendet der Rekorder den Beacon weiter, wenn die Plaud-App kein Bluetooth
