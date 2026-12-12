@@ -35,7 +35,6 @@ struct ContentView: View {
             Tab("Rekorder", systemImage: "recordingtape", value: MainTab.recorder) {
                 NavigationStack {
                     PlaudView(model: plaud,
-                              onOpenRecordings: { tab = .recordings },
                               onOpenModelSetup: { openSettings(.speechModel) })
                 }
             }

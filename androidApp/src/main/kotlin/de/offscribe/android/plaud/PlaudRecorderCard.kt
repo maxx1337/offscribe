@@ -18,7 +18,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -26,14 +25,11 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,8 +55,8 @@ import de.offscribe.core.plaud.RecordingMode
 import kotlinx.coroutines.delay
 
 /**
- * The connected recorder at a glance: name, state, battery, round recording controls (E-024) and the recording
- * mode (E-030). Device details (firmware etc.) fold away, they are rarely needed.
+ * The connected recorder at a glance: name, state, battery, the running time and round recording controls (E-024).
+ * The recording mode (E-030, [RecordingModeCard]) and device details sit further down the screen: rarely needed.
  */
 @Composable
 internal fun PlaudRecorderCard(state: PlaudState, viewModel: PlaudViewModel) {
@@ -73,7 +69,6 @@ internal fun PlaudRecorderCard(state: PlaudState, viewModel: PlaudViewModel) {
             pause = viewModel::pauseRecording,
             resume = viewModel::resumeRecording,
             stop = viewModel::stopRecording,
-            setMode = viewModel::setRecordingMode,
         ),
     )
 }
@@ -84,7 +79,6 @@ internal class RecorderActions(
     val pause: () -> Unit = {},
     val resume: () -> Unit = {},
     val stop: () -> Unit = {},
-    val setMode: (RecordingMode) -> Unit = {},
 )
 
 /** Fill of record and stop in both modes: white on it 6.5:1 (WCAG AA). */
@@ -100,7 +94,6 @@ private val RecordingMode.shortLabel: String
         RecordingMode.ADAPTIVE -> "Adaptiv"
     }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun RecorderCardContent(
     name: String,
@@ -110,7 +103,6 @@ internal fun RecorderCardContent(
     ticking: Boolean = true,
 ) {
     val canControl = state.busy == null && !state.controlling
-    var showDetails by rememberSaveable { mutableStateOf(false) }
     Card(
         Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -155,47 +147,41 @@ internal fun RecorderCardContent(
                     )
                 }
             }
+        }
+    }
+}
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Aufnahmemodus", style = MaterialTheme.typography.labelLarge)
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    Modes.forEachIndexed { index, mode ->
-                        SegmentedButton(
-                            selected = state.recordingMode == mode,
-                            onClick = { actions.setMode(mode) },
-                            shape = SegmentedButtonDefaults.itemShape(index, Modes.size),
-                            enabled = canControl && !state.recorderRecording,
-                            icon = {},
-                            label = { Text(mode.shortLabel, textAlign = TextAlign.Center) },
-                        )
-                    }
-                }
-                Text(
-                    when {
-                        state.recorderRecording -> "Den Modus kannst du ändern, wenn keine Aufnahme läuft."
-                        state.recordingMode == RecordingMode.PERFORMANCE -> "Beste Tonqualität."
-                        state.recordingMode == RecordingMode.ENERGY_SAVING -> "Längere Laufzeit des Rekorders."
-                        state.recordingMode == RecordingMode.ADAPTIVE -> "Der Rekorder wählt selbst."
-                        else -> "Leistung: beste Tonqualität. Sparmodus: längere Laufzeit. Adaptiv: wählt selbst."
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            if (state.status.isNotEmpty()) {
-                Column {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    TextButton(onClick = { showDetails = !showDetails }) {
-                        Text(if (showDetails) "Gerätedetails ausblenden" else "Gerätedetails")
-                    }
-                    if (showDetails) {
-                        state.status.forEach {
-                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
+/** Recording mode of the recorder (E-030) as segments; a setting, so it sits below the list of recordings. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun RecordingModeCard(state: PlaudState, setMode: (RecordingMode) -> Unit) {
+    val canControl = state.busy == null && !state.controlling
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Aufnahmemodus", style = MaterialTheme.typography.titleMedium)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                Modes.forEachIndexed { index, mode ->
+                    SegmentedButton(
+                        selected = state.recordingMode == mode,
+                        onClick = { setMode(mode) },
+                        shape = SegmentedButtonDefaults.itemShape(index, Modes.size),
+                        enabled = canControl && !state.recorderRecording,
+                        icon = {},
+                        label = { Text(mode.shortLabel, textAlign = TextAlign.Center) },
+                    )
                 }
             }
+            Text(
+                when {
+                    state.recorderRecording -> "Den Modus kannst du ändern, wenn keine Aufnahme läuft."
+                    state.recordingMode == RecordingMode.PERFORMANCE -> "Beste Tonqualität."
+                    state.recordingMode == RecordingMode.ENERGY_SAVING -> "Längere Laufzeit des Rekorders."
+                    state.recordingMode == RecordingMode.ADAPTIVE -> "Der Rekorder wählt selbst."
+                    else -> "Leistung: beste Tonqualität. Sparmodus: längere Laufzeit. Adaptiv: wählt selbst."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

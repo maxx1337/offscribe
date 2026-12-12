@@ -2,15 +2,14 @@ import Shared
 import UIKit
 import SwiftUI
 
-/// The connected recorder at a glance: name, state, battery, round recording controls (E-024) and the recording
-/// mode (E-030). Device details (firmware etc.) fold away, they are rarely needed.
+/// The connected recorder at a glance: name, state, battery, the running time and round recording controls (E-024).
+/// The recording mode (E-030) and device details sit further down the screen (`PlaudRecordingModeSection`,
+/// `PlaudView`): they are rarely needed.
 struct PlaudRecorderSection: View {
     @Bindable var model: PlaudModel
     let name: String
-    @State private var showsDetails = false
 
     private var canControl: Bool { model.busy == nil && !model.controlling }
-    private static let modes: [RecordingMode] = [.performance, .adaptive, .energySaving]
 
     var body: some View {
         Section {
@@ -22,16 +21,6 @@ struct PlaudRecorderSection: View {
                 controls
             }
             .padding(.vertical, 8)
-            modePicker
-            if !model.status.isEmpty {
-                DisclosureGroup("Gerätedetails", isExpanded: $showsDetails) {
-                    ForEach(model.status, id: \.self) { line in
-                        Text(line).font(.footnote).foregroundStyle(.secondary)
-                    }
-                }
-            }
-        } header: {
-            Text("Rekorder")
         }
     }
 
@@ -73,10 +62,17 @@ struct PlaudRecorderSection: View {
         }
         .disabled(!canControl)
     }
+}
 
-    private var modePicker: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Aufnahmemodus").font(.subheadline.weight(.semibold))
+/// Recording mode of the recorder (E-030) as segments; a setting, so it sits below the list of recordings.
+struct PlaudRecordingModeSection: View {
+    @Bindable var model: PlaudModel
+
+    private var canControl: Bool { model.busy == nil && !model.controlling }
+    private static let modes: [RecordingMode] = [.performance, .adaptive, .energySaving]
+
+    var body: some View {
+        Section {
             Picker("Aufnahmemodus", selection: Binding(
                 get: { model.recordingMode },
                 set: { mode in if let mode { model.setRecordingMode(mode) } }
@@ -88,9 +84,12 @@ struct PlaudRecorderSection: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .disabled(!canControl || model.recorderRecording)
-            Text(modeHint).font(.footnote).foregroundStyle(.secondary)
+            .padding(.vertical, 4)
+        } header: {
+            Text("Aufnahmemodus")
+        } footer: {
+            Text(modeHint)
         }
-        .padding(.vertical, 4)
     }
 
     private var modeHint: String {

@@ -4,110 +4,37 @@ import UIKit
 import UniformTypeIdentifiers
 
 /// Plaud recorder: find, set up once with the Plaud login, connect, download, transcribe (E-016).
+///
+/// Order by what the user needs most (user, 2026-12-12): messages, the recorder with its controls, loading new
+/// recordings, the recordings on the recorder, then settings (automatic transfer, recording mode) and last the rarely
+/// used things (device details, recorder messages, disconnect, how it works).
 struct PlaudView: View {
     @Bindable var model: PlaudModel
-    var onOpenRecordings: () -> Void
     var onOpenModelSetup: () -> Void
     @State private var confirmForget = false
     @State private var showReports = false
+    @State private var showDetails = false
     private var idle: Bool { model.busy == nil && !model.refreshing }
 
     var body: some View {
         List {
-            Section {
-                Text("Lädt Aufnahmen per Bluetooth vom Rekorder aufs iPhone und transkribiert sie hier. Offscribe löscht nichts auf dem Rekorder. Vorher die Plaud-App schließen und am Rekorder „Sync in idle“ ausschalten. Wechselst du die App, lädt Offscribe weiter, solange iOS es zulässt; sonst geht es beim nächsten Mal an derselben Stelle weiter.")
-                    .font(.callout)
-                if let busy = model.busy {
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack { ProgressView(); Text(busy) }
-                        if let progress = model.progress { ProgressView(value: progress) }
-                        Button("Abbrechen") { model.cancel() }
-                    }
-                }
-                if let error = model.error { Text(error).foregroundStyle(.errorText) }
-                if let info = model.info { Text(info) }
-                if let lost = model.lost, model.busy == nil, model.connected == nil {
-                    HStack {
-                        Button("Erneut verbinden mit \(lost.name ?? "Plaud")") { model.reconnect() }
-                            .buttonStyle(.filled)
-                        Button("OK") { model.dismissLost() }
-                    }
-                }
-            }
-            if model.autoSync != nil || (model.connected != nil && model.busy == nil) {
-                PlaudAutoSyncSection(model: model)
-            }
+            noticesSection
             if let connected = model.connected {
                 PlaudRecorderSection(model: model, name: connected.name ?? "Plaud-Rekorder")
-                Section {
-                    Button("Neue Aufnahmen laden") { model.downloadAll() }
-                        .disabled(!idle)
-                    if !model.selected.isEmpty {
-                        Button("Auswahl laden (\(model.selected.count))") { model.downloadSelected() }
-                            .disabled(!idle)
-                    }
-                    HStack {
-                        Button("Liste aktualisieren") { model.refresh() }.disabled(!idle)
-                        if model.refreshing { ProgressView() }
-                    }
-                    Button("Trennen") { model.disconnect() }
-                    Button("Zur Aufnahmeliste", action: onOpenRecordings)
-                }
-                Section {
-                    let rows = model.rows ?? []
-                    if rows.isEmpty { Text("Keine Aufnahmen auf dem Rekorder.") }
-                    ForEach(rows) { row in recordingRow(row) }
-                } header: {
-                    Text("Auf dem Rekorder")
-                } footer: {
-                    if model.rows?.contains(where: \.selectable) == true {
-                        Text("Kreis antippen, um nur einzelne Aufnahmen zu laden.")
-                    }
-                }
+                transferSection
+                recordingsSection
+                PlaudAutoSyncSection(model: model)
+                PlaudRecordingModeSection(model: model)
+                moreSection
             } else {
-                Section("Rekorder") {
-                    if model.scanning {
-                        HStack { ProgressView(); Button("Suche stoppen") { model.stopScan() } }
-                    } else {
-                        Button("Rekorder suchen") { model.startScan() }.disabled(model.busy != nil)
-                    }
-                    if !model.scanning && model.recorders.isEmpty {
-                        Text("Noch kein Rekorder gefunden. Rekorder aufwecken (Taste drücken).").font(.caption)
-                    }
-                    ForEach(model.recorders) { recorder in
-                        Button { model.select(recorder) } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(recorder.name ?? "Plaud-Rekorder").font(.headline)
-                                Text("Seriennummer …\(recorder.serial.suffix(4)) · Protokoll \(recorder.protocolVersion) · \(recorder.rssi) dBm")
-                                    .font(.caption)
-                                Text(model.setUpSerials.contains(recorder.serial) ? "Eingerichtet: tippen zum Verbinden" : "Tippen zum Einrichten (einmalig mit Plaud-Login)")
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
-                        .disabled(model.busy != nil)
-                    }
-                }
+                searchSection
+                if model.autoSync != nil { PlaudAutoSyncSection(model: model) }
                 if !model.setUpSerials.isEmpty {
                     Section {
                         Button("Plaud-Zugang vom iPhone löschen", role: .destructive) { confirmForget = true }
                     }
                 }
-            }
-            // What the recorder sent on its own (battery, status), newest first: helps to learn how it reports a
-            // started recording. "Kopieren" for a bug report (local clipboard only).
-            if !model.reports.isEmpty {
-                Section {
-                    DisclosureGroup("Meldungen des Rekorders (\(model.reports.count))", isExpanded: $showReports) {
-                        ForEach(Array(model.reports.enumerated()), id: \.offset) { _, line in
-                            Text(line).font(.caption2.monospaced()).foregroundStyle(.secondary)
-                        }
-                        Button("Kopieren") {
-                            // Local only: no Universal Clipboard to other devices (hard rule 1).
-                            UIPasteboard.general.setItems([[UTType.plainText.identifier: model.reportsText()]],
-                                                          options: [.localOnly: true])
-                        }
-                    }
-                }
+                if !model.reports.isEmpty { Section { reportsGroup } }
             }
         }
         .navigationTitle("Plaud-Rekorder")
@@ -151,6 +78,185 @@ struct PlaudView: View {
                  + (pending > 0 ? " Achtung: \(pending) Aufnahmen sind noch nicht entschlüsselt und lassen sich danach nicht mehr öffnen." : ""))
         }
     }
+
+    /// Errors, results and a lost connection; while not connected also what runs (connecting, setting up). Empty
+    /// when there is nothing to say, so the recorder stays at the top.
+    @ViewBuilder private var noticesSection: some View {
+        let showsBusy = model.connected == nil && model.busy != nil
+        let showsLost = model.lost != nil && model.busy == nil && model.connected == nil
+        if showsBusy || model.error != nil || model.info != nil || showsLost {
+            Section {
+                if showsBusy { busyRow }
+                if let error = model.error { Text(error).foregroundStyle(.errorText) }
+                if let info = model.info { Text(info) }
+                if showsLost, let lost = model.lost {
+                    HStack {
+                        Button("Erneut verbinden mit \(lost.name ?? "Plaud")") { model.reconnect() }
+                            .buttonStyle(.filled)
+                        Spacer()
+                        Button("OK") { model.dismissLost() }.buttonStyle(.borderless)
+                    }
+                }
+            }
+        }
+    }
+
+    private var busyRow: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) { ProgressView(); Text(model.busy ?? "") }
+            if let progress = model.progress { ProgressView(value: progress) }
+            Button("Abbrechen") { model.cancel() }.buttonStyle(.borderless)
+        }
+        .padding(.vertical, 4)
+    }
+
+    /// Recordings on the recorder that "Neue Aufnahmen laden" would load (not on the iPhone, not deleted there).
+    private var newCount: Int { model.rows?.filter { $0.selectable && !$0.deleted }.count ?? 0 }
+
+    /// The main job of the screen: load what is new. Shows the progress instead while loading.
+    private var transferSection: some View {
+        Section {
+            if model.busy != nil {
+                busyRow
+            } else {
+                if model.rows != nil && newCount == 0 && model.selected.isEmpty {
+                    Label("Alle Aufnahmen sind auf dem iPhone.", systemImage: "checkmark.circle")
+                        .foregroundStyle(.secondary)
+                } else {
+                    Button { model.downloadAll() } label: {
+                        Label(newCount > 0 ? "\(newCount) neue Aufnahme\(newCount == 1 ? "" : "n") laden" : "Neue Aufnahmen laden",
+                              systemImage: "arrow.down.circle.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.filled)
+                    .disabled(!idle)
+                }
+                if !model.selected.isEmpty {
+                    Button { model.downloadSelected() } label: {
+                        Label("Auswahl laden (\(model.selected.count))", systemImage: "checklist")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.tonal)
+                    .disabled(!idle)
+                }
+            }
+        } header: {
+            Text("Übertragung")
+        }
+    }
+
+    private var recordingsSection: some View {
+        Section {
+            let rows = model.rows ?? []
+            if rows.isEmpty { Text("Keine Aufnahmen auf dem Rekorder.").foregroundStyle(.secondary) }
+            ForEach(rows) { row in recordingRow(row) }
+        } header: {
+            HStack {
+                Text("Auf dem Rekorder")
+                Spacer()
+                if model.refreshing {
+                    ProgressView().accessibilityLabel("Liste wird aktualisiert")
+                } else {
+                    Button { model.refresh() } label: {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                    .disabled(!idle)
+                    .accessibilityLabel("Liste aktualisieren")
+                }
+            }
+        } footer: {
+            if model.rows?.contains(where: \.selectable) == true {
+                Text("Kreis antippen, um nur einzelne Aufnahmen zu laden.")
+            }
+        }
+    }
+
+    /// Rarely needed: device details, what the recorder sent on its own, disconnecting, how it works.
+    private var moreSection: some View {
+        Section {
+            if !model.status.isEmpty {
+                DisclosureGroup("Gerätedetails", isExpanded: $showDetails) {
+                    ForEach(model.status, id: \.self) { line in
+                        Text(line).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            if !model.reports.isEmpty { reportsGroup }
+            Button("Verbindung trennen") { model.disconnect() }
+        } header: {
+            Text("Rekorder")
+        } footer: {
+            Text(Self.howItWorks)
+        }
+    }
+
+    private var searchSection: some View {
+        Section {
+            if model.scanning {
+                HStack(spacing: 10) {
+                    ProgressView()
+                    Text("Suche Rekorder …")
+                    Spacer()
+                    Button("Stoppen") { model.stopScan() }.buttonStyle(.borderless)
+                }
+            } else {
+                Button { model.startScan() } label: {
+                    Label("Rekorder suchen", systemImage: "magnifyingglass").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.filled)
+                .disabled(model.busy != nil)
+            }
+            if !model.scanning && model.recorders.isEmpty {
+                Text("Noch kein Rekorder gefunden. Rekorder aufwecken (Taste drücken).")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            ForEach(model.recorders) { recorder in
+                Button { model.select(recorder) } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "recordingtape")
+                            .foregroundStyle(.tint)
+                            .frame(width: 36, height: 36)
+                            .background(Color.accentColor.opacity(0.14), in: Circle())
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(recorder.name ?? "Plaud-Rekorder").font(.headline).foregroundStyle(.primary)
+                            Text(model.setUpSerials.contains(recorder.serial) ? "Eingerichtet: tippen zum Verbinden" : "Tippen zum Einrichten (einmalig mit Plaud-Login)")
+                                .font(.callout).foregroundStyle(.secondary)
+                            Text("Seriennummer …\(recorder.serial.suffix(4)) · Protokoll \(recorder.protocolVersion) · \(recorder.rssi) dBm")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .disabled(model.busy != nil)
+            }
+        } header: {
+            Text("Rekorder verbinden")
+        } footer: {
+            Text(Self.howItWorks)
+        }
+    }
+
+    /// What the recorder sent on its own (battery, status), newest first: helps to learn how it reports a started
+    /// recording. "Kopieren" for a bug report (local clipboard only).
+    private var reportsGroup: some View {
+        DisclosureGroup("Meldungen des Rekorders (\(model.reports.count))", isExpanded: $showReports) {
+            ForEach(Array(model.reports.enumerated()), id: \.offset) { _, line in
+                Text(line).font(.caption2.monospaced()).foregroundStyle(.secondary)
+            }
+            Button("Kopieren") {
+                // Local only: no Universal Clipboard to other devices (hard rule 1).
+                UIPasteboard.general.setItems([[UTType.plainText.identifier: model.reportsText()]],
+                                              options: [.localOnly: true])
+            }
+        }
+    }
+
+    private static let howItWorks = "Offscribe lädt Aufnahmen per Bluetooth vom Rekorder aufs iPhone und transkribiert sie hier. "
+        + "Auf dem Rekorder wird nichts gelöscht. Vorher die Plaud-App schließen und am Rekorder „Sync in idle“ ausschalten. "
+        + "Wechselst du die App, lädt Offscribe weiter, solange iOS es zulässt; sonst geht es beim nächsten Mal an derselben Stelle weiter."
 
     private func recordingRow(_ row: DeviceRecordingRow) -> some View {
         let title = Date(timeIntervalSince1970: TimeInterval(row.sessionId)).formatted(date: .numeric, time: .shortened)

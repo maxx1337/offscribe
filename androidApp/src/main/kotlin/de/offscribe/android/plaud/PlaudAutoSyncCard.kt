@@ -62,6 +62,12 @@ internal fun PlaudAutoSyncCard(state: PlaudState, viewModel: PlaudViewModel) {
         )
     }
 
+    AutoSyncCardContent(state) { if (it) switchOn() else viewModel.disableAutoSync() }
+}
+
+/** The card without the companion-device dialog, also for the screenshot test. */
+@Composable
+internal fun AutoSyncCardContent(state: PlaudState, onSwitch: (Boolean) -> Unit) {
     val on = state.autoSync != null
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -72,7 +78,7 @@ internal fun PlaudAutoSyncCard(state: PlaudState, viewModel: PlaudViewModel) {
                 }
                 Switch(
                     checked = on,
-                    onCheckedChange = { if (it) switchOn() else viewModel.disableAutoSync() },
+                    onCheckedChange = onSwitch,
                     enabled = on || (state.connected != null && state.busy == null),
                     modifier = Modifier.semantics { contentDescription = "Automatisch übertragen" },
                 )
