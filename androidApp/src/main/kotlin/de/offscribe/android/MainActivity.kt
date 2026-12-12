@@ -267,7 +267,6 @@ internal fun App(
                         )
                         Tab.RECORDER -> ScreenScaffold("Plaud-Rekorder") {
                             PlaudScreen(
-                                onOpenRecordings = { tab = Tab.RECORDINGS },
                                 // Back from the recording returns to the recorder tab (tab stays).
                                 onOpenRecording = { recordingId -> openPiece = null; openId = recordingId },
                             )

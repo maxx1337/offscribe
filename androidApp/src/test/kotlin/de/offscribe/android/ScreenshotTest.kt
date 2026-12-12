@@ -12,7 +12,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.material3.SnackbarHostState
 import de.offscribe.android.asr.TranscriptionJobState
+import de.offscribe.android.plaud.AutoSyncCardContent
+import de.offscribe.android.plaud.DeviceRecordingRow
+import de.offscribe.android.plaud.FoundRecorder
+import de.offscribe.android.plaud.PlaudScreenActions
+import de.offscribe.android.plaud.PlaudScreenContent
 import de.offscribe.android.plaud.PlaudState
+import de.offscribe.core.plaud.DeviceRecording
+import de.offscribe.core.plaud.PlaudAdvertisement
 import de.offscribe.android.plaud.RecorderActions
 import de.offscribe.android.plaud.RecorderCardContent
 import de.offscribe.core.plaud.RecorderBattery
@@ -189,10 +196,26 @@ class ScreenshotTest {
         capture("player-wellenform-dunkel")
     }
 
+    /** The whole recorder tab while connected, scrolled out to its full length (tall window). */
     @Test
-    fun plaudRecorderCard() {
-        showRecorderCard(PlaudState(battery = RecorderBattery(76, charging = false), recordingMode = RecordingMode.PERFORMANCE))
+    @Config(qualifiers = "w393dp-h1900dp-xxhdpi")
+    fun plaudScreenConnected() {
+        showPlaudScreen(PLAUD_CONNECTED.copy(selected = setOf(PLAUD_START - 3_600)))
         capture("plaud-rekorder")
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun plaudScreenLoadingDark() {
+        showPlaudScreen(PLAUD_CONNECTED.copy(busy = "Lade Aufnahme 1 von 2 …", progress = 0.42f))
+        capture("plaud-rekorder-laden-dunkel")
+    }
+
+    @Test
+    fun plaudScreenSearching() {
+        val found = FoundRecorder("00:00:00:00:00:01", "PLAUD NOTE", PlaudAdvertisement(0, "000000000042", 20), -58)
+        showPlaudScreen(PlaudState(recorders = listOf(found), setUpSerials = setOf("000000000042")))
+        capture("plaud-rekorder-suchen")
     }
 
     @Test
@@ -219,6 +242,22 @@ class ScreenshotTest {
             ),
         )
         capture("plaud-rekorder-pausiert-dunkel")
+    }
+
+    /** The recorder tab with a made-up state; Robolectric has no Bluetooth to connect a recorder. */
+    private fun showPlaudScreen(state: PlaudState) {
+        compose.setContent {
+            OffscribeTheme {
+                Surface {
+                    PlaudScreenContent(
+                        state, granted = true, PlaudScreenActions(),
+                        autoSyncCard = { AutoSyncCardContent(state) {} },
+                        now = { CARD_NOW }, ticking = false,
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
     }
 
     /** The recorder card of the Plaud screen alone; Robolectric has no Bluetooth to connect a recorder. */
@@ -372,6 +411,23 @@ class ScreenshotTest {
 
         /** Fixed "now" for the recorder card, so the running time is the same in every run (12:34). */
         const val CARD_NOW = 1_800_000_000_000L
+
+        /** Start of the newest made-up recording on the recorder (seconds), a day before [CARD_NOW]. */
+        const val PLAUD_START = 1_799_913_600L
+
+        /** A connected recorder with four recordings: two new, one half loaded, one on the phone. */
+        val PLAUD_CONNECTED = PlaudState(
+            connected = FoundRecorder("00:00:00:00:00:01", "PLAUD NOTE", PlaudAdvertisement(0, "000000000042", 20), -58),
+            rows = listOf(
+                DeviceRecordingRow(DeviceRecording(PLAUD_START, 4_800_000, 0, 0), onPhone = 0, complete = false),
+                DeviceRecordingRow(DeviceRecording(PLAUD_START - 3_600, 1_200_000, 0, 0), onPhone = 0, complete = false),
+                DeviceRecordingRow(DeviceRecording(PLAUD_START - 90_000, 9_600_000, 0, 0), onPhone = 4_800_000, complete = false),
+                DeviceRecordingRow(DeviceRecording(PLAUD_START - 180_000, 2_400_000, 0, 0), onPhone = 2_400_000, complete = true, playableId = "x"),
+            ),
+            battery = RecorderBattery(76, charging = false),
+            recordingMode = RecordingMode.PERFORMANCE,
+            status = listOf("Rauschunterdrückung und Pegelregelung: an", "Protokoll 20, Mono"),
+        )
 
         /** Small rendering differences between machines (anti-aliasing) are not a changed screen. */
         @OptIn(ExperimentalRoborazziApi::class)
