@@ -42,6 +42,11 @@ final class PlaudModel {
     private(set) var rows: [DeviceRecordingRow]?
     private(set) var busy: String?
     private(set) var progress: Double?
+    /// A download runs (with the decryption after it), the downloads ended so far and whether the last one failed: the Live Activity follows the transfer after a
+    /// recording on the recorder until it ends (`TransferFollower`, E-032).
+    private(set) var downloading = false
+    private(set) var downloadsEnded = 0
+    private(set) var lastDownloadFailed = false
     var error: String?
     var info: String?
     /// The connection to this recorder was lost: offer "Erneut verbinden".
@@ -520,8 +525,15 @@ final class PlaudModel {
         info = nil
         progress = 0
         backgroundTime.begin("Plaud-Download")
+        downloading = true
         work = Task {
-            defer { backgroundTime.end("Plaud-Download") }
+            var failed = false
+            defer {
+                downloading = false
+                lastDownloadFailed = failed
+                downloadsEnded += 1
+                backgroundTime.end("Plaud-Download")
+            }
             do {
                 guard let rsa = secrets.decryptor() else { throw SpeechToTextError(message: "Schlüssel fehlt") }
                 await convertLeftovers(serial: recorder.serial, rsa: rsa)
@@ -552,10 +564,12 @@ final class PlaudModel {
                 }
                 if let failure = result.failure, result.outOfSpace {
                     // Nothing started: stay connected.
+                    failed = true
                     info = nil
                     error = failure
                 } else if let failure = result.failure, auto {
                     // The partial file stays; the next automatic attempt continues there.
+                    failed = true
                     await closeDownloader()
                     connected = nil
                     rows = nil
@@ -564,6 +578,7 @@ final class PlaudModel {
                     autoFailed(failure, recorderRecording: false)
                     return
                 } else if let failure = result.failure {
+                    failed = true
                     error = UserMessages.shared.withResumeHint(text: failure)
                     await closeDownloader()
                     lost = recorder
@@ -584,6 +599,7 @@ final class PlaudModel {
                     info = "Die Aufnahme ist geladen und steht in der Aufnahmeliste."
                 }
             } catch {
+                failed = true
                 files.closeOutput()
                 await closeDownloader()
                 connected = nil

@@ -12,6 +12,7 @@ struct OffscribeWidgets: WidgetBundle {
 
 /// Lock screen and Dynamic Island while a recording runs: state, time, the level as a waveform (iPhone microphone
 /// only, like Voice Memos) and buttons to pause, resume and stop (`RecordingControlIntent`, runs in the app).
+/// After a recording on the recorder: its transfer to the iPhone with progress, then the result (E-032).
 /// Colors: system label colors on the system background, so text keeps its contrast in light and dark mode; system red
 /// only for icons and the waveform (graphics, 3:1 is enough), `islandRecording` for red on the always black island.
 struct RecordingLiveActivity: Widget {
@@ -32,6 +33,8 @@ struct RecordingLiveActivity: Widget {
                         Text(state.title)
                             .font(.headline)
                             .foregroundStyle(state.phase == .recording ? Color.islandRecording : .white)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                         Text(state.deviceName)
                             .font(.caption)
                             .foregroundStyle(.white.opacity(0.75))
@@ -39,29 +42,46 @@ struct RecordingLiveActivity: Widget {
                     }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    ElapsedText(state: state)
-                        .font(.title3.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(.white)
-                        .padding(.trailing, 4)
+                    Group {
+                        if state.phase.isTransfer {
+                            PercentText(state: state)
+                        } else {
+                            ElapsedText(state: state)
+                        }
+                    }
+                    .font(.title3.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(.white)
+                    .padding(.trailing, 4)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    HStack(spacing: 12) {
-                        if let levels = state.levels {
-                            LevelWaveform(levels: levels, paused: state.phase == .paused, onBlack: true)
-                                .frame(height: 32)
+                    if state.phase.isTransfer {
+                        TransferProgress(state: state, onBlack: true)
+                            .padding(.horizontal, 4)
+                    } else {
+                        HStack(spacing: 12) {
+                            if let levels = state.levels {
+                                LevelWaveform(levels: levels, paused: state.phase == .paused, onBlack: true)
+                                    .frame(height: 32)
+                            }
+                            Spacer(minLength: 0)
+                            ControlButtons(state: state, size: 40, onBlack: true)
                         }
-                        Spacer(minLength: 0)
-                        ControlButtons(state: state, size: 40, onBlack: true)
+                        .padding(.horizontal, 4)
                     }
-                    .padding(.horizontal, 4)
                 }
             } compactLeading: {
                 StateIcon(state: state, size: 22)
             } compactTrailing: {
-                ElapsedText(state: state)
-                    .font(.footnote.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(state.phase == .recording ? Color.islandRecording : .white)
-                    .frame(maxWidth: 58, alignment: .trailing)
+                Group {
+                    if state.phase.isTransfer {
+                        PercentText(state: state)
+                    } else {
+                        ElapsedText(state: state)
+                    }
+                }
+                .font(.footnote.weight(.semibold).monospacedDigit())
+                .foregroundStyle(state.phase == .recording ? Color.islandRecording : .white)
+                .frame(maxWidth: 58, alignment: .trailing)
             } minimal: {
                 StateIcon(state: state, size: 22)
             }
@@ -89,21 +109,32 @@ private struct LockScreenView: View {
                 Spacer(minLength: 0)
             }
             .accessibilityElement(children: .combine)
-            HStack(spacing: 12) {
-                if let levels = state.levels {
-                    LevelWaveform(levels: levels, paused: state.phase == .paused, onBlack: false)
-                        .frame(height: 40)
-                } else {
+            if state.phase.isTransfer {
+                HStack(spacing: 12) {
                     StateIcon(state: state, size: 44)
+                    TransferProgress(state: state, onBlack: false)
+                    PercentText(state: state)
+                        .font(.title2.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(.primary)
+                        .frame(minWidth: 56, alignment: .trailing)
                 }
-                Spacer(minLength: 0)
-                ElapsedText(state: state)
-                    .font(.title.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(state.phase == .paused ? .secondary : .primary)
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(1)
-                    .frame(maxWidth: 90, alignment: .trailing)
-                ControlButtons(state: state, size: 40, onBlack: false)
+            } else {
+                HStack(spacing: 12) {
+                    if let levels = state.levels {
+                        LevelWaveform(levels: levels, paused: state.phase == .paused, onBlack: false)
+                            .frame(height: 40)
+                    } else {
+                        StateIcon(state: state, size: 44)
+                    }
+                    Spacer(minLength: 0)
+                    ElapsedText(state: state)
+                        .font(.title.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(state.phase == .paused ? .secondary : .primary)
+                        .minimumScaleFactor(0.6)
+                        .lineLimit(1)
+                        .frame(maxWidth: 90, alignment: .trailing)
+                    ControlButtons(state: state, size: 40, onBlack: false)
+                }
             }
         }
     }
@@ -112,6 +143,46 @@ private struct LockScreenView: View {
         var parts = [state.deviceName]
         if state.source == .recorder, let battery = state.batteryPercent { parts.append("Akku \(battery) %") }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// The transfer: a bar while it runs (moving without a known percentage), the step below it, the result after it.
+private struct TransferProgress: View {
+    let state: RecordingActivityAttributes.ContentState
+    let onBlack: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if state.phase == .transferring {
+                // Empty while waiting for the download: no number rather than a wrong one.
+                ProgressView(value: Double(state.transferPercent ?? 0), total: 100)
+                    .tint(onBlack ? .white : .accentColor)
+                    .accessibilityHidden(true)
+            }
+            if let detail = state.transferDetail {
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(onBlack ? Color.white.opacity(0.75) : .secondary)
+                    .lineLimit(1)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// "42 %" while transferring, a sign once it ended.
+private struct PercentText: View {
+    let state: RecordingActivityAttributes.ContentState
+
+    var body: some View {
+        switch state.phase {
+        case .transferring:
+            Text(state.transferPercent.map { "\($0) %" } ?? "")
+        case .transferred:
+            Image(systemName: "checkmark").accessibilityLabel("Fertig")
+        default:
+            Image(systemName: "exclamationmark").accessibilityLabel("Unterbrochen")
+        }
     }
 }
 
@@ -198,7 +269,7 @@ private struct ControlButtons: View {
     }
 }
 
-/// Red dot (or microphone) while recording, pause symbol while paused.
+/// Red dot (or microphone) while recording, pause symbol while paused, arrow, check or warning for the transfer.
 private struct StateIcon: View {
     let state: RecordingActivityAttributes.ContentState
     let size: CGFloat
@@ -207,10 +278,15 @@ private struct StateIcon: View {
         let symbol: String = switch state.phase {
         case .recording: state.source == .phone ? "mic.fill" : "record.circle.fill"
         case .paused: "pause.circle.fill"
+        case .transferring: "arrow.down.circle.fill"
+        case .transferred: "checkmark.circle.fill"
+        case .transferFailed: "exclamationmark.triangle.fill"
         }
         let tint: Color = switch state.phase {
         case .recording: .red
-        case .paused: .orange
+        case .paused, .transferFailed: .orange
+        case .transferring: .teal
+        case .transferred: .green
         }
         Image(systemName: symbol)
             .font(.system(size: size * 0.5, weight: .semibold))

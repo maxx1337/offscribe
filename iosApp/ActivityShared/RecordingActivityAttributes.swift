@@ -3,6 +3,7 @@ import Foundation
 import SwiftUI
 
 /// The Live Activity of a running recording (lock screen, Dynamic Island), shared by the app and the widget extension.
+/// After a recording on the recorder it follows the transfer to the iPhone (`TransferFollower`, E-032).
 /// Plain Swift on purpose: the extension does not link the Kotlin framework. Everything stays on the iPhone: the
 /// activity is started and updated locally, without push (rule 1 in CLAUDE.md).
 struct RecordingActivityAttributes: ActivityAttributes {
@@ -12,6 +13,14 @@ struct RecordingActivityAttributes: ActivityAttributes {
             case recording
             /// A recording is paused; the timer stands at `pausedAt - timerStart`.
             case paused
+            /// The recorder's recording ended and goes to the iPhone; `transferPercent` while known.
+            case transferring
+            /// The transfer ended: the recording is on the iPhone.
+            case transferred
+            /// The transfer stopped with an error; automatic transfer continues it later.
+            case transferFailed
+
+            var isTransfer: Bool { self == .transferring || self == .transferred || self == .transferFailed }
         }
 
         enum Source: String, Codable, Hashable {
@@ -35,12 +44,19 @@ struct RecordingActivityAttributes: ActivityAttributes {
         var levels: [UInt8]?
         /// The buttons can pause and resume (the recorder needs its session id for that). Stop is always offered.
         var canPause: Bool?
+        /// Transfer progress 0…100 (whole percents keep the updates few), nil while waiting or unknown.
+        var transferPercent: Int?
+        /// What the transfer does right now ("Lade Aufnahme 1 von 2 …", "Entschlüssele …").
+        var transferDetail: String?
 
         /// Short German status for the lock screen and VoiceOver.
         var title: String {
             switch phase {
             case .recording: "Nimmt auf"
             case .paused: "Pausiert"
+            case .transferring: "Überträgt"
+            case .transferred: "Auf dem iPhone"
+            case .transferFailed: "Übertragung unterbrochen"
             }
         }
 
