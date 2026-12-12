@@ -966,3 +966,20 @@ Originale behalten, um sie später wieder trennen zu können (Nutzer, 2026-12-11
 - **Oberfläche (beide Apps):** „Auswählen“ in der Liste oder langes Drücken (iOS: Kontextmenü), Aufnahmen antippen,
   „Verbinden“; im Blatt Titel und Reihenfolge (nach Aufnahmezeit vorgeschlagen; Pfeile bzw. Ziehen, mit
   TalkBack/VoiceOver-Aktionen). In der Aufnahme „Teile (n)“ springt zu einem Teil, „In Teile trennen“ im Menü.
+
+## E-034: Gesprochenes Wort beim Abspielen markieren (2026-12-12)
+
+**Anlass:** Beim Abspielen soll im Transkript das gerade gesprochene Wort markiert sein, nicht nur der Satz (Nutzer, 2026-12-12).
+
+**Entscheidung:**
+
+- Wort-Zeiten kommen aus sherpa-onnx: Transducer-Modelle (FastConformer) liefern je Token eine Startzeit
+  (geprüft mit sherpa-onnx 1.13.4, Python, am Testclip `de.wav`: Wörter bei 0,16 … 2,32 s). Der Kern
+  (`core/asr/WordTiming`) fasst Tokens zu den Wörtern des normalisierten Texts zusammen (Satzzeichen hängen am Wort davor).
+- Cohere Transcribe liefert keine Zeiten (sherpa-onnx dekodiert es mit `<|notimestamp|>`,
+  `offline-recognizer-cohere-transcribe-impl.h`). Dann, bei älteren Transkripten und bei Korrekturen, die die Wortzahl
+  ändern, werden die Zeiten innerhalb des Stücks (≤ 20 s) nach Wortlänge geschätzt.
+- Ablage: optionale vierte Spalte in `transkript.tsv` (Millisekunden nach Stückbeginn, durch Kommas getrennt).
+  Alte Dateien bleiben gültig. Verbinden/Trennen (E-033) verschiebt die Zeiten mit.
+- Anzeige: im hervorgehobenen Satz das Wort in Akzentfarbe mit Kontrasttext (WCAG AA, wie die Hauptknöpfe); die Liste
+  scrollt wie bisher satzweise mit. Position wird alle 100 ms abgefragt (vorher 200 ms).
