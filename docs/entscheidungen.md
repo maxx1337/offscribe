@@ -933,7 +933,8 @@ Nach dem Stoppen endet eine laufende Live-Aktivität des Rekorders nicht mehr so
 am Ende „Auf dem iPhone“ oder „Übertragung unterbrochen“ für 10 min. Die Logik steht im Kern
 (`core/plaud/TransferFollower`, getestet); Prozent nur in ganzen Schritten und höchstens alle 2 s. Eine Aktivität, die
 erst bei der Übertragung nötig wäre, kann iOS im Hintergrund nicht starten: ohne Aktivität während der Aufnahme gibt es
-keine Übertragungsanzeige. Die dauerhafte Aktivität „Verbunden“ bleibt abgelehnt. Am Gerät ungeprüft.
+keine Übertragungsanzeige. Die dauerhafte Aktivität „Verbunden“ bleibt abgelehnt, auch nach dem Test am Gerät
+(Mitteilung kommt, Aktivität erst beim Öffnen; Nutzer 2026-12-12: so lassen, auch kein Knopf im Kontrollzentrum).
 
 
 ## E-033: Mehrere Aufnahmen verbinden und wieder trennen (2026-12-11)
