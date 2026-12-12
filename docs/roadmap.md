@@ -198,7 +198,7 @@ Sprecher-Umbenennen teilweise vorhanden. Punkte 3–5 erst nach dem Merge der Pl
   aktueller Satz hervorgehoben (Kern `TranscriptFollower`; Plaud-Ogg wird für die Wiedergabe in eine temporäre
   WAV dekodiert, weil die Systemplayer den Zusatzstrom ablehnen)
 - [ ] **[wartet: Nutzer am Gerät]** Wiedergabe am Gerät prüfen (Plaud-Ogg, Kopfhörer abziehen, Anruf während der Wiedergabe)
-- [ ] **[in Arbeit: Wort beim Abspielen markieren, 2026-12-12, claude/project-thread-g3tkmi]** Beim Abspielen das
+- [x] Beim Abspielen das
   gerade gesprochene Wort markieren und mitscrollen (Wort-Zeitstempel aus sherpa-onnx, sonst geschätzt)
 - [x] Fortschrittsanzeige des Players als Wellenform mit Sprach-Spitzen (Kern `core/audio/Waveform`, Pausen
   zwischen Transkript-Sätzen gedimmt, aktueller Satz hinterlegt, Tippen/Ziehen springt), 10 s zurück/vor,
