@@ -213,11 +213,13 @@ class PlaudDownloader(
         if (transferStore.isDownloaded(serial, recording)) recording.sizeBytes else transferStore.partialLength(serial, recording)
 
     /**
-     * Downloads what is missing. [freeBytes]: free space on the phone; when it is not enough for the pending
-     * recordings ([StorageCheck.beforeDownload]) nothing is downloaded and [Result.failure] says why.
+     * Downloads what is missing, except recordings the user deleted on the phone ([deleted]). [freeBytes]: free space
+     * on the phone; when it is not enough for the pending recordings ([StorageCheck.beforeDownload]) nothing is
+     * downloaded and [Result.failure] says why.
      */
     @Throws(Exception::class)
-    suspend fun downloadPending(freeBytes: Long, progress: Progress): Result = download(null, freeBytes, progress)
+    suspend fun downloadPending(deleted: DeletedPlaudRecordings, freeBytes: Long, progress: Progress): Result =
+        download(null, freeBytes, progress, deleted = deleted)
 
     /**
      * Like [downloadPending], but only the recordings with these session IDs (the user's selection, or the one
@@ -229,17 +231,24 @@ class PlaudDownloader(
 
     /**
      * Automatic transfer (E-025): only recordings started after [newerThan] ([AutoSyncRecorder.newerThan]) that are not
-     * on the phone yet. One list request; [Result.pendingCount] 0 when there is nothing new.
+     * on the phone yet and not deleted by the user ([deleted]). One list request; [Result.pendingCount] 0 when there
+     * is nothing new.
      */
     @Throws(Exception::class)
-    suspend fun downloadNewerThan(newerThan: Long, freeBytes: Long, progress: Progress): Result {
+    suspend fun downloadNewerThan(newerThan: Long, deleted: DeletedPlaudRecordings, freeBytes: Long, progress: Progress): Result {
         val listing = client.listRecordings()
-        val ids = AutoSyncPolicy.toLoad(listing, newerThan) { false }.toSet()
+        val ids = AutoSyncPolicy.toLoad(listing, newerThan, serial, deleted) { false }.toSet()
         return download(ids, freeBytes, progress, listing)
     }
 
-    private suspend fun download(only: Set<Long>?, freeBytes: Long, progress: Progress, listing: List<DeviceRecording>? = null): Result {
-        val pending = sync.pending(listing ?: client.listRecordings(), only)
+    private suspend fun download(
+        only: Set<Long>?,
+        freeBytes: Long,
+        progress: Progress,
+        listing: List<DeviceRecording>? = null,
+        deleted: DeletedPlaudRecordings = DeletedPlaudRecordings.EMPTY,
+    ): Result {
+        val pending = sync.pending(listing ?: client.listRecordings(), only, deleted)
         val missing = pending.sumOf { maxOf(0L, it.sizeBytes - transferStore.partialLength(serial, it)) }
         val space = StorageCheck.beforeDownload(freeBytes, missing, pending.sumOf { it.sizeBytes })
         if (space is StorageVerdict.Blocked) return Result(emptyList(), pending.size, space.message, disconnected = false, outOfSpace = true)

@@ -262,6 +262,7 @@ internal fun PlaudRecordingCard(
                 Text(title, style = MaterialTheme.typography.bodyLarge)
                 val status = when {
                     row.complete -> "auf dem Handy"
+                    row.deleted -> "gelöscht, wird nicht automatisch geladen"
                     row.onPhone > 0 -> "teilweise geladen (${row.onPhone * 100 / row.recording.sizeBytes.coerceAtLeast(1)} %)"
                     else -> "neu"
                 }

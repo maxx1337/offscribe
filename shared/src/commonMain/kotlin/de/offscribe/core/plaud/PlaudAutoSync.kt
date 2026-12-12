@@ -127,10 +127,17 @@ class AutoSyncPolicy {
 
         /**
          * Session IDs to load on their own from [listing]: started after [AutoSyncRecorder.newerThan], not empty,
-         * not on the phone yet ([onPhone] says which are complete), oldest first.
+         * not on the phone yet ([onPhone] says which are complete), not deleted by the user ([deleted] for the
+         * recorder [serial]), oldest first.
          */
-        fun toLoad(listing: List<DeviceRecording>, newerThan: Long, onPhone: (DeviceRecording) -> Boolean): List<Long> =
-            listing.filter { it.sessionId > newerThan && it.sizeBytes > 0 && !onPhone(it) }
+        fun toLoad(
+            listing: List<DeviceRecording>,
+            newerThan: Long,
+            serial: String = "",
+            deleted: DeletedPlaudRecordings = DeletedPlaudRecordings.EMPTY,
+            onPhone: (DeviceRecording) -> Boolean,
+        ): List<Long> =
+            listing.filter { it.sessionId > newerThan && it.sizeBytes > 0 && !deleted.contains(serial, it.sessionId) && !onPhone(it) }
                 .sortedBy { it.sessionId }
                 .map { it.sessionId }
     }

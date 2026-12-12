@@ -65,13 +65,13 @@ class PlatformAdaptersTest {
         assertEquals(0, downloader.onPhone(list[0]))
         val progress = ArrayList<Int>()
         // Not enough room: nothing is downloaded, the reason is a text for the user.
-        val full = downloader.downloadPending(0) { _, _, _, _ -> error("no download expected") }
+        val full = downloader.downloadPending(DeletedPlaudRecordings.EMPTY, 0) { _, _, _, _ -> error("no download expected") }
         assertTrue(full.failure!!.startsWith("Zu wenig freier Speicher"))
         assertTrue(full.downloaded.isEmpty())
         assertTrue(full.outOfSpace)
         assertTrue(store.originals.isEmpty())
 
-        val result = downloader.downloadPending(Long.MAX_VALUE) { index, count, _, _ -> progress += index; assertEquals(2, count) }
+        val result = downloader.downloadPending(DeletedPlaudRecordings.EMPTY, Long.MAX_VALUE) { index, count, _, _ -> progress += index; assertEquals(2, count) }
         assertNull(result.failure)
         assertFalse(result.disconnected)
         assertEquals(2, result.downloaded.size)
@@ -103,12 +103,39 @@ class PlatformAdaptersTest {
         val downloader = PlaudDownloader(link, identity, ToyRsa.decryptor, 20, serial, store)
         downloader.unlock()
         // Switched on after the first recording: only the second one is new.
-        val result = downloader.downloadNewerThan(1_765_000_000L, Long.MAX_VALUE) { _, count, _, _ -> assertEquals(1, count) }
+        val result = downloader.downloadNewerThan(1_765_000_000L, DeletedPlaudRecordings.EMPTY, Long.MAX_VALUE) { _, count, _, _ -> assertEquals(1, count) }
         assertNull(result.failure)
         assertEquals(listOf(1_765_000_500L), result.downloaded.map { it.sessionId })
         assertEquals(setOf(1_765_000_500L), store.originals.keys)
         // Nothing new any more.
-        assertEquals(0, downloader.downloadNewerThan(1_765_000_000L, Long.MAX_VALUE) { _, _, _, _ -> error("no download expected") }.pendingCount)
+        assertEquals(0, downloader.downloadNewerThan(1_765_000_000L, DeletedPlaudRecordings.EMPTY, Long.MAX_VALUE) { _, _, _, _ -> error("no download expected") }.pendingCount)
+    }
+
+    @Test
+    fun recordingDeletedOnThePhoneIsNotLoadedAutomaticallyButByHand() = runTest {
+        val (link, wire) = backgroundScope.bridge()
+        backgroundScope.launch { FakePlaudDevice(wire, ToyRsa::wrap, signature, "user_9", recordings).run() }
+        val store = MemoryStore()
+        val downloader = PlaudDownloader(link, identity, ToyRsa.decryptor, 20, serial, store)
+        downloader.unlock()
+        val newRecording = 1_765_000_500L
+        assertEquals(listOf(newRecording), downloader.downloadNewerThan(1_765_000_000L, DeletedPlaudRecordings.EMPTY, Long.MAX_VALUE) { _, _, _, _ -> }.downloaded.map { it.sessionId })
+        // The user deletes it in the app: the folder is gone, the recorder still lists it (hard rule 2).
+        store.originals.remove(newRecording)
+        val deleted = DeletedPlaudRecordings.EMPTY.adding(serial, newRecording)
+        val listed = downloader.list().first { it.sessionId == newRecording }
+        assertEquals(0, downloader.onPhone(listed))
+        // Automatic transfer leaves it deleted (before the fix it came back with the next list) ...
+        assertEquals(0, downloader.downloadNewerThan(1_765_000_000L, deleted, Long.MAX_VALUE) { _, _, _, _ -> error("no download expected") }.pendingCount)
+        assertTrue(store.originals.isEmpty())
+        // ... a deleted recording of another recorder does not count ...
+        assertEquals(1, downloader.downloadNewerThan(1_765_000_000L, DeletedPlaudRecordings.EMPTY.adding("OTHER", newRecording), 0) { _, _, _, _ -> }.pendingCount)
+        // ... "Neue Aufnahmen laden" leaves it too ...
+        assertEquals(0, downloader.downloadPending(deleted.adding(serial, 1_765_000_000L), Long.MAX_VALUE) { _, _, _, _ -> error("no download expected") }.pendingCount)
+        // ... and loading it by hand works again.
+        val again = downloader.downloadOnly(listOf(newRecording), Long.MAX_VALUE) { _, _, _, _ -> }
+        assertNull(again.failure)
+        assertEquals(setOf(newRecording), store.originals.keys)
     }
 
     @Test

@@ -189,6 +189,7 @@ struct PlaudView: View {
 
     private static func status(_ row: DeviceRecordingRow) -> String {
         if row.complete { return "auf dem iPhone" }
+        if row.deleted { return "gelöscht, wird nicht automatisch geladen" }
         if row.onPhone > 0 { return "teilweise geladen (\(row.onPhone * 100 / max(row.sizeBytes, 1)) %)" }
         return "neu"
     }

@@ -16,6 +16,8 @@ struct DeviceRecordingRow: Identifiable, Equatable {
     var scene: Int32 = 0
     /// The recording's folder once it is downloaded and decrypted: it opens in the player right away.
     var playableId: String? = nil
+    /// Deleted in Offscribe and not loaded again since: automatic transfer leaves it (E-025, Nachtrag 2026-12-12).
+    var deleted = false
     var complete: Bool { onPhone >= sizeBytes }
     /// Empty recordings cannot be downloaded (`PlaudSync.pending` skips them).
     var selectable: Bool { !complete && sizeBytes > 0 }
@@ -533,7 +535,7 @@ final class PlaudModel {
                 let result = if let only {
                     try await downloader.downloadOnly(sessionIds: only.sorted().map { KotlinLong(value: $0) }, freeBytes: freeBytes, progress: relay)
                 } else {
-                    try await downloader.downloadPending(freeBytes: freeBytes, progress: relay)
+                    try await downloader.downloadPending(deleted: store.deletedPlaud(), freeBytes: freeBytes, progress: relay)
                 }
                 files.closeOutput()
                 for recording in result.downloaded {
@@ -641,6 +643,7 @@ final class PlaudModel {
     /// The Plaud screen appeared: the user's go for automatic transfer after a "Trennen" or too many failures.
     func screenAppeared() {
         screenVisible = true
+        reloadRowsFromPhone()
         guard autoSync != nil else { return }
         autoPolicy.resume()
         autoPausedByUser = false
@@ -684,6 +687,7 @@ final class PlaudModel {
 
     private func makeRows(_ downloader: PlaudDownloader, _ listing: [DeviceRecording], serial: String) async throws -> [DeviceRecordingRow] {
         var rows: [DeviceRecordingRow] = []
+        let deleted = store.deletedPlaud()
         for recording in listing.sorted(by: { $0.sessionId > $1.sessionId }) {
             let onPhone = try await downloader.onPhone(recording: recording).int64Value
             var playableId: String?
@@ -692,9 +696,22 @@ final class PlaudModel {
                 playableId = dir.lastPathComponent
             }
             rows.append(DeviceRecordingRow(sessionId: recording.sessionId, sizeBytes: recording.sizeBytes, onPhone: onPhone,
-                                           attribute: recording.attribute, scene: recording.scene, playableId: playableId))
+                                           attribute: recording.attribute, scene: recording.scene, playableId: playableId,
+                                           deleted: onPhone < recording.sizeBytes && deleted.contains(serial: serial, sessionId: recording.sessionId)))
         }
         return rows
+    }
+
+    /// The iPhone side of the rows again, without asking the recorder: a recording deleted in the list meanwhile shows
+    /// as loadable right away instead of "auf dem iPhone" until the next refresh.
+    private func reloadRowsFromPhone() {
+        guard let recorder = connected, let downloader, let current = rows, busy == nil, !refreshing else { return }
+        Task {
+            let listing = current.map { DeviceRecording(sessionId: $0.sessionId, sizeBytes: $0.sizeBytes, scene: $0.scene, attribute: $0.attribute) }
+            guard let fresh = try? await makeRows(downloader, listing, serial: recorder.serial),
+                  connected?.serial == recorder.serial, rows == current else { return }
+            rows = fresh
+        }
     }
 
     /// Recordings downloaded earlier whose decryption did not finish (app closed, error).
@@ -1065,7 +1082,8 @@ final class PlaudModel {
     private func loadNewAutomatically(_ rows: [DeviceRecordingRow]) {
         // The recorder reported a running recording (20 without 23): its listed size still grows. 23 refreshes again.
         guard let autoSync, connected?.serial == autoSync.serial, !recorderRecording else { return }
-        let ids = rows.filter { $0.sessionId > autoSync.newerThan && $0.selectable }.map(\.sessionId)
+        // Recordings the user deleted here stay deleted (E-025, Nachtrag 2026-12-12).
+        let ids = rows.filter { $0.sessionId > autoSync.newerThan && $0.selectable && !$0.deleted }.map(\.sessionId)
         guard !ids.isEmpty else { return }
         autoStatus = ids.count == 1 ? "Lädt 1 neue Aufnahme automatisch …" : "Lädt \(ids.count) neue Aufnahmen automatisch …"
         download(only: Set(ids), play: nil, auto: true)

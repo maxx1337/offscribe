@@ -706,6 +706,16 @@ dem Dienst 0x504C aus der Werbung des Rekorders (geht auch im Hintergrund), verg
 mit der neuen Kennung. Gespeichert wird sie erst nach erfolgreichem Entsperren. Grenze: die Seriennummer steht offen in
 der Werbung; ein Gerät, das sie nachahmt, bekäme den Verbindungsversuch (wie beim Tippen auf „Verbinden“ nach einer Suche). Android hat dieselbe Grenze (Begleitgerät über die Adresse), dort ungeprüft.
 
+**Nachtrag (2026-12-12, gelöschte Aufnahmen):** Der Nutzer löschte eine geladene Plaud-Aufnahme in Offscribe; nach dem
+Schließen und Öffnen lud „Automatisch übertragen“ sie wieder vom Rekorder, man bekam sie also nie weg. Ursache: der
+Rekorder behält jede Aufnahme (harte Regel 2), und als „auf dem Handy“ galt nur, was einen Ordner mit `plaud.bin` hat.
+Offscribe merkt sich deshalb gelöschte Plaud-Aufnahmen (Seriennummer und `session_id`) in `plaud-geloescht.txt` im
+Aufnahmeordner (nur auf dem Handy, Kern `DeletedPlaudRecordings`). Automatisch übertragen und „Neue Aufnahmen laden“
+lassen sie aus; von Hand ausgewählt oder mit „Laden und abspielen“ lädt Offscribe sie wieder und streicht sie von der
+Liste. Die Liste auf dem Rekorder-Bildschirm zeigt sie als „gelöscht, wird nicht automatisch geladen“ und liest beim
+Öffnen des Bildschirms den Stand auf dem Handy neu (vorher galt eine eben gelöschte Aufnahme bis zum nächsten
+Aktualisieren weiter als „auf dem Handy“). Am Gerät ungeprüft.
+
 ## E-026: Sprechertrennung mit der Segmentierung von pyannote community-1, kleine Sprecher anschließen (2026-12-10)
 
 **Kontext:** Im Raum zerfallen Personen weiter in mehrere Sprecher (iPhone: 7 statt 4), CallHome hatte 19 % DER.

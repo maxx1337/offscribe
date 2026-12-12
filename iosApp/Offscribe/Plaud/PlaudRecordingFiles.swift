@@ -87,6 +87,8 @@ final class PlaudRecordingFiles: NSObject, BlockingPlaudTransferStore {
                                  plaudSerial: serial, plaudSessionId: KotlinLong(value: sessionId))
         let dir = try store.create(info)
         folders[key(serial, sessionId)] = dir
+        // Loaded again by hand after the user deleted it: automatic transfer may count it as on the iPhone again.
+        try? store.updateDeletedPlaud { $0.removing(serial: serial, sessionId: sessionId) }
         return dir
     }
 
