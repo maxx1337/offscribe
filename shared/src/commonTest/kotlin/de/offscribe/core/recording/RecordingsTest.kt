@@ -71,6 +71,21 @@ class RecordingsTest {
     }
 
     @Test
+    fun transcriptKeepsWordTimesAndReadsOldLines() {
+        val text = TranscriptCodec.encode(listOf(
+            TranscriptSegment(1.5, 3.0, "Hallo du", listOf(1.62, 2.1)),
+            TranscriptSegment(4.0, 5.0, "ohne"),
+        ))
+        assertTrue(text.contains("Hallo du\t120,600\n"))
+        val decoded = TranscriptCodec.decode(text)
+        assertEquals(listOf(1.62, 2.1), decoded[0].wordStarts.map { kotlin.math.round(it * 1000) / 1000 })
+        assertEquals(emptyList(), decoded[1].wordStarts)
+        assertEquals("ohne", decoded[1].text)
+        assertFailsWith<IllegalArgumentException> { TranscriptCodec.decode("offscribe-transkript 1\n1.0\t2.0\ta\tx\n") }
+        assertEquals(listOf(0.5, 2.5), TranscriptSegment(1.0, 3.0, "a b", listOf(1.5, 3.5)).shifted(-1.0).wordStarts)
+    }
+
+    @Test
     fun emptyTranscriptAndBrokenFiles() {
         assertEquals(0, TranscriptCodec.decode(TranscriptCodec.encode(emptyList())).size)
         assertFailsWith<IllegalArgumentException> { TranscriptCodec.decode("x") }

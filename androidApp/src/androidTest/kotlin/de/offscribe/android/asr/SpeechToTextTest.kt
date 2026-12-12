@@ -66,6 +66,18 @@ class SpeechToTextTest {
     }
 
     @Test
+    fun givesTheStartOfEveryWord() {
+        // sherpa-onnx 1.13.4 (Python) on the same clip: words start at 0.16, 0.4, … 2.32 s (clip 2.75 s long).
+        SpeechToText(model, modelDir.absolutePath, numThreads = 2).use { stt ->
+            val result = stt.transcribeTimed(testClip())
+            assertEquals(9, result.wordStarts.size)
+            assertEquals(0.16, result.wordStarts.first(), 0.1)
+            assertEquals(2.32, result.wordStarts.last(), 0.1)
+            assertTrue(result.wordStarts.zipWithNext().all { (a, b) -> a < b })
+        }
+    }
+
+    @Test
     fun silenceGivesNoText() {
         SpeechToText(model, modelDir.absolutePath, numThreads = 2).use { stt ->
             val silence = PcmAudio(FloatArray(16000 * 2), 16000)

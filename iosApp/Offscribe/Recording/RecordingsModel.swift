@@ -193,7 +193,7 @@ final class RecordingsModel {
         self.reviews = reviews
         searchDocuments = recordings.compactMap { recording in
             guard let transcript = recording.transcript else { return nil }
-            let segments = transcript.map { TranscriptSegment(startSeconds: $0.startSeconds, endSeconds: $0.endSeconds, text: $0.text) }
+            let segments = transcript.map { $0.segment }
             let speakers = recording.speakersText.flatMap { try? RecordingSpeakersCodec.shared.decode(text: $0) }
             return SearchDocument.Companion.shared.of(recordingId: recording.id, title: recording.title,
                                                      startedAtMillis: Int64(recording.startedAt.timeIntervalSince1970 * 1000),
@@ -299,7 +299,7 @@ final class RecordingsModel {
     func editPiece(_ id: String, index: Int, text: String) {
         changeFiles(id) {
             guard let pieces = store.get(id)?.transcript else { throw SpeechToTextError(message: "Kein Transkript") }
-            let current = pieces.map { TranscriptSegment(startSeconds: $0.startSeconds, endSeconds: $0.endSeconds, text: $0.text) }
+            let current = pieces.map { $0.segment }
             let edited = TranscriptEdits.shared.replaceText(segments: current, index: Int32(index), text: text)
             if TranscriptEdits.shared.differs(a: current, b: edited) { try store.saveEditedTranscript(edited, for: id) }
         }

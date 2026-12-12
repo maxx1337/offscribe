@@ -23,6 +23,18 @@ class TranscriptFollowerTest {
     }
 
     @Test
+    fun highlightsTheWordBeingSpoken() {
+        val f = TranscriptFollower(listOf(TranscriptSegment(1.0, 3.0, "Alles hat ein Ende.", listOf(1.2, 1.6, 2.0, 2.3))))
+        assertEquals(-1, f.wordIndexAt(0, 1.1), "before the first word")
+        assertEquals(0, f.wordIndexAt(0, 1.2))
+        assertEquals(1, f.wordIndexAt(0, 1.9))
+        assertEquals(3, f.wordIndexAt(0, 2.9))
+        assertEquals(-1, f.wordIndexAt(0, 3.0), "pause after the piece")
+        assertEquals(-1, f.wordIndexAt(5, 2.0), "no such piece")
+        assertEquals(TimedWord(14, 19, 2.3), f.words(0)[3])
+    }
+
+    @Test
     fun emptyTranscriptHasNothingToHighlight() {
         assertEquals(-1, TranscriptFollower(emptyList()).indexAt(3.0))
     }

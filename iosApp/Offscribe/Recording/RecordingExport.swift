@@ -86,7 +86,7 @@ enum RecordingExport {
 
     private static func document(_ recording: StoredRecording, review: SpeakerReview?) throws -> ExportDocument {
         guard let transcript = recording.transcript else { throw SpeechToTextError(message: "Noch kein Transkript") }
-        let segments = transcript.map { TranscriptSegment(startSeconds: $0.startSeconds, endSeconds: $0.endSeconds, text: $0.text) }
+        let segments = transcript.map { $0.segment }
         let date = recording.startedAt.formatted(date: .numeric, time: .shortened)
         return ExportDocument.Companion.shared.of(title: recording.title, dateText: date, segments: segments, review: review)
     }

@@ -131,7 +131,7 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
 - Aufnahme in der App (E-012): Android `PhoneRecorder` + Foreground-Service `RecordingService` (Typ `microphone`),
   iOS `PhoneRecorder`/`MicrophoneCapture` (Hintergrundmodus `audio`); nach dem Stoppen automatisch transkribieren.
   iOS teilt eine Erkennung (`AsrWorker.shared`) zwischen Testbildschirm und Aufnahmen.
-- Phase 5 (Alltag): App-Sperre (E-017), klare Fehlerzustände, Abspielen und Mitlesen (`TranscriptFollower`,
+- Phase 5 (Alltag): App-Sperre (E-017), klare Fehlerzustände, Abspielen und Mitlesen (`TranscriptFollower`, gesprochenes Wort markiert über `WordTiming`, E-034,
   Plaud-Ogg über temporäre WAV), Transkript bearbeiten und Suche über alle Transkripte sind in beiden Apps.
   Export über das Teilen-Menü auf ausdrücklichen Tipp (E-018, `core/export`, Android `RecordingExport` mit
   FileProvider nur für `cache/export/`). Backup ist zurückgestellt.

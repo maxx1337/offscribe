@@ -212,7 +212,7 @@ struct RecordingStore: Sendable {
 
     /// Writes the transcript (shared `TranscriptCodec`, keeps the times for the speaker assignment later).
     func saveTranscript(_ pieces: [TranscriptPiece], for id: String) throws {
-        let segments = pieces.map { TranscriptSegment(startSeconds: $0.startSeconds, endSeconds: $0.endSeconds, text: $0.text) }
+        let segments = pieces.map { $0.segment }
         // A new transcription replaces the user's corrections and the version they were made on. Removed first,
         // so a crash in between can never pair the new transcript with an old "original".
         let original = try dir(id).appendingPathComponent(RecordingFiles.shared.TRANSCRIPT_ORIGINAL)
@@ -260,7 +260,7 @@ struct RecordingStore: Sendable {
         var transcript: [TranscriptPiece]?
         if let text = try? String(contentsOf: dir.appendingPathComponent(RecordingFiles.shared.TRANSCRIPT), encoding: .utf8),
            let segments = try? TranscriptCodec.shared.decode(text: text) {
-            transcript = segments.map { TranscriptPiece(startSeconds: $0.startSeconds, endSeconds: $0.endSeconds, text: $0.text) }
+            transcript = segments.map { TranscriptPiece($0) }
         }
         return StoredRecording(
             id: info.id,

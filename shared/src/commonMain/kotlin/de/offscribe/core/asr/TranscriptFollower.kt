@@ -35,6 +35,28 @@ class TranscriptFollower(private val segments: List<TranscriptSegment>) {
         return found
     }
 
+    private val wordCache = arrayOfNulls<List<TimedWord>>(segments.size)
+
+    /** The words of piece [index] with their times ([WordTiming.words]); computed once. */
+    fun words(index: Int): List<TimedWord> {
+        require(index in segments.indices) { "No piece $index" }
+        return wordCache[index] ?: WordTiming.words(segments[index]).also { wordCache[index] = it }
+    }
+
+    /**
+     * Index of the word of piece [index] being spoken at [positionSeconds]: the last one that has started, as long
+     * as the piece has not ended. -1 before its first word, after its end (a pause) and for an empty piece.
+     */
+    fun wordIndexAt(index: Int, positionSeconds: Double): Int {
+        if (index !in segments.indices || positionSeconds >= segments[index].endSeconds) return -1
+        val words = words(index)
+        var found = -1
+        for (i in words.indices) {
+            if (words[i].startSeconds <= positionSeconds) found = i else break
+        }
+        return found
+    }
+
     /**
      * Where playback starts for a tap on piece [index]: slightly before it, so the first word is not cut off
      * (VAD pieces start right at the speech).

@@ -23,7 +23,7 @@ object TranscriptEdits {
     fun replaceText(segments: List<TranscriptSegment>, index: Int, text: String): List<TranscriptSegment> {
         require(index in segments.indices) { "No piece $index" }
         val cleaned = text.trim().replace(WHITESPACE, " ")
-        return segments.mapIndexed { i, s -> if (i == index) TranscriptSegment(s.startSeconds, s.endSeconds, cleaned) else s }
+        return segments.mapIndexed { i, s -> if (i == index) s.withText(cleaned) else s }
     }
 
     /** True if piece texts differ (times are never edited). */

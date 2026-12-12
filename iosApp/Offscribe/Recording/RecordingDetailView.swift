@@ -156,7 +156,8 @@ final class RecordingPlayer {
                     if player.currentTime == 0 { self.position = self.duration }
                     return
                 }
-                try? await Task.sleep(for: .milliseconds(200))
+                // Often enough for the word highlight (words last ~0.2–0.5 s).
+                try? await Task.sleep(for: .milliseconds(100))
             }
         }
     }
@@ -313,7 +314,7 @@ struct RecordingDetailView: View {
     private var shownPieces: [TranscriptPiece] { transcribing ? model.partial : (recording.transcript ?? []) }
 
     private static func segments(_ pieces: [TranscriptPiece]) -> [TranscriptSegment] {
-        pieces.map { TranscriptSegment(startSeconds: $0.startSeconds, endSeconds: $0.endSeconds, text: $0.text) }
+        pieces.map { $0.segment }
     }
 
     /// Follower and speaker labels for the pieces now shown (live text, or the new transcript once it is saved).
@@ -592,7 +593,7 @@ struct RecordingDetailView: View {
     private func transcriptText(_ transcript: [TranscriptPiece]) -> String {
         guard let review else { return TranscriptPieces.withTimestamps(transcript) }
         return review.format(segments: transcript.map {
-            TranscriptSegment(startSeconds: $0.startSeconds, endSeconds: $0.endSeconds, text: $0.text)
+            $0.segment
         })
     }
 
@@ -604,7 +605,10 @@ struct RecordingDetailView: View {
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 2) {
                 ForEach(Array(pieces.enumerated()), id: \.offset) { index, piece in
-                    pieceRow(index: index, piece: piece, highlighted: index == current, marked: marked.contains(index))
+                    // The word being spoken stands out inside the highlighted piece (karaoke-style reading along).
+                    let word = index == current && !editMode
+                        ? Int(follower.wordIndexAt(index: Int32(index), positionSeconds: player.position)) : -1
+                    pieceRow(index: index, piece: piece, highlighted: index == current, word: word, marked: marked.contains(index))
                 }
             }
         }
@@ -620,7 +624,23 @@ struct RecordingDetailView: View {
         }
     }
 
-    private func pieceRow(index: Int, piece: TranscriptPiece, highlighted: Bool, marked: Bool) -> some View {
+    /// `text` with word `word` of the follower's piece `index` on an accent fill (contrast as `FilledButtonStyle`).
+    private func highlightedText(_ text: String, index: Int, word: Int) -> AttributedString {
+        let words = word >= 0 ? follower.words(index: Int32(index)) : []
+        guard word < words.count else { return AttributedString(text) }
+        // Kotlin positions count UTF-16 units, like NSString.
+        let length = text.utf16.count
+        let start = min(Int(words[word].start), length)
+        let end = min(Int(words[word].end), length)
+        let a = String.Index(utf16Offset: start, in: text)
+        let b = String.Index(utf16Offset: end, in: text)
+        var marked = AttributedString(String(text[a..<b]))
+        marked.backgroundColor = Color.accentColor
+        marked.foregroundColor = Color.labelOnAccent
+        return AttributedString(String(text[..<a])) + marked + AttributedString(String(text[b...]))
+    }
+
+    private func pieceRow(index: Int, piece: TranscriptPiece, highlighted: Bool, word: Int, marked: Bool) -> some View {
         let label: String? = index < labels.count ? labels[index] : nil
         let time = TranscriptFormat.shared.timestamp(seconds: piece.startSeconds) + (label.map { " · \($0)" } ?? "")
         return Button {
@@ -640,7 +660,7 @@ struct RecordingDetailView: View {
                         Text("⚑ Markierung").font(.caption).foregroundStyle(.warningText)
                     }
                 }
-                Text(piece.text)
+                Text(highlightedText(piece.text, index: index, word: word))
                     .font(.body)
                     .foregroundStyle(.primary)
                     .multilineTextAlignment(.leading)
