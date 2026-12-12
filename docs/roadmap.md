@@ -64,6 +64,9 @@ Ablauf vor jeder Code-Arbeit:
   (Nutzer, 2026-12-11, E-032); iPhone-Aufnahmen lassen sich pausieren
 - [ ] **[wartet: Nutzer am Gerät]** Live-Aktivität: Knöpfe bei gesperrtem iPhone (iPhone-Aufnahme und Rekorder),
   Wellenform bei langer Aufnahme (drosselt iOS?), Pause in der App
+- [ ] **[in Arbeit: Claude (Thread „Live-Aktivität bei Geräteaufnahme“), 2026-12-12, claude/project-thread-wey62n]**
+  Live-Aktivität (iOS): Rekorder-Aufnahme bei geschlossener App melden, nach dem Stoppen Übertragung mit Fortschritt
+  (Nutzer, 2026-12-12)
 - [x] Aufnahme mit Pause (aus der App) war nach dem Laden „nicht lesbar“ (Nutzer, 2026-12-11): Meldung nennt jetzt den
   technischen Grund, verkettete Ogg-Streams werden gelesen. Ursache am Gerät unbestätigt
 - [x] Aufnahme mit Pause: am Gerät fehlt nach der Pause eine Ogg-Seite („sequence 14 after 12“, Nutzer 2026-12-11).
