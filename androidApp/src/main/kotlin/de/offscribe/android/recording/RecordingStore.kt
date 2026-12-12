@@ -11,6 +11,7 @@ import de.offscribe.core.audio.PlaudAudioHeader
 import de.offscribe.core.recording.RecordingFiles
 import de.offscribe.core.recording.RecordingMarksCodec
 import de.offscribe.core.audio.PlaudMarkScanner
+import de.offscribe.core.plaud.DeletedPlaudRecordings
 import de.offscribe.core.recording.RecordingInfo
 import de.offscribe.core.recording.RecordingInfoCodec
 import de.offscribe.core.recording.RecordingMerge
@@ -216,6 +217,9 @@ class RecordingStore(context: Context) {
     }
 
     companion object {
+        /** Several stores (recordings, Plaud) share the list of deleted Plaud recordings. */
+        private val DELETED_LOCK = Any()
+
         /** `markierungen.txt`, written to a temporary file and renamed, so a reader never sees half of it. */
         fun writeMarks(dir: File, marks: List<Long>) {
             val part = File(dir, RecordingFiles.MARKS + ".neu")
@@ -263,7 +267,36 @@ class RecordingStore(context: Context) {
     fun allDirs(): List<File> =
         root.listFiles { f -> f.isDirectory && RecordingFiles.isValidId(f.name) }?.toList() ?: emptyList()
 
-    fun delete(id: String): Boolean = dir(id).deleteRecursively()
+    /**
+     * Deletes the recording's folder. A Plaud recording is remembered as deleted ([DeletedPlaudRecordings]), so
+     * automatic transfer does not load it from the recorder again (E-025, Nachtrag 2026-12-12).
+     */
+    fun delete(id: String): Boolean {
+        val info = info(id)
+        val dir = dir(id)
+        val ok = dir.deleteRecursively()
+        val serial = info?.plaudSerial
+        val sessionId = info?.plaudSessionId
+        if (!dir.exists() && info?.source == RecordingSource.PLAUD && serial != null && sessionId != null) {
+            runCatching { updateDeletedPlaud { it.adding(serial, sessionId) } }
+        }
+        return ok
+    }
+
+    /** Plaud recordings the user deleted here (automatic transfer skips them). */
+    fun deletedPlaud(): DeletedPlaudRecordings = synchronized(DELETED_LOCK) {
+        val file = File(root, DeletedPlaudRecordings.FILE)
+        DeletedPlaudRecordings.decode(runCatching { file.takeIf { it.isFile }?.readText() }.getOrNull())
+    }
+
+    /** Changes the list of deleted Plaud recordings (written next to it and renamed). */
+    fun updateDeletedPlaud(change: (DeletedPlaudRecordings) -> DeletedPlaudRecordings) = synchronized(DELETED_LOCK) {
+        val current = deletedPlaud()
+        val next = change(current)
+        if (next == current) return@synchronized
+        root.mkdirs()
+        writeReplacing(File(root, DeletedPlaudRecordings.FILE), next.encode())
+    }
 }
 
 /** `transkription-status.txt` next to a recording (core: [de.offscribe.core.recording.TranscriptionStatusCodec]). */

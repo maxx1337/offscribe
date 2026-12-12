@@ -77,6 +77,8 @@ class PlaudRecordingFiles(private val store: RecordingStore) : PlaudTransferStor
         val id = RecordingFiles.createId(start.year, start.monthValue, start.dayOfMonth, start.hour, start.minute, start.second)
         val title = RecordingTitles.plaud(start.year, start.monthValue, start.dayOfMonth, start.hour, start.minute)
         val dir = store.create(RecordingInfo(id, RecordingSource.PLAUD, title, recording.sessionId * 1000, serial, recording.sessionId))
+        // Loaded again by hand after the user deleted it: automatic transfer may count it as on the phone again.
+        runCatching { store.updateDeletedPlaud { it.removing(serial, recording.sessionId) } }
         folders[serial to recording.sessionId] = dir
         return dir
     }

@@ -53,10 +53,18 @@ class PlaudSync(
     /**
      * Recordings the phone does not have completely yet, oldest first. Empty recordings are skipped.
      * With [only], just the recordings with these session IDs (the user's selection); IDs the listing
-     * does not have any more are ignored.
+     * does not have any more are ignored. Without a selection, recordings the user deleted on the phone ([deleted])
+     * stay deleted; selecting one loads it again.
      */
-    suspend fun pending(listing: List<DeviceRecording>, only: Set<Long>? = null): List<DeviceRecording> =
-        listing.filter { (only == null || it.sessionId in only) && it.sizeBytes > 0 && !store.isDownloaded(serial, it) }
+    suspend fun pending(
+        listing: List<DeviceRecording>,
+        only: Set<Long>? = null,
+        deleted: DeletedPlaudRecordings = DeletedPlaudRecordings.EMPTY,
+    ): List<DeviceRecording> =
+        listing.filter {
+            (if (only == null) !deleted.contains(serial, it.sessionId) else it.sessionId in only) &&
+                it.sizeBytes > 0 && !store.isDownloaded(serial, it)
+        }
             .sortedBy { it.sessionId }
 
     /**

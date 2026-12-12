@@ -47,6 +47,14 @@ class PlaudAutoSyncTest {
     }
 
     @Test
+    fun skipsRecordingsTheUserDeletedOnlyForThatRecorder() {
+        val listing = listOf(DeviceRecording(400, 10, 0, 0), DeviceRecording(250, 10, 0, 0))
+        val deleted = DeletedPlaudRecordings.EMPTY.adding("8810ABCDEF012345", 250)
+        assertEquals(listOf(400L), AutoSyncPolicy.toLoad(listing, 200, "8810ABCDEF012345", deleted) { false })
+        assertEquals(listOf(250L, 400L), AutoSyncPolicy.toLoad(listing, 200, "8810FFFFFFFFFFFF", deleted) { false })
+    }
+
+    @Test
     fun failuresSpaceOutAttemptsThenPause() {
         val policy = AutoSyncPolicy()
         assertEquals(AutoSyncPolicy.Decision.Connect, policy.decide(0))

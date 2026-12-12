@@ -176,9 +176,39 @@ struct RecordingStore: Sendable {
             .filter { RecordingFiles.shared.isValidId(id: $0.lastPathComponent) }
     }
 
+    /// Deletes the recording's folder. A Plaud recording is remembered as deleted (`DeletedPlaudRecordings`), so
+    /// automatic transfer does not load it from the recorder again (E-025, Nachtrag 2026-12-12).
     func delete(_ id: String) throws {
+        let info = info(id)
         try FileManager.default.removeItem(at: dir(id))
+        if let info, info.source == .plaud, let serial = info.plaudSerial, let sessionId = info.plaudSessionId?.int64Value {
+            try? updateDeletedPlaud { $0.adding(serial: serial, sessionId: sessionId) }
+        }
     }
+
+    /// Plaud recordings the user deleted here (automatic transfer skips them).
+    func deletedPlaud() -> DeletedPlaudRecordings {
+        Self.deletedLock.withLock { readDeletedPlaud() }
+    }
+
+    /// Changes the list of deleted Plaud recordings (written atomically).
+    func updateDeletedPlaud(_ change: (DeletedPlaudRecordings) -> DeletedPlaudRecordings) throws {
+        try Self.deletedLock.withLock {
+            let current = readDeletedPlaud()
+            let next = change(current)
+            guard next != current else { return }
+            try prepareRoot()
+            try Data(next.encode().utf8).write(to: root.appendingPathComponent(DeletedPlaudRecordings.companion.FILE), options: .atomic)
+        }
+    }
+
+    private func readDeletedPlaud() -> DeletedPlaudRecordings {
+        let text = try? String(contentsOf: root.appendingPathComponent(DeletedPlaudRecordings.companion.FILE), encoding: .utf8)
+        return DeletedPlaudRecordings.companion.decode(text: text)
+    }
+
+    /// Several stores (recordings, Plaud) share the list of deleted Plaud recordings.
+    private static let deletedLock = NSLock()
 
     /// Writes the transcript (shared `TranscriptCodec`, keeps the times for the speaker assignment later).
     func saveTranscript(_ pieces: [TranscriptPiece], for id: String) throws {

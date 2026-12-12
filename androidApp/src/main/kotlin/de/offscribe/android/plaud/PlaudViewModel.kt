@@ -50,7 +50,14 @@ data class FoundRecorder(val address: String, val name: String?, val advertiseme
  * One recording on the recorder and how much of it the phone has. [playableId] is the recording's folder once it is
  * downloaded and decrypted (it opens in the player right away).
  */
-data class DeviceRecordingRow(val recording: DeviceRecording, val onPhone: Long, val complete: Boolean, val playableId: String? = null)
+data class DeviceRecordingRow(
+    val recording: DeviceRecording,
+    val onPhone: Long,
+    val complete: Boolean,
+    val playableId: String? = null,
+    /** Deleted in Offscribe and not loaded again since: automatic transfer leaves it (E-025, Nachtrag 2026-12-12). */
+    val deleted: Boolean = false,
+)
 
 data class PlaudState(
     val scanning: Boolean = false,
@@ -320,6 +327,7 @@ class PlaudController private constructor(private val app: Application) {
     fun screenShown() {
         screenOpen = true
         if (_state.value.connected != null) startRefreshLoop()
+        reloadRowsFromPhone()
         // Opening the screen is the user's go: forget earlier failures or a "Trennen", connect without a tap.
         autoPolicy.resume()
         tryAutoConnect()
@@ -604,7 +612,7 @@ class PlaudController private constructor(private val app: Application) {
                 val sync = PlaudSync(client, serial, files)
                 val listing = client.listRecordings()
                 val (pending, pendingBytes) = withContext(Dispatchers.IO) {
-                    val pending = sync.pending(listing, only)
+                    val pending = sync.pending(listing, only, store.deletedPlaud())
                     pending to pending.sumOf { r -> maxOf(0L, r.sizeBytes - files.partialLength(serial, r)) }
                 }
                 val space = StorageCheck.beforeDownload(UserErrors.freeBytes(getApplication()), pendingBytes, pending.sumOf { it.sizeBytes })
@@ -743,10 +751,24 @@ class PlaudController private constructor(private val app: Application) {
 
     private suspend fun rows(recorder: FoundRecorder, listing: List<DeviceRecording>): List<DeviceRecordingRow> = withContext(Dispatchers.IO) {
         val serial = recorder.advertisement.serial
+        val deleted = store.deletedPlaud()
         listing.sortedByDescending { it.sessionId }.map { r ->
             val complete = files.isDownloaded(serial, r)
             val playable = if (complete) files.folder(serial, r.sessionId)?.takeIf { File(it, RecordingFiles.PLAUD_AUDIO).isFile }?.name else null
-            DeviceRecordingRow(r, if (complete) r.sizeBytes else files.partialLength(serial, r), complete, playable)
+            DeviceRecordingRow(r, if (complete) r.sizeBytes else files.partialLength(serial, r), complete, playable, !complete && deleted.contains(serial, r.sessionId))
+        }
+    }
+
+    /**
+     * The phone side of the rows again, without asking the recorder: a recording deleted in the list meanwhile shows as
+     * loadable right away instead of "auf dem Handy" until the next refresh.
+     */
+    private fun reloadRowsFromPhone() {
+        val recorder = _state.value.connected ?: return
+        val current = _state.value.rows ?: return
+        viewModelScope.launch {
+            val fresh = rows(recorder, current.map { it.recording })
+            _state.update { s -> if (s.connected == recorder && s.rows == current) s.copy(rows = fresh) else s }
         }
     }
 
@@ -871,8 +893,9 @@ class PlaudController private constructor(private val app: Application) {
         val auto = s.autoSync ?: return
         // The recorder reported a running recording (20 without 23): its listed size still grows. 23 refreshes again.
         if (!s.autoConnected || s.recorderRecording) return
-        val complete = rows.filter { it.complete }.map { it.recording.sessionId }.toSet()
-        val ids = AutoSyncPolicy.toLoad(rows.map { it.recording }, auto.newerThan) { it.sessionId in complete }
+        // Rows the user deleted here stay deleted (read with the rows, off the main thread).
+        val skip = rows.filter { it.complete || it.deleted }.map { it.recording.sessionId }.toSet()
+        val ids = AutoSyncPolicy.toLoad(rows.map { it.recording }, auto.newerThan) { it.sessionId in skip }
         if (ids.isEmpty()) return
         _state.update { it.copy(autoStatus = "Lädt ${recordingsText(ids.size)} automatisch …") }
         download(getApplication(), only = ids.toSet(), play = null, auto = true)
