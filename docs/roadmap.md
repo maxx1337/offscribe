@@ -97,7 +97,7 @@ Ablauf vor jeder Code-Arbeit:
 - [ ] **[wartet: Nutzer am Gerät]** Automatisch übertragen prüfen: Android-Dialog findet den Rekorder (nach Seriennummer),
   Wiederverbinden nach außer Reichweite, iPhone im Hintergrund und gesperrt, nach Wegwischen; Akku des Rekorders bei
   dauerhafter Verbindung; ob die Liste während einer Aufnahme die laufende Aufnahme zeigt
-- [ ] **[frei]** Fehler (Nutzer, 2026-12-09): Eine geladene Plaud-Aufnahme, die in der App gelöscht wurde, lässt sich
+- [ ] **[in Arbeit: Claude (Thread „Gelöschte Plaud-Aufnahme neu laden“), 2026-12-12, claude/project-thread-9c9y4i]** Fehler (Nutzer, 2026-12-09): Eine geladene Plaud-Aufnahme, die in der App gelöscht wurde, lässt sich
   nicht erneut vom Rekorder laden; die App hält sie weiter für „auf dem Handy“. Ursache ungeprüft
 - [x] Markierungen per Knopfdruck (Nutzer, 2026-12-09): `PTAG`-Pakete im Zusatz-Stream (`plaud-protokoll.md`), gespeichert als
   `markierungen.txt` (alte Aufnahmen werden beim Lesen der Liste nachgeholt), im Player als Fähnchen, im Transkript und in der Liste
