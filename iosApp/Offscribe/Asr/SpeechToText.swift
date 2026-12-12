@@ -65,8 +65,20 @@ final class SpeechToText {
         SherpaOnnxDestroyOfflineRecognizer(recognizer)
     }
 
+    /// Recognized text and the start of each of its words in seconds from the start of the audio (empty for models
+    /// without token times, e.g. Cohere; `WordTiming.fromTokens` in the shared code).
+    struct RecognizedText {
+        let text: String
+        let wordStarts: [Double]
+    }
+
     /// Transcribes mono audio at any sample rate (sherpa-onnx resamples to 16 kHz).
     func transcribe(_ audio: MonoAudio) throws -> String {
+        try transcribeTimed(audio).text
+    }
+
+    /// Like `transcribe`, plus the word start times.
+    func transcribeTimed(_ audio: MonoAudio) throws -> RecognizedText {
         guard audio.seconds <= Self.maxSeconds else {
             throw SpeechToTextError(
                 message: "Audio ist \(Int(audio.seconds)) s lang, der Test verarbeitet höchstens \(Int(Self.maxSeconds)) s am Stück"
@@ -80,9 +92,19 @@ final class SpeechToText {
             SherpaOnnxAcceptWaveformOffline(stream, audio.sampleRate, buffer.baseAddress, Int32(buffer.count))
         }
         SherpaOnnxDecodeOfflineStream(recognizer, stream)
-        guard let result = SherpaOnnxGetOfflineStreamResult(stream) else { return "" }
+        guard let result = SherpaOnnxGetOfflineStreamResult(stream) else { return RecognizedText(text: "", wordStarts: []) }
         defer { SherpaOnnxDestroyOfflineRecognizerResult(result) }
-        let text = result.pointee.text.map { String(cString: $0) } ?? ""
-        return TranscriptText.shared.normalize(text: text)
+        let raw = result.pointee
+        let text = TranscriptText.shared.normalize(text: raw.text.map { String(cString: $0) } ?? "")
+        var tokens: [String] = []
+        var times: [KotlinFloat] = []
+        if let timestamps = raw.timestamps, let tokenArray = raw.tokens_arr, raw.count > 0 {
+            for i in 0..<Int(raw.count) {
+                tokens.append(tokenArray[i].map { String(cString: $0) } ?? "")
+                times.append(KotlinFloat(value: timestamps[i]))
+            }
+        }
+        let starts = WordTiming.shared.fromTokens(tokens: tokens, timestamps: times, offsetSeconds: 0)
+        return RecognizedText(text: text, wordStarts: starts.map { $0.doubleValue })
     }
 }

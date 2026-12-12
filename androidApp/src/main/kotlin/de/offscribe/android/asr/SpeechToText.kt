@@ -9,6 +9,7 @@ import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig
 import de.offscribe.core.asr.AsrModelKind
 import de.offscribe.core.asr.AsrModelSpec
+import de.offscribe.core.asr.WordTiming
 import de.offscribe.core.audio.PcmAudio
 import de.offscribe.core.text.TranscriptText
 import java.io.Closeable
@@ -72,7 +73,13 @@ class SpeechToText(
     }
 
     /** Transcribes mono audio at any sample rate (sherpa-onnx resamples to 16 kHz). */
-    fun transcribe(audio: PcmAudio): String {
+    fun transcribe(audio: PcmAudio): String = transcribeTimed(audio).text
+
+    /**
+     * Like [transcribe], plus the start of each word in seconds from the start of [audio] (empty for models
+     * without token times, e.g. Cohere; [WordTiming.fromTokens]).
+     */
+    fun transcribeTimed(audio: PcmAudio): RecognizedText {
         require(audio.durationSeconds <= MAX_SECONDS) {
             "Audio ist ${audio.durationSeconds.toInt()} s lang, der Test verarbeitet höchstens $MAX_SECONDS s am Stück"
         }
@@ -80,13 +87,19 @@ class SpeechToText(
         try {
             stream.acceptWaveform(audio.samples, audio.sampleRate)
             recognizer.decode(stream)
-            return TranscriptText.normalize(recognizer.getResult(stream).text)
+            val result = recognizer.getResult(stream)
+            val text = TranscriptText.normalize(result.text)
+            val starts = WordTiming.fromTokens(result.tokens.toList(), result.timestamps.toList(), 0.0)
+            return RecognizedText(text, starts)
         } finally {
             stream.release()
         }
     }
 
     override fun close() = recognizer.release()
+
+    /** Recognized text and the start of each of its words in seconds (may be empty). */
+    class RecognizedText(val text: String, val wordStarts: List<Double>)
 
     companion object {
         const val DEFAULT_THREADS = 4

@@ -122,8 +122,14 @@ class LongFormTranscriber(
         val to = minOf(range.end, historyStart + historyLength)
         if (to <= from) return
         val audio = history.copyOfRange((from - historyStart).toInt(), (to - historyStart).toInt())
-        val text = stt.transcribe(PcmAudio(audio, rate))
-        val segment = TranscriptSegment(range.start.toDouble() / rate, range.end.toDouble() / rate, text)
+        val recognized = stt.transcribeTimed(PcmAudio(audio, rate))
+        val start = from.toDouble() / rate
+        val segment = TranscriptSegment(
+            range.start.toDouble() / rate,
+            range.end.toDouble() / rate,
+            recognized.text,
+            recognized.wordStarts.map { it + start },
+        )
         segments += segment
         onSegment(segment)
     }

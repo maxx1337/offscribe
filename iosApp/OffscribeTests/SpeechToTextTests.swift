@@ -18,5 +18,12 @@ final class SpeechToTextTests: XCTestCase {
         let text = try stt.transcribe(audio)
         print("sherpa-onnx (iOS): \(text)")
         XCTAssertEqual(text, "Alles hat ein Ende, nur die Wurst hat zwei.")
+
+        // Word times (sherpa-onnx 1.13.4, Python, same clip: 0.16, 0.4, … 2.32 s).
+        let timed = try stt.transcribeTimed(audio)
+        XCTAssertEqual(timed.wordStarts.count, 9)
+        XCTAssertEqual(timed.wordStarts.first ?? 0, 0.16, accuracy: 0.1)
+        XCTAssertEqual(timed.wordStarts.last ?? 0, 2.32, accuracy: 0.1)
+        XCTAssertEqual(timed.wordStarts, timed.wordStarts.sorted())
     }
 }

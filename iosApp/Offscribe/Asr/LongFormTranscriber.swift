@@ -1,11 +1,26 @@
 import Foundation
 import Shared
 
-/// One recognized piece of a long recording.
+/// One recognized piece of a long recording. `wordStarts`: start of each word in seconds from the start of the
+/// recording, if the model gives token times (FastConformer, not Cohere); see `WordTiming` in the shared code.
 struct TranscriptPiece: Sendable, Equatable {
     let startSeconds: Double
     let endSeconds: Double
     let text: String
+    var wordStarts: [Double] = []
+}
+
+extension TranscriptPiece {
+    init(_ segment: TranscriptSegment) {
+        self.init(startSeconds: segment.startSeconds, endSeconds: segment.endSeconds, text: segment.text,
+                  wordStarts: segment.wordStarts.map { $0.doubleValue })
+    }
+
+    /// The shared-code form, word times included.
+    var segment: TranscriptSegment {
+        TranscriptSegment(startSeconds: startSeconds, endSeconds: endSeconds, text: text,
+                          wordStarts: wordStarts.map { KotlinDouble(value: $0) })
+    }
 }
 
 enum TranscriptPieces {
@@ -170,11 +185,13 @@ final class LongFormTranscriber {
         let to = min(range.end, historyStart + Int64(history.count))
         guard to > from else { return }
         let samples = Array(history[Int(from - historyStart)..<Int(to - historyStart)])
-        let text = try stt.transcribe(MonoAudio(samples: samples, sampleRate: Int32(rate)))
+        let recognized = try stt.transcribeTimed(MonoAudio(samples: samples, sampleRate: Int32(rate)))
+        let offset = Double(from) / Double(rate)
         let piece = TranscriptPiece(
             startSeconds: Double(range.start) / Double(rate),
             endSeconds: Double(range.end) / Double(rate),
-            text: text
+            text: recognized.text,
+            wordStarts: recognized.wordStarts.map { $0 + offset }
         )
         pieces.append(piece)
         onPiece(piece)

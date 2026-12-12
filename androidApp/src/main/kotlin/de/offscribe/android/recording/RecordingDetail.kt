@@ -62,6 +62,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.offscribe.core.asr.TranscriptFollower
@@ -174,7 +176,8 @@ fun RecordingDetail(
     LaunchedEffect(playback.playing) {
         while (playback.playing) {
             player.poll()
-            delay(200)
+            // Often enough for the word highlight (words last ~0.2–0.5 s).
+            delay(100)
         }
     }
     // Live text: a sentence is marked only while playing (the start of the audio is not "current" then).
@@ -380,8 +383,21 @@ fun RecordingDetail(
                                 )
                             }
                         }
+                        // The word being spoken stands out inside the highlighted piece (karaoke-style reading along).
+                        val word = if (highlighted && !editMode) follower.wordIndexAt(index, playback.positionSeconds) else -1
+                        val wordColors = MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.onPrimary
+                        val text = remember(piece, word, wordColors) {
+                            val w = follower.words(index).getOrNull(word)
+                            if (w == null) {
+                                AnnotatedString(piece.text)
+                            } else {
+                                AnnotatedString.Builder(piece.text).apply {
+                                    addStyle(SpanStyle(background = wordColors.first, color = wordColors.second), w.start, w.end)
+                                }.toAnnotatedString()
+                            }
+                        }
                         Text(
-                            piece.text,
+                            text,
                             style = MaterialTheme.typography.bodyLarge,
                             color = if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
                         )

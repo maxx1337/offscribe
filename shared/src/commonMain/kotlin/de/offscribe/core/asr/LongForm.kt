@@ -118,8 +118,21 @@ class SegmentPlanner(private val padding: Long = LongFormSettings.paddingSamples
     }
 }
 
-/** One recognized piece of a long recording. */
-class TranscriptSegment(val startSeconds: Double, val endSeconds: Double, val text: String)
+/**
+ * One recognized piece of a long recording. [wordStarts] holds, if the model gave token times (transducer models,
+ * not Cohere), the start of each word of [text] in seconds from the beginning of the recording (see [WordTiming]);
+ * empty otherwise. Times are never edited; after a correction they may no longer match the words.
+ */
+class TranscriptSegment(val startSeconds: Double, val endSeconds: Double, val text: String, val wordStarts: List<Double>) {
+    constructor(startSeconds: Double, endSeconds: Double, text: String) : this(startSeconds, endSeconds, text, emptyList())
+
+    /** The same piece [offsetSeconds] later (negative: earlier), word times included. */
+    fun shifted(offsetSeconds: Double): TranscriptSegment =
+        TranscriptSegment(startSeconds + offsetSeconds, endSeconds + offsetSeconds, text, wordStarts.map { it + offsetSeconds })
+
+    /** The same piece and times with another text. */
+    fun withText(newText: String): TranscriptSegment = TranscriptSegment(startSeconds, endSeconds, newText, wordStarts)
+}
 
 object TranscriptFormat {
     /** "m:ss" below an hour, "h:mm:ss" above. */

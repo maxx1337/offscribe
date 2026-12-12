@@ -187,7 +187,7 @@ object RecordingMerge {
     private fun shifted(transcripts: List<List<TranscriptSegment>>, parts: List<RecordingPart>): List<TranscriptSegment> =
         transcripts.flatMapIndexed { i, segments ->
             val o = parts[i].offsetSeconds
-            segments.map { TranscriptSegment(it.startSeconds + o, it.endSeconds + o, it.text) }
+            segments.map { it.shifted(o) }
         }
 
     /** Ids of all recordings that belong to one of the joined recordings with these `teile.txt` contents. */
@@ -238,7 +238,7 @@ object RecordingMerge {
             val start = part.offsetSeconds
             val stop = end(parts, p)
             val slice = joined?.filter { it.startSeconds >= start - SAME_TIME_SECONDS && it.startSeconds < stop - SAME_TIME_SECONDS }
-                ?.map { TranscriptSegment(it.startSeconds - start, it.endSeconds - start, it.text) }
+                ?.map { it.shifted(-start) }
             var hasTranscript = own != null
             if (slice != null) {
                 if (own == null) {
@@ -247,7 +247,7 @@ object RecordingMerge {
                 } else if (sameTimes(own, slice) && TranscriptEdits.differs(own, slice)) {
                     val original = source.transcriptOriginal?.let { runCatching { TranscriptCodec.decode(it) }.getOrNull() }
                     // The part's own times stay exactly as they were; only the texts change.
-                    val corrected = own.mapIndexed { i, o -> TranscriptSegment(o.startSeconds, o.endSeconds, slice[i].text) }
+                    val corrected = own.mapIndexed { i, o -> o.withText(slice[i].text) }
                     if (original != null && !TranscriptEdits.differs(original, corrected)) {
                         // Back to the recognized version ("Original wiederherstellen" in the joined recording).
                         files += RecordingFileContent(RecordingFiles.TRANSCRIPT, source.transcriptOriginal)

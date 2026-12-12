@@ -1,6 +1,7 @@
 package de.offscribe.core.recording
 
 import de.offscribe.core.asr.TranscriptSegment
+import kotlin.math.roundToLong
 import kotlin.random.Random
 
 /** Where a recording came from. Phone, Plaud and imported recordings share one folder and one list. */
@@ -170,7 +171,9 @@ object RecordingInfoCodec {
 /**
  * `transkript.tsv`: a version line, then one line per segment: start seconds, end seconds, text, separated by
  * tabs. Keeps the times, which the speaker assignment (E-011) needs later; the readable text comes from
- * [de.offscribe.core.asr.TranscriptFormat].
+ * [de.offscribe.core.asr.TranscriptFormat]. An optional fourth column holds the word start times
+ * ([TranscriptSegment.wordStarts]) as whole milliseconds after the segment start, separated by commas; lines
+ * without it (older files, models without token times) stay valid.
  */
 object TranscriptCodec {
     private const val HEADER = "offscribe-transkript 1"
@@ -180,7 +183,12 @@ object TranscriptCodec {
         for (s in segments) {
             append(s.startSeconds.toString()).append('\t')
             append(s.endSeconds.toString()).append('\t')
-            appendLine(Escaping.escape(s.text))
+            append(Escaping.escape(s.text))
+            if (s.wordStarts.isNotEmpty()) {
+                append('\t')
+                append(s.wordStarts.joinToString(",") { ((it - s.startSeconds) * 1000).roundToLong().toString() })
+            }
+            appendLine()
         }
     }
 
@@ -191,11 +199,16 @@ object TranscriptCodec {
         require(lines.firstOrNull() == HEADER) { "Not a transcript file" }
         return lines.drop(1).filter { it.isNotEmpty() }.map { line ->
             val parts = line.split('\t')
-            require(parts.size == 3) { "Malformed line" }
+            require(parts.size == 3 || parts.size == 4) { "Malformed line" }
+            val start = requireNotNull(parts[0].toDoubleOrNull()) { "Invalid start" }
+            val words = parts.getOrNull(3)?.takeIf { it.isNotEmpty() }?.split(',')?.map {
+                start + requireNotNull(it.toLongOrNull()) { "Invalid word time" } / 1000.0
+            }
             TranscriptSegment(
-                requireNotNull(parts[0].toDoubleOrNull()) { "Invalid start" },
+                start,
                 requireNotNull(parts[1].toDoubleOrNull()) { "Invalid end" },
                 Escaping.unescape(parts[2]),
+                words.orEmpty(),
             )
         }
     }
