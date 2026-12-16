@@ -229,10 +229,10 @@ final class PlaudModel {
         busy = "Hole Schlüssel von Plaud …"
         work = Task {
             do {
-                let account = try await PlaudKeySetupRunner.run(secrets: secrets, userToken: token, serial: recorder.serial,
+                let outcome = try await PlaudKeySetupRunner.run(secrets: secrets, userToken: token, serial: recorder.serial,
                                                                 undecryptedOriginals: undecryptedOriginals())
-                setUpSerials = Set(account.signatures.keys)
-                info = "Eingerichtet. Ab jetzt ohne Internet."
+                setUpSerials = Set(outcome.account.signatures.keys)
+                info = "Eingerichtet. Ab jetzt ohne Internet.\n\n\(outcome.eccNote)"
                 busy = nil
                 connect(recorder)
             } catch {

@@ -14,13 +14,16 @@ import javax.net.ssl.HttpsURLConnection
  * No audio, transcript, speaker or recording data is ever passed in here.
  */
 object PlaudKeySetupRunner {
+    /** [eccNote]: one line per field of the ECC key answer without secrets (E-035), or why it is missing. */
+    class Outcome(val account: PlaudAccount, val eccNote: String)
+
     /**
      * Fetches the signature for [serial] (and the key pair on the first setup) with the user token from the
-     * login web view, and saves the result in [secrets].
+     * login web view, plus the account's ECC key (E-035), and saves the result in [secrets].
      */
-    suspend fun run(secrets: PlaudSecrets, userToken: String, serial: String, undecryptedOriginals: Int): PlaudAccount = withContext(Dispatchers.IO) {
+    suspend fun run(secrets: PlaudSecrets, userToken: String, serial: String, undecryptedOriginals: Int): Outcome = withContext(Dispatchers.IO) {
         val existing = secrets.account()
-        val setup = PlaudKeySetup(userToken, serial, needKeyPair = false)
+        val setup = PlaudKeySetup(userToken, serial, needKeyPair = false, needEccKey = true)
         // A new key pair only when there is none yet or the user signed in with another Plaud account.
         val needKeys = existing == null || !secrets.hasPrivateKey || existing.bindingToken != setup.bindingToken
         if (needKeys && secrets.hasPrivateKey && undecryptedOriginals > 0) {
@@ -30,20 +33,22 @@ object PlaudKeySetupRunner {
                     "Schlüssel. Erst mit dem bisherigen Konto verbinden oder diese Aufnahmen löschen.",
             )
         }
-        val flow = if (needKeys) PlaudKeySetup(userToken, serial, needKeyPair = true) else setup
+        val flow = if (needKeys) PlaudKeySetup(userToken, serial, needKeyPair = true, needEccKey = true) else setup
         while (true) {
             val request = flow.nextRequest() ?: break
             if (!PlaudKeySetup.isAllowedUrl(request.url)) throw PlaudSetupException("Unerlaubte Adresse")
             val connection = URL(request.url).openConnection() as HttpsURLConnection
             try {
-                connection.requestMethod = "POST"
+                connection.requestMethod = request.method
                 connection.connectTimeout = 20_000
                 connection.readTimeout = 30_000
                 connection.instanceFollowRedirects = false
                 connection.useCaches = false
-                connection.doOutput = true
                 request.headers.forEach { (k, v) -> connection.setRequestProperty(k, v) }
-                connection.outputStream.use { it.write(request.body.encodeToByteArray()) }
+                if (request.method == "POST") {
+                    connection.doOutput = true
+                    connection.outputStream.use { it.write(request.body.encodeToByteArray()) }
+                }
                 val status = connection.responseCode
                 val body = (if (status in 200..299) connection.inputStream else connection.errorStream)
                     ?.use { it.readBytes().decodeToString() } ?: ""
@@ -61,6 +66,13 @@ object PlaudKeySetupRunner {
             existing!!.withSignature(serial, signature)
         }
         secrets.save(account, if (needKeys) flow.privateKeyPem else null)
-        account
+        val eccJson = flow.eccKeyJson
+        val note = if (eccJson != null) {
+            secrets.saveEccKey(eccJson)
+            "ECC-Schlüssel erhalten:\n${flow.eccKeySummary.orEmpty()}"
+        } else {
+            "ECC-Schlüssel nicht erhalten: ${flow.eccKeyProblem ?: "unbekannt"}"
+        }
+        Outcome(account, note)
     }
 }

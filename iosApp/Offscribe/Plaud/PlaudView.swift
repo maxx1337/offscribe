@@ -88,7 +88,7 @@ struct PlaudView: View {
             Section {
                 if showsBusy { busyRow }
                 if let error = model.error { Text(error).foregroundStyle(.errorText) }
-                if let info = model.info { Text(info) }
+                if let info = model.info { Text(info).textSelection(.enabled) }
                 if showsLost, let lost = model.lost {
                     HStack {
                         Button("Erneut verbinden mit \(lost.name ?? "Plaud")") { model.reconnect() }

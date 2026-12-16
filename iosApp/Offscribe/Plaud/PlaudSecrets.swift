@@ -10,6 +10,8 @@ struct PlaudSecrets: Sendable {
 
     private static let service = "de.offscribe.plaud"
     private static let keyAccount = "rsa-privat"
+    /// The `user-safe-key` answer as JSON (E-035): the account's ECC key for firmware V1.1.6, format unconfirmed.
+    private static let eccAccount = "ecc-konto"
 
     private var dir: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -55,29 +57,39 @@ struct PlaudSecrets: Sendable {
         return KeychainRsaDecryptor(key: key)
     }
 
-    /// Removes account, key and signatures (setup again from scratch). Recordings stay.
+    /// Removes account, keys and signatures (setup again from scratch). Recordings stay.
     func clear() {
         try? FileManager.default.removeItem(at: accountURL)
         SecItemDelete(baseQuery() as CFDictionary)
+        SecItemDelete(baseQuery(Self.eccAccount) as CFDictionary)
     }
 
-    private func baseQuery() -> [String: Any] {
+    func saveEccKey(json: String) throws {
+        try writeKey(Data(json.utf8), account: Self.eccAccount)
+    }
+
+    func eccKeyJson() -> String? {
+        guard let data = try? readKey(account: Self.eccAccount) else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    private func baseQuery(_ account: String = Self.keyAccount) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
          kSecAttrService as String: Self.service,
-         kSecAttrAccount as String: Self.keyAccount]
+         kSecAttrAccount as String: account]
     }
 
-    private func writeKey(_ data: Data) throws {
-        SecItemDelete(baseQuery() as CFDictionary)
-        var query = baseQuery()
+    private func writeKey(_ data: Data, account: String = Self.keyAccount) throws {
+        SecItemDelete(baseQuery(account) as CFDictionary)
+        var query = baseQuery(account)
         query[kSecValueData as String] = data
         query[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         let status = SecItemAdd(query as CFDictionary, nil)
         guard status == errSecSuccess else { throw SpeechToTextError(message: "Schlüssel nicht im Schlüsselbund gespeichert (\(status))") }
     }
 
-    private func readKey() throws -> Data {
-        var query = baseQuery()
+    private func readKey(account: String = Self.keyAccount) throws -> Data {
+        var query = baseQuery(account)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: CFTypeRef?
