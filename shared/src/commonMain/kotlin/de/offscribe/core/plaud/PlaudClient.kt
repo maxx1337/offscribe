@@ -142,7 +142,7 @@ class PlaudClient(
             hello
         }
         if (hello.authMode != PlaudEcc.AUTH_RECONNECT) throw PlaudEccBindRequired(hello.authMode)
-        val ephemeral = ecc.newEphemeral()
+        val ephemeral = ecc.createEphemeral()
         val appNonce = ecc.randomBytes(PlaudEcc.NONCE_SIZE)
         if (ephemeral.publicKey.size != PlaudEcc.POINT_SIZE || appNonce.size != PlaudEcc.NONCE_SIZE) {
             throw PlaudProtocolException("ECC key generation failed")

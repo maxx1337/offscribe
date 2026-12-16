@@ -7,7 +7,7 @@ package de.offscribe.core.crypto
  */
 interface EccP256 {
     /** A fresh ephemeral key pair for one connection. */
-    fun newEphemeral(): EccEphemeralKey
+    fun createEphemeral(): EccEphemeralKey
 
     /** ECDSA P-256 with SHA-256 over [message] with the account key (`user-safe-key`), raw `r || s` (64 bytes). */
     fun signWithAccountKey(message: ByteArray): ByteArray

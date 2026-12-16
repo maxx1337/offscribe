@@ -19,7 +19,7 @@ import javax.crypto.KeyAgreement
 class JcaEccP256(private val accountKey: PrivateKey) : EccP256 {
     private val random = SecureRandom()
 
-    override fun newEphemeral(): EccEphemeralKey {
+    override fun createEphemeral(): EccEphemeralKey {
         val generator = KeyPairGenerator.getInstance("EC")
         generator.initialize(ECGenParameterSpec("secp256r1"), random)
         val pair = generator.generateKeyPair()

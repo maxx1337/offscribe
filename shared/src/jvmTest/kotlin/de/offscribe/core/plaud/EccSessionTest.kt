@@ -161,8 +161,8 @@ class EccSessionTest {
     @Test
     fun ecdhAgreesWithJca() {
         val ecc = JcaEccP256.fromPem(sec1Pem(account.private as ECPrivateKey))
-        val a = ecc.newEphemeral()
-        val b = ecc.newEphemeral()
+        val a = ecc.createEphemeral()
+        val b = ecc.createEphemeral()
         assertContentEquals(a.agree(b.publicKey), b.agree(a.publicKey))
         assertEquals(32, a.agree(b.publicKey).size)
         assertEquals(0, a.agree(ByteArray(65)).size)

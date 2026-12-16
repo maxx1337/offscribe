@@ -20,7 +20,7 @@ final class CryptoKitEccP256: NSObject, EccP256, @unchecked Sendable {
         return CryptoKitEccP256(accountKey: key)
     }
 
-    func newEphemeral() -> EccEphemeralKey {
+    func createEphemeral() -> EccEphemeralKey {
         Ephemeral()
     }
 
