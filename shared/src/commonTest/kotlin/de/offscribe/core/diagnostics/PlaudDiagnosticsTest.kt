@@ -33,6 +33,13 @@ class PlaudDiagnosticsTest {
     }
 
     @Test
+    fun protocol22IsSupportedLike20() {
+        val d = PlaudDiagnostics.diagnose(observation(mapOf(0x005D to payload(protocol = 22))))
+        assertEquals(Verdict.SUPPORTED, d.verdict)
+        assertTrue(d.findings.any { "Protokoll 22: RSA-Sitzung" in it })
+    }
+
+    @Test
     fun protocol30IsFlaggedNotRejected() {
         val d = PlaudDiagnostics.diagnose(observation(mapOf(0x005D to payload(protocol = 30))))
         assertEquals(Verdict.UNVERIFIED_PROTOCOL, d.verdict)

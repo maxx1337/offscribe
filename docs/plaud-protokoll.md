@@ -11,6 +11,7 @@ Nichts davon ist bisher an unserem eigenen Gerät geprüft.
 | [OP] | [RemiPelloux/OpenPlod](https://github.com/RemiPelloux/OpenPlod), `src/sync/plaud-*.ts`, Android `DirectPlaud*.kt` | `d7826e8` | MIT |
 | [SDK] | [Plaud-AI/plaud-sdk-public](https://github.com/Plaud-AI/plaud-sdk-public), README | `HEAD` 2026-12-06 | Apache-2.0, SDK-Binaries proprietär |
 | [PD] | [Shawn-TKD/plaud-direct-pc-research](https://github.com/Shawn-TKD/plaud-direct-pc-research), README | `c093c85` | Apache-2.0 |
+| [HLA] | [hardware-liberation-army/plaude-hla](https://github.com/hardware-liberation-army/plaude-hla), `docs/` | `6861371` | Hardware Liberation License 1.0 |
 
 [PA] und [OP] berichten jeweils einen erfolgreichen End-to-End-Test an **einer** Note Pro
 (Firmware 1.0.0 bei [PA], Protokoll 20).
@@ -22,6 +23,14 @@ Nichts davon ist bisher an unserem eigenen Gerät geprüft.
   `[20..21]` Protokollversion. [OP] `plaud-protocol.ts`, [PA]
 - Modell aus den ersten 3 Ziffern der Seriennummer: 881 Note Pro, 888 Note, 880 NotePin,
   882 NotePin S, 860 Plaud One. [PA]; 883 als Note Pro: [OP]
+- **Protokoll 22 (Nutzer, 2026-12-16):** Nach einem Firmware-Update meldet der eigene Note Pro Protokoll 22 statt 20
+  (Firmware-Version noch nicht notiert). Offscribe hatte nur genau 20 zugelassen und brach vor dem Verbinden ab.
+  Das Plaud-SDK schaltet die verschlüsselte Sitzung für `portVersion >= 20` ein ([HLA] `docs/protocol/ble-protocol-spec.md`,
+  `docs/reverse-engineering.md`; [OP] `plaud-protocol.ts`: `encrypted = version >= 20`; [PD] `DeviceManager.kt`:
+  „portVersion >= 20 pre-handshake path“), ECDH erst bei 30 [PA]. Alle anderen versionsabhängigen Stellen prüfen nur
+  `>= 3`, `>= 7`, `>= 9`. Deshalb behandelt Offscribe 20–29 wie 20 (`PlaudAdvertisement.isRsaSession`). **Unbestätigt**,
+  ob 22 sonst etwas ändert; schickt der Rekorder statt der RSA-Antwort das ECDH-Startpaket `0xFE30` [PA], meldet
+  Offscribe das ausdrücklich (`PlaudEcdhSessionRequired`). Öffentlich ist zu Protokoll 22 nichts dokumentiert (Suche 2026-12-16).
 - **Protokoll 30** (ECDH P-256 statt RSA) existiert bei neueren Geräten (Plaud One belegt). [PA]
   Ob die *Note Pro Flow Edition* 20 oder 30 spricht, ist **unbekannt**. Code: `PlaudAdvertisement`.
 - **Am eigenen Gerät beobachtet (2026-12-10, Note Pro, Firmware vor V1.1.6, Windows-Scan mit `bleak`, nur zuhören):**

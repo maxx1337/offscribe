@@ -37,6 +37,9 @@ object PlaudCommand {
     const val SIGNATURE = 0xFE10
     const val PUBLIC_KEY_REQUEST = 0xFE11
     const val KEY_EXCHANGE = 0xFE12
+
+    /** First packet of the protocol-30 ECDH session (plaude-archiver `PLAUD_NOTE_PRO_PROTOCOL.md`). Only recognised. */
+    const val ECDH_START = 0xFE30
 }
 
 /** Builders for app-to-device packets (plaintext; the session cipher encrypts them). */

@@ -209,8 +209,8 @@ final class PlaudModel {
     func select(_ recorder: FoundRecorder) {
         guard busy == nil else { return }
         stopScan()
-        guard recorder.protocolVersion == Int(PlaudAdvertisement.Companion.shared.PROTOCOL_RSA_SESSION) else {
-            error = "Protokoll \(recorder.protocolVersion) wird noch nicht unterstützt (bisher nur 20 bestätigt). Bitte den Diagnosebericht schicken."
+        guard PlaudAdvertisement.Companion.shared.isRsaSession(protocolVersion: Int32(recorder.protocolVersion)) else {
+            error = "Protokoll \(recorder.protocolVersion) wird noch nicht unterstützt (20 bis 29 gehen). Bitte den Diagnosebericht schicken."
             return
         }
         if secrets.account()?.identity(serial: recorder.serial) == nil || !secrets.hasPrivateKey {

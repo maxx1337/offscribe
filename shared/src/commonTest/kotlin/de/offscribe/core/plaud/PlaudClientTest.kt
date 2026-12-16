@@ -32,11 +32,12 @@ class PlaudClientTest {
     private fun TestScope.connect(
         options: FakePlaudDevice.Options = FakePlaudDevice.Options(),
         deviceSignature: ByteArray = signature,
+        protocolVersion: Int = 20,
     ): Triple<PlaudClient, FakePlaudDevice, InMemoryLink> {
         val link = InMemoryLink()
         val device = FakePlaudDevice(link, ToyRsa::wrap, deviceSignature, token, recordings, options)
         backgroundScope.launch { device.run() }
-        return Triple(PlaudClient(link, identity, ToyRsa.decryptor, protocolVersion = 20), device, link)
+        return Triple(PlaudClient(link, identity, ToyRsa.decryptor, protocolVersion), device, link)
     }
 
     @Test
@@ -117,6 +118,24 @@ class PlaudClientTest {
         // Nothing pending: returns after the window, the next request still works.
         client.pollReports(1.seconds)
         assertEquals(recordings.keys.toList(), client.listRecordings().map { it.sessionId })
+    }
+
+    @Test
+    fun protocol22WorksLikeProtocol20() = runTest {
+        // Firmware update of the Note Pro (2026-12-16): advertises and answers 22, same RSA session as 20.
+        val (client, _, _) = connect(FakePlaudDevice.Options(protocolVersion = 22), protocolVersion = 22)
+        assertEquals(22, client.unlock().protocolVersion)
+        val list = client.listRecordings()
+        assertEquals(recordings.keys.toList(), list.map { it.sessionId })
+        val received = ArrayList<Byte>()
+        client.download(list[0], { _, bytes -> received.addAll(bytes.toList()) }) { _, _ -> }
+        assertContentEquals(plaudFile, received.toByteArray())
+    }
+
+    @Test
+    fun ecdhStartPacketIsReportedClearly() = runTest {
+        val (client, _, _) = connect(FakePlaudDevice.Options(startsWithEcdh = true), protocolVersion = 30)
+        assertFailsWith<PlaudEcdhSessionRequired> { client.unlock() }
     }
 
     @Test

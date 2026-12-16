@@ -21,10 +21,25 @@ data class PlaudAdvertisement(
     /** Protocol version 20 (RSA-wrapped session) is the only one verified on real hardware so far. */
     val usesVerifiedProtocol: Boolean get() = protocolVersion == PROTOCOL_RSA_SESSION
 
+    /** Whether Offscribe can talk to this recorder: the RSA-session family 20–29, see [isRsaSession]. */
+    val isSupported: Boolean get() = isRsaSession(protocolVersion)
+
     companion object {
         const val COMPANY_ID = 0x005D
         const val PROTOCOL_RSA_SESSION = 20
         const val PROTOCOL_ECDH_SESSION = 30
+
+        /**
+         * Protocol versions that use the RSA-wrapped session of version 20. The Plaud SDK switches the encrypted
+         * channel on for `portVersion >= 20` (plaude-hla `docs/protocol/ble-protocol-spec.md`, OpenPlod
+         * `src/sync/plaud-protocol.ts`, plaud-direct-pc-research `DeviceManager.kt`), and 30 replaces RSA with ECDH
+         * (plaude-archiver `PLAUD_NOTE_PRO_PROTOCOL.md`). Versions in between, like 22 after a firmware update of the
+         * Note Pro (2026-12-16), are treated like 20; that 22 changes nothing else is unconfirmed. Every other
+         * version-dependent detail (token length, list entry size, session ID in data packets) only checks `>= 9`
+         * or `>= 7`, so 22 gets the same packet layout as 20.
+         */
+        fun isRsaSession(protocolVersion: Int): Boolean =
+            protocolVersion >= PROTOCOL_RSA_SESSION && protocolVersion < PROTOCOL_ECDH_SESSION
 
         fun withCompanyId(companyId: Int, value: ByteArray): ByteArray =
             byteArrayOf(companyId.toByte(), (companyId shr 8).toByte()) + value

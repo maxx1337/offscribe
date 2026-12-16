@@ -9,7 +9,7 @@ import de.offscribe.core.plaud.PlaudPackets
 import kotlin.random.Random
 
 /**
- * Device side of protocol version 20, written from the published protocol notes, so the whole
+ * Device side of protocol version 20 (or another version of the RSA family, [Options.protocolVersion]), written from the published protocol notes, so the whole
  * client flow can be tested without hardware. [wrap] stands in for RSA encryption to the
  * account's public key; the test pairs it with the matching decryptor.
  */
@@ -26,6 +26,10 @@ class FakePlaudDevice(
         val sendsSerialCheck: Boolean = false,
         val sendsUnsolicitedReports: Boolean = true,
         val handshakeStatus: Int = 0,
+        /** Reported in the handshake answer; 22 since a firmware update of the Note Pro (2026-12-16). */
+        val protocolVersion: Int = 20,
+        /** Opens with the protocol-30 ECDH start packet (0xFE30) instead of the RSA exchange. */
+        val startsWithEcdh: Boolean = false,
         val dataChunk: Int = 200,
         /** Simulates a dropped packet at this file offset (non-contiguous data). */
         val skipPacketAtOffset: Long? = null,
@@ -64,6 +68,10 @@ class FakePlaudDevice(
         if (signatureChunks.size < total) return
         val signature = (0 until total).fold(ByteArray(0)) { acc, i -> acc + signatureChunks.getValue(i) }
         if (!signature.contentEquals(expectedSignature)) return
+        if (options.startsWithEcdh) {
+            link.toApp.send(u16le(PlaudCommand.ECDH_START) + byteArrayOf(2) + ByteArray(16 + 64 + 65))
+            return
+        }
         if (options.asksForPublicKey) link.toApp.send(u16le(PlaudCommand.PUBLIC_KEY_REQUEST)) else sendSessionSecret()
     }
 
@@ -151,6 +159,8 @@ class FakePlaudDevice(
         // Observed on a real Note Pro: status 0, protocol 20, tz +5:30, mono, Wi-Fi, Ogg.
         val response = "010100001400051e0101000156000701".chunked(2).map { it.toInt(16).toByte() }.toByteArray()
         response[3] = options.handshakeStatus.toByte()
+        response[4] = options.protocolVersion.toByte()
+        response[5] = (options.protocolVersion shr 8).toByte()
         send(response)
     }
 

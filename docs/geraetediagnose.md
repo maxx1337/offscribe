@@ -27,7 +27,7 @@ nichts gekoppelt, nichts gelöscht.
 
 | Anzeige | Bedeutung |
 |---|---|
-| Unterstützt (Protokoll 20, bekannt) | Wie die getesteten Note-Pro-Geräte. Nächster Schritt: Bluetooth-Anbindung. |
+| Unterstützt (RSA-Sitzung wie Protokoll 20) | Protokoll 20 wie die getesteten Note-Pro-Geräte; 21–29 (z. B. 22 nach Firmware-Update) werden wie 20 behandelt, unbestätigt. |
 | Plaud erkannt, Protokoll noch nicht unterstützt | Z. B. Protokoll 30 (ECDH). Braucht eine zusätzliche Implementierung. |
 | Plaud-Hinweise, aber unbekanntes Datenformat | Herstellerdaten passen nicht zum bekannten Aufbau. Rohdaten im Bericht helfen bei der Analyse. |
 

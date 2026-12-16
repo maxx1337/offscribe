@@ -7,7 +7,7 @@ import de.offscribe.core.plaud.PlaudModel
 
 /** How far Offscribe can go with a device, judged from what it advertises (and optionally its GATT layout). */
 enum class Verdict(val label: String) {
-    SUPPORTED("Unterstützt (Protokoll 20, bekannt)"),
+    SUPPORTED("Unterstützt (RSA-Sitzung wie Protokoll 20)"),
     UNVERIFIED_PROTOCOL("Plaud erkannt, Protokoll noch nicht unterstützt"),
     UNKNOWN_FORMAT("Plaud-Hinweise, aber unbekanntes Datenformat"),
     NOT_PLAUD("Kein Plaud-Gerät"),
@@ -44,7 +44,7 @@ object PlaudDiagnostics {
                 if (payload != null) findings += "Herstellerdaten 0x005D haben ein unbekanntes Format (${payload.size} Byte)."
                 Verdict.UNKNOWN_FORMAT
             }
-            advertisement.protocolVersion == PlaudAdvertisement.PROTOCOL_RSA_SESSION -> Verdict.SUPPORTED
+            advertisement.isSupported -> Verdict.SUPPORTED
             else -> Verdict.UNVERIFIED_PROTOCOL
         }
         if (advertisement != null) {
@@ -52,6 +52,8 @@ object PlaudDiagnostics {
             findings += when (advertisement.protocolVersion) {
                 PlaudAdvertisement.PROTOCOL_RSA_SESSION -> "Protokoll 20: RSA-Sitzung, entspricht den getesteten Note-Pro-Geräten."
                 PlaudAdvertisement.PROTOCOL_ECDH_SESSION -> "Protokoll 30: ECDH-Sitzung (wie Plaud One). Braucht eine eigene Implementierung."
+                in PlaudAdvertisement.PROTOCOL_RSA_SESSION..<PlaudAdvertisement.PROTOCOL_ECDH_SESSION ->
+                    "Protokoll ${advertisement.protocolVersion}: RSA-Sitzung wie Protokoll 20 erwartet (am Gerät noch nicht bestätigt)."
                 else -> "Protokoll ${advertisement.protocolVersion}: bisher nirgends dokumentiert."
             }
         }
