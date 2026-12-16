@@ -7,6 +7,12 @@ import de.offscribe.core.bytes.u8
 
 open class PlaudProtocolException(message: String) : Exception(message)
 
+/**
+ * The recorder opened with the ECDH start packet (0xFE30) of protocol 30 instead of answering the RSA exchange
+ * (plaude-archiver `PLAUD_NOTE_PRO_PROTOCOL.md`). Offscribe has no ECDH session yet.
+ */
+class PlaudEcdhSessionRequired : PlaudProtocolException("Recorder requires the ECDH session (0xFE30), not supported yet")
+
 /** The recorder went silent (connection lost, out of range). A download can be resumed later. */
 class PlaudTimeoutException(message: String) : PlaudProtocolException(message)
 

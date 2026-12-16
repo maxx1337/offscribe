@@ -38,6 +38,17 @@ class PlaudAdvertisementTest {
     }
 
     @Test
+    fun rsaFamilyIsSupportedEcdhIsNot() {
+        // Protocol 22 after a firmware update of the Note Pro (2026-12-16): same RSA session as 20.
+        val ad22 = PlaudAdvertisement.parse(advertisement(protocol = 22))!!
+        assertTrue(ad22.isSupported)
+        assertEquals(false, ad22.usesVerifiedProtocol)
+        assertTrue(PlaudAdvertisement.parse(advertisement())!!.isSupported)
+        assertEquals(false, PlaudAdvertisement.parse(advertisement(protocol = 30))!!.isSupported)
+        assertEquals(false, PlaudAdvertisement.parse(advertisement(protocol = 10))!!.isSupported)
+    }
+
+    @Test
     fun androidPayloadWithoutCompanyIdCanBeNormalised() {
         val full = advertisement()
         val androidValue = full.copyOfRange(2, full.size)

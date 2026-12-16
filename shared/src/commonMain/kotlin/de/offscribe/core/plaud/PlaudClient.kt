@@ -16,7 +16,8 @@ fun interface RecordingSink {
 }
 
 /**
- * Talks to one recorder over an established [PlaudLink] (protocol version 20).
+ * Talks to one recorder over an established [PlaudLink] (RSA session: protocol version 20, and 21–29 like 20,
+ * see [PlaudAdvertisement.isRsaSession]).
  *
  * It unlocks, lists and downloads. The only changes it can make are the ones the user approved: recording control
  * (E-024), the recording mode (E-030) and "Autom. App-Übertragung" (E-029). It never deletes, resets, binds or updates.
@@ -75,6 +76,7 @@ class PlaudClient(
                         publicKeySent = true
                     }
                     PlaudCommand.KEY_EXCHANGE -> result = assembler.add(packet)
+                    PlaudCommand.ECDH_START -> throw PlaudEcdhSessionRequired()
                     else -> throw PlaudProtocolException("Unexpected pre-handshake packet 0x${packet.u16le(0).toString(16)}")
                 }
             }

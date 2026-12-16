@@ -223,9 +223,9 @@ class PlaudController private constructor(private val app: Application) {
     fun select(recorder: FoundRecorder) {
         if (_state.value.busy != null) return
         stopScan()
-        if (recorder.advertisement.protocolVersion != PlaudAdvertisement.PROTOCOL_RSA_SESSION) {
+        if (!recorder.advertisement.isSupported) {
             _state.update {
-                it.copy(error = "Protokoll ${recorder.advertisement.protocolVersion} wird noch nicht unterstützt (bisher nur 20 bestätigt). " +
+                it.copy(error = "Protokoll ${recorder.advertisement.protocolVersion} wird noch nicht unterstützt (20 bis 29 gehen). " +
                     "Bitte den Diagnosebericht schicken.")
             }
             return

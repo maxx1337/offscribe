@@ -3,6 +3,7 @@ package de.offscribe.core.errors
 import de.offscribe.core.audio.InvalidAudioException
 import de.offscribe.core.audio.NotOpusException
 import de.offscribe.core.audio.WavFormatException
+import de.offscribe.core.plaud.PlaudEcdhSessionRequired
 import de.offscribe.core.plaud.PlaudHandshakeRejected
 import de.offscribe.core.plaud.PlaudLinkClosedException
 import de.offscribe.core.plaud.PlaudProtocolException
@@ -19,7 +20,10 @@ object UserMessages {
         is PlaudHandshakeRejected -> handshake(e.status)
         is PlaudTimeoutException -> "Der Rekorder antwortet nicht. Bitte näher ans Handy legen und erneut verbinden."
         is PlaudLinkClosedException -> RECORDER_DISCONNECTED
-        is PlaudProtocolException -> "Der Rekorder hat unerwartet geantwortet. Bitte erneut verbinden; hilft das nicht, den Diagnosebericht schicken."
+        is PlaudEcdhSessionRequired -> "Der Rekorder verlangt die neue ECDH-Verschlüsselung (wie Protokoll 30). Die kann Offscribe noch nicht."
+        // The technical reason (English, names the packet) is shown so a report from the device says what came instead.
+        is PlaudProtocolException -> "Der Rekorder hat unerwartet geantwortet. Bitte erneut verbinden; hilft das nicht, den Diagnosebericht schicken." +
+            (e.message?.takeIf { it.isNotBlank() }?.let { " Technischer Grund: $it" } ?: "")
         is PlaudSetupException -> "Einrichtung bei Plaud fehlgeschlagen: ${e.message ?: "unbekannter Grund"}"
         // The technical reason stays in English (it names Ogg terms) but is shown: without it a report from the device
         // cannot tell a wrong key from an unusual file layout (user report, 2026-12-11).
