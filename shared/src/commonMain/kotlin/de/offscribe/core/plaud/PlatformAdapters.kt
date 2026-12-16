@@ -68,7 +68,11 @@ class CallbackPlaudLink(
     }
 }
 
-class PlaudLinkClosedException(message: String) : PlaudProtocolException(message)
+open class PlaudLinkClosedException(message: String) : PlaudProtocolException(message)
+
+/** The connection closed during [PlaudClient.unlock]; [steps] says how far it got (opcodes and sizes only). */
+class PlaudUnlockInterrupted(reason: String, val steps: List<String>, val protocolVersion: Int) :
+    PlaudLinkClosedException("$reason during unlock (protocol $protocolVersion) after: ${steps.joinToString("; ").ifEmpty { "-" }}")
 
 /**
  * [PlaudTransferStore] without `suspend`, for platform code in Swift. Methods may throw; Swift sees them as

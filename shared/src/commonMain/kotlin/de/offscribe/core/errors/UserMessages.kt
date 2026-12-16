@@ -9,6 +9,7 @@ import de.offscribe.core.plaud.PlaudLinkClosedException
 import de.offscribe.core.plaud.PlaudProtocolException
 import de.offscribe.core.plaud.PlaudSetupException
 import de.offscribe.core.plaud.PlaudTimeoutException
+import de.offscribe.core.plaud.PlaudUnlockInterrupted
 
 /**
  * Understandable texts for errors of the shared core, the same in both apps. Platform errors (files,
@@ -19,6 +20,8 @@ object UserMessages {
     fun forCoreException(e: Throwable): String? = when (e) {
         is PlaudHandshakeRejected -> handshake(e.status)
         is PlaudTimeoutException -> "Der Rekorder antwortet nicht. Bitte näher ans Handy legen und erneut verbinden."
+        is PlaudUnlockInterrupted -> "Der Rekorder hat die Verbindung beim Entsperren getrennt (Protokoll ${e.protocolVersion}). " +
+            "Ablauf: ${e.steps.joinToString("; ").ifEmpty { "noch nichts gesendet" }}."
         is PlaudLinkClosedException -> RECORDER_DISCONNECTED
         is PlaudEcdhSessionRequired -> "Der Rekorder verlangt die neue ECDH-Verschlüsselung (wie Protokoll 30). Die kann Offscribe noch nicht."
         // The technical reason (English, names the packet) is shown so a report from the device says what came instead.
