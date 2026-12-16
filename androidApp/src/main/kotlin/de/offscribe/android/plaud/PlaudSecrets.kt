@@ -28,6 +28,9 @@ class PlaudSecrets(context: Context) {
     private val accountFile = File(dir, "konto.txt")
     private val keyFile = File(dir, "schluessel.bin")
 
+    /** The `user-safe-key` answer as JSON (E-035), sealed like the RSA key; format unconfirmed. */
+    private val eccFile = File(dir, "ecc.bin")
+
     @Synchronized
     fun account(): PlaudAccount? =
         accountFile.takeIf { it.exists() }?.let { runCatching { PlaudAccountCodec.decode(it.readText()) }.getOrNull() }
@@ -56,9 +59,23 @@ class PlaudSecrets(context: Context) {
         }
     }
 
-    /** Removes account, key and the Keystore entry (setup again from scratch). */
+    @Synchronized
+    fun saveEccKey(json: String) {
+        dir.mkdirs()
+        check(stage(eccFile, seal(json.encodeToByteArray())).renameTo(eccFile)) { "ECC-Schlüssel konnte nicht gespeichert werden" }
+    }
+
+    @Synchronized
+    fun clearEccKey() {
+        eccFile.delete()
+    }
+
+    fun eccKeyJson(): String? = eccFile.takeIf { it.exists() }?.let { open(it.readBytes()).decodeToString() }
+
+    /** Removes account, keys and the Keystore entry (setup again from scratch). */
     @Synchronized
     fun clear() {
+        eccFile.delete()
         keyFile.delete()
         accountFile.delete()
         runCatching { keyStore().deleteEntry(ALIAS) }

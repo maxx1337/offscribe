@@ -7,8 +7,8 @@ import kotlin.io.encoding.Base64
 
 class PlaudSetupException(message: String) : Exception(message)
 
-/** A POST request with a JSON body that the platform sends for [PlaudKeySetup]. */
-class PlaudHttpRequest(val url: String, val headers: Map<String, String>, val body: String)
+/** A request that the platform sends for [PlaudKeySetup]: [method] is "POST" (JSON [body]) or "GET" (no body). */
+class PlaudHttpRequest(val url: String, val headers: Map<String, String>, val body: String, val method: String = "POST")
 
 /**
  * The one-time key setup with the user's Plaud account (E-002, E-016), as a state machine without
@@ -23,13 +23,19 @@ class PlaudHttpRequest(val url: String, val headers: Map<String, String>, val bo
  * [needKeyPair] = false skips `gen_key`: the key pair is fetched only once per account and reused for
  * every recorder, because it is unknown whether `gen_key` returns a new pair on each call (then
  * recordings wrapped to the old key could no longer be opened).
+ *
+ * [needEccKey] adds `GET /device-app/device/security/user-safe-key` (E-035): the account's ECC key for the ECC session
+ * of firmware V1.1.6 (protocol 22). Its answer format is not documented anywhere ([PA] only names the endpoint), so it
+ * is kept as it came ([eccKeyJson]) and described without secret values ([eccKeySummary]). A failure there never
+ * fails the setup: recorders with the RSA session do not need it ([eccKeyProblem] says what went wrong).
  */
 class PlaudKeySetup @Throws(PlaudSetupException::class, IllegalArgumentException::class) constructor(
     private val userToken: String,
     val serial: String,
     private val needKeyPair: Boolean,
+    private val needEccKey: Boolean = false,
 ) {
-    private enum class Step { SIGN, KEYS, DONE }
+    private enum class Step { SIGN, KEYS, ECC, DONE }
 
     /** The account's user ID (JWT `sub`), which is also the Bluetooth bind token. */
     val bindingToken: String
@@ -44,6 +50,18 @@ class PlaudKeySetup @Throws(PlaudSetupException::class, IllegalArgumentException
     var publicKeyPem: String? = null
         private set
 
+    /** The `data` object of `user-safe-key` as JSON, or null. Secret: store it like the private key. */
+    var eccKeyJson: String? = null
+        private set
+
+    /** Field names and shapes of the `user-safe-key` answer, no secret values ([PlaudEccKeyInfo.describe]). */
+    var eccKeySummary: String? = null
+        private set
+
+    /** Why the ECC key is missing, or null. */
+    var eccKeyProblem: String? = null
+        private set
+
     init {
         require(Regex("^[0-9A-F]{16}$").matches(serial)) { "Serial must be 16 uppercase hex digits" }
         val claims = tokenClaims(userToken)
@@ -56,8 +74,11 @@ class PlaudKeySetup @Throws(PlaudSetupException::class, IllegalArgumentException
     fun nextRequest(): PlaudHttpRequest? = when (step) {
         Step.SIGN -> request("/device-app/device/sn-sign", mapOf("sns" to listOf(serial)))
         Step.KEYS -> request("/device-app/e2ee/gen_key", emptyMap<String, Any>())
+        Step.ECC -> request("/device-app/device/security/user-safe-key", null)
         Step.DONE -> null
     }
+
+    private fun afterKeys(): Step = if (needEccKey) Step.ECC else Step.DONE
 
     /**
      * Feeds the answer to the last [nextRequest]. [encryptResponseHeader] is the value of the
@@ -66,6 +87,19 @@ class PlaudKeySetup @Throws(PlaudSetupException::class, IllegalArgumentException
     @Throws(PlaudSetupException::class)
     fun accept(httpStatus: Int, encryptResponseHeader: String?, body: String) {
         check(step != Step.DONE) { "Setup already finished" }
+        if (step == Step.ECC) {
+            try {
+                acceptChecked(httpStatus, encryptResponseHeader, body)
+            } catch (e: PlaudSetupException) {
+                eccKeyProblem = e.message
+                step = Step.DONE
+            }
+            return
+        }
+        acceptChecked(httpStatus, encryptResponseHeader, body)
+    }
+
+    private fun acceptChecked(httpStatus: Int, encryptResponseHeader: String?, body: String) {
         if (httpStatus == 401 || httpStatus == 403) throw PlaudSetupException("Plaud-Anmeldung abgelaufen, bitte neu anmelden")
         if (httpStatus !in 200..299) throw PlaudSetupException("Plaud-Server antwortet mit HTTP $httpStatus")
         val envelope = decodeEnvelope(encryptResponseHeader, body)
@@ -86,7 +120,7 @@ class PlaudKeySetup @Throws(PlaudSetupException::class, IllegalArgumentException
                 val signature = decodeBase64(text)
                 if (signature.size != 256) throw PlaudSetupException("Signatur hat ${signature.size} statt 256 Byte")
                 serialSignature = signature
-                step = if (needKeyPair) Step.KEYS else Step.DONE
+                step = if (needKeyPair) Step.KEYS else afterKeys()
             }
             Step.KEYS -> {
                 val private = (data["private_key_base64"] as? String)?.let { decodeBase64(it).decodeToString() }
@@ -96,22 +130,29 @@ class PlaudKeySetup @Throws(PlaudSetupException::class, IllegalArgumentException
                 }
                 privateKeyPem = private
                 publicKeyPem = public
+                step = afterKeys()
+            }
+            Step.ECC -> {
+                eccKeyJson = Json.write(data)
+                eccKeySummary = PlaudEccKeyInfo.describe(data)
                 step = Step.DONE
             }
             Step.DONE -> Unit
         }
     }
 
-    private fun request(path: String, body: Any): PlaudHttpRequest = PlaudHttpRequest(
+    /** [body] null: a GET without body. */
+    private fun request(path: String, body: Any?): PlaudHttpRequest = PlaudHttpRequest(
         url = host + path,
-        headers = mapOf(
-            "Authorization" to "Bearer $userToken",
-            "app-platform" to "web",
-            "edit-from" to "web",
-            "X-Encrypt-Response" to "1",
-            "Content-Type" to "application/json",
-        ),
-        body = Json.write(body),
+        headers = buildMap {
+            put("Authorization", "Bearer $userToken")
+            put("app-platform", "web")
+            put("edit-from", "web")
+            put("X-Encrypt-Response", "1")
+            if (body != null) put("Content-Type", "application/json")
+        },
+        body = if (body == null) "" else Json.write(body),
+        method = if (body == null) "GET" else "POST",
     )
 
     private fun decodeEnvelope(header: String?, body: String): Map<*, *> {

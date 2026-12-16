@@ -254,8 +254,10 @@ class PlaudController private constructor(private val app: Application) {
             val result = runCatching {
                 PlaudKeySetupRunner.run(secrets, token, recorder.advertisement.serial, undecryptedOriginals = withContext(Dispatchers.IO) { undecryptedOriginals() })
             }
-            result.onSuccess { account ->
-                _state.update { it.copy(busy = null, setUpSerials = account.signatures.keys, info = "Eingerichtet. Ab jetzt ohne Internet.") }
+            result.onSuccess { outcome ->
+                _state.update {
+                    it.copy(busy = null, setUpSerials = outcome.account.signatures.keys, info = "Eingerichtet. Ab jetzt ohne Internet.\n\n${outcome.eccNote}")
+                }
                 connect(recorder)
             }.onFailure { e ->
                 _state.update { it.copy(busy = null, error = UserErrors.describe(e).let { m -> if (e is de.offscribe.core.plaud.PlaudSetupException) m else "Einrichtung fehlgeschlagen: $m" }) }

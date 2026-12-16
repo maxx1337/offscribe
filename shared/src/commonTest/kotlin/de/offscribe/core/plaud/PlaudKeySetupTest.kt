@@ -132,4 +132,49 @@ class PlaudKeySetupTest {
         assertNull(back.identity("8830000000000000"))
         assertFailsWith<IllegalArgumentException> { PlaudAccountCodec.decode("x") }
     }
+
+    @Test
+    fun eccKeyIsFetchedWithGetAndDescribedWithoutSecrets() {
+        val setup = PlaudKeySetup(jwt(mapOf("sub" to "u_1")), serial, needKeyPair = false, needEccKey = true)
+        setup.accept(200, "1", fernet("""{"status":0,"data":{"signature":{"$serial":"${b64.encode(signature)}"}}}"""))
+        val ecc = setup.nextRequest()!!
+        assertEquals("https://api.plaud.ai/device-app/device/security/user-safe-key", ecc.url)
+        assertEquals("GET", ecc.method)
+        assertEquals("", ecc.body)
+        assertNull(ecc.headers["Content-Type"])
+        val ecPrivate = "-----BEGIN EC PRIVATE KEY-----\nSECRETSECRET\n-----END EC PRIVATE KEY-----\n"
+        val ecPublic = "-----BEGIN PUBLIC KEY-----\nPUBPUB\n-----END PUBLIC KEY-----\n"
+        setup.accept(
+            200, "1",
+            fernet("""{"status":0,"data":{"safe_key":"${b64.encode(ecPrivate.encodeToByteArray())}","pub_key":"${b64.encode(ecPublic.encodeToByteArray())}","version":2}}"""),
+        )
+        assertTrue(setup.isDone)
+        assertNull(setup.eccKeyProblem)
+        val summary = setup.eccKeySummary!!
+        assertTrue("safe_key: Base64 von PEM EC PRIVATE KEY" in summary, summary)
+        assertTrue("pub_key: Base64 von PEM PUBLIC KEY" in summary && b64.encode(ecPublic.encodeToByteArray()) in summary, summary)
+        assertTrue("version: Double 2.0" in summary, summary)
+        assertTrue("SECRET" !in summary && b64.encode(ecPrivate.encodeToByteArray()) !in summary, summary)
+        assertTrue(b64.encode(ecPrivate.encodeToByteArray()) in setup.eccKeyJson!!)
+    }
+
+    @Test
+    fun eccKeyFailureKeepsTheRsaSetup() {
+        val setup = PlaudKeySetup(jwt(mapOf("sub" to "u_1")), serial, needKeyPair = false, needEccKey = true)
+        setup.accept(200, "1", fernet("""{"status":0,"data":{"signature":{"$serial":"${b64.encode(signature)}"}}}"""))
+        setup.accept(404, null, "")
+        assertTrue(setup.isDone)
+        assertNull(setup.eccKeyJson)
+        assertEquals("Plaud-Server antwortet mit HTTP 404", setup.eccKeyProblem)
+        assertContentEquals(signature, setup.serialSignature)
+    }
+
+    @Test
+    fun summaryNeverShowsPrivateKeysEvenUnderPublicNames() {
+        val mixed = "-----BEGIN PUBLIC KEY-----\nP\n-----END PUBLIC KEY-----\n-----BEGIN EC PRIVATE KEY-----\nS\n-----END EC PRIVATE KEY-----"
+        val text = PlaudEccKeyInfo.describe(mapOf("keys" to mixed, "pub_info" to mapOf("secret" to "abcdefgh12345678"), "pub" to "04ab"))
+        assertTrue("BEGIN EC PRIVATE" !in text && "abcdefgh12345678" !in text, text)
+        assertTrue("pub: Hex, 2 Byte = 04ab" in text, text)
+        assertEquals(text, PlaudEccKeyInfo.describeJson(Json.write(mapOf("keys" to mixed, "pub_info" to mapOf("secret" to "abcdefgh12345678"), "pub" to "04ab"))))
+    }
 }
