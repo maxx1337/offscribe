@@ -181,6 +181,8 @@ In der Cloud-Umgebung liegt das SDK unter `/home/user/android-sdk`.
 - **iOS-CI testet unsigniert:** kein Schlüsselbund im Simulator (`errSecMissingEntitlement`), Tests überspringen das.
   Swift-Fehler (ObjC-Brücke: kein `throws` mit `Bool`/`Int64`-Rückgabe; Swift 6 `Sendable`) sieht man nur dort;
   gemeinsamen Code vorher mit `./gradlew :shared:metadataCommonMainClasses` prüfen (fängt JVM-only-APIs).
+- **Kotlin-Funktionen nie mit `new`, `alloc`, `copy`, `init` beginnen lassen**, wenn Swift sie implementiert oder aufruft:
+  Kotlin/Native setzt `do` davor (`newEphemeral` → `doNewEphemeral`), die Swift-Klasse erfüllt das Protokoll dann nicht.
 - **Kotlin-Maps mit Zahl-Schlüsseln (`Map<Int, …>`) nicht in Swift durchlaufen oder sortieren:** die Schlüssel kommen
   als `NSNumber` statt `KotlinInt`, Swift bricht mit `swift_dynamicCastFailure` ab (Absturz der Gerätediagnose,
   2026-12-09). Stattdessen Listen oder fertige Zeilen aus dem Kern liefern (`PlaudDiagnostics.manufacturerLines`).
