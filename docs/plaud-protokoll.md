@@ -70,6 +70,13 @@ Nichts davon ist bisher an unserem eigenen Gerät geprüft.
   Verschlüsselte Pakete danach: `seq u32 LE` **im Klartext** (App 1, 2, …; Rekorder `0x80000001`, …), dann Chiffrat und
   16 Byte Tag. Das erste App-Paket hat 38 Byte Klartext, so lang wie der Handshake (1) mit 32-Zeichen-Token.
   Unbestätigt: Ableitung der Sitzungsschlüssel ([PA]), AEAD (ChaCha20-Poly1305 wie bei 20 oder AES-GCM), Nonce und AAD je Paket.
+  **Bestätigt am Mitschnitt (2026-12-16):** der Klartext enthält die Folgenummer nicht (kürzeste App-Pakete haben 3 Byte
+  Klartext, nur der Befehl), und die Nonce ist **nicht** fest: App-Pakete mit gleichem Befehlskopf ergeben per XOR
+  keine Nullbytes, der Schlüsselstrom wechselt also je Paket (anders als bei Protokoll 20, [HLA] `docs/protocol/decryption.md`).
+  Wie die Folgenummer in die Nonce eingeht, ist unbestätigt; Offscribe probiert die Kandidaten
+  (`PlaudEccSessionCipher.Variant`), merkt sich je Rekorder die funktionierende und nach einem Abbruch die nächste.
+  Die Signatur `sig` des Rekorders prüft Offscribe nicht (Geräteschlüssel fehlt); der flüchtige Schlüssel des
+  Rekorders ist damit nicht authentifiziert.
 - **Protokoll 30** (ECDH P-256 statt RSA) existiert bei neueren Geräten (Plaud One belegt). [PA]
   Ob die *Note Pro Flow Edition* 20 oder 30 spricht, ist **unbekannt**. Code: `PlaudAdvertisement`.
 - **Am eigenen Gerät beobachtet (2026-12-10, Note Pro, Firmware vor V1.1.6, Windows-Scan mit `bleak`, nur zuhören):**

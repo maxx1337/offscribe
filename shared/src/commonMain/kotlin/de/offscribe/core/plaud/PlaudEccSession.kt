@@ -36,6 +36,10 @@ object PlaudEcc {
 
     fun request(): ByteArray = u16le(PlaudCommand.ECC_REQUEST) + byteArrayOf(0)
 
+    /**
+     * [signature] is the recorder's own (device key) and is not verified: Offscribe does not have the device key
+     * (E-035). The recorder's ephemeral key is therefore not authenticated; the session only proves the account to it.
+     */
     class DeviceHello(val authMode: Int, val nonce: ByteArray, val signature: ByteArray, val ephemeralKey: ByteArray)
 
     fun parseHello(packet: ByteArray): DeviceHello {
@@ -74,27 +78,31 @@ object PlaudEcc {
  * and the first that authenticates is kept ([variant]); outgoing ones use [sendVariant] until then.
  */
 class PlaudEccSessionCipher(material: ByteArray) : SessionCipher {
+    /**
+     * Candidates for the per-packet nonce and AAD, most likely first. A fixed nonce (as in protocol 20) is ruled out:
+     * in the capture of 2026-12-16, app packets with the same command header XOR to unrelated bytes, so the keystream
+     * changes per packet.
+     */
     enum class Variant(val label: String) {
-        FIXED("Nonce und AAD fest"),
-        NONCE_XOR_SEQ_END("Nonce XOR seq (Ende)"),
-        NONCE_XOR_SEQ_START("Nonce XOR seq (Anfang)"),
-        AAD_PLUS_SEQ("AAD || seq"),
-        SEQ_PLUS_AAD("seq || AAD"),
-        AAD_SEQ_ONLY("AAD = seq"),
+        XOR_END_LE("Nonce XOR seq LE (Ende)"),
+        XOR_START_LE("Nonce XOR seq LE (Anfang)"),
+        XOR_END_BE("Nonce XOR seq BE (Ende)"),
+        REPLACE_END_LE("Nonce mit seq LE (Ende)"),
+        XOR_END_LE_AAD_SEQ("Nonce XOR seq LE (Ende), AAD || seq"),
         ;
 
-        fun nonce(base: ByteArray, seq: ByteArray): ByteArray = when (this) {
-            NONCE_XOR_SEQ_END -> base.copyOf().also { n -> for (i in 0..3) n[8 + i] = (n[8 + i].toInt() xor seq[i].toInt()).toByte() }
-            NONCE_XOR_SEQ_START -> base.copyOf().also { n -> for (i in 0..3) n[i] = (n[i].toInt() xor seq[i].toInt()).toByte() }
-            else -> base
+        fun nonce(base: ByteArray, seq: ByteArray): ByteArray {
+            val n = base.copyOf()
+            when (this) {
+                XOR_END_LE, XOR_END_LE_AAD_SEQ -> for (i in 0..3) n[8 + i] = (n[8 + i].toInt() xor seq[i].toInt()).toByte()
+                XOR_START_LE -> for (i in 0..3) n[i] = (n[i].toInt() xor seq[i].toInt()).toByte()
+                XOR_END_BE -> for (i in 0..3) n[8 + i] = (n[8 + i].toInt() xor seq[3 - i].toInt()).toByte()
+                REPLACE_END_LE -> for (i in 0..3) n[8 + i] = seq[i]
+            }
+            return n
         }
 
-        fun aad(base: ByteArray, seq: ByteArray): ByteArray = when (this) {
-            AAD_PLUS_SEQ -> base + seq
-            SEQ_PLUS_AAD -> seq + base
-            AAD_SEQ_ONLY -> seq
-            else -> base
-        }
+        fun aad(base: ByteArray, seq: ByteArray): ByteArray = if (this == XOR_END_LE_AAD_SEQ) base + seq else base
     }
 
     private val key = material.copyOfRange(0, 32)
@@ -109,7 +117,13 @@ class PlaudEccSessionCipher(material: ByteArray) : SessionCipher {
         private set
 
     /** Used for outgoing packets while [variant] is unknown. */
-    var sendVariant: Variant = Variant.FIXED
+    var sendVariant: Variant = Variant.entries.first()
+
+    /** Sends the next packet with sequence number 1 again: a probe the recorder could not authenticate did not count. */
+    fun restartSendSequence() {
+        check(variant == null) { "Variant already known" }
+        sendCounter = 0
+    }
 
     init {
         if (material.size != 56) throw PlaudProtocolException("ECC session material is ${material.size} bytes, expected 56")

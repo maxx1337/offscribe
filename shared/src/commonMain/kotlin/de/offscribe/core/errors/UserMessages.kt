@@ -23,7 +23,10 @@ object UserMessages {
         is PlaudHandshakeRejected -> handshake(e.status)
         is PlaudTimeoutException -> "Der Rekorder antwortet nicht. Bitte näher ans Handy legen und erneut verbinden."
         is PlaudUnlockInterrupted -> "Der Rekorder hat die Verbindung beim Entsperren getrennt (Protokoll ${e.protocolVersion}). " +
-            "Ablauf: ${e.steps.joinToString("; ").ifEmpty { "noch nichts gesendet" }}."
+            "Ablauf: ${e.steps.joinToString("; ").ifEmpty { "noch nichts gesendet" }}." +
+            (if (e.steps.any { it.startsWith("Handshake gesendet (Variante") }) {
+                " Bitte erneut verbinden: Offscribe probiert dann die nächste Verschlüsselungsvariante."
+            } else "")
         is PlaudLinkClosedException -> RECORDER_DISCONNECTED
         is PlaudEccKeyMissing -> "Dieser Rekorder (Firmware V1.1.6) braucht den neuen ECC-Schlüssel. Bitte den Plaud-Zugang löschen und neu einrichten."
         is PlaudEccBindRequired -> "Der Rekorder ist nicht mit deinem Plaud-Konto gekoppelt. Bitte einmal mit der Plaud-App koppeln, dann erneut verbinden."

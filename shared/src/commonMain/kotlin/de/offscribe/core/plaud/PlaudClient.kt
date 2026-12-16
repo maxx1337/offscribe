@@ -175,14 +175,22 @@ class PlaudClient(
     }
 
     /**
-     * Sends the handshake with each candidate [PlaudEccSessionCipher.Variant] until the recorder answers; its answer
-     * is tried with every variant and fixes the one in use. Returns that first decrypted answer.
+     * Sends the handshake with each candidate [PlaudEccSessionCipher.Variant] (each with sequence number 1) until the
+     * recorder answers; its answer is tried with every variant and fixes the one in use. Returns that first decrypted
+     * answer. A recorder may drop the link on a packet it cannot authenticate instead of ignoring it: [EccProbeMemory]
+     * then starts the next connection with the next variant, and keeps the one that worked.
      */
     private suspend fun probeEccVariant(ecc: PlaudEccSessionCipher): ByteArray {
-        for (variant in PlaudEccSessionCipher.Variant.entries) {
+        val variants = PlaudEccSessionCipher.Variant.entries
+        val first = EccProbeMemory.start(identity.serial, variants.size)
+        for (offset in variants.indices) {
+            val index = (first + offset) % variants.size
+            val variant = variants[index]
             ecc.sendVariant = variant
+            ecc.restartSendSequence()
+            EccProbeMemory.tried(identity.serial, index, variants.size)
             send(PlaudPackets.handshake(identity.bindingToken, protocolVersion, confirm = false))
-            step("Handshake gesendet (${variant.label})")
+            step("Handshake gesendet (Variante ${index + 1}/${variants.size}: ${variant.label})")
             val packet = withTimeoutOrNull(ECC_PROBE_WAIT) { link.receive() } ?: continue
             val plain = try {
                 ecc.decrypt(packet)
@@ -190,7 +198,9 @@ class PlaudClient(
                 step("Antwort nicht entschlüsselbar (${packet.size} B, seq ${packet.copyOfRange(0, minOf(4, packet.size)).toHex()})")
                 throw e
             }
-            step("Verschlüsselung erkannt: ${ecc.variant?.label}")
+            val found = ecc.variant ?: variant
+            EccProbeMemory.worked(identity.serial, variants.indexOf(found))
+            step("Verschlüsselung erkannt: ${found.label}")
             return plain
         }
         throw PlaudProtocolException("Recorder did not answer the ECC handshake in any variant")
@@ -388,6 +398,27 @@ class PlaudClient(
 
     private companion object {
         /** How long to wait for an answer to the handshake before trying the next ECC variant. */
-        val ECC_PROBE_WAIT = 3.seconds
+        val ECC_PROBE_WAIT = 4.seconds
     }
+}
+
+/**
+ * Which ECC variant to send first per recorder serial, for this app run (E-035). Only touched from the thread that
+ * drives the client (main thread in both apps).
+ */
+internal object EccProbeMemory {
+    private val next = mutableMapOf<String, Int>()
+
+    fun start(serial: String, count: Int): Int = (next[serial] ?: 0).mod(count)
+
+    /** Before sending [index]: if the link drops now, the next connection starts with the one after it. */
+    fun tried(serial: String, index: Int, count: Int) {
+        next[serial] = (index + 1) % count
+    }
+
+    fun worked(serial: String, index: Int) {
+        next[serial] = index
+    }
+
+    fun reset() = next.clear()
 }

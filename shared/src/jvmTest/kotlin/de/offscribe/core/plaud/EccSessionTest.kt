@@ -42,6 +42,8 @@ class EccSessionTest {
         val link: InMemoryLink,
         val variant: PlaudEccSessionCipher.Variant,
         val authMode: Int = 2,
+        /** Drops the link on a packet it cannot authenticate, instead of ignoring it. */
+        val dropsOnBadPacket: Boolean = false,
     ) {
         var signatureVerified = false
         var handshakesIgnored = 0
@@ -74,7 +76,10 @@ class EccSessionTest {
                 val plain = runCatching {
                     ChaCha20Poly1305.open(key, variant.nonce(nonce, seq), variant.aad(aad, seq), packet.copyOfRange(4, packet.size))
                 }.getOrNull()
-                if (plain == null) { handshakesIgnored++; continue }
+                if (plain == null) {
+                    if (dropsOnBadPacket) { link.toApp.close(PlaudLinkClosedException("Verbindung getrennt")); return }
+                    handshakesIgnored++; continue
+                }
                 check(plain[0] == 1.toByte() && plain[1] == 1.toByte()) { "Expected the handshake" }
                 val response = "010100001600051e0101000156000701".chunked(2).map { it.toInt(16).toByte() }.toByteArray()
                 sendSeq++
@@ -89,6 +94,7 @@ class EccSessionTest {
     @Test
     fun unlocksWithEveryCandidateVariant() = runTest {
         for (variant in PlaudEccSessionCipher.Variant.entries) {
+            EccProbeMemory.reset()
             val link = InMemoryLink()
             val recorder = FakeEccRecorder(link, variant)
             val job = backgroundScope.launch { recorder.run() }
@@ -103,9 +109,34 @@ class EccSessionTest {
     }
 
     @Test
+    fun nextConnectionTriesTheNextVariantAfterADrop() = runTest {
+        EccProbeMemory.reset()
+        val ecc = JcaEccP256.fromPem(sec1Pem(account.private as ECPrivateKey))
+        val target = PlaudEccSessionCipher.Variant.XOR_END_BE
+        repeat(target.ordinal) { attempt ->
+            val link = InMemoryLink()
+            val job = backgroundScope.launch { FakeEccRecorder(link, target, dropsOnBadPacket = true).run() }
+            val e = assertFailsWith<PlaudUnlockInterrupted>("attempt $attempt") {
+                PlaudClient(link, identity(), { ByteArray(0) }, 22, ecc = ecc).unlock()
+            }
+            assertTrue("nächste Verschlüsselungsvariante" in de.offscribe.core.errors.UserMessages.forCoreException(e)!!)
+            job.cancel()
+        }
+        val link = InMemoryLink()
+        val job = backgroundScope.launch { FakeEccRecorder(link, target, dropsOnBadPacket = true).run() }
+        assertEquals(22, PlaudClient(link, identity(), { ByteArray(0) }, 22, ecc = ecc).unlock().protocolVersion)
+        job.cancel()
+        // The working variant is remembered: the next connection uses it first.
+        val again = InMemoryLink()
+        val job2 = backgroundScope.launch { FakeEccRecorder(again, target, dropsOnBadPacket = true).run() }
+        assertEquals(22, PlaudClient(again, identity(), { ByteArray(0) }, 22, ecc = ecc).unlock().protocolVersion)
+        job2.cancel()
+    }
+
+    @Test
     fun firstBindIsRefused() = runTest {
         val link = InMemoryLink()
-        backgroundScope.launch { runCatching { FakeEccRecorder(link, PlaudEccSessionCipher.Variant.FIXED, authMode = 1).run() } }
+        backgroundScope.launch { runCatching { FakeEccRecorder(link, PlaudEccSessionCipher.Variant.XOR_END_LE, authMode = 1).run() } }
         val client = PlaudClient(link, identity(), { ByteArray(0) }, 22, ecc = JcaEccP256.fromPem(sec1Pem(account.private as ECPrivateKey)))
         assertFailsWith<PlaudEccBindRequired> { client.unlock() }
     }
