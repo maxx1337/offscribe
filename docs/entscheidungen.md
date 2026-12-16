@@ -984,3 +984,27 @@ Originale behalten, um sie später wieder trennen zu können (Nutzer, 2026-12-11
   Alte Dateien bleiben gültig. Verbinden/Trennen (E-033) verschiebt die Zeiten mit.
 - Anzeige: im hervorgehobenen Satz das Wort in Akzentfarbe mit Kontrasttext (WCAG AA, wie die Hauptknöpfe); die Liste
   scrollt wie bisher satzweise mit. Position wird alle 100 ms abgefragt (vorher 200 ms).
+
+## E-035: ECC-Sitzung für Plaud-Firmware V1.1.6 (Protokoll 22), Abruf des ECC-Kontoschlüssels (2026-12-16)
+
+**Anlass:** Nach dem Firmware-Update auf V1.1.6 meldet der Note Pro Protokoll 22 und trennt nach der RSA-Signatur
+(`0xFE10`). Ein Mitschnitt der Plaud-App zeigt die ECC-Sitzung (`0xFE36`, `0xFE30`, `0xFE31`, `0xFE34`,
+`docs/plaud-protokoll.md`). Der Nutzer hat am 2026-12-16 entschieden, dass Offscribe sie lernt.
+
+**Entscheidung:**
+
+- **Eine Verbindung mehr (Erweiterung von E-002/E-016, Regel 1 in `CLAUDE.md`):** Bei der Plaud-Einrichtung holt
+  `PlaudKeySetupRunner` zusätzlich den ECC-Schlüssel des Kontos: `GET /device-app/device/security/user-safe-key`
+  an `*.plaud.ai`, mit demselben Nutzer-Token, nur bei der Einrichtung, nie im Hintergrund. Gesendet werden nur das
+  Token und die üblichen Kopfzeilen, keine Nutzerdaten. Der Schlüssel liegt wie der RSA-Schlüssel im Schlüsselbund bzw.
+  Keystore-geschützt. Schlägt der Abruf fehl, bleibt die RSA-Einrichtung gültig (ältere Firmware braucht ihn nicht).
+- **Nur Wiederverbinden (auth_mode 2):** Offscribe baut nur die Sitzung zu einem Rekorder, der schon an das Konto
+  gebunden ist. Die Erstkopplung (auth_mode 1 mit `verify-device`, `sign-auth`, Schlüsselübergabe `0xFE32`) bindet
+  das Gerät und bleibt verboten (Regel 2). `0xFE36`/`0xFE31` richten wie `0xFE10`/`0xFE12` nur die Sitzung ein.
+- **Schrittweise:** (1) Schlüssel abrufen und das Format prüfen; mit dem öffentlichen Teil lässt sich offline am
+  Mitschnitt prüfen, was in `sig2` signiert wird. (2) ECC-Sitzung im Kern mit Simulator-Tests, P-256 über die
+  Plattform (CryptoKit, JCA). (3) Falls Aufnahmen im Container Version 2 kommen: Inhaltsschlüssel per ECDH
+  (`plaud-v2:audio-encrypt`, [PA]). Jede Annahme bleibt „unbestätigt“, bis das Gerät sie bestätigt.
+
+**Risiko:** Formate und signierte Inhalte stammen aus [PA] und dem Mitschnitt, nicht aus einer Spezifikation. Plaud
+kann sie mit jeder Firmware ändern.

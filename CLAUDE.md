@@ -16,8 +16,8 @@ Lies vor größeren Änderungen: `docs/architektur.md`, `docs/plaud-protokoll.md
 1. **Keine Cloud für Nutzerdaten.** Kein Code darf Audio, Transkripte, Stimmabdrücke oder Metadaten
    an einen Server senden, auch nicht für Analytics, Crash-Reports oder Backups.
    Die einzige erlaubte Netzwerkverbindung ist die einmalige Schlüssel-Einrichtung bei Plaud
-   (Login auf `web.plaud.ai`, dann `sn-sign`, `gen_key` an `*.plaud.ai`), siehe `docs/entscheidungen.md`
-   (E-002, E-016). Die Android-App hat `INTERNET` nur dafür; Netzwerkcode gibt es nur in
+   (Login auf `web.plaud.ai`, dann `sn-sign`, `gen_key` und `security/user-safe-key` an `*.plaud.ai`), siehe
+   `docs/entscheidungen.md` (E-002, E-016, E-035). Die Android-App hat `INTERNET` nur dafür; Netzwerkcode gibt es nur in
    `PlaudKeySetupRunner` (je Plattform). Jede weitere Verbindung braucht eine neue Entscheidung.
    Einzige Ausnahme für Nutzerdaten: Export über das Teilen-Menü des Systems, nur auf ausdrücklichen Tipp
    des Nutzers bei einer Aufnahme (E-018). Nie automatisch, nie im Hintergrund, nie Stimmabdrücke.

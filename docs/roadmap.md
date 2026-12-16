@@ -116,6 +116,8 @@ Ablauf vor jeder Code-Arbeit:
   - iOS: Schlüsselbund im AltStore-Build (die CI testet unsigniert ohne Schlüsselbund), Download bei gesperrtem Bildschirm
 - [x] Protokoll 22 (nach Firmware-Update am Testgerät, Nutzer 2026-12-16) annehmen: 20–29 wie 20 als RSA-Sitzung
   (`PlaudAdvertisement.isRsaSession`), ECDH-Startpaket 0xFE30 wird klar gemeldet. Am Gerät ungeprüft
+- [ ] **[in Arbeit: Plaud-Verbindung mit Protokoll 22 reparieren, 2026-12-16, claude/project-thread-cvk4y3]** ECC-Sitzung für
+  Firmware V1.1.6 / Protokoll 22 (E-035): Schritt 1 ECC-Kontoschlüssel abrufen und Format prüfen, Schritt 2 Sitzung, Schritt 3 Container v2
 - [ ] **[wartet: Plaud-Testgerät]** Falls Flow Edition Protokoll 30 spricht: ECDH-Variante implementieren (wartet auf das Testgerät,
   Entscheidung des Nutzers 2026-12-08: nicht blind nach Quellen bauen)
 
