@@ -45,6 +45,22 @@ Nichts davon ist bisher an unserem eigenen Gerät geprüft.
   0x010106 = **Firmware V1.1.6**, Protokoll 22. GATT: Dienst 0x1910 mit `b001` (read), `2bb1` (write, writeWithoutResponse),
   `2bb0` (notify), `b004` (indicate); dazu `000002fd-…` (`fd03`–`fd05`), 180F, 180A, 1804 und `15190001-…`. MTU 247.
   `b004` und `000002fd-…` kennt auch [OD] (opendict `PlaudConnection.ts`, Protokoll 20); keine Kopplungspflicht sichtbar.
+  **Mitschnitt der Plaud-App mit V1.1.6 / Protokoll 22 (Nutzer, 2026-12-16, iOS-Sysdiagnose `bluetoothd-hci-latest.pklg`,
+  nicht im Repo):** Die Plaud-App nutzt **nicht** mehr die RSA-Sitzung, sondern die **ECC-Sitzung**, die [PA] für Protokoll 30
+  beschreibt. Beobachtete Folge auf `2bb1`/`2bb0`:
+  1. App → `0xFE36` `00` (1 Byte; neu, bei [PA] nicht beschrieben: fordert offenbar die ECC-Sitzung an).
+  2. Rekorder → `0xFE30`, 147 Byte: `02` (auth_mode 2 = Wiederverbinden), `00` (unbekannt), nonce_dev (16), sig (64),
+     eph_dev_pub (65, beginnt mit `04`, unkomprimierter P-256-Punkt).
+  3. App → `0xFE31`, 145 Byte: nonce_app (16), sig2 (64), eph_app_pub (65).
+  4. Rekorder → `0xFE34` `00 0c`.
+  5. Danach nur noch verschlüsselte Pakete `seq u32 LE || Chiffrat+Tag`; App-Zähler ab 1, Rekorder-Zähler mit gesetztem
+     Bit 31 (`…0080`). Inhalt ohne Schlüssel nicht lesbar.
+  Kein `0xFE10`, kein RSA. Offscribes Signatur an `0xFE10` beantwortet der Rekorder deshalb mit Trennen. Für die Sitzung
+  braucht die App laut [PA] den gespeicherten Geräteschlüssel (zum Prüfen von sig) und den ECC-Schlüssel des Kontos
+  (zum Signieren von sig2), die die Plaud-App aus der Cloud holt (`GET /device-app/device/security/user-safe-key`,
+  bei der Erstkopplung `POST /device-app/auth/verify-device`, `sign-auth`). Sitzungsschlüssel laut [PA]: ECDH →
+  HMAC-SHA256 mit `nonce_dev || nonce_app` → HKDF-Expand `plaud-v2:ble-session`, 56 Byte (Schlüssel, Nonce, AAD).
+  Was genau signiert wird, ist unbestätigt; prüfbar mit den Schlüsseln aus dem Konto gegen diesen Mitschnitt.
 - **Protokoll 30** (ECDH P-256 statt RSA) existiert bei neueren Geräten (Plaud One belegt). [PA]
   Ob die *Note Pro Flow Edition* 20 oder 30 spricht, ist **unbekannt**. Code: `PlaudAdvertisement`.
 - **Am eigenen Gerät beobachtet (2026-12-10, Note Pro, Firmware vor V1.1.6, Windows-Scan mit `bleak`, nur zuhören):**
