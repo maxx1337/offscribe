@@ -53,15 +53,36 @@ class PlaudClient(
         DeviceReport.from(packet)?.let { onReport?.invoke(it) }
     }
 
+    /**
+     * Steps of the last [unlock], for the error text when the recorder drops the connection on the way (protocol 22
+     * after a firmware update, 2026-12-16: we need to know where). Only opcodes and sizes, never key material.
+     */
+    private val unlockSteps = mutableListOf<String>()
+
+    private fun step(text: String) {
+        if (unlockSteps.size < 20) unlockSteps += text
+    }
+
     /** Runs the signature/key exchange and the handshake. Must succeed before anything else. */
-    suspend fun unlock(): HandshakeInfo = exchange.withLock { unlockLocked() }
+    suspend fun unlock(): HandshakeInfo = exchange.withLock {
+        unlockSteps.clear()
+        try {
+            unlockLocked()
+        } catch (e: PlaudUnlockInterrupted) {
+            throw e
+        } catch (e: PlaudLinkClosedException) {
+            throw PlaudUnlockInterrupted(e.message ?: "", unlockSteps.toList(), protocolVersion)
+        }
+    }
 
     private suspend fun unlockLocked(): HandshakeInfo {
         check(cipher == null) { "Already unlocked" }
         if (link.maxWriteLength < PlaudLink.MIN_WRITE_LENGTH) {
             throw PlaudProtocolException("Bluetooth packets too small (${link.maxWriteLength} bytes)")
         }
-        PlaudPackets.preHandshakeChunks(PlaudCommand.SIGNATURE, identity.serialSignature).forEach { link.write(it) }
+        val signatureChunks = PlaudPackets.preHandshakeChunks(PlaudCommand.SIGNATURE, identity.serialSignature)
+        signatureChunks.forEach { link.write(it) }
+        step("Signatur gesendet (${identity.serialSignature.size} B, ${signatureChunks.size} Pakete, MTU ${link.maxWriteLength})")
         val assembler = KeyExchangeAssembler()
         var publicKeySent = false
         val secret = withTimeout(timeouts.unlock) {
@@ -69,11 +90,13 @@ class PlaudClient(
             while (result == null) {
                 val packet = link.receive()
                 if (packet.size < 2) throw PlaudProtocolException("Truncated pre-handshake packet")
+                step("empfangen 0x${packet.u16le(0).toString(16)} (${packet.size} B)")
                 when (packet.u16le(0)) {
                     PlaudCommand.PUBLIC_KEY_REQUEST -> if (!publicKeySent) {
                         PlaudPackets.preHandshakeChunks(PlaudCommand.KEY_EXCHANGE, identity.publicKeyPem.encodeToByteArray())
                             .forEach { link.write(it) }
                         publicKeySent = true
+                        step("öffentlicher Schlüssel gesendet")
                     }
                     PlaudCommand.KEY_EXCHANGE -> result = assembler.add(packet)
                     PlaudCommand.ECDH_START -> throw PlaudEcdhSessionRequired()
@@ -83,6 +106,7 @@ class PlaudClient(
             result
         }
         val material = rsa.decrypt(secret)
+        step("Sitzungsschlüssel entschlüsselt")
         cipher = try {
             PlaudSessionCipher(material)
         } finally {
@@ -93,10 +117,12 @@ class PlaudClient(
 
     private suspend fun performHandshake(): HandshakeInfo = withTimeout(timeouts.handshake) {
         send(PlaudPackets.handshake(identity.bindingToken, protocolVersion, confirm = false))
+        step("Handshake gesendet")
         var confirmed = false
         var result: HandshakeInfo? = null
         while (result == null) {
             val reply = receive()
+            step("Antwort ${reply.firstOrNull()?.toInt()?.and(0xff)}/${reply.getOrNull(1)?.toInt()?.and(0xff)} (${reply.size} B)")
             if (reply.isResponse(PlaudCommand.SERIAL_CHECK) && !confirmed) {
                 confirmed = true
                 send(PlaudPackets.handshake(identity.bindingToken, protocolVersion, confirm = true))

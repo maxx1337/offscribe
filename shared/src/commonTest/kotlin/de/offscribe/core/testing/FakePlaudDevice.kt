@@ -30,6 +30,8 @@ class FakePlaudDevice(
         val protocolVersion: Int = 20,
         /** Opens with the protocol-30 ECDH start packet (0xFE30) instead of the RSA exchange. */
         val startsWithEcdh: Boolean = false,
+        /** Drops the connection once the signature is in, as seen with protocol 22 (2026-12-16, cause unknown). */
+        val dropsAfterSignature: Boolean = false,
         val dataChunk: Int = 200,
         /** Simulates a dropped packet at this file offset (non-contiguous data). */
         val skipPacketAtOffset: Long? = null,
@@ -67,6 +69,10 @@ class FakePlaudDevice(
         signatureChunks[packet.u8(3)] = packet.copyOfRange(4, packet.size)
         if (signatureChunks.size < total) return
         val signature = (0 until total).fold(ByteArray(0)) { acc, i -> acc + signatureChunks.getValue(i) }
+        if (options.dropsAfterSignature) {
+            link.toApp.close(de.offscribe.core.plaud.PlaudLinkClosedException("Verbindung getrennt"))
+            return
+        }
         if (!signature.contentEquals(expectedSignature)) return
         if (options.startsWithEcdh) {
             link.toApp.send(u16le(PlaudCommand.ECDH_START) + byteArrayOf(2) + ByteArray(16 + 64 + 65))

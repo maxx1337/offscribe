@@ -133,6 +133,16 @@ class PlaudClientTest {
     }
 
     @Test
+    fun dropDuringUnlockSaysHowFarItGot() = runTest {
+        val (client, _, _) = connect(FakePlaudDevice.Options(dropsAfterSignature = true), protocolVersion = 22)
+        val e = assertFailsWith<PlaudUnlockInterrupted> { client.unlock() }
+        assertEquals(22, e.protocolVersion)
+        assertEquals(listOf("Signatur gesendet (256 B, 3 Pakete, MTU 244)"), e.steps)
+        val text = de.offscribe.core.errors.UserMessages.forCoreException(e)!!
+        assertTrue("beim Entsperren" in text && "Signatur gesendet" in text, text)
+    }
+
+    @Test
     fun ecdhStartPacketIsReportedClearly() = runTest {
         val (client, _, _) = connect(FakePlaudDevice.Options(startsWithEcdh = true), protocolVersion = 30)
         assertFailsWith<PlaudEcdhSessionRequired> { client.unlock() }
