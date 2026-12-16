@@ -114,8 +114,8 @@ Ablauf vor jeder Code-Arbeit:
   - Entsperren, Liste, Download einer langen Aufnahme mit echtem Verbindungsabbruch und Fortsetzen
   - Durchsatz (MTU, Schreibrate) und ob Status 2 („nimmt auf“) den Handshake blockiert
   - iOS: Schlüsselbund im AltStore-Build (die CI testet unsigniert ohne Schlüsselbund), Download bei gesperrtem Bildschirm
-- [ ] **[in Arbeit: Plaud-Verbindung mit Protokoll 22 reparieren, 2026-12-16, claude/project-thread-cvk4y3]** Protokoll 22
-  (nach Firmware-Update am Testgerät, Nutzer 2026-12-16) annehmen: wie 20 als RSA-Sitzung behandeln, 20 bleibt
+- [x] Protokoll 22 (nach Firmware-Update am Testgerät, Nutzer 2026-12-16) annehmen: 20–29 wie 20 als RSA-Sitzung
+  (`PlaudAdvertisement.isRsaSession`), ECDH-Startpaket 0xFE30 wird klar gemeldet. Am Gerät ungeprüft
 - [ ] **[wartet: Plaud-Testgerät]** Falls Flow Edition Protokoll 30 spricht: ECDH-Variante implementieren (wartet auf das Testgerät,
   Entscheidung des Nutzers 2026-12-08: nicht blind nach Quellen bauen)
 
