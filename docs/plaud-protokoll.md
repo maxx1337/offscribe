@@ -12,6 +12,7 @@ Nichts davon ist bisher an unserem eigenen Gerät geprüft.
 | [SDK] | [Plaud-AI/plaud-sdk-public](https://github.com/Plaud-AI/plaud-sdk-public), README | `HEAD` 2026-12-06 | Apache-2.0, SDK-Binaries proprietär |
 | [PD] | [Shawn-TKD/plaud-direct-pc-research](https://github.com/Shawn-TKD/plaud-direct-pc-research), README | `c093c85` | Apache-2.0 |
 | [HLA] | [hardware-liberation-army/plaude-hla](https://github.com/hardware-liberation-army/plaude-hla), `docs/` | `6861371` | Hardware Liberation License 1.0 |
+| [OD] | [naeemarsalan/opendict](https://github.com/naeemarsalan/opendict), `PLAUD_BLE_Protocol_Specification.md`, `OpenDicta/src/ble/` | `1dfeb0f` | siehe Repo |
 
 [PA] und [OP] berichten jeweils einen erfolgreichen End-to-End-Test an **einer** Note Pro
 (Firmware 1.0.0 bei [PA], Protokoll 20).
@@ -38,7 +39,12 @@ Nichts davon ist bisher an unserem eigenen Gerät geprüft.
   (`PRE_HANDSHAKE_AND_CLEAR`: löscht den gespeicherten Client-Schlüssel, [PD] `firmware-research/REVERSE-ENGINEERING.md`;
   schreibender Befehl, nicht freigegeben). Laut [PD] speichert der Rekorder genau einen Client-RSA-Schlüssel und prüft die
   Signatur mit einem eingebauten Plaud-Schlüssel; ein Firmware-Update könnte diesen Schlüssel oder die Regeln ändern
-  (unbestätigt). Nächster Schritt: GATT-Diagnose nach dem Update und Mitschnitt der Plaud-App beim Verbinden.
+  (unbestätigt). Mitschnitt der Plaud-App beim Verbinden steht aus.
+  **Gerätediagnose nach dem Update (Nutzer, 2026-12-16, iOS):** Herstellerdaten `02 7303 04 56 060101 08 <Seriennummer> 44 1600 04 0101`.
+  Gelesen wie der SDK-Parser ([PD] `pc-bridge/src/plaud_pc/advertisement.py`): Versionstyp `V` (0x56), Versionscode
+  0x010106 = **Firmware V1.1.6**, Protokoll 22. GATT: Dienst 0x1910 mit `b001` (read), `2bb1` (write, writeWithoutResponse),
+  `2bb0` (notify), `b004` (indicate); dazu `000002fd-…` (`fd03`–`fd05`), 180F, 180A, 1804 und `15190001-…`. MTU 247.
+  `b004` und `000002fd-…` kennt auch [OD] (opendict `PlaudConnection.ts`, Protokoll 20); keine Kopplungspflicht sichtbar.
 - **Protokoll 30** (ECDH P-256 statt RSA) existiert bei neueren Geräten (Plaud One belegt). [PA]
   Ob die *Note Pro Flow Edition* 20 oder 30 spricht, ist **unbekannt**. Code: `PlaudAdvertisement`.
 - **Am eigenen Gerät beobachtet (2026-12-10, Note Pro, Firmware vor V1.1.6, Windows-Scan mit `bleak`, nur zuhören):**
