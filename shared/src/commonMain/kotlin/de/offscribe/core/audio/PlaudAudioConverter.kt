@@ -94,7 +94,7 @@ class PlaudAudioConverter(
 
     /** Tries the [PlaudAudioKeyV2] candidates on the first body bytes and keeps the one that yields `OggS`. */
     private fun versionTwoKey(parsed: PlaudAudioHeader, firstBody: ByteArray): ByteArray {
-        val ecc = ecc ?: throw InvalidAudioException("Plaud audio version 2 needs the account ECC key (set up Plaud again)")
+        val ecc = ecc ?: throw PlaudAudioEccKeyMissing()
         val candidates = PlaudAudioKeyV2.candidates(parsed, ecc)
         if (candidates.isEmpty()) throw InvalidAudioException("Plaud audio version 2: ECDH with the account key failed")
         val probe = firstBody.copyOfRange(0, OGG_MAGIC.size)

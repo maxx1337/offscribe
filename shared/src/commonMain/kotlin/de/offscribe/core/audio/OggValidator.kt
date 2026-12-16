@@ -5,7 +5,10 @@ import de.offscribe.core.bytes.u64le
 import de.offscribe.core.bytes.u8
 import de.offscribe.core.bytes.u16le
 
-class InvalidAudioException(message: String) : Exception(message)
+open class InvalidAudioException(message: String) : Exception(message)
+
+/** A version 2 file (firmware V1.1.6) without the account ECC key from the setup (E-035). */
+class PlaudAudioEccKeyMissing : InvalidAudioException("Plaud audio version 2 needs the account ECC key")
 
 /**
  * Streaming integrity check for decrypted Plaud audio.

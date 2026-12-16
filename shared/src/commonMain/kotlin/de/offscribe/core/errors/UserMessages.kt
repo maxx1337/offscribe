@@ -2,6 +2,7 @@ package de.offscribe.core.errors
 
 import de.offscribe.core.audio.InvalidAudioException
 import de.offscribe.core.audio.NotOpusException
+import de.offscribe.core.audio.PlaudAudioEccKeyMissing
 import de.offscribe.core.audio.WavFormatException
 import de.offscribe.core.plaud.PlaudEccBindRequired
 import de.offscribe.core.plaud.PlaudEccKeyMissing
@@ -37,6 +38,7 @@ object UserMessages {
         is PlaudSetupException -> "Einrichtung bei Plaud fehlgeschlagen: ${e.message ?: "unbekannter Grund"}"
         // The technical reason stays in English (it names Ogg terms) but is shown: without it a report from the device
         // cannot tell a wrong key from an unusual file layout (user report, 2026-12-11).
+        is PlaudAudioEccKeyMissing -> "Aufnahmen ab Firmware V1.1.6 brauchen den ECC-Schlüssel. Bitte den Plaud-Zugang löschen und neu einrichten; das Original bleibt erhalten."
         is InvalidAudioException -> "Die Aufnahme ist nicht lesbar (beschädigt oder falscher Schlüssel). Das Original bleibt erhalten." +
             (e.message?.takeIf { it.isNotBlank() }?.let { " Technischer Grund: $it" } ?: "")
         is NotOpusException, is WavFormatException -> "Dieses Audioformat wird nicht unterstützt."

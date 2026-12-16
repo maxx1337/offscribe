@@ -70,8 +70,8 @@ class PlaudAudioV2Test {
     @Test
     fun missingOrOtherAccountKeyIsReported() {
         val bytes = file()
-        val missing = assertFailsWith<InvalidAudioException> { convert(bytes, PlaudAudioConverter(ToyRsa.decryptor), 4096) }
-        assertTrue("ECC" in missing.message!!)
+        val missing = assertFailsWith<PlaudAudioEccKeyMissing> { convert(bytes, PlaudAudioConverter(ToyRsa.decryptor), 4096) }
+        assertTrue("neu einrichten" in de.offscribe.core.errors.UserMessages.forCoreException(missing)!!)
         val other = assertFailsWith<InvalidAudioException> {
             convert(bytes, PlaudAudioConverter(ToyRsa.decryptor, JcaEccP256.fromPem(sec1Pem(pair()))), 4096)
         }
