@@ -20,6 +20,17 @@ final class CryptoKitEccP256: NSObject, EccP256, @unchecked Sendable {
         return CryptoKitEccP256(accountKey: key)
     }
 
+    var accountPublicKey: KotlinByteArray {
+        KotlinByteArray(data: accountKey.publicKey.x963Representation)
+    }
+
+    func agreeWithAccountKey(peerPublicKey: KotlinByteArray) -> KotlinByteArray {
+        guard let own = try? P256.KeyAgreement.PrivateKey(rawRepresentation: accountKey.rawRepresentation),
+              let peer = try? P256.KeyAgreement.PublicKey(x963Representation: peerPublicKey.data),
+              let secret = try? own.sharedSecretFromKeyAgreement(with: peer) else { return KotlinByteArray(size: 0) }
+        return KotlinByteArray(data: secret.withUnsafeBytes { Data($0) })
+    }
+
     func createEphemeral() -> EccEphemeralKey {
         Ephemeral()
     }

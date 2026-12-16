@@ -753,7 +753,9 @@ final class PlaudModel {
         progress = nil
         do {
             // Off the main actor: decrypting an hour takes a few seconds.
-            _ = try await Task.detached(priority: .userInitiated) { try PlaudRecordingFiles.convert(dir, rsa: rsa) }.value
+            // Version 2 files (firmware V1.1.6) need the account's ECC key (E-035).
+            let ecc = CryptoKitEccP256.from(json: secrets.eccKeyJson())
+            _ = try await Task.detached(priority: .userInitiated) { try PlaudRecordingFiles.convert(dir, rsa: rsa, ecc: ecc) }.value
         } catch {
             if (error as NSError).userInfo["KotlinException"] is InvalidAudioException {
                 self.error = UserErrors.describe(error)

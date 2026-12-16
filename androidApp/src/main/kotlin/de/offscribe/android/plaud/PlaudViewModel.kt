@@ -282,9 +282,7 @@ class PlaudController private constructor(private val app: Application) {
                 val identity = checkNotNull(secrets.account()?.identity(recorder.advertisement.serial)) { "Nicht eingerichtet" }
                 val rsa = withContext(Dispatchers.IO) { checkNotNull(secrets.decryptor()) { "Schlüssel fehlt" } }
                 // ECC session (protocol 22, E-035): the account key from the setup; null leads to a clear message.
-                val ecc = withContext(Dispatchers.IO) {
-                    secrets.eccKeyJson()?.let(PlaudEcc::accountKeyPem)?.let { runCatching { JcaEccP256.fromPem(it) }.getOrNull() }
-                }
+                val ecc = withContext(Dispatchers.IO) { eccKey() }
                 val link = AndroidPlaudLink.connect(getApplication(), recorder.address)
                 val client = PlaudClient(link, identity, rsa, recorder.advertisement.protocolVersion, ecc = ecc)
                 client.onReport = ::onReport
@@ -780,6 +778,10 @@ class PlaudController private constructor(private val app: Application) {
         }
     }
 
+    /** The account's ECC key from the setup (E-035), or null. Call off the main thread. */
+    private fun eccKey(): de.offscribe.core.crypto.EccP256? =
+        secrets.eccKeyJson()?.let(PlaudEcc::accountKeyPem)?.let { runCatching { JcaEccP256.fromPem(it) }.getOrNull() }
+
     /** Recordings downloaded earlier whose decryption did not finish (app closed, error). */
     private suspend fun convertLeftovers(serial: String) {
         val rsa = withContext(Dispatchers.IO) { secrets.decryptor() } ?: return
@@ -793,7 +795,8 @@ class PlaudController private constructor(private val app: Application) {
 
     private suspend fun convertAndTranscribe(dir: File, rsa: de.offscribe.core.crypto.RsaPkcs1Decryptor) {
         _state.update { it.copy(busy = "Entschlüssele …", progress = null) }
-        val converted = withContext(Dispatchers.IO) { runCatching { PlaudRecordingFiles.convert(dir, rsa) } }
+        // Version 2 files (firmware V1.1.6) need the account's ECC key (E-035).
+        val converted = withContext(Dispatchers.IO) { runCatching { PlaudRecordingFiles.convert(dir, rsa, eccKey()) } }
         converted.onFailure { e ->
             _state.update { it.copy(error = conversionFailed(dir, e)) }
             return

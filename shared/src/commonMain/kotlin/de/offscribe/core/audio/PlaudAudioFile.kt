@@ -14,12 +14,19 @@ import de.offscribe.core.crypto.RsaPkcs1Decryptor
  * The body decrypts to Ogg Opus.
  */
 class PlaudAudioHeader private constructor(
+    /** 1: content key RSA-wrapped; 2: ECDH-wrapped (firmware V1.1.6, [PlaudAudioKeyV2]). */
+    val version: Int,
     val channels: Int,
     val durationSeconds: Long,
     val counter: Long,
     val nonce: ByteArray,
     val segmentSize: Long,
     val wrappedKey: ByteArray,
+    /** File UUID @58 (16 bytes). */
+    val fileId: ByteArray,
+    /** File type @48 and encrypt type @52, for error reports on version 2. */
+    val fileType: Int,
+    val encryptType: Int,
 ) {
     /** Unwraps the 32-byte content key. If the result is longer, the official app uses the last 32 bytes. */
     fun contentKey(rsa: RsaPkcs1Decryptor): ByteArray {
@@ -41,18 +48,25 @@ class PlaudAudioHeader private constructor(
             if (bytes.size < SIZE) throw InvalidAudioException("Plaud audio header truncated")
             if (!bytes.copyOfRange(0, 8).contentEquals(MAGIC)) throw InvalidAudioException("Not a Plaud audio file")
             val version = bytes.u16le(8)
-            if (version != 1) throw InvalidAudioException("Unsupported Plaud audio version $version (only RSA version 1 is implemented)")
+            if (version != 1 && version != 2) throw InvalidAudioException("Unsupported Plaud audio version $version")
             if (bytes.u16le(10) != SIZE) throw InvalidAudioException("Unexpected Plaud header size")
-            if (bytes.u16le(48) != 1 || bytes.u16le(52) != 1) throw InvalidAudioException("Unsupported Plaud file or encryption type")
+            // Version 2: file and encrypt type unconfirmed, so not checked here; the Ogg check catches a wrong key.
+            if (version == 1 && (bytes.u16le(48) != 1 || bytes.u16le(52) != 1)) {
+                throw InvalidAudioException("Unsupported Plaud file or encryption type")
+            }
             val channels = bytes.u16le(50)
             if (channels !in 1..2) throw InvalidAudioException("Unsupported channel count $channels")
             return PlaudAudioHeader(
+                version = version,
                 channels = channels,
                 durationSeconds = bytes.u32le(54),
                 counter = bytes.u32le(128),
                 nonce = bytes.copyOfRange(132, 144),
                 segmentSize = bytes.u32le(144),
                 wrappedKey = bytes.copyOfRange(256, 512),
+                fileId = bytes.copyOfRange(58, 74),
+                fileType = bytes.u16le(48),
+                encryptType = bytes.u16le(52),
             )
         }
     }

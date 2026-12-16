@@ -91,11 +91,11 @@ class PlaudRecordingFiles(private val store: RecordingStore) : PlaudTransferStor
          * conversion leaves no `audio.ogg`. Returns the playable duration in seconds.
          */
         @Throws(InvalidAudioException::class)
-        fun convert(dir: File, rsa: RsaPkcs1Decryptor): Double {
+        fun convert(dir: File, rsa: RsaPkcs1Decryptor, ecc: de.offscribe.core.crypto.EccP256? = null): Double {
             val original = File(dir, RecordingFiles.PLAUD_ORIGINAL)
             val target = File(dir, RecordingFiles.PLAUD_AUDIO)
             val part = File(dir, RecordingFiles.PLAUD_AUDIO + ".neu")
-            val converter = PlaudAudioConverter(rsa)
+            val converter = PlaudAudioConverter(rsa, ecc)
             try {
                 original.inputStream().use { input ->
                     FileOutputStream(part).use { out ->

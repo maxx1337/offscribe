@@ -75,6 +75,11 @@ Nichts davon ist bisher an unserem eigenen Gerät geprüft.
   keine Nullbytes, der Schlüsselstrom wechselt also je Paket (anders als bei Protokoll 20, [HLA] `docs/protocol/decryption.md`).
   Wie die Folgenummer in die Nonce eingeht, ist unbestätigt; Offscribe probiert die Kandidaten
   (`PlaudEccSessionCipher.Variant`), merkt sich je Rekorder die funktionierende und nach einem Abbruch die nächste.
+  **Aufnahmen nach V1.1.6 (2026-12-16, am Gerät):** `PLAUD.AI` mit **Version 2** im Kopf. Laut [PA] liegt im
+  Schlüsselblock ab 256 ein flüchtiger P-256-Schlüssel `[0:65]` und der verpackte Inhaltsschlüssel `[65:97]`, HKDF-Info
+  `plaud-v2:audio-encrypt`. Unbestätigt: ECDH mit dem ECC-Kontoschlüssel, Salt, Entpacken, und dass der Körper wie bei
+  Version 1 ChaCha20 mit Zähler und Nonce aus dem Kopf ist. Offscribe probiert die Kandidaten (`PlaudAudioKeyV2`) und
+  nimmt den, dessen Klartext mit `OggS` beginnt.
   Die Signatur `sig` des Rekorders prüft Offscribe nicht (Geräteschlüssel fehlt); der flüchtige Schlüssel des
   Rekorders ist damit nicht authentifiziert.
 - **Protokoll 30** (ECDH P-256 statt RSA) existiert bei neueren Geräten (Plaud One belegt). [PA]

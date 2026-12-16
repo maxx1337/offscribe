@@ -12,6 +12,12 @@ interface EccP256 {
     /** ECDSA P-256 with SHA-256 over [message] with the account key (`user-safe-key`), raw `r || s` (64 bytes). */
     fun signWithAccountKey(message: ByteArray): ByteArray
 
+    /** The account's public key, uncompressed `04 || x || y` (65 bytes), or empty if unknown. */
+    val accountPublicKey: ByteArray
+
+    /** ECDH of the account key with [peerPublicKey] (uncompressed): shared x coordinate (32 bytes), or empty. */
+    fun agreeWithAccountKey(peerPublicKey: ByteArray): ByteArray
+
     /** [count] bytes from the platform's secure random generator. */
     fun randomBytes(count: Int): ByteArray
 }

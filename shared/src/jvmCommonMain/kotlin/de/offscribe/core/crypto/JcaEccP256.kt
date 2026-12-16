@@ -16,8 +16,20 @@ import java.security.spec.ECPublicKeySpec
 import javax.crypto.KeyAgreement
 
 /** [EccP256] via the Java Cryptography Architecture (JVM and Android). */
-class JcaEccP256(private val accountKey: PrivateKey) : EccP256 {
+class JcaEccP256(
+    private val accountKey: PrivateKey,
+    override val accountPublicKey: ByteArray = ByteArray(0),
+) : EccP256 {
     private val random = SecureRandom()
+
+    override fun agreeWithAccountKey(peerPublicKey: ByteArray): ByteArray = try {
+        val agreement = KeyAgreement.getInstance("ECDH")
+        agreement.init(accountKey)
+        agreement.doPhase(decodePoint(peerPublicKey), true)
+        agreement.generateSecret()
+    } catch (e: Exception) {
+        ByteArray(0)
+    }
 
     override fun createEphemeral(): EccEphemeralKey {
         val generator = KeyPairGenerator.getInstance("EC")
@@ -65,7 +77,7 @@ class JcaEccP256(private val accountKey: PrivateKey) : EccP256 {
                 } else {
                     KeyFactory.getInstance("EC").generatePrivate(java.security.spec.PKCS8EncodedKeySpec(der))
                 }
-                return JcaEccP256(key)
+                return JcaEccP256(key, if (scalar != null) sec1PublicPoint(der) else ByteArray(0))
             } finally {
                 der.fill(0)
             }
@@ -89,6 +101,16 @@ class JcaEccP256(private val accountKey: PrivateKey) : EccP256 {
             require(der[at++] == 0x04.toByte()) { "Not a SEC 1 key" }
             val n = length()
             return der.copyOfRange(at, at + n)
+        }
+
+        /** The optional `[1] publicKey BIT STRING` of a SEC 1 key (`03 42 00 04 …`): the 65-byte point, or empty. */
+        internal fun sec1PublicPoint(der: ByteArray): ByteArray {
+            for (i in 0..der.size - 68) {
+                if (der[i] == 0x03.toByte() && der[i + 1] == 0x42.toByte() && der[i + 2] == 0.toByte() && der[i + 3] == 4.toByte()) {
+                    return der.copyOfRange(i + 3, i + 68)
+                }
+            }
+            return ByteArray(0)
         }
 
         fun encodePoint(point: ECPoint): ByteArray =

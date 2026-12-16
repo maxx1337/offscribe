@@ -98,11 +98,11 @@ final class PlaudRecordingFiles: NSObject, BlockingPlaudTransferStore {
 
     /// Decrypts `plaud.bin` in `dir` to `audio.ogg` and checks every Ogg page. The original stays; a failed
     /// conversion leaves no `audio.ogg`. Returns the playable duration in seconds.
-    static func convert(_ dir: URL, rsa: RsaPkcs1Decryptor) throws -> Double {
+    static func convert(_ dir: URL, rsa: RsaPkcs1Decryptor, ecc: EccP256? = nil) throws -> Double {
         let original = dir.appendingPathComponent(RecordingFiles.shared.PLAUD_ORIGINAL)
         let target = dir.appendingPathComponent(RecordingFiles.shared.PLAUD_AUDIO)
         let part = dir.appendingPathComponent(RecordingFiles.shared.PLAUD_AUDIO + ".neu")
-        let converter = PlaudAudioConverter(rsa: rsa)
+        let converter = PlaudAudioConverter(rsa: rsa, ecc: ecc)
         do {
             let input = try FileHandle(forReadingFrom: original)
             defer { try? input.close() }

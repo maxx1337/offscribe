@@ -50,7 +50,10 @@ class PlaudAudioFileTest {
     @Test
     fun rejectsUnknownContainers() {
         assertFailsWith<InvalidAudioException> { PlaudAudioHeader.parse(ByteArray(600)) }
+        val v3 = PlaudAudioTestData.encrypt(ogg, key, ToyRsa::wrap).also { it[8] = 3 }
+        assertFailsWith<InvalidAudioException> { PlaudAudioHeader.parse(v3) }
+        // Version 2 (firmware V1.1.6, E-035) is read; its key comes from PlaudAudioKeyV2.
         val v2 = PlaudAudioTestData.encrypt(ogg, key, ToyRsa::wrap).also { it[8] = 2 }
-        assertFailsWith<InvalidAudioException> { PlaudAudioHeader.parse(v2) }
+        assertEquals(2, PlaudAudioHeader.parse(v2).version)
     }
 }
