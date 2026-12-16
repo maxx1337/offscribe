@@ -61,6 +61,15 @@ Nichts davon ist bisher an unserem eigenen Gerät geprüft.
   bei der Erstkopplung `POST /device-app/auth/verify-device`, `sign-auth`). Sitzungsschlüssel laut [PA]: ECDH →
   HMAC-SHA256 mit `nonce_dev || nonce_app` → HKDF-Expand `plaud-v2:ble-session`, 56 Byte (Schlüssel, Nonce, AAD).
   Was genau signiert wird, ist unbestätigt; prüfbar mit den Schlüsseln aus dem Konto gegen diesen Mitschnitt.
+  **Bestätigt (2026-12-16, offline am Mitschnitt mit dem öffentlichen ECC-Kontoschlüssel aus `user-safe-key`):**
+  `sig2` ist ECDSA P-256 mit SHA-256, roh `r || s` (je 32 Byte, big-endian), über
+  `nonce_dev || nonce_app || Seriennummer (16 ASCII-Zeichen) || eph_dev_pub (65) || eph_app_pub (65)`.
+  `sig` des Rekorders passt nicht zum Kontoschlüssel (stammt vom Geräteschlüssel, den Offscribe nicht hat).
+  `user-safe-key` liefert `key_type` (Text), `key_version` (1), `user_ecc_priv_base64` (Base64 von PEM `EC PRIVATE KEY`),
+  `user_ecc_pub_base64` (Base64 von PEM `PUBLIC KEY`, P-256).
+  Verschlüsselte Pakete danach: `seq u32 LE` **im Klartext** (App 1, 2, …; Rekorder `0x80000001`, …), dann Chiffrat und
+  16 Byte Tag. Das erste App-Paket hat 38 Byte Klartext, so lang wie der Handshake (1) mit 32-Zeichen-Token.
+  Unbestätigt: Ableitung der Sitzungsschlüssel ([PA]), AEAD (ChaCha20-Poly1305 wie bei 20 oder AES-GCM), Nonce und AAD je Paket.
 - **Protokoll 30** (ECDH P-256 statt RSA) existiert bei neueren Geräten (Plaud One belegt). [PA]
   Ob die *Note Pro Flow Edition* 20 oder 30 spricht, ist **unbekannt**. Code: `PlaudAdvertisement`.
 - **Am eigenen Gerät beobachtet (2026-12-10, Note Pro, Firmware vor V1.1.6, Windows-Scan mit `bleak`, nur zuhören):**
