@@ -31,6 +31,14 @@ Nichts davon ist bisher an unserem eigenen Gerät geprüft.
   `>= 3`, `>= 7`, `>= 9`. Deshalb behandelt Offscribe 20–29 wie 20 (`PlaudAdvertisement.isRsaSession`). **Unbestätigt**,
   ob 22 sonst etwas ändert; schickt der Rekorder statt der RSA-Antwort das ECDH-Startpaket `0xFE30` [PA], meldet
   Offscribe das ausdrücklich (`PlaudEcdhSessionRequired`). Öffentlich ist zu Protokoll 22 nichts dokumentiert (Suche 2026-12-16).
+  **Ergebnis am Gerät (Nutzer, 2026-12-16, iPhone):** Der Rekorder trennt die Verbindung direkt nach der Signatur (0xFE10,
+  256 Byte, 3 Pakete, MTU 244), ohne 0xFE11 oder 0xFE12 zu schicken; auch nach neuer Einrichtung (neues `sn-sign`).
+  Das Plaud-SDK (Android-AAR 1.0.18 vom 2026-12-16, mit CFR dekompiliert) unterscheidet 22 nicht von 20: einzige
+  Schwelle `portVersion >= 20`, Signatur in 100-Byte-Stücken an 0xFE10 wie bei uns, 0xFE20 nur in `recoveryConnectBleDevice`
+  (`PRE_HANDSHAKE_AND_CLEAR`: löscht den gespeicherten Client-Schlüssel, [PD] `firmware-research/REVERSE-ENGINEERING.md`;
+  schreibender Befehl, nicht freigegeben). Laut [PD] speichert der Rekorder genau einen Client-RSA-Schlüssel und prüft die
+  Signatur mit einem eingebauten Plaud-Schlüssel; ein Firmware-Update könnte diesen Schlüssel oder die Regeln ändern
+  (unbestätigt). Nächster Schritt: GATT-Diagnose nach dem Update und Mitschnitt der Plaud-App beim Verbinden.
 - **Protokoll 30** (ECDH P-256 statt RSA) existiert bei neueren Geräten (Plaud One belegt). [PA]
   Ob die *Note Pro Flow Edition* 20 oder 30 spricht, ist **unbekannt**. Code: `PlaudAdvertisement`.
 - **Am eigenen Gerät beobachtet (2026-12-10, Note Pro, Firmware vor V1.1.6, Windows-Scan mit `bleak`, nur zuhören):**
