@@ -27,7 +27,7 @@ nichts gekoppelt, nichts gelöscht.
 
 | Anzeige | Bedeutung |
 |---|---|
-| Unterstützt (RSA-Sitzung wie Protokoll 20) | Protokoll 20 wie die getesteten Note-Pro-Geräte; 21–29 (z. B. 22 nach Firmware-Update) werden wie 20 behandelt, unbestätigt. |
+| Unterstützt (Protokoll 20–29) | 20 wie die getesteten Note-Pro-Geräte (RSA); 22 ist Firmware V1.1.6 mit ECC-Sitzung (E-035); 21 und 23–29 unbestätigt. |
 | Plaud erkannt, Protokoll noch nicht unterstützt | Z. B. Protokoll 30 (ECDH). Braucht eine zusätzliche Implementierung. |
 | Plaud-Hinweise, aber unbekanntes Datenformat | Herstellerdaten passen nicht zum bekannten Aufbau. Rohdaten im Bericht helfen bei der Analyse. |
 

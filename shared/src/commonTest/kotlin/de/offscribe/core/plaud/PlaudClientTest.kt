@@ -121,10 +121,10 @@ class PlaudClientTest {
     }
 
     @Test
-    fun protocol22WorksLikeProtocol20() = runTest {
-        // Firmware update of the Note Pro (2026-12-16): advertises and answers 22, same RSA session as 20.
-        val (client, _, _) = connect(FakePlaudDevice.Options(protocolVersion = 22), protocolVersion = 22)
-        assertEquals(22, client.unlock().protocolVersion)
+    fun protocol21WorksLikeProtocol20() = runTest {
+        // 21 is unconfirmed and treated like 20 (RSA); 22 uses the ECC session (EccSessionTest).
+        val (client, _, _) = connect(FakePlaudDevice.Options(protocolVersion = 21), protocolVersion = 21)
+        assertEquals(21, client.unlock().protocolVersion)
         val list = client.listRecordings()
         assertEquals(recordings.keys.toList(), list.map { it.sessionId })
         val received = ArrayList<Byte>()
@@ -134,9 +134,9 @@ class PlaudClientTest {
 
     @Test
     fun dropDuringUnlockSaysHowFarItGot() = runTest {
-        val (client, _, _) = connect(FakePlaudDevice.Options(dropsAfterSignature = true), protocolVersion = 22)
+        val (client, _, _) = connect(FakePlaudDevice.Options(dropsAfterSignature = true), protocolVersion = 21)
         val e = assertFailsWith<PlaudUnlockInterrupted> { client.unlock() }
-        assertEquals(22, e.protocolVersion)
+        assertEquals(21, e.protocolVersion)
         assertEquals(listOf("Signatur gesendet (256 B, 3 Pakete, MTU 244)"), e.steps)
         val text = de.offscribe.core.errors.UserMessages.forCoreException(e)!!
         assertTrue("beim Entsperren" in text && "Signatur gesendet" in text, text)

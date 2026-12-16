@@ -14,6 +14,8 @@ import de.offscribe.core.plaud.DeviceRecording
 import de.offscribe.core.plaud.RecordingClock
 import de.offscribe.core.plaud.PlaudAdvertisement
 import de.offscribe.core.plaud.PlaudClient
+import de.offscribe.core.plaud.PlaudEcc
+import de.offscribe.core.crypto.JcaEccP256
 import de.offscribe.core.plaud.PlaudHandshakeRejected
 import de.offscribe.core.errors.StorageCheck
 import de.offscribe.core.errors.StorageVerdict
@@ -279,8 +281,12 @@ class PlaudController private constructor(private val app: Application) {
                 disconnectNow()
                 val identity = checkNotNull(secrets.account()?.identity(recorder.advertisement.serial)) { "Nicht eingerichtet" }
                 val rsa = withContext(Dispatchers.IO) { checkNotNull(secrets.decryptor()) { "Schlüssel fehlt" } }
+                // ECC session (protocol 22, E-035): the account key from the setup; null leads to a clear message.
+                val ecc = withContext(Dispatchers.IO) {
+                    secrets.eccKeyJson()?.let(PlaudEcc::accountKeyPem)?.let { runCatching { JcaEccP256.fromPem(it) }.getOrNull() }
+                }
                 val link = AndroidPlaudLink.connect(getApplication(), recorder.address)
-                val client = PlaudClient(link, identity, rsa, recorder.advertisement.protocolVersion)
+                val client = PlaudClient(link, identity, rsa, recorder.advertisement.protocolVersion, ecc = ecc)
                 client.onReport = ::onReport
                 session = link to client
                 _state.update { it.copy(busy = "Entsperre …") }

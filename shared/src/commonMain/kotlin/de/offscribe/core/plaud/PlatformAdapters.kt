@@ -114,8 +114,10 @@ class PlaudDownloader(
     protocolVersion: Int,
     private val serial: String,
     store: BlockingPlaudTransferStore,
+    /** The account's ECC key for protocol 22 (E-035); null if the setup did not get it. */
+    ecc: de.offscribe.core.crypto.EccP256? = null,
 ) {
-    private val client = PlaudClient(link, identity, rsa, protocolVersion)
+    private val client = PlaudClient(link, identity, rsa, protocolVersion, ecc = ecc)
     private val sync = PlaudSync(client, serial, store.asTransferStore())
     private val transferStore = store.asTransferStore()
 

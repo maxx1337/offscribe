@@ -12,7 +12,7 @@ import de.offscribe.core.crypto.ChaCha20Poly1305
  * either direction is then ChaCha20-Poly1305 over `seq u32 || packet` with that fixed nonce.
  * Our first sequence number is 2; incoming sequence numbers must strictly increase.
  */
-class PlaudSessionCipher(material: ByteArray) {
+class PlaudSessionCipher(material: ByteArray) : SessionCipher {
     private val key: ByteArray
     private val nonce: ByteArray
     private val aad: ByteArray
@@ -37,14 +37,14 @@ class PlaudSessionCipher(material: ByteArray) {
         }
     }
 
-    fun encrypt(packet: ByteArray): ByteArray {
+    override fun encrypt(packet: ByteArray): ByteArray {
         check(!closed) { "Session closed" }
         check(sendCounter < 0xffffffffL) { "Send counter exhausted" }
         sendCounter++
         return ChaCha20Poly1305.seal(key, nonce, aad, u32le(sendCounter) + packet)
     }
 
-    fun decrypt(packet: ByteArray): ByteArray {
+    override fun decrypt(packet: ByteArray): ByteArray {
         check(!closed) { "Session closed" }
         val plain = try {
             ChaCha20Poly1305.open(key, nonce, aad, packet)
@@ -58,7 +58,7 @@ class PlaudSessionCipher(material: ByteArray) {
         return plain.copyOfRange(4, plain.size)
     }
 
-    fun close() {
+    override fun close() {
         closed = true
         key.fill(0); nonce.fill(0); aad.fill(0)
     }

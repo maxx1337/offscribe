@@ -214,7 +214,7 @@ final class PlaudModel {
     func select(_ recorder: FoundRecorder) {
         guard busy == nil else { return }
         stopScan()
-        guard PlaudAdvertisement.Companion.shared.isRsaSession(protocolVersion: Int32(recorder.protocolVersion)) else {
+        guard PlaudAdvertisement.Companion.shared.isSupportedVersion(protocolVersion: Int32(recorder.protocolVersion)) else {
             error = "Protokoll \(recorder.protocolVersion) wird noch nicht unterstützt (20 bis 29 gehen). Bitte den Diagnosebericht schicken."
             return
         }
@@ -289,7 +289,8 @@ final class PlaudModel {
             throw SpeechToTextError(message: "Nicht eingerichtet")
         }
         let downloader = PlaudDownloader(link: link, identity: identity, rsa: rsa, protocolVersion: Int32(recorder.protocolVersion),
-                                         serial: recorder.serial, store: files)
+                                         serial: recorder.serial, store: files,
+                                         ecc: CryptoKitEccP256.from(json: secrets.eccKeyJson()))
         self.downloader = downloader
         downloader.setReportListener(listener: ReportRelay { [weak self] event in
             self?.addReport(event)

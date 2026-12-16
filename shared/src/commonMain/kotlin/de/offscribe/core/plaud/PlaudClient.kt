@@ -2,6 +2,8 @@ package de.offscribe.core.plaud
 
 import de.offscribe.core.bytes.u16le
 import de.offscribe.core.bytes.u32le
+import de.offscribe.core.bytes.toHex
+import de.offscribe.core.crypto.EccP256
 import de.offscribe.core.crypto.RsaPkcs1Decryptor
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -16,8 +18,8 @@ fun interface RecordingSink {
 }
 
 /**
- * Talks to one recorder over an established [PlaudLink] (RSA session: protocol version 20, and 21–29 like 20,
- * see [PlaudAdvertisement.isRsaSession]).
+ * Talks to one recorder over an established [PlaudLink]: RSA session for protocol 20/21, ECC session for 22–29
+ * (firmware V1.1.6, E-035, needs [ecc]); see [PlaudAdvertisement.isRsaSession] and [PlaudAdvertisement.isEccSession].
  *
  * It unlocks, lists and downloads. The only changes it can make are the ones the user approved: recording control
  * (E-024), the recording mode (E-030) and "Autom. App-Übertragung" (E-029). It never deletes, resets, binds or updates.
@@ -28,6 +30,8 @@ class PlaudClient(
     private val rsa: RsaPkcs1Decryptor,
     private val protocolVersion: Int,
     private val timeouts: Timeouts = Timeouts(),
+    /** The account's ECC key (E-035); needed for the ECC session, null if the setup did not get it. */
+    private val ecc: EccP256? = null,
 ) {
     data class Timeouts(
         val unlock: Duration = 30.seconds,
@@ -37,7 +41,7 @@ class PlaudClient(
         val downloadIdle: Duration = 15.seconds,
     )
 
-    private var cipher: PlaudSessionCipher? = null
+    private var cipher: SessionCipher? = null
     private var nextRequestId = 1L
 
     var handshake: HandshakeInfo? = null
@@ -80,6 +84,7 @@ class PlaudClient(
         if (link.maxWriteLength < PlaudLink.MIN_WRITE_LENGTH) {
             throw PlaudProtocolException("Bluetooth packets too small (${link.maxWriteLength} bytes)")
         }
+        if (PlaudAdvertisement.isEccSession(protocolVersion)) return eccUnlock()
         val signatureChunks = PlaudPackets.preHandshakeChunks(PlaudCommand.SIGNATURE, identity.serialSignature)
         signatureChunks.forEach { link.write(it) }
         step("Signatur gesendet (${identity.serialSignature.size} B, ${signatureChunks.size} Pakete, MTU ${link.maxWriteLength})")
@@ -115,13 +120,93 @@ class PlaudClient(
         return performHandshake().also { handshake = it }
     }
 
-    private suspend fun performHandshake(): HandshakeInfo = withTimeout(timeouts.handshake) {
-        send(PlaudPackets.handshake(identity.bindingToken, protocolVersion, confirm = false))
-        step("Handshake gesendet")
+    /**
+     * ECC session (E-035): `0xFE36` → `0xFE30` → `0xFE31` → `0xFE34`, then the handshake. Only auth_mode 2 (a recorder
+     * already bound to this account); a first bind would bind the recorder and is not allowed (rule 2).
+     */
+    private suspend fun eccUnlock(): HandshakeInfo {
+        val ecc = ecc ?: throw PlaudEccKeyMissing()
+        val hello = withTimeout(timeouts.unlock) {
+            link.write(PlaudEcc.request())
+            step("ECC angefragt (0xFE36)")
+            var hello: PlaudEcc.DeviceHello? = null
+            while (hello == null) {
+                val packet = link.receive()
+                if (packet.size < 2) throw PlaudProtocolException("Truncated pre-handshake packet")
+                step("empfangen 0x${packet.u16le(0).toString(16)} (${packet.size} B)")
+                if (packet.u16le(0) != PlaudCommand.ECDH_START) {
+                    throw PlaudProtocolException("Unexpected ECC packet 0x${packet.u16le(0).toString(16)}")
+                }
+                hello = PlaudEcc.parseHello(packet)
+            }
+            hello
+        }
+        if (hello.authMode != PlaudEcc.AUTH_RECONNECT) throw PlaudEccBindRequired(hello.authMode)
+        val ephemeral = ecc.newEphemeral()
+        val appNonce = ecc.randomBytes(PlaudEcc.NONCE_SIZE)
+        if (ephemeral.publicKey.size != PlaudEcc.POINT_SIZE || appNonce.size != PlaudEcc.NONCE_SIZE) {
+            throw PlaudProtocolException("ECC key generation failed")
+        }
+        val signature = ecc.signWithAccountKey(PlaudEcc.signedMessage(hello, appNonce, identity.serial, ephemeral.publicKey))
+        if (signature.size != PlaudEcc.SIGNATURE_SIZE) throw PlaudProtocolException("ECC signature failed (account key unusable)")
+        withTimeout(timeouts.unlock) {
+            link.write(PlaudEcc.answer(appNonce, signature, ephemeral.publicKey))
+            step("ECC-Antwort gesendet (0xFE31)")
+            while (true) {
+                val packet = link.receive()
+                if (packet.size < 3) throw PlaudProtocolException("Truncated pre-handshake packet")
+                step("empfangen 0x${packet.u16le(0).toString(16)} ${packet.copyOfRange(2, minOf(packet.size, 4)).toHex()}")
+                if (packet.u16le(0) != PlaudCommand.ECC_CONFIRM) throw PlaudProtocolException("Unexpected ECC packet 0x${packet.u16le(0).toString(16)}")
+                if (packet[2].toInt() != 0) throw PlaudProtocolException("Recorder rejected the ECC session (status ${packet[2].toInt() and 0xff})")
+                break
+            }
+        }
+        val shared = ephemeral.agree(hello.ephemeralKey)
+        if (shared.size != 32) throw PlaudProtocolException("ECDH failed")
+        val material = PlaudEcc.deriveMaterial(shared, hello.nonce, appNonce)
+        shared.fill(0)
+        val session = try {
+            PlaudEccSessionCipher(material)
+        } finally {
+            material.fill(0)
+        }
+        cipher = session
+        return performHandshake(firstReply = probeEccVariant(session)).also { handshake = it }
+    }
+
+    /**
+     * Sends the handshake with each candidate [PlaudEccSessionCipher.Variant] until the recorder answers; its answer
+     * is tried with every variant and fixes the one in use. Returns that first decrypted answer.
+     */
+    private suspend fun probeEccVariant(ecc: PlaudEccSessionCipher): ByteArray {
+        for (variant in PlaudEccSessionCipher.Variant.entries) {
+            ecc.sendVariant = variant
+            send(PlaudPackets.handshake(identity.bindingToken, protocolVersion, confirm = false))
+            step("Handshake gesendet (${variant.label})")
+            val packet = withTimeoutOrNull(ECC_PROBE_WAIT) { link.receive() } ?: continue
+            val plain = try {
+                ecc.decrypt(packet)
+            } catch (e: PlaudProtocolException) {
+                step("Antwort nicht entschlüsselbar (${packet.size} B, seq ${packet.copyOfRange(0, minOf(4, packet.size)).toHex()})")
+                throw e
+            }
+            step("Verschlüsselung erkannt: ${ecc.variant?.label}")
+            return plain
+        }
+        throw PlaudProtocolException("Recorder did not answer the ECC handshake in any variant")
+    }
+
+    private suspend fun performHandshake(firstReply: ByteArray? = null): HandshakeInfo = withTimeout(timeouts.handshake) {
+        if (firstReply == null) {
+            send(PlaudPackets.handshake(identity.bindingToken, protocolVersion, confirm = false))
+            step("Handshake gesendet")
+        }
+        var pending = firstReply
         var confirmed = false
         var result: HandshakeInfo? = null
         while (result == null) {
-            val reply = receive()
+            val reply = pending ?: receive()
+            pending = null
             step("Antwort ${reply.firstOrNull()?.toInt()?.and(0xff)}/${reply.getOrNull(1)?.toInt()?.and(0xff)} (${reply.size} B)")
             if (reply.isResponse(PlaudCommand.SERIAL_CHECK) && !confirmed) {
                 confirmed = true
@@ -299,5 +384,10 @@ class PlaudClient(
 
     private suspend fun receive(): ByteArray = requireCipher().decrypt(link.receive())
 
-    private fun requireCipher(): PlaudSessionCipher = cipher ?: throw IllegalStateException("Not unlocked")
+    private fun requireCipher(): SessionCipher = cipher ?: throw IllegalStateException("Not unlocked")
+
+    private companion object {
+        /** How long to wait for an answer to the handshake before trying the next ECC variant. */
+        val ECC_PROBE_WAIT = 3.seconds
+    }
 }

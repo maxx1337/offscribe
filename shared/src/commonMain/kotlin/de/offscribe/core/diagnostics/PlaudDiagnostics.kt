@@ -7,7 +7,7 @@ import de.offscribe.core.plaud.PlaudModel
 
 /** How far Offscribe can go with a device, judged from what it advertises (and optionally its GATT layout). */
 enum class Verdict(val label: String) {
-    SUPPORTED("Unterstützt (RSA-Sitzung wie Protokoll 20)"),
+    SUPPORTED("Unterstützt (Protokoll 20–29)"),
     UNVERIFIED_PROTOCOL("Plaud erkannt, Protokoll noch nicht unterstützt"),
     UNKNOWN_FORMAT("Plaud-Hinweise, aber unbekanntes Datenformat"),
     NOT_PLAUD("Kein Plaud-Gerät"),
@@ -52,8 +52,11 @@ object PlaudDiagnostics {
             findings += when (advertisement.protocolVersion) {
                 PlaudAdvertisement.PROTOCOL_RSA_SESSION -> "Protokoll 20: RSA-Sitzung, entspricht den getesteten Note-Pro-Geräten."
                 PlaudAdvertisement.PROTOCOL_ECDH_SESSION -> "Protokoll 30: ECDH-Sitzung (wie Plaud One). Braucht eine eigene Implementierung."
+                PlaudAdvertisement.PROTOCOL_ECC_NOTE_PRO ->
+                    "Protokoll 22: ECC-Sitzung (Firmware V1.1.6), braucht den ECC-Schlüssel des Plaud-Kontos (E-035)."
                 in PlaudAdvertisement.PROTOCOL_RSA_SESSION..<PlaudAdvertisement.PROTOCOL_ECDH_SESSION ->
-                    "Protokoll ${advertisement.protocolVersion}: RSA-Sitzung wie Protokoll 20 erwartet (am Gerät noch nicht bestätigt)."
+                    "Protokoll ${advertisement.protocolVersion}: noch nicht am Gerät gesehen, behandelt wie " +
+                        (if (PlaudAdvertisement.isEccSession(advertisement.protocolVersion)) "22 (ECC)." else "20 (RSA).")
                 else -> "Protokoll ${advertisement.protocolVersion}: bisher nirgends dokumentiert."
             }
         }

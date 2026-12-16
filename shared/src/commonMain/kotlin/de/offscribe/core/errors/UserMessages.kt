@@ -3,6 +3,8 @@ package de.offscribe.core.errors
 import de.offscribe.core.audio.InvalidAudioException
 import de.offscribe.core.audio.NotOpusException
 import de.offscribe.core.audio.WavFormatException
+import de.offscribe.core.plaud.PlaudEccBindRequired
+import de.offscribe.core.plaud.PlaudEccKeyMissing
 import de.offscribe.core.plaud.PlaudEcdhSessionRequired
 import de.offscribe.core.plaud.PlaudHandshakeRejected
 import de.offscribe.core.plaud.PlaudLinkClosedException
@@ -23,6 +25,8 @@ object UserMessages {
         is PlaudUnlockInterrupted -> "Der Rekorder hat die Verbindung beim Entsperren getrennt (Protokoll ${e.protocolVersion}). " +
             "Ablauf: ${e.steps.joinToString("; ").ifEmpty { "noch nichts gesendet" }}."
         is PlaudLinkClosedException -> RECORDER_DISCONNECTED
+        is PlaudEccKeyMissing -> "Dieser Rekorder (Firmware V1.1.6) braucht den neuen ECC-Schlüssel. Bitte den Plaud-Zugang löschen und neu einrichten."
+        is PlaudEccBindRequired -> "Der Rekorder ist nicht mit deinem Plaud-Konto gekoppelt. Bitte einmal mit der Plaud-App koppeln, dann erneut verbinden."
         is PlaudEcdhSessionRequired -> "Der Rekorder verlangt die neue ECDH-Verschlüsselung (wie Protokoll 30). Die kann Offscribe noch nicht."
         // The technical reason (English, names the packet) is shown so a report from the device says what came instead.
         is PlaudProtocolException -> "Der Rekorder hat unerwartet geantwortet. Bitte erneut verbinden; hilft das nicht, den Diagnosebericht schicken." +

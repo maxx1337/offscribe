@@ -39,10 +39,14 @@ class PlaudAdvertisementTest {
 
     @Test
     fun rsaFamilyIsSupportedEcdhIsNot() {
-        // Protocol 22 after a firmware update of the Note Pro (2026-12-16): same RSA session as 20.
+        // Protocol 22 after a firmware update of the Note Pro (2026-12-16): ECC session (E-035).
         val ad22 = PlaudAdvertisement.parse(advertisement(protocol = 22))!!
         assertTrue(ad22.isSupported)
         assertEquals(false, ad22.usesVerifiedProtocol)
+        assertTrue(PlaudAdvertisement.isEccSession(22))
+        assertEquals(false, PlaudAdvertisement.isRsaSession(22))
+        assertTrue(PlaudAdvertisement.isRsaSession(20) && PlaudAdvertisement.isRsaSession(21))
+        assertEquals(false, PlaudAdvertisement.isEccSession(30))
         assertTrue(PlaudAdvertisement.parse(advertisement())!!.isSupported)
         assertEquals(false, PlaudAdvertisement.parse(advertisement(protocol = 30))!!.isSupported)
         assertEquals(false, PlaudAdvertisement.parse(advertisement(protocol = 10))!!.isSupported)

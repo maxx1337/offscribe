@@ -13,6 +13,12 @@ open class PlaudProtocolException(message: String) : Exception(message)
  */
 class PlaudEcdhSessionRequired : PlaudProtocolException("Recorder requires the ECDH session (0xFE30), not supported yet")
 
+/** The recorder needs the ECC session (firmware V1.1.6), but the setup has no ECC account key (E-035). */
+class PlaudEccKeyMissing : PlaudProtocolException("ECC session needs the account's ECC key")
+
+/** The recorder asked for a first ECC bind (auth_mode [authMode]); binding is not allowed (rule 2). */
+class PlaudEccBindRequired(val authMode: Int) : PlaudProtocolException("Recorder wants a first ECC bind (auth_mode $authMode)")
+
 /** The recorder went silent (connection lost, out of range). A download can be resumed later. */
 class PlaudTimeoutException(message: String) : PlaudProtocolException(message)
 

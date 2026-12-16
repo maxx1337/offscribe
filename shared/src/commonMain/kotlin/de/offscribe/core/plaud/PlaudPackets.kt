@@ -38,8 +38,13 @@ object PlaudCommand {
     const val PUBLIC_KEY_REQUEST = 0xFE11
     const val KEY_EXCHANGE = 0xFE12
 
-    /** First packet of the protocol-30 ECDH session (plaude-archiver `PLAUD_NOTE_PRO_PROTOCOL.md`). Only recognised. */
+    /** First packet of the recorder in the ECC session ([PA] plaude-archiver; seen with firmware V1.1.6, E-035). */
     const val ECDH_START = 0xFE30
+
+    /** ECC session (E-035, capture 2026-12-16): app request, app answer, recorder confirmation. */
+    const val ECC_REQUEST = 0xFE36
+    const val ECC_ANSWER = 0xFE31
+    const val ECC_CONFIRM = 0xFE34
 }
 
 /** Builders for app-to-device packets (plaintext; the session cipher encrypts them). */
