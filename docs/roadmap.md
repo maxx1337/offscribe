@@ -282,8 +282,7 @@ Vom Nutzer am 2026-12-08 angestoßen. Mit dem UI/UX-Skill (`ui-ux-pro-max`):
   dem Verlassen des Reiters „Erneut verbinden“ an. Am Gerät ungeprüft
 - [x] Rekorder-Reiter aufräumen und nach Nutzersicht ordnen (Nutzer, 2026-12-12), beide Apps (PR 9): Rekorder-Karte,
   Übertragung, Liste, Einstellungen (Automatisch übertragen, Aufnahmemodus), unten Details und Trennen. Am Gerät ungeprüft
-- [ ] **[in Arbeit: Android-Core-Tests reparieren, 2026-12-16, claude/project-thread-rp5fqo]** Android-Referenzbilder
-  `plaud-rekorder*.png` nach PR 9 neu aufnehmen (CI-Schritt Roborazzi bis dahin rot)
+- [x] Android-Referenzbilder `plaud-rekorder*.png` nach PR 9 neu aufgenommen (CI-Schritt Roborazzi wieder grün)
 - [ ] **[wartet: Nutzer am Gerät]** Neue Oberfläche am Gerät prüfen (Reiter, Aufnahme-Ansicht, Dunkelmodus, App-Icon, TalkBack/VoiceOver, große Schrift)
 - [x] iOS-Screenshots zeigen überall die App-Sperre (Gerätecode-Abfrage im Simulator, Hinweis des Nutzers
   2026-12-08): im UI-Test die Sperre über das Argument-Domain von `UserDefaults` abschalten (Launch-Argument mit dem
