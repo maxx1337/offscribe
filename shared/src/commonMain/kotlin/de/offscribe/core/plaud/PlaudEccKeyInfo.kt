@@ -10,6 +10,10 @@ import kotlin.io.encoding.Base64
 object PlaudEccKeyInfo {
     fun describe(data: Map<*, *>): String = buildList { describe("", data, this) }.joinToString("\n")
 
+    /** [describe] for the stored JSON ([PlaudKeySetup.eccKeyJson]); null if it is not a JSON object. */
+    fun describeJson(json: String): String? =
+        (runCatching { de.offscribe.core.json.Json.parse(json) }.getOrNull() as? Map<*, *>)?.let(::describe)
+
     private fun describe(prefix: String, value: Any?, out: MutableList<String>) {
         when (value) {
             is Map<*, *> -> {
@@ -29,8 +33,9 @@ object PlaudEccKeyInfo {
     }
 
     private fun text(name: String, value: String): String {
-        val lower = name.lowercase()
-        val publicName = "pub" in lower && "priv" !in lower
+        // Only the field's own name counts, not its parents (`pub_info.secret` is not public).
+        val lower = name.substringAfterLast('.').substringBefore('[').lowercase()
+        val publicName = "pub" in lower && "priv" !in lower && "secret" !in lower
         val decoded = base64(value)
         val decodedText = decoded?.takeIf { bytes -> bytes.all { it in 0x09..0x7e } }?.decodeToString()
         val pem = pemType(value) ?: decodedText?.let(::pemType)
@@ -41,7 +46,9 @@ object PlaudEccKeyInfo {
             decoded != null -> "Base64, ${decoded.size} Byte" + if (decoded.size == 256) " (vielleicht RSA-verschlüsselt)" else ""
             else -> "Text, ${value.length} Zeichen"
         }
-        val showValue = publicName || pem == "PUBLIC KEY"
+        // Never print anything that holds a private key block, whatever the name or first PEM header says.
+        val hasPrivate = "PRIVATE" in value || decodedText?.contains("PRIVATE") == true
+        val showValue = !hasPrivate && (publicName || pem == "PUBLIC KEY")
         return if (showValue) "$shape = $value" else shape
     }
 

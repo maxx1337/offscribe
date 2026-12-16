@@ -65,6 +65,11 @@ class PlaudSecrets(context: Context) {
         check(stage(eccFile, seal(json.encodeToByteArray())).renameTo(eccFile)) { "ECC-Schlüssel konnte nicht gespeichert werden" }
     }
 
+    @Synchronized
+    fun clearEccKey() {
+        eccFile.delete()
+    }
+
     fun eccKeyJson(): String? = eccFile.takeIf { it.exists() }?.let { open(it.readBytes()).decodeToString() }
 
     /** Removes account, keys and the Keystore entry (setup again from scratch). */

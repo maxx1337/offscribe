@@ -68,6 +68,10 @@ struct PlaudSecrets: Sendable {
         try writeKey(Data(json.utf8), account: Self.eccAccount)
     }
 
+    func clearEccKey() {
+        SecItemDelete(baseQuery(Self.eccAccount) as CFDictionary)
+    }
+
     func eccKeyJson() -> String? {
         guard let data = try? readKey(account: Self.eccAccount) else { return nil }
         return String(data: data, encoding: .utf8)

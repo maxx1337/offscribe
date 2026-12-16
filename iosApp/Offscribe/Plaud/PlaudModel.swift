@@ -32,6 +32,11 @@ final class PlaudModel {
     private(set) var scanning = false
     private(set) var recorders: [FoundRecorder] = []
     private(set) var setUpSerials: Set<String> = []
+    /// Fields of the stored ECC key (E-035, no secrets) and its public key; read when shown, it changes only on setup.
+    var eccKeyNote: String? {
+        _ = setUpSerials // re-read after a setup or reset
+        return secrets.eccKeyJson().flatMap { EccKeyProbe.note(json: $0) }
+    }
     /// Showing Plaud's login page for this recorder.
     var loginFor: FoundRecorder?
     private(set) var connected: FoundRecorder? {

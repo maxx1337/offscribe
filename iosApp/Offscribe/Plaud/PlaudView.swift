@@ -33,6 +33,12 @@ struct PlaudView: View {
                     Section {
                         Button("Plaud-Zugang vom iPhone löschen", role: .destructive) { confirmForget = true }
                     }
+                    // E-035, step 1: shows the format of the stored ECC key (no secrets) so it can be checked.
+                    if let note = model.eccKeyNote {
+                        Section("ECC-Schlüssel (Firmware V1.1.6)") {
+                            Text(note).font(.caption.monospaced()).textSelection(.enabled)
+                        }
+                    }
                 }
                 if !model.reports.isEmpty { Section { reportsGroup } }
             }

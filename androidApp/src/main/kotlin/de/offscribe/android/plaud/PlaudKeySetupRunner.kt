@@ -66,10 +66,14 @@ object PlaudKeySetupRunner {
             existing!!.withSignature(serial, signature)
         }
         secrets.save(account, if (needKeys) flow.privateKeyPem else null)
+        // Optional (E-035): a failure here never fails the RSA setup. A key from an earlier setup or account goes.
+        secrets.clearEccKey()
         val eccJson = flow.eccKeyJson
         val note = if (eccJson != null) {
-            secrets.saveEccKey(eccJson)
-            "ECC-Schlüssel erhalten:\n${flow.eccKeySummary.orEmpty()}"
+            runCatching { secrets.saveEccKey(eccJson) }.fold(
+                onSuccess = { "ECC-Schlüssel erhalten:\n${flow.eccKeySummary.orEmpty()}" },
+                onFailure = { "ECC-Schlüssel erhalten, aber nicht gespeichert: ${it.message}" },
+            )
         } else {
             "ECC-Schlüssel nicht erhalten: ${flow.eccKeyProblem ?: "unbekannt"}"
         }

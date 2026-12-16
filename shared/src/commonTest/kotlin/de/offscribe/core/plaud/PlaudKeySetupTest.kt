@@ -168,4 +168,13 @@ class PlaudKeySetupTest {
         assertEquals("Plaud-Server antwortet mit HTTP 404", setup.eccKeyProblem)
         assertContentEquals(signature, setup.serialSignature)
     }
+
+    @Test
+    fun summaryNeverShowsPrivateKeysEvenUnderPublicNames() {
+        val mixed = "-----BEGIN PUBLIC KEY-----\nP\n-----END PUBLIC KEY-----\n-----BEGIN EC PRIVATE KEY-----\nS\n-----END EC PRIVATE KEY-----"
+        val text = PlaudEccKeyInfo.describe(mapOf("keys" to mixed, "pub_info" to mapOf("secret" to "abcdefgh12345678"), "pub" to "04ab"))
+        assertTrue("BEGIN EC PRIVATE" !in text && "abcdefgh12345678" !in text, text)
+        assertTrue("pub: Hex, 2 Byte = 04ab" in text, text)
+        assertEquals(text, PlaudEccKeyInfo.describeJson(Json.write(mapOf("keys" to mixed, "pub_info" to mapOf("secret" to "abcdefgh12345678"), "pub" to "04ab"))))
+    }
 }

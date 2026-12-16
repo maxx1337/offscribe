@@ -57,11 +57,16 @@ enum PlaudKeySetupRunner {
             account = try existing!.withSignature(serial: serial, signature: signature)
         }
         try secrets.save(account, privateKeyPem: needKeys ? flow.privateKeyPem : nil)
-        var note: String
+        // Optional (E-035): a failure here never fails the RSA setup. A key from an earlier setup or account goes.
+        secrets.clearEccKey()
+        let note: String
         if let json = flow.eccKeyJson {
-            try secrets.saveEccKey(json: json)
-            note = "ECC-Schlüssel erhalten:\n\(flow.eccKeySummary ?? "")"
-            if let pub = EccKeyProbe.publicKeyHex(json: json) { note += "\nÖffentlicher ECC-Schlüssel: \(pub)" }
+            do {
+                try secrets.saveEccKey(json: json)
+                note = "ECC-Schlüssel erhalten:\n\(EccKeyProbe.note(json: json) ?? "")"
+            } catch {
+                note = "ECC-Schlüssel erhalten, aber nicht gespeichert: \(error.localizedDescription)"
+            }
         } else {
             note = "ECC-Schlüssel nicht erhalten: \(flow.eccKeyProblem ?? "unbekannt")"
         }
@@ -78,6 +83,13 @@ enum PlaudKeySetupRunner {
 /// Finds a P-256 private key in the `user-safe-key` answer (PEM, Base64 of PEM, or 32 raw bytes as Base64/hex) and
 /// returns its public key as uncompressed hex (`04…`). The format is unconfirmed (E-035); public keys are not secret.
 enum EccKeyProbe {
+    /// The fields of the stored answer without secrets, plus the public key if a private key was found.
+    static func note(json: String) -> String? {
+        guard var text = PlaudEccKeyInfo.shared.describeJson(json: json) else { return nil }
+        if let pub = publicKeyHex(json: json) { text += "\nÖffentlicher ECC-Schlüssel: \(pub)" }
+        return text
+    }
+
     static func publicKeyHex(json: String) -> String? {
         guard let object = try? JSONSerialization.jsonObject(with: Data(json.utf8)) else { return nil }
         for text in strings(in: object) {
