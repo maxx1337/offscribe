@@ -626,14 +626,21 @@ struct RecordingDetailView: View {
 
     /// `text` with word `word` of the follower's piece `index` on an accent fill (contrast as `FilledButtonStyle`).
     private func highlightedText(_ text: String, index: Int, word: Int) -> AttributedString {
-        let words = word >= 0 ? follower.words(index: Int32(index)) : []
+        // word is -1 when no word is being spoken: then words is empty and must not be indexed (crash 2026-12-16).
+        guard word >= 0 else { return AttributedString(text) }
+        let words = follower.words(index: Int32(index))
         guard word < words.count else { return AttributedString(text) }
-        // Kotlin positions count UTF-16 units, like NSString.
+        // Kotlin positions count UTF-16 units, like NSString. Clamp and order them: the text may have been edited.
         let length = text.utf16.count
-        let start = min(Int(words[word].start), length)
-        let end = min(Int(words[word].end), length)
-        let a = String.Index(utf16Offset: start, in: text)
-        let b = String.Index(utf16Offset: end, in: text)
+        let start = max(0, min(Int(words[word].start), length))
+        let end = max(start, min(Int(words[word].end), length))
+        // Round to character boundaries, so a position inside an emoji or umlaut pair cannot split it.
+        func boundary(_ offset: Int) -> String.Index {
+            offset >= length ? text.endIndex
+                : text.rangeOfComposedCharacterSequence(at: String.Index(utf16Offset: offset, in: text)).lowerBound
+        }
+        let a = boundary(start)
+        let b = max(a, boundary(end))
         var marked = AttributedString(String(text[a..<b]))
         marked.backgroundColor = Color.accentColor
         marked.foregroundColor = Color.labelOnAccent
